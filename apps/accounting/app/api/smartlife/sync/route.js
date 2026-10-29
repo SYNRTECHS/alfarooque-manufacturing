@@ -9,9 +9,31 @@ const { forwardedCookieHeader } = require('@/lib/smartlife');
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
-  const { data, error } = await getDb().from('crm_integrations').select('status,last_sync_at,last_error').eq('tenant_id','alfarooque').eq('integration_key','smartlife').maybeSingle();
+  const sb = getDb();
+  const { data, error } = await sb.from('crm_integrations').select('id,status,last_sync_at,last_error').eq('tenant_id','alfarooque').eq('integration_key','smartlife').maybeSingle();
   if (error) return json({ error: 'Could not load SmartERP synchronization status.' }, 500);
-  return json({ integration:data || null });
+  /* last_sync_at is the last time data was actually fetched; the latest run
+     is reported separately so a failed attempt is never shown as a sync. */
+  let latestRun = null;
+  if (data?.id) {
+    const run = await sb.from('crm_sync_runs').select('status,trigger_type,records_total,error_summary,started_at,completed_at').eq('integration_id', data.id).order('started_at', { ascending: false }).limit(1).maybeSingle();
+    if (!run.error) latestRun = run.data || null;
+  }
+  /* Derived from run history, so it stays correct even where an older run
+     stamped last_sync_at on a failed attempt (that defect is fixed in the
+     central sync route, but historical rows may still carry such a stamp). */
+  let lastSuccessfulAt = data?.last_sync_at || null;
+  if (data?.id) {
+    const ok = await sb.from('crm_sync_runs').select('status,error_summary,completed_at').eq('integration_id', data.id).in('status', ['success', 'partial']).order('completed_at', { ascending: false }).limit(20);
+    if (!ok.error) {
+      /* 'partial' only counts when every flagged module is a pure permission
+         denial (no incomplete/failed fetch). */
+      const clean = (ok.data || []).find(r => r.status === 'success' || (r.error_summary || '').split('; ').every(part => /: permission_required$/.test(part)));
+      lastSuccessfulAt = clean?.completed_at || null;
+    }
+  }
+  const { id: _omit, ...integration } = data || {};
+  return json({ integration: data ? { ...integration, last_sync_at: lastSuccessfulAt } : null, latest_run: latestRun });
 }
 
 export async function POST(req) {

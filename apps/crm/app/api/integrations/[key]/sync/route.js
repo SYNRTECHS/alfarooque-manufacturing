@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
-const { SMARTLIFE_RESOURCES, getIntegration, readAllSmartLife, readAccountBalances, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../../../../../shared/integrationPlatform');
+const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../../../../../shared/integrationPlatform');
 const { upsertSmartErpFinancialRecords } = require('../../../../../../shared/financialRecords');
 const { upsertSmartErpAccountBalances } = require('../../../../../../shared/accountBalanceSnapshot');
 const { recordDailySnapshot } = require('../../../../../../shared/accountBalanceHistory');
@@ -99,6 +99,18 @@ export async function POST(req, { params }) {
      itself stays 'background' for the freshness-skip logic above. */
   const { data: run, error } = await sb.from('crm_sync_runs').insert({ integration_id: integration.id, trigger_type: triggerType === 'background' ? 'system' : 'manual', direction: integration.sync_direction, status: 'running', started_at: new Date().toISOString(), requested_by: session.sub }).select().single();
   if (error) { await sb.from('crm_integrations').update({ sync_lock_at: null }).eq('id', integration.id); return json({ error: 'Could not start synchronization.' }, 500); }
+  /* Fail fast and name the real cause. Without this, a deployment missing the
+     SMARTLIFE_* variables ran all 17 modules, each failing identically, and
+     then still stamped last_sync_at — so the UI showed "Last synced <now>"
+     for a run that fetched nothing (this is what left Accounting 11 sales /
+     105 purchases behind from 2026-09-29 onward). */
+  if (params.key === 'smartlife' && !hasSmartErpEnvironment()) {
+    const message = 'SmartERP credentials are not configured on this deployment (SMARTLIFE_API_BASE_URL, SMARTLIFE_COMPANY, SMARTLIFE_USERNAME, SMARTLIFE_PASSWORD). No data was fetched.';
+    await sb.from('crm_sync_runs').update({ status: 'failed', error_summary: message, completed_at: new Date().toISOString() }).eq('id', run.id);
+    await sb.from('crm_integrations').update({ status: 'error', last_error: message, sync_lock_at: null }).eq('id', integration.id);
+    await auditIntegration(sb, integration.id, session.sub, 'integration.sync_failed', { syncRunId: run.id, error: message });
+    return json({ syncRunId: run.id, status: 'failed', config_missing: true, error: message }, 503);
+  }
   try {
     let total = 0;
     const moduleErrors = [];
@@ -127,6 +139,17 @@ export async function POST(req, { params }) {
             if (recordError) throw recordError;
           }
           anyModuleConnected = true;
+          /* Additive upserts above are safe even if the walk was cut short, but
+             the run must not claim success: report the shortfall explicitly. */
+          if (result.complete === false) {
+            const shortfall = `fetched ${result.records.length} of ${result.reportedTotal} reported by SmartERP after ${result.pages} page(s)`;
+            moduleErrors.push({ resource, status: 'incomplete', message: shortfall });
+            await upsertModuleStatus(sb, integration.id, resource, {
+              status: 'error', records_read: result.records.length, records_inserted: result.records.length,
+              last_error: `[incomplete] ${shortfall}`,
+            });
+            continue;
+          }
           await upsertModuleStatus(sb, integration.id, resource, {
             status: 'connected', records_read: result.records.length, records_inserted: result.records.length,
             last_synced_at: new Date().toISOString(), last_error: null,
@@ -201,10 +224,17 @@ export async function POST(req, { params }) {
     }).eq('id', run.id);
     await sb.from('crm_integrations').update({
       status: anyModuleConnected ? 'connected' : (hardFailures.length ? 'error' : 'warning'),
-      last_sync_at: completedAt, sync_lock_at: null,
+      /* last_sync_at means "last time ALL readable data was fully fetched" — a
+         failed, incomplete or errored run must not advance it. Modules the
+         account has no permission for are a source-side restriction, not an
+         incomplete fetch, so they do not block it. */
+      ...(anyModuleConnected && hardFailures.length === 0 ? { last_sync_at: completedAt } : {}), sync_lock_at: null,
       last_error: moduleErrors.length ? `${moduleErrors.length} module(s) need attention: ${moduleErrors.map(m => m.resource).join(', ')}` : null,
     }).eq('id', integration.id);
     await auditIntegration(sb, integration.id, session.sub, 'integration.sync_completed', { syncRunId: run.id, records: total, moduleErrors });
+    if (runStatus === 'failed') {
+      return json({ syncRunId: run.id, status: 'failed', records: total, moduleErrors, error: `Synchronization failed: no SmartERP module could be read (${moduleErrors[0]?.message || 'unknown error'}).` }, 502);
+    }
     return json({ syncRunId: run.id, status: runStatus, records: total, moduleErrors });
   } catch (syncError) {
     const message = syncError?.message || 'Synchronization failed.';

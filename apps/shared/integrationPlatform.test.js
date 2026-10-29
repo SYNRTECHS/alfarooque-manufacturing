@@ -98,6 +98,38 @@ test('readAllSmartLife walks offset/limit pages until a short page ends it', asy
   const result = await readAllSmartLife(db(), 'products');
   assert.equal(result.records.length, 150);
   assert.equal(result.total, 150);
+  assert.equal(result.complete, true);
+  assert.equal(result.pages, 2);
+});
+
+test('readAllSmartLife dedupes overlapping pages and reports an incomplete walk', async () => {
+  setV3Env();
+  /* Provider reports 250 but serves a short page after 150 rows, with page 2
+     overlapping page 1 by 10 ids: dedupe must hold and complete must be false. */
+  const pages = [
+    { success: true, data: Array.from({ length: 100 }, (_, i) => ({ id: i + 1 })), total: 250 },
+    { success: true, data: Array.from({ length: 60 }, (_, i) => ({ id: i + 91 })), total: 250 },
+  ];
+  let pageIndex = 0;
+  global.fetch = async (url) => {
+    if (String(url).includes('user/login')) return { ok: true, text: async () => JSON.stringify({ success: true, logged_in: true, access_token: 'tok' }) };
+    const payload = pages[pageIndex]; pageIndex += 1;
+    return { ok: true, text: async () => JSON.stringify(payload) };
+  };
+  const result = await readAllSmartLife(db(), 'purchases');
+  assert.equal(result.records.length, 150);
+  assert.equal(new Set(result.records.map(r => r.id)).size, 150);
+  assert.equal(result.reportedTotal, 250);
+  assert.equal(result.complete, false);
+});
+
+test('a failed page propagates instead of being treated as an empty result', async () => {
+  setV3Env();
+  global.fetch = async (url) => {
+    if (String(url).includes('user/login')) return { ok: true, text: async () => JSON.stringify({ success: true, logged_in: true, access_token: 'tok' }) };
+    return { ok: false, status: 500, text: async () => JSON.stringify({ success: false, message: 'boom' }) };
+  };
+  await assert.rejects(() => readAllSmartLife(db(), 'sales-invoices'), /boom/);
 });
 
 test('write verbs against SmartERP are rejected before any request is built', async () => {

@@ -566,8 +566,11 @@ async function readAllSmartLife(sb, resource, query = {}, { maxPages = 100 } = {
   const seen = new Set();
   const records = [];
   let total = null;
+  let pages = 0;
+  let exhausted = false;
 
   for (let page = 0; page < maxPages; page += 1) {
+    pages += 1;
     const result = await readSmartLife(sb, resource, { ...query, offset: String(offset), limit: String(limit) });
     const batch = result.records || [];
     const reported = totalFrom(result.providerPayload);
@@ -581,11 +584,16 @@ async function readAllSmartLife(sb, resource, query = {}, { maxPages = 100 } = {
       records.push(record);
     }
 
-    if (!batch.length || batch.length < limit) break;
-    if (total !== null && records.length >= total) break;
+    if (!batch.length || batch.length < limit) { exhausted = true; break; }
+    if (total !== null && records.length >= total) { exhausted = true; break; }
     offset += limit;
   }
-  return { records, total: total ?? records.length };
+  /* `complete` is additive: callers that ignore it behave as before. It is
+     false when the walk stopped (page cap hit, or a short page arrived) while
+     the provider's own reported total says more records exist, so a sync can
+     report "partial" instead of claiming it fetched the whole dataset. */
+  const complete = exhausted && (total === null || records.length >= total);
+  return { records, total: total ?? records.length, reportedTotal: total, pages, complete };
 }
 
 async function auditIntegration(sb, integrationId, actorId, action, details = {}) {

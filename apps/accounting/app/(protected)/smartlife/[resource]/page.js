@@ -653,7 +653,14 @@ export default function SmartLifeResourcePage({ params }) {
 
   async function sync() {
     setBusy(true);
-    try { const r=await fetch('/api/smartlife/sync',{method:'POST',credentials:'same-origin'}); const p=await r.json().catch(()=>({})); if(!r.ok) throw new Error(p.error||`Sync failed (HTTP ${r.status}).`); toast(`SmartERP synchronized: ${p.records} records`,'emerald'); refresh?.(); refreshSync?.(); }
+    try {
+      const r=await fetch('/api/smartlife/sync',{method:'POST',credentials:'same-origin'}); const p=await r.json().catch(()=>({}));
+      if(!r.ok) { refreshSync?.(); throw new Error(p.error||`Sync failed (HTTP ${r.status}).`); }
+      if(p.skipped) toast(p.reason==='already_running'?'A synchronization is already running. Try again shortly.':'Data was synchronized very recently; nothing to refresh.','amber');
+      else if(p.status==='partial') toast(`SmartERP partially synchronized (${p.records} records). Needs attention: ${(p.moduleErrors||[]).map(m=>m.resource).join(', ')}`,'amber');
+      else toast(`SmartERP synchronized: ${p.records} records`,'emerald');
+      refresh?.(); refreshSync?.();
+    }
     catch(e){ toast(e.message,'red'); } finally { setBusy(false); }
   }
 
@@ -803,6 +810,13 @@ export default function SmartLifeResourcePage({ params }) {
   const selectedInvoice = selected && DOCUMENT_RESOURCES.has(resource) ? invoiceView(selected, resource) : null;
   const sourceLastSync = data?.last_synced_at || syncData?.integration?.last_sync_at;
   const lastSync = sourceLastSync ? new Date(sourceLastSync).toLocaleString() : 'Never';
+  /* Last successful sync is shown separately from a later failed attempt, and
+     a failure is surfaced instead of leaving a stale snapshot looking current. */
+  const latestRun = syncData?.latest_run;
+  const lastAttemptFailed = latestRun && latestRun.status === 'failed';
+  const syncNote = lastAttemptFailed
+    ? `Last attempt ${latestRun.completed_at ? new Date(latestRun.completed_at).toLocaleString() : ''} FAILED — showing data from the last successful sync. ${latestRun.error_summary || ''}`.trim()
+    : latestRun?.status === 'partial' ? `Last attempt was partial: ${latestRun.error_summary || 'some modules need attention'}` : '';
 
   if (resource === 'financial-reports') {
     return <FinancialReportsView data={data} error={error} loading={loading} lastSync={lastSync} sync={sync} busy={busy} lang={lang} />;
@@ -812,7 +826,8 @@ export default function SmartLifeResourcePage({ params }) {
   }
 
   return <div className="space-y-4 print:text-black">
-    <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={data?.connected ? 'emerald':'amber'}>{data?.connected?'Live source':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
+    <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Live source':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
+    {syncNote && <GlassCard className="p-3 text-sm text-amber-300" role="alert">{syncNote}</GlassCard>}
     {/* Cross-module navigation lives in the Accounting sidebar (Shell.js) —
         the old 19-button resource-tab strip duplicated it and ate the whole
         first screen, so it's gone for every resource, not just this one. */}
