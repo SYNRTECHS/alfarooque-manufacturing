@@ -817,6 +817,14 @@ export default function SmartLifeResourcePage({ params }) {
   const syncNote = lastAttemptFailed
     ? `Last attempt ${latestRun.completed_at ? new Date(latestRun.completed_at).toLocaleString() : ''} FAILED — showing data from the last successful sync. ${latestRun.error_summary || ''}`.trim()
     : latestRun?.status === 'partial' ? `Last attempt was partial: ${latestRun.error_summary || 'some modules need attention'}` : '';
+  const syncModules = Array.isArray(syncData?.modules) ? syncData.modules : [];
+  const modulesAttention = syncModules.filter(m => m.status !== 'connected');
+  const thisModule = syncModules.find(m => m.module_key === backendResource);
+  const storedCount = syncData?.local_counts?.[backendResource];
+  const countMismatch = thisModule && Number.isFinite(storedCount) && Number(thisModule.records_read) !== storedCount;
+  const syncStatusLine = syncData
+    ? `Source: SmartLife (SmartERP V3) · synchronized snapshot, not a live query · ${syncModules.length ? (modulesAttention.length ? `${modulesAttention.length} of ${syncModules.length} modules need attention (${modulesAttention.map(m => m.module_key).join(', ')})` : `all ${syncModules.length} modules read OK on the last attempt`) : 'module status not available'}${thisModule && Number.isFinite(storedCount) ? ` · this module: source read ${thisModule.records_read}, stored ${storedCount}${countMismatch ? ' — MISMATCH' : ''}` : ''}`
+    : '';
 
   if (resource === 'financial-reports') {
     return <FinancialReportsView data={data} error={error} loading={loading} lastSync={lastSync} sync={sync} busy={busy} lang={lang} />;
@@ -828,6 +836,7 @@ export default function SmartLifeResourcePage({ params }) {
   return <div className="space-y-4 print:text-black">
     <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Live source':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
     {syncNote && <GlassCard className="p-3 text-sm text-amber-300" role="alert">{syncNote}</GlassCard>}
+    {syncStatusLine && <p className={`px-1 text-xs ${(countMismatch || modulesAttention.length) ? 'text-amber-300' : 'text-[color:var(--tx-3)]'}`}>{syncStatusLine}</p>}
     {/* Cross-module navigation lives in the Accounting sidebar (Shell.js) —
         the old 19-button resource-tab strip duplicated it and ate the whole
         first screen, so it's gone for every resource, not just this one. */}

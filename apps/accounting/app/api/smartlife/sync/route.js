@@ -32,8 +32,22 @@ export async function GET(req) {
       lastSuccessfulAt = clean?.completed_at || null;
     }
   }
+  /* Per-module outcome of the central sync, plus the locally synchronized
+     invoice counts, so the UI can show "source read vs stored" per module
+     and flag modules that did not complete. records_read is what SmartERP
+     returned on that module's last attempt. */
+  let modules = [];
+  if (data?.id) {
+    const mod = await sb.from('crm_integration_module_status').select('module_key,status,records_read,last_synced_at,last_attempted_at,last_error').eq('integration_id', data.id).order('module_key', { ascending: true });
+    if (!mod.error) modules = mod.data || [];
+  }
+  const localCounts = {};
+  for (const [resource, recordType] of [['sales-invoices', 'sales_invoice'], ['purchases', 'purchase_invoice']]) {
+    const c = await sb.from('erp_financial_source_records').select('external_id', { count: 'exact', head: true }).eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('record_type', recordType);
+    if (!c.error) localCounts[resource] = c.count || 0;
+  }
   const { id: _omit, ...integration } = data || {};
-  return json({ integration: data ? { ...integration, last_sync_at: lastSuccessfulAt } : null, latest_run: latestRun });
+  return json({ integration: data ? { ...integration, last_sync_at: lastSuccessfulAt } : null, latest_run: latestRun, modules, local_counts: localCounts });
 }
 
 export async function POST(req) {
