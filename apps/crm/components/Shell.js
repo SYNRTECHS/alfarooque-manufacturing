@@ -152,7 +152,7 @@ export default function Shell({ children, session }) {
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="af-topbar min-h-16 flex flex-wrap items-center justify-between gap-y-2 py-2 lg:h-16 lg:py-0 px-3 sm:px-4 lg:px-6 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)] sticky top-0 z-20">
+        <header className="af-topbar min-h-16 flex flex-wrap items-center justify-between gap-y-2 py-2 xl:h-16 xl:py-0 px-3 sm:px-4 lg:px-6 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)] sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button className="lg:hidden gbtn gbtn-ghost gbtn--icon gbtn--sm text-xl text-[color:var(--sidebar-text)]" onClick={() => setSidebarOpen(true)} aria-label={t('menu')}>☰</button>
             <h1 className="font-semibold text-lg capitalize truncate text-[color:var(--sidebar-active-text)]">{(() => { const navItem = NAV.find(i => i.href === pathname || pathname.startsWith(i.href + '/')); return navItem ? (navItem.label || t(navItem.key)) : pathname.replace('/', ''); })()}</h1>

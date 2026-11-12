@@ -55,9 +55,9 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">{t('analytics')}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!data || !!reportBusy}>{reportBusy === 'print' ? '…' : t('print')}</GlassButton>
           <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!data || !!reportBusy}>⇩ {reportBusy === 'save' ? '…' : t('downloadPdf')}</GlassButton>
         </div>

@@ -109,7 +109,7 @@ export default function InventoryPage() {
           { key: 'status', header: 'Stock Status' }, { key: 'cost', header: 'Cost' }, { key: 'price', header: 'Sale Price' },
         ],
         rows: reportRecords.map(r => ({ ...r, alert_quantity: Number(r.alert_quantity) > 0 ? r.alert_quantity : '—', status: stockStatus(r).label, cost: money(r.cost), price: money(r.price) })),
-        period: 'Current filtered view', source: data?.connected ? 'SmartLife live read-only data' : 'SmartLife synchronized snapshot',
+        period: 'Current filtered view', source: data?.connected ? 'SmartLife synchronized snapshot' : 'SmartLife synchronized snapshot',
         totals: [['Exported products', String(reportRecords.length)]], lang,
         fileName: 'inventory-report.pdf', action,
       });

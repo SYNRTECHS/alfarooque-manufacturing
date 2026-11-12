@@ -642,6 +642,31 @@ function classifySmartErpError(error) {
 
 function clearSmartErpTokenForTests() { tokenCache = null; }
 
+/* Every record of a synchronized resource, read page by page from the local snapshot (no SmartERP
+   login). `complete` is false only if the page cap was hit before the stored total was reached. */
+async function readAllSmartErpSnapshot(sb, resource, { pageSize = 500, maxPages = 40 } = {}) {
+  const records = [];
+  let total = 0; let lastSyncedAt = null;
+  for (let page = 0; page < maxPages; page += 1) {
+    const result = await readSmartErpSnapshot(sb, resource, { offset: page * pageSize, limit: pageSize });
+    total = result.total;
+    lastSyncedAt = lastSyncedAt || result.lastSyncedAt;
+    records.push(...result.records);
+    if (!result.records.length || records.length >= total) return { records, total, lastSyncedAt, complete: true };
+  }
+  return { records, total, lastSyncedAt, complete: records.length >= total };
+}
+
+/* Milliseconds an AUTOMATIC (background) sync must still wait after the most recent run ended
+   because SmartERP rejected the login; 0 when no cooldown applies. Repeating a rejected login
+   can lock the account, so only an explicit manual Refresh may retry inside this window. */
+function authCooldownRemainingMs(lastRun, cooldownMs, now = Date.now()) {
+  if (!lastRun || lastRun.status === 'success' || !lastRun.completed_at) return 0;
+  if (!/authentication_failed/.test(lastRun.error_summary || '')) return 0;
+  const elapsed = now - new Date(lastRun.completed_at).getTime();
+  return elapsed >= 0 && elapsed < cooldownMs ? cooldownMs - elapsed : 0;
+}
+
 module.exports = {
   SMARTLIFE_RESOURCES, SMARTLIFE_DETAIL_RESOURCES, SMARTLIFE_STATS, SMARTLIFE_MISC_READ,
   SMARTERP_WRITE_AUTHORIZATION_PHRASE,
@@ -651,6 +676,6 @@ module.exports = {
   getIntegration, getSmartLifeConfig, hasSmartErpEnvironment, recordsFrom, totalFrom,
   authenticateSmartErp, readSmartLife, readSmartLifeDetail, readSmartLifeStat, readAccountBalances, readProductBalances, readInventoryMovements,
   readAllSmartLife, normalizeSmartErpSourceMapping, upsertSmartErpSourceMappings, readSmartErpSnapshot,
-  auditIntegration, clearSmartErpTokenForTests, classifySmartErpError,
+  auditIntegration, clearSmartErpTokenForTests, classifySmartErpError, authCooldownRemainingMs, readAllSmartErpSnapshot,
   __testables: { smartErpRequest, assertAllowedReadPath },
 };

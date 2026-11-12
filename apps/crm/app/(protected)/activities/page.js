@@ -105,9 +105,9 @@ export default function ActivitiesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">Activities</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!data?.total || !!reportBusy}>{reportBusy === 'print' ? '…' : t('print')}</GlassButton>
           <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!data?.total || !!reportBusy}>⇩ {reportBusy === 'save' ? '…' : t('downloadPdf')}</GlassButton>
           <GlassButton onClick={() => setShowForm(true)}>+ Log Activity</GlassButton>
@@ -137,7 +137,7 @@ export default function ActivitiesPage() {
             onAction={() => setShowForm(true)}
           />
         ) : (
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[color:var(--bd)]">
               <GlassTh>Type</GlassTh>
@@ -170,7 +170,7 @@ export default function ActivitiesPage() {
               <tr><td colSpan={7} className="text-center text-[color:var(--tx-4)] py-8">No activities found.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
         )}
 
         <GlassPagination page={page} pageSize={pageSize} total={data?.total || 0} onPage={setPage}

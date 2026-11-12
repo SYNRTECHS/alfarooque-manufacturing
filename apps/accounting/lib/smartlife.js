@@ -6,6 +6,7 @@ const {
   IntegrationConfigurationError,
   recordsFrom,
   readSmartErpSnapshot,
+  readAllSmartErpSnapshot,
 } = require('../../shared/integrationPlatform');
 
 /* account-balances is explicitly documented in the V3 specification, but is
@@ -89,4 +90,4 @@ async function readSmartLife(resource, credential, query = {}) {
   } finally { clearTimeout(timeout); }
 }
 
-module.exports = { RESOURCES, SMARTLIFE_RESOURCES, SmartLifeConfigurationError, endpointFor, recordsFrom, readSmartLife, readSmartErpSnapshot, forwardedCookieHeader };
+module.exports = { RESOURCES, SMARTLIFE_RESOURCES, SmartLifeConfigurationError, endpointFor, recordsFrom, readSmartLife, readSmartErpSnapshot, readAllSmartErpSnapshot, forwardedCookieHeader };

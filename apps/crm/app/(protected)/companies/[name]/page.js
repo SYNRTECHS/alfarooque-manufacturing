@@ -55,7 +55,7 @@ export default function CompanyDetailPage() {
         ) : !deals.length ? (
           <CRMEmptyRow text="No opportunities linked to this company yet." />
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[color:var(--bd)]">
                 <GlassTh>Title</GlassTh>
@@ -74,7 +74,7 @@ export default function CompanyDetailPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </SectionCard>
     </div>

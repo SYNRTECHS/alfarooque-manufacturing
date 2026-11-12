@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
-const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, readProductBalances, readInventoryMovements, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../../../../../shared/integrationPlatform');
+const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, readProductBalances, readInventoryMovements, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError, authCooldownRemainingMs } = require('../../../../../../shared/integrationPlatform');
 const { upsertSmartErpFinancialRecords } = require('../../../../../../shared/financialRecords');
 const { upsertSmartErpAccountBalances } = require('../../../../../../shared/accountBalanceSnapshot');
 const { recordDailySnapshot } = require('../../../../../../shared/accountBalanceHistory');
@@ -120,10 +120,8 @@ export async function POST(req, { params }) {
   if (triggerType === 'background') {
     const { data: lastRun } = await sb.from('crm_sync_runs').select('status,error_summary,completed_at')
       .eq('integration_id', integration.id).order('started_at', { ascending: false }).limit(1).maybeSingle();
-    if (lastRun && lastRun.status !== 'success' && /authentication_failed/.test(lastRun.error_summary || '') && lastRun.completed_at
-      && Date.now() - new Date(lastRun.completed_at).getTime() < SMARTLIFE_AUTH_COOLDOWN_MS) {
-      return json({ skipped: true, reason: 'auth_cooldown', retry_after_ms: SMARTLIFE_AUTH_COOLDOWN_MS - (Date.now() - new Date(lastRun.completed_at).getTime()) });
-    }
+    const cooldownMs = authCooldownRemainingMs(lastRun, SMARTLIFE_AUTH_COOLDOWN_MS);
+    if (cooldownMs > 0) return json({ skipped: true, reason: 'auth_cooldown', retry_after_ms: cooldownMs });
   }
   const leaseExpiredBefore = new Date(Date.now() - SMARTLIFE_SYNC_LOCK_MS).toISOString();
   const nowIso = new Date().toISOString();

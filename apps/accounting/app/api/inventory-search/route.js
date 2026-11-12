@@ -7,9 +7,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
-const { parseCookies, COOKIE_NAME } = require('@/lib/auth');
-const { SSO_COOKIE_NAME } = require('@/lib/sso');
-const { readSmartLife } = require('@/lib/smartlife');
+const { readSmartErpSnapshot } = require('@/lib/smartlife');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -50,10 +48,9 @@ export async function GET(req) {
        uses, so the picker's existing isLinkable() gate covers it too. */
     if (!results.products.length) {
       try {
-        const cookies = parseCookies(req.headers.get('cookie'));
-        const result = await readSmartLife('products', {
-          appToken: cookies[COOKIE_NAME], ssoToken: cookies[SSO_COOKIE_NAME],
-        }, { search: q, limit: '10' });
+        /* Read from the central synchronized SmartLife snapshot — never a live SmartERP login
+           per keystroke. Freshness follows the last successful sync. */
+        const result = await readSmartErpSnapshot(sb, 'products', { search: q, limit: '10' });
         results.products = (result.records || []).map(r => ({
           id: r.id, name: r.name, sku: r.code || null,
           cost_price: Number(r.cost) || 0, selling_price: Number(r.price) || 0,

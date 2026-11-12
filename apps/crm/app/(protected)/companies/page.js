@@ -51,9 +51,9 @@ export default function CompaniesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">{t('companies')}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!companies.length || !!reportBusy}>{reportBusy === 'print' ? '…' : t('print')}</GlassButton>
           <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!companies.length || !!reportBusy}>⇩ {reportBusy === 'save' ? '…' : t('downloadPdf')}</GlassButton>
         </div>
@@ -77,7 +77,7 @@ export default function CompaniesPage() {
           <CRMEmptyState title="No companies yet" text="Companies appear here once contacts have a company name set." />
         ) : (
           <>
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[color:var(--bd)]">
                   <GlassTh>Company</GlassTh>
@@ -98,7 +98,7 @@ export default function CompaniesPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <GlassPagination page={page} pageSize={pageSize} total={companies.length} onPage={setPage}
               onPageSize={v => { setPageSize(v); setPage(1); }} />
           </>

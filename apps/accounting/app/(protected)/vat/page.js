@@ -64,7 +64,7 @@ export default function VatReportPage() {
 
   return <div className="space-y-4">
     <PageHeader title="Accounting / VAT Report" description="Output VAT from sales and input VAT from purchases — SmartLife read only"
-      badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Live source' : 'Data unavailable'}</GlassBadge>}
+      badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Synchronized snapshot' : 'Data unavailable'}</GlassBadge>}
       meta={data?.sourceCounts ? `${data.sourceCounts.sales} sales · ${data.sourceCounts.purchases} purchases in source` : null}
       actions={<GlassButton onClick={refresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</GlassButton>} />
     {(error || data?.connected === false) && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300"><div className="font-semibold">{data?.permission_required ? 'Permission required' : 'VAT data source unavailable'}</div><div className="mt-1">{data?.error || error}</div></div>}

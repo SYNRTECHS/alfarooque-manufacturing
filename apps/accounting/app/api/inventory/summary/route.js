@@ -1,32 +1,32 @@
 'use strict';
 
-/* Inventory KPI aggregation — reuses the existing central connector's
-   readAllSmartLife() (same function the sync job uses) against the SAME
-   'products' resource already verified for the Products module. No new
-   SmartERP endpoint, no second data source, no duplicated stock table —
-   this only computes counts/sums over the real synced product snapshot
-   so the browser isn't shipped all 2,912 rows just to show KPI numbers. */
+/* Inventory KPI aggregation over the central synchronized SmartLife products snapshot
+   (crm_record_mappings, written by the one central sync job). It never logs in to SmartERP:
+   the previous version walked the live products endpoint on every page load and every 60 s
+   poll, and failed outright on this deployment, which holds no SmartERP credentials. Counts and
+   sums are computed server-side so the browser is not shipped every product row. Freshness is
+   the last successful sync, returned as `lastSyncedAt`. */
 
-const { json, requireSession , requireAction } = require('@/lib/http');
-const { readAllSmartLife } = require('../../../../../shared/integrationPlatform');
+const { getDb } = require('@/lib/db');
+const { json, requireAction } = require('@/lib/http');
+const { readAllSmartErpSnapshot } = require('@/lib/smartlife');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 
-  let records;
+  let records; let lastSyncedAt;
   try {
-    const result = await readAllSmartLife(null, 'products', { limit: '500' }, { maxPages: 20 });
-    records = result.records;
+    ({ records, lastSyncedAt } = await readAllSmartErpSnapshot(getDb(), 'products'));
   } catch (error) {
-    return json({ error: error.message || 'Could not load product data.' }, 502);
+    console.error('[inventory-summary] snapshot read failed:', error && error.message);
+    return json({ error: 'Could not read the synchronized product data. Please retry.' }, 500);
   }
 
   const withStock = records.filter(r => Number(r.quantity) > 0);
   const outOfStock = records.filter(r => Number(r.quantity) <= 0);
-  /* alert_quantity is a real field but only meaningfully set (non-zero) on
-     570 of 2,912 real products — "low stock" is only computable for those;
-     everything else has no real threshold to compare against. */
+  /* alert_quantity is a real field but only set (non-zero) on some products — "low stock" is
+     only computable for those; everything else has no real threshold to compare against. */
   const withThreshold = records.filter(r => Number(r.alert_quantity) > 0);
   const lowStock = withThreshold.filter(r => Number(r.quantity) > 0 && Number(r.quantity) <= Number(r.alert_quantity));
   const totalQuantity = records.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
@@ -43,8 +43,9 @@ export async function GET(req) {
     totalQuantity,
     categories,
     units,
+    lastSyncedAt,
     notes: {
-      warehouseStock: 'Not available — every real product record has warehouse=null; SmartLife\'s Products API does not expose a per-warehouse stock breakdown.',
+      warehouseStock: 'Not available — SmartLife\'s Products API does not expose a per-warehouse stock breakdown, and every synchronized product record has warehouse=null.',
       lowStockCoverage: `Low-stock threshold is only meaningful for ${withThreshold.length} of ${records.length} products — the rest have no alert_quantity set.`,
     },
   });

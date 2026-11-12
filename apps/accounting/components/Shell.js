@@ -204,7 +204,7 @@ export default function Shell({ children, active }) {
       <aside className={
         'fixed lg:static z-40 inset-y-0 start-0 w-64 shrink-0 flex flex-col transition-transform af-sidebar ' +
         'bg-[color:var(--sidebar-bg)] border-e border-[color:var(--sidebar-border)] ' +
-        (sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')
+        (sidebarOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full lg:!translate-x-0')
       }>
         {/* Logo */}
         <div className="flex items-center gap-3 px-5 h-16 border-b border-[color:var(--sidebar-border)] shrink-0">
@@ -277,7 +277,7 @@ export default function Shell({ children, active }) {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="af-topbar h-16 shrink-0 flex items-center gap-3 px-4 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)]">
+        <header className="af-topbar min-h-16 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:h-16 lg:py-0 lg:flex-nowrap px-4 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)]">
           <button className="lg:hidden glass-ctrl gbtn--icon" onClick={() => setSidebarOpen(o => !o)}>☰</button>
           <div className="flex-1" />
           <AppSwitcherButtons user={user} />

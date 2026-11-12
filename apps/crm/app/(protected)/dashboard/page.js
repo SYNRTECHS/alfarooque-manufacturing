@@ -105,7 +105,7 @@ export default function DashboardPage() {
             </SectionCard>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid lg:grid-cols-2 gap-6 [&>*]:min-w-0">
             <SectionCard title="Recent Contacts" action="View all" actionHref="/contacts">
               {!(d.recentContacts || []).length ? (
                 <CRMEmptyRow text="No contacts yet." />

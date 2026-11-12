@@ -41,6 +41,8 @@ export default function LedgerReport({ reportKey }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
+  const [pageSize, setPageSize] = useState(100);
+  const [pageIndex, setPageIndex] = useState(0);
 
   const range = useMemo(() => resolveRange(dateFilter), [dateFilter]);
 
@@ -71,8 +73,14 @@ export default function LedgerReport({ reportKey }) {
   }, [report.apiPath, queryString]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setPageIndex(0); }, [queryString, pageSize]);
 
   const rows = data?.records || [];
+  /* Only the on-screen table is paged: a year of ledger lines is ~15,000 rows, and rendering them
+     all froze the page for about a minute. Totals, PDF, Excel and Print always use the full set. */
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(pageIndex, pageCount - 1);
+  const visibleRows = rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const branches = data?.branches || [];
   const period = periodLabel(range.from, range.to);
   const totals = useMemo(() => totalsFor(report, data?.totals), [report, data]);
@@ -190,8 +198,8 @@ export default function LedgerReport({ reportKey }) {
                   No SmartERP records for {period.toLowerCase()}{branch ? ' in this branch' : ''}.
                 </td></tr>
               )}
-              {rows.map((row, index) => (
-                <tr key={`${row.transaction_id || row.receipt_id}-${index}`} className="border-b border-[color:var(--bd)]">
+              {visibleRows.map((row, index) => (
+                <tr key={`${row.transaction_id || row.receipt_id}-${currentPage * pageSize + index}`} className="border-b border-[color:var(--bd)]">
                   {report.columns.map(col => (
                     <td key={col.key} dir={col.numeric ? 'ltr' : undefined}
                       className={`px-3 py-2 ${col.numeric ? 'whitespace-nowrap text-end tabular-nums' : col.wide ? 'max-w-[20rem] truncate' : 'whitespace-nowrap'}`}
@@ -210,6 +218,24 @@ export default function LedgerReport({ reportKey }) {
           </table>
         </div>
       </GlassCard>
+
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[color:var(--tx-3)]">
+          <span>Showing {(currentPage * pageSize + 1).toLocaleString()}–{Math.min((currentPage + 1) * pageSize, rows.length).toLocaleString()} of {rows.length.toLocaleString()} row(s) · exports include all rows</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1">Rows per page
+              <GlassSelect value={String(pageSize)} onChange={e => setPageSize(Number(e.target.value))} className="w-20">
+                {[50, 100, 250, 500].map(n => <option key={n} value={n}>{n}</option>)}
+              </GlassSelect>
+            </label>
+            <GlassButton size="sm" variant="secondary" disabled={currentPage === 0} onClick={() => setPageIndex(0)}>First</GlassButton>
+            <GlassButton size="sm" variant="secondary" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)}>Previous</GlassButton>
+            <span>Page {currentPage + 1} of {pageCount}</span>
+            <GlassButton size="sm" variant="secondary" disabled={currentPage >= pageCount - 1} onClick={() => setPageIndex(currentPage + 1)}>Next</GlassButton>
+            <GlassButton size="sm" variant="secondary" disabled={currentPage >= pageCount - 1} onClick={() => setPageIndex(pageCount - 1)}>Last</GlassButton>
+          </div>
+        </div>
+      )}
 
       {data?.available && (
         <div className="text-[11px] text-[color:var(--tx-4)]">

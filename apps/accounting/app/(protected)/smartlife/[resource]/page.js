@@ -731,7 +731,7 @@ export default function SmartLifeResourcePage({ params }) {
         columns: reportColumns, rows: reportRows,
         lang,
         period: isInvoiceWorkspace ? dateFilterLabel(dateFilter, t, lang) : 'Current filtered view',
-        source: data?.connected ? 'SmartLife live read-only data' : data?.snapshot_available ? 'SmartLife synchronized snapshot' : 'SmartLife read-only source',
+        source: data?.connected ? 'SmartLife synchronized snapshot' : data?.snapshot_available ? 'SmartLife synchronized snapshot' : 'SmartLife read-only source',
         totals: [['Exported records', String(reportRows.length)]],
         fileName: `${resource}-report.pdf`, action,
       });
@@ -837,7 +837,7 @@ export default function SmartLifeResourcePage({ params }) {
   }
 
   return <div className="space-y-4 print:text-black">
-    <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Live source':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
+    <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Synchronized snapshot':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
     {syncNote && <GlassCard className="p-3 text-sm text-amber-300" role="alert">{syncNote}</GlassCard>}
     {syncStatusLine && <p className={`px-1 text-xs ${(countMismatch || modulesAttention.length) ? 'text-amber-300' : 'text-[color:var(--tx-3)]'}`}>{syncStatusLine}</p>}
     {/* Cross-module navigation lives in the Accounting sidebar (Shell.js) —
@@ -1106,7 +1106,7 @@ function ProductBalancesView({ data, error, loading, lastSync, sync, busy, lang 
       ].map(([metric, value]) => ({ metric, amount: value == null ? 'Data not available' : (metric.includes('Value') || metric.includes('Profit') ? money(value) : display(value)) }));
       await exportReportPdf({
         title: 'AL FAROOQUE ERP — Product Balances', period: 'Current synchronized snapshot',
-        source: data?.connected ? 'SmartLife live read-only data' : 'SmartLife read-only source',
+        source: data?.connected ? 'SmartLife synchronized snapshot' : 'SmartLife read-only source',
         columns: [{ key: 'metric', header: 'Metric' }, { key: 'amount', header: 'Amount' }], rows,
         lang, fileName: 'product-balances-report.pdf', action,
       });
@@ -1179,7 +1179,7 @@ function FinancialReportsView({ data, error, loading, lastSync, sync, busy, lang
   }
 
   return <div className="space-y-4">
-    <PageHeader title="Accounting / Financial Reports" description="Financial reporting and business performance" badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Live source' : 'Synchronized snapshot'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<><GlassButton variant="secondary" disabled={!data || !!reportBusy} onClick={() => runSummary('print')}>{reportBusy === 'print' ? 'Preparing…' : 'Print Summary'}</GlassButton><GlassButton variant="secondary" disabled={!data || !!reportBusy} onClick={() => runSummary('save')}>{reportBusy === 'save' ? 'Generating…' : 'Download PDF'}</GlassButton><GlassButton onClick={sync} disabled={busy}>{busy ? 'Synchronizing…' : 'Refresh / Sync'}</GlassButton></>} />
+    <PageHeader title="Accounting / Financial Reports" description="Financial reporting and business performance" badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Synchronized snapshot' : 'Synchronized snapshot'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<><GlassButton variant="secondary" disabled={!data || !!reportBusy} onClick={() => runSummary('print')}>{reportBusy === 'print' ? 'Preparing…' : 'Print Summary'}</GlassButton><GlassButton variant="secondary" disabled={!data || !!reportBusy} onClick={() => runSummary('save')}>{reportBusy === 'save' ? 'Generating…' : 'Download PDF'}</GlassButton><GlassButton onClick={sync} disabled={busy}>{busy ? 'Synchronizing…' : 'Refresh / Sync'}</GlassButton></>} />
 
     {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load financial reports.</div>}
     {loading && !data && <div className="py-8 text-center text-[color:var(--tx-3)]">Loading…</div>}

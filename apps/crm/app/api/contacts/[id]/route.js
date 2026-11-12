@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireSession, requireDelete , requireAction } = require('@/lib/http');
-const { readSmartLife, classifySmartErpError } = require('../../../../../shared/integrationPlatform');
+const { readAllSmartErpSnapshot, classifySmartErpError } = require('../../../../../shared/integrationPlatform');
 
 const EDITABLE = ['name', 'email', 'phone', 'company', 'job_title', 'contact_type', 'source', 'address', 'notes', 'tags', 'assigned_to', 'status'];
 
@@ -100,10 +100,12 @@ export async function GET(req, { params }) {
     lastSyncedAt: snapshotInvoices[0]?.last_synced_at || null,
   };
   try {
+    /* Whole synchronized datasets, not a live SmartERP login per contact view. The old live read
+       fetched only the first page (100 rows) of each list, so a customer beyond it was never matched. */
     const [customerResult, supplierResult, salesResult] = await Promise.all([
-      readSmartLife(sb, 'customers'),
-      readSmartLife(sb, 'suppliers'),
-      readSmartLife(sb, 'sales-invoices'),
+      readAllSmartErpSnapshot(sb, 'customers'),
+      readAllSmartErpSnapshot(sb, 'suppliers'),
+      readAllSmartErpSnapshot(sb, 'sales-invoices'),
     ]);
     const mappedIds = new Set(mappings.filter(mapping => ['smartlife','smarterp'].includes(clean(mapping.source_system))).map(mapping => String(mapping.source_record_id)));
     const email = clean(data.email);
@@ -117,9 +119,9 @@ export async function GET(req, { params }) {
     const invoiced = invoices.reduce((sum, record) => sum + amount(record?.grand_total ?? record?.total_amount ?? record?.total), 0);
     const paid = invoices.reduce((sum, record) => sum + amount(record?.paid), 0);
     smartErp = {
-      connected: true, status: 'connected', source: 'live', customers, suppliers, invoices,
+      connected: true, status: 'connected', source: 'synchronized_snapshot', customers, suppliers, invoices,
       summary: { invoiced, paid, outstanding: Math.max(0, invoiced - paid) },
-      lastSyncedAt: snapshotInvoices[0]?.last_synced_at || null,
+      lastSyncedAt: salesResult.lastSyncedAt || snapshotInvoices[0]?.last_synced_at || null,
     };
   } catch (smartErpError) {
     // Customer 360 remains available when the external read-only service is degraded — just classify why.

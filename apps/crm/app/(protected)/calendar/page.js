@@ -47,7 +47,7 @@ export default function CalendarPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">{t('calendar')}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <GlassButton variant="secondary" size="sm" onClick={() => setCursor(new Date(year, month - 1, 1))}>‹</GlassButton>
           <span className="text-sm font-medium text-[color:var(--tx-2)] min-w-[9rem] text-center">
             {cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
