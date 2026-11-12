@@ -21,9 +21,6 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
-const { parseCookies, COOKIE_NAME } = require('@/lib/auth');
-const { SSO_COOKIE_NAME } = require('@/lib/sso');
-const { readSmartLife } = require('@/lib/smartlife');
 const { earliestAndLatestBalance } = require('../../../../../shared/accountBalanceHistory');
 
 function r2(value) { return Math.round((Number(value) || 0) * 100) / 100; }
@@ -77,18 +74,17 @@ export async function GET(req) {
   let changeInInventory = null;
   let inventoryMovementNote = null;
   try {
-    const cookies = parseCookies(req.headers.get('cookie'));
-    const movementsResult = await readSmartLife('inventory-movements', {
-      appToken: cookies[COOKIE_NAME], ssoToken: cookies[SSO_COOKIE_NAME],
-    }, {});
-    const months = movementsResult?.records || [];
+    /* Read from the synchronized summary written by the central sync, not a live SmartERP
+       login on every page load. */
+    const { data: summaryRow } = await sb.from('erp_smartlife_summaries')
+      .select('payload, synced_at').eq('tenant_id', 'alfarooque').eq('summary_key', 'inventory-movements').maybeSingle();
+    const months = Array.isArray(summaryRow?.payload?.records) ? summaryRow.payload.records : [];
     if (months.length) {
       changeInInventory = r2(months.reduce((sum, m) => sum + (Number(m.total_cost) || 0), 0));
-      inventoryMovementNote = `Sum of ${months.length} month(s) of inventory cost movement reported live by SmartERP (products/get_inventory_movements) — a cost trend, not a balance-sheet inventory delta.`;
+      inventoryMovementNote = `Sum of ${months.length} month(s) of inventory cost movement synchronized from SmartERP (products/get_inventory_movements) at ${summaryRow.synced_at} — a cost trend, not a balance-sheet inventory delta.`;
     }
   } catch (e) {
-    /* Live SmartERP call failing (e.g. central integration proxy down)
-       must never surface as a fabricated 0 — leave changeInInventory
+    /* A read failure must never surface as a fabricated 0 — leave changeInInventory
        null (renders as N/A) and move on. */
   }
 

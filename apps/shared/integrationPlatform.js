@@ -350,7 +350,7 @@ async function readSmartErpSnapshot(sb, resource, query = {}) {
   let mappingQuery = sb.from('crm_record_mappings')
     .select('source_record_id,metadata,last_synced_at', { count: 'exact' })
     .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('entity_type', resource)
-    .order('updated_at', { ascending: false })
+    .order('source_record_num', { ascending: false, nullsFirst: false })
     .order('source_record_id', { ascending: true });
   if (exactId) mappingQuery = mappingQuery.eq('source_record_id', exactId);
   mappingQuery = search ? mappingQuery.limit(selectLimit) : mappingQuery.range(offset, offset + limit - 1);

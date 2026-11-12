@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
-const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../../../../../shared/integrationPlatform');
+const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, readProductBalances, readInventoryMovements, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../../../../../shared/integrationPlatform');
 const { upsertSmartErpFinancialRecords } = require('../../../../../../shared/financialRecords');
 const { upsertSmartErpAccountBalances } = require('../../../../../../shared/accountBalanceSnapshot');
 const { recordDailySnapshot } = require('../../../../../../shared/accountBalanceHistory');
@@ -68,6 +68,40 @@ async function upsertModuleStatus(sb, integrationId, moduleKey, patch) {
        process's stale lock is superseded once the lease expires. */
 const SMARTLIFE_SYNC_FRESH_MS = Number(process.env.SMARTLIFE_SYNC_FRESH_MS) || 5 * 60 * 1000;
 const SMARTLIFE_SYNC_LOCK_MS = Number(process.env.SMARTLIFE_SYNC_LOCK_MS) || 10 * 60 * 1000;
+/* After SmartERP rejects the login, automatic (background) syncs pause for this long so
+   page loads cannot keep hammering a rejecting account into a lockout. A manual Refresh
+   still runs: a person explicitly asked, and may just have fixed the credentials. */
+const SMARTLIFE_AUTH_COOLDOWN_MS = Number(process.env.SMARTLIFE_AUTH_COOLDOWN_MS) || 30 * 60 * 1000;
+
+function maxNumericId(records) {
+  let max = null;
+  for (const record of records || []) {
+    const n = Number(record?.id);
+    if (Number.isFinite(n) && (max === null || n > max)) max = n;
+  }
+  return max;
+}
+
+async function storedMappingCount(sb, resource) {
+  const { count, error } = await sb.from('crm_record_mappings')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('entity_type', resource);
+  return error ? null : (count ?? 0);
+}
+
+/* SmartERP's two summary endpoints return aggregates, not id-keyed lists, so they are stored
+   whole (replaced in place) rather than as mapped records. */
+async function syncSummary(sb, key, reader) {
+  const result = await reader(sb, { offset: '0', limit: '100' });
+  const records = result.records || [];
+  const reportedTotal = totalFrom(result.providerPayload);
+  const { error } = await sb.from('erp_smartlife_summaries').upsert({
+    tenant_id: 'alfarooque', summary_key: key,
+    payload: { records, reported_total: reportedTotal ?? records.length }, synced_at: new Date().toISOString(),
+  }, { onConflict: 'tenant_id,summary_key' });
+  if (error) throw error;
+  return { count: records.length, reportedTotal: reportedTotal ?? records.length };
+}
 
 export async function POST(req, { params }) {
   const { response, session } = await requireAction(req, 'add');
@@ -83,6 +117,14 @@ export async function POST(req, { params }) {
       return json({ skipped: true, reason: 'recent_sync', last_sync_at: integration.last_sync_at });
     }
   }
+  if (triggerType === 'background') {
+    const { data: lastRun } = await sb.from('crm_sync_runs').select('status,error_summary,completed_at')
+      .eq('integration_id', integration.id).order('started_at', { ascending: false }).limit(1).maybeSingle();
+    if (lastRun && lastRun.status !== 'success' && /authentication_failed/.test(lastRun.error_summary || '') && lastRun.completed_at
+      && Date.now() - new Date(lastRun.completed_at).getTime() < SMARTLIFE_AUTH_COOLDOWN_MS) {
+      return json({ skipped: true, reason: 'auth_cooldown', retry_after_ms: SMARTLIFE_AUTH_COOLDOWN_MS - (Date.now() - new Date(lastRun.completed_at).getTime()) });
+    }
+  }
   const leaseExpiredBefore = new Date(Date.now() - SMARTLIFE_SYNC_LOCK_MS).toISOString();
   const nowIso = new Date().toISOString();
   const { data: lockedRows, error: lockError } = await sb.from('crm_integrations')
@@ -92,6 +134,13 @@ export async function POST(req, { params }) {
     .select('id');
   if (lockError) return json({ error: 'Could not acquire synchronization lock.' }, 500);
   if (!lockedRows || !lockedRows.length) return json({ skipped: true, reason: 'already_running' });
+  /* Holding the lock proves no live run exists (a live one would have held a fresh lease),
+     so any run still marked 'running' from before the lease window was abandoned by a
+     crashed or timed-out process. Close it as failed so it cannot show as running forever. */
+  await sb.from('crm_sync_runs').update({
+    status: 'failed', completed_at: nowIso,
+    error_summary: 'abandoned: the process ended before completing (closed by a later synchronization)',
+  }).eq('integration_id', integration.id).eq('status', 'running').lt('started_at', leaseExpiredBefore);
   /* crm_sync_runs.trigger_type is constrained to manual/scheduled/webhook/
      system (see crm_sync_runs_trigger_type_check) — the new automatic
      login-triggered sync is recorded as 'system' (closest real fit: not a
@@ -147,12 +196,16 @@ export async function POST(req, { params }) {
             moduleErrors.push({ resource, status: 'incomplete', message: shortfall });
             await upsertModuleStatus(sb, integration.id, resource, {
               status: 'error', records_read: result.records.length, records_inserted: result.records.length,
+              source_total: result.reportedTotal ?? null, source_latest_id: maxNumericId(result.records),
+              stored_count: await storedMappingCount(sb, resource),
               last_error: `[incomplete] ${shortfall}`,
             });
             continue;
           }
           await upsertModuleStatus(sb, integration.id, resource, {
             status: 'connected', records_read: result.records.length, records_inserted: result.records.length,
+            source_total: result.reportedTotal ?? result.records.length, source_latest_id: maxNumericId(result.records),
+            stored_count: await storedMappingCount(sb, resource),
             last_synced_at: new Date().toISOString(), last_error: null,
           });
         } catch (moduleError) {
@@ -201,6 +254,28 @@ export async function POST(req, { params }) {
         moduleErrors.push({ resource: 'account-balances', status: classification, message });
         await upsertModuleStatus(sb, integration.id, 'account-balances', { status: dbStatus, last_error: classification === 'other_error' ? message : `[${classification}] ${message}` });
       }
+      /* Product balances and inventory movements: aggregate endpoints, stored whole so the
+         Accounting pages read the same synchronized dataset instead of querying SmartERP. */
+      for (const [key, reader] of [['product-balances', readProductBalances], ['inventory-movements', readInventoryMovements]]) {
+        try {
+          const summary = await syncSummary(sb, key, reader);
+          total += summary.count;
+          anyModuleConnected = true;
+          await upsertModuleStatus(sb, integration.id, key, {
+            status: 'connected', records_read: summary.count, records_inserted: summary.count,
+            source_total: summary.reportedTotal, stored_count: summary.count,
+            last_synced_at: new Date().toISOString(), last_error: null,
+          });
+        } catch (moduleError) {
+          const message = moduleError?.message || 'Synchronization failed.';
+          const classification = classifySmartErpError(moduleError);
+          const dbStatus = classification === 'permission_required' ? 'permission_required' : 'error';
+          moduleErrors.push({ resource: key, status: classification, message });
+          await upsertModuleStatus(sb, integration.id, key, { status: dbStatus, last_error: classification === 'other_error' ? message : `[${classification}] ${message}` });
+          if (classification === 'authentication_failed') { authFailed = true; break; }
+        }
+      }
+      if (!authFailed) {
       /* General ledger / journal entries — the real source behind Daily
          Move, Receipts and Cash Receipts. Incremental by design: walks
          forward from the highest entry id already stored (plus a short
@@ -221,6 +296,7 @@ export async function POST(req, { params }) {
         const dbStatus = classification === 'permission_required' ? 'permission_required' : 'error';
         moduleErrors.push({ resource: 'journal-entries', status: classification, message });
         await upsertModuleStatus(sb, integration.id, 'journal-entries', { status: dbStatus, last_error: classification === 'other_error' ? message : `[${classification}] ${message}` });
+      }
       }
       }
     }

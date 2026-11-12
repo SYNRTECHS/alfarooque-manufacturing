@@ -305,7 +305,7 @@ export default function PurchaseRequestsPage() {
   }
 
   return <div className="space-y-4">
-    <PageHeader title="Purchase Requests" description="AL FAROOQUE local records · planned/requested material, separate from actual SmartERP purchase invoices" actions={<GlassButton onClick={() => { setEditing(null); setForm({ material_description: '', quantity: '', unit: '', supplier: '', estimated_price: '', priority: 'Normal', required_date: '', inv_material_id: '', inv_product_id: '' }); setInvPicked(null); setInvQuery(''); setInvResults(null); setCreateOpen(true); }}>+ New Purchase Request</GlassButton>} />
+    <PageHeader title="Purchase Requests" description="AL FAROOQUE local records · planned/requested material, separate from actual SmartERP purchase invoices" badge={<GlassBadge tone="neutral">Internal records — not SmartLife data</GlassBadge>} actions={<GlassButton onClick={() => { setEditing(null); setForm({ material_description: '', quantity: '', unit: '', supplier: '', estimated_price: '', priority: 'Normal', required_date: '', inv_material_id: '', inv_product_id: '' }); setInvPicked(null); setInvQuery(''); setInvResults(null); setCreateOpen(true); }}>+ New Purchase Request</GlassButton>} />
 
     <GlassCard className="p-4">
       <ListToolbar className="mb-4">

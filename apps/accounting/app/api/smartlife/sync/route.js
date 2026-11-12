@@ -38,7 +38,7 @@ export async function GET(req) {
      returned on that module's last attempt. */
   let modules = [];
   if (data?.id) {
-    const mod = await sb.from('crm_integration_module_status').select('module_key,status,records_read,last_synced_at,last_attempted_at,last_error').eq('integration_id', data.id).order('module_key', { ascending: true });
+    const mod = await sb.from('crm_integration_module_status').select('module_key,status,records_read,source_total,source_latest_id,stored_count,last_synced_at,last_attempted_at,last_error').eq('integration_id', data.id).order('module_key', { ascending: true });
     if (!mod.error) modules = mod.data || [];
   }
   const localCounts = {};

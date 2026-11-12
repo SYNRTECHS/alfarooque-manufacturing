@@ -820,10 +820,10 @@ export default function SmartLifeResourcePage({ params }) {
   const syncModules = Array.isArray(syncData?.modules) ? syncData.modules : [];
   const modulesAttention = syncModules.filter(m => m.status !== 'connected');
   const thisModule = syncModules.find(m => m.module_key === backendResource);
-  const storedCount = syncData?.local_counts?.[backendResource];
-  const countMismatch = thisModule && Number.isFinite(storedCount) && Number(thisModule.records_read) !== storedCount;
+  const storedCount = Number.isFinite(thisModule?.stored_count) ? thisModule.stored_count : syncData?.local_counts?.[backendResource];
+  const countMismatch = thisModule && Number.isFinite(storedCount) && Number(thisModule.source_total ?? thisModule.records_read) !== storedCount;
   const syncStatusLine = syncData
-    ? `Source: SmartLife (SmartERP V3) · synchronized snapshot, not a live query · ${syncModules.length ? (modulesAttention.length ? `${modulesAttention.length} of ${syncModules.length} modules need attention (${modulesAttention.map(m => m.module_key).join(', ')})` : `all ${syncModules.length} modules read OK on the last attempt`) : 'module status not available'}${thisModule && Number.isFinite(storedCount) ? ` · this module: source read ${thisModule.records_read}, stored ${storedCount}${countMismatch ? ' — MISMATCH' : ''}` : ''}`
+    ? `Source: SmartLife (SmartERP V3) · synchronized snapshot, not a live query · ${syncModules.length ? (modulesAttention.length ? `${modulesAttention.length} of ${syncModules.length} modules need attention (${modulesAttention.map(m => m.module_key).join(', ')})` : `all ${syncModules.length} modules read OK on the last attempt`) : 'module status not available'}${thisModule && Number.isFinite(storedCount) ? ` · this module: source ${thisModule.source_total ?? thisModule.records_read}, stored ${storedCount}${Number.isFinite(thisModule.source_latest_id) ? `, latest source id ${thisModule.source_latest_id}` : ''}${countMismatch ? ' — MISMATCH' : ''}` : ''}`
     : '';
 
   if (resource === 'financial-reports') {
@@ -1112,7 +1112,7 @@ function ProductBalancesView({ data, error, loading, lastSync, sync, busy, lang 
   }
 
   return <div className="space-y-4 print:text-black">
-    <PageHeader title="Accounting / Product Balances" description="SmartLife source · read only · aggregate stock valuation" badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Live source' : 'Read source'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<><GlassButton variant="secondary" disabled={!record || !!reportBusy} onClick={() => runReport('print')}>{reportBusy === 'print' ? 'Preparing…' : 'Print'}</GlassButton><GlassButton variant="secondary" disabled={!record || !!reportBusy} onClick={() => runReport('save')}>{reportBusy === 'save' ? 'Generating…' : '⤓ Download PDF'}</GlassButton><GlassButton onClick={sync} disabled={busy}>{busy ? 'Synchronizing…' : 'Refresh / Sync'}</GlassButton></>} />
+    <PageHeader title="Accounting / Product Balances" description="SmartLife source · read only · aggregate stock valuation" badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Synchronized snapshot' : 'Read source'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<><GlassButton variant="secondary" disabled={!record || !!reportBusy} onClick={() => runReport('print')}>{reportBusy === 'print' ? 'Preparing…' : 'Print'}</GlassButton><GlassButton variant="secondary" disabled={!record || !!reportBusy} onClick={() => runReport('save')}>{reportBusy === 'save' ? 'Generating…' : '⤓ Download PDF'}</GlassButton><GlassButton onClick={sync} disabled={busy}>{busy ? 'Synchronizing…' : 'Refresh / Sync'}</GlassButton></>} />
     {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load product balances.</div>}
     {loading && !data && <div className="py-8 text-center text-[color:var(--tx-3)]">Loading…</div>}
     {data && !record && <GlassCard className="p-6"><p className="text-[color:var(--tx-3)]">No data available from SmartLife for this report.</p></GlassCard>}

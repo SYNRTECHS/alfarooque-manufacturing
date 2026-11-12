@@ -3,7 +3,7 @@
 const { json, requireSession , requireAction } = require('@/lib/http');
 const { parseCookies, COOKIE_NAME } = require('@/lib/auth');
 const { SSO_COOKIE_NAME } = require('@/lib/sso');
-const { SmartLifeConfigurationError, readSmartLife } = require('@/lib/smartlife');
+const { SmartLifeConfigurationError, SMARTLIFE_RESOURCES, readSmartLife, readSmartErpSnapshot } = require('@/lib/smartlife');
 const { getDb } = require('@/lib/db');
 const { computePeriodActivity } = require('@/lib/financialReportData');
 
@@ -100,6 +100,44 @@ export async function GET(req, { params }) {
     try { return await readLocalFirstAccountBalances(req); }
     catch (error) {
       console.error('[smartlife] local-first account-balances read failed, falling back to live SmartERP:', error && error.message);
+    }
+  }
+  /* Every other synchronized SmartLife list (customers, suppliers, products, categories,
+     brands, units, warehouses, tax, gift cards, coupons, accounts, cost centers, users,
+     cashiers) is served from the SAME central synchronized snapshot that Refresh / Sync
+     writes, so all pages show one consistent dataset. These pages used to log in to
+     SmartERP live on every load and 30-second poll: when that login was rejected they
+     showed SmartERP's login error, and the polling risked locking the account. Reading
+     the snapshot never contacts SmartERP; freshness is reported via last_synced_at and the
+     sync status panel. (Single-record detail reads, detail_id, still go to SmartERP.) */
+  if (params.resource === 'product-balances' || params.resource === 'inventory-movements') {
+    try {
+      const { data: row, error } = await getDb().from('erp_smartlife_summaries')
+        .select('payload, synced_at').eq('tenant_id', 'alfarooque').eq('summary_key', params.resource).maybeSingle();
+      if (error) throw error;
+      const records = Array.isArray(row?.payload?.records) ? row.payload.records : [];
+      return json({
+        source: 'SmartERP (local synchronized snapshot)', connected: true, records,
+        total: row?.payload?.reported_total ?? records.length, page: 1, offset: 0, limit: records.length,
+        last_synced_at: row?.synced_at || null, synchronized: !!row,
+      });
+    } catch (error) {
+      console.error('[smartlife] summary read failed:', error && error.message);
+      return json({ source: 'SmartERP (local synchronized snapshot)', connected: false, error: 'Could not read the synchronized data. Please retry.' }, 500);
+    }
+  }
+  if (SMARTLIFE_RESOURCES[params.resource] && !new URL(req.url).searchParams.get('detail_id')) {
+    try {
+      const query = Object.fromEntries(new URL(req.url).searchParams.entries());
+      const snap = await readSmartErpSnapshot(getDb(), params.resource, query);
+      return json({
+        source: 'SmartERP (local synchronized snapshot)', connected: true, records: snap.records,
+        total: snap.total, page: Math.floor(snap.offset / snap.limit) + 1, offset: snap.offset, limit: snap.limit,
+        last_synced_at: snap.lastSyncedAt,
+      });
+    } catch (error) {
+      console.error('[smartlife] snapshot read failed:', error && error.message);
+      return json({ source: 'SmartERP (local synchronized snapshot)', connected: false, error: 'Could not read the synchronized data. Please retry.' }, 500);
     }
   }
   try {
