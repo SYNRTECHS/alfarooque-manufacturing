@@ -1,0 +1,14 @@
+{
+  "name": "mohammed-card-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build and test tooling for Mohammed's standalone digital business card (card/mohammed.html). Dev-only: nothing here ships to the browser.",
+  "scripts": {
+    "build:qr": "node tools/build-qr.js",
+    "test": "node --test tests/card.test.js"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  }
+}
