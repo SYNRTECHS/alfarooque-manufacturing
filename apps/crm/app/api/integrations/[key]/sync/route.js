@@ -243,8 +243,11 @@ export async function POST(req, { params }) {
            blocks/fails the sync itself if this secondary write has an issue. */
         await recordDailySnapshot(sb, result.records).catch(() => {});
         anyModuleConnected = true;
+        const { count: storedBalances } = await sb.from('erp_smartlife_account_balances')
+          .select('id', { count: 'exact', head: true }).eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife');
         await upsertModuleStatus(sb, integration.id, 'account-balances', {
           status: 'connected', records_read: result.records.length, records_inserted: result.records.length,
+          source_total: result.total, source_latest_id: maxNumericId(result.records), stored_count: storedBalances ?? null,
           last_synced_at: new Date().toISOString(), last_error: null,
         });
       } catch (moduleError) {

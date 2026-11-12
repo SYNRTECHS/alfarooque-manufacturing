@@ -808,7 +808,10 @@ export default function SmartLifeResourcePage({ params }) {
   }
 
   const selectedInvoice = selected && DOCUMENT_RESOURCES.has(resource) ? invoiceView(selected, resource) : null;
-  const sourceLastSync = data?.last_synced_at || syncData?.integration?.last_sync_at;
+  /* "Last successful sync" is the last COMPLETE successful run, identical on every page.
+     A module's own row timestamp can be newer than that (it is written mid-run, and also by
+     partial runs), so it is only a fallback before any complete run has been recorded. */
+  const sourceLastSync = syncData?.integration?.last_sync_at || data?.last_synced_at;
   const lastSync = sourceLastSync ? new Date(sourceLastSync).toLocaleString() : 'Never';
   /* Last successful sync is shown separately from a later failed attempt, and
      a failure is surfaced instead of leaving a stale snapshot looking current. */
