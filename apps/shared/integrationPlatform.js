@@ -450,13 +450,29 @@ async function authenticateSmartErp(config, force = false) {
     app_type: 'desktop',
     app_version: '1.0.0',
   });
-  const payload = await smartErpRequest(new URL('user/login', config.baseUrl), {
-    method: 'POST',
-    isLogin: true,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'app-lang': 'arabic' },
-    body,
-  });
-  if (payload?.logged_in === false || payload?.success === false) throw new Error('SmartERP authentication was rejected.');
+  let payload;
+  try {
+    payload = await smartErpRequest(new URL('user/login', config.baseUrl), {
+      method: 'POST',
+      isLogin: true,
+      headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'app-lang': 'arabic' },
+      body,
+    });
+  } catch (error) {
+    /* A response from SmartERP that refuses the login (as opposed to a network failure or a
+       non-JSON page) is an authentication failure. It is tagged so a sync can stop after the first
+       rejection instead of repeating the same failing login for every module. */
+    if (error && !error.isNetworkFailure && !error.isNonJson && error.name !== 'AbortError') {
+      error.isAuthFailure = true;
+      error.message = 'SmartERP rejected the login (check SMARTLIFE_COMPANY, SMARTLIFE_USERNAME and SMARTLIFE_PASSWORD for this deployment).';
+    }
+    throw error;
+  }
+  if (payload?.logged_in === false || payload?.success === false) {
+    const rejected = new Error('SmartERP rejected the login (check SMARTLIFE_COMPANY, SMARTLIFE_USERNAME and SMARTLIFE_PASSWORD for this deployment).');
+    rejected.isAuthFailure = true;
+    throw rejected;
+  }
   if (!payload?.access_token || typeof payload.access_token !== 'string') throw new Error('SmartERP authentication did not return an access token.');
   if (payload.company && String(payload.company) !== config.company) throw new Error('SmartERP authenticated a different company.');
   tokenCache = { key: cacheKey, token: payload.access_token, expiresAt: Date.now() + TOKEN_TTL_MS };
@@ -615,6 +631,7 @@ async function auditIntegration(sb, integrationId, actorId, action, details = {}
 function classifySmartErpError(error) {
   const message = typeof error === 'string' ? error : (error?.message || '');
   if (error && typeof error === 'object') {
+    if (error.isAuthFailure) return 'authentication_failed';
     if (error.isNetworkFailure || error.name === 'AbortError') return 'connection_error';
     if (error.isNonJson) return 'endpoint_or_version_mismatch';
     if (error.status === 401 && /unauthorized to access the requested resource/i.test(message)) return 'permission_required';

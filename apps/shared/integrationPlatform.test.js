@@ -123,6 +123,24 @@ test('readAllSmartLife dedupes overlapping pages and reports an incomplete walk'
   assert.equal(result.complete, false);
 });
 
+test('a rejected SmartERP login is classified as authentication_failed (so a sync can stop instead of retrying per module)', async () => {
+  setV3Env();
+  let loginCalls = 0;
+  global.fetch = async () => { loginCalls += 1; return { ok: true, status: 200, text: async () => JSON.stringify({ success: false, message: 'login failed' }) }; };
+  await assert.rejects(() => readAllSmartLife(db(), 'products'), error => {
+    assert.equal(error.isAuthFailure, true);
+    assert.equal(classifySmartErpError(error), 'authentication_failed');
+    assert.match(error.message, /rejected the login/);
+    assert.doesNotMatch(error.message, /password\s*[:=]/i);
+    return true;
+  });
+  assert.equal(loginCalls, 1, 'a rejected login is not retried within the same read');
+  // a network failure is NOT an authentication failure
+  global.fetch = async () => { throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }); };
+  clearSmartErpTokenForTests();
+  await assert.rejects(() => readAllSmartLife(db(), 'products'), error => classifySmartErpError(error) !== 'authentication_failed');
+});
+
 test('a failed page propagates instead of being treated as an empty result', async () => {
   setV3Env();
   global.fetch = async (url) => {

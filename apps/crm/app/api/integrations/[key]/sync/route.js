@@ -115,6 +115,7 @@ export async function POST(req, { params }) {
     let total = 0;
     const moduleErrors = [];
     let anyModuleConnected = false;
+    let authFailed = false;
     if (params.key === 'smartlife') {
       /* Each resource is synchronized independently — a module the account has
          no permission for (or one that fails outright) must never abort the
@@ -166,8 +167,16 @@ export async function POST(req, { params }) {
           const dbStatus = classification === 'permission_required' ? 'permission_required' : 'error';
           moduleErrors.push({ resource, status: classification, message });
           await upsertModuleStatus(sb, integration.id, resource, { status: dbStatus, last_error: classification === 'other_error' ? message : `[${classification}] ${message}` });
+          /* SmartERP refused the login itself. Every remaining module would repeat the same
+             failing login, which can lock the account, so stop here and say so. */
+          if (classification === 'authentication_failed') {
+            authFailed = true;
+            moduleErrors.push({ resource: '(remaining modules)', status: 'skipped', message: 'not attempted because SmartERP rejected the login' });
+            break;
+          }
         }
       }
+      if (!authFailed) {
       /* Account Balances (Trial Balance's data source) — same isolated
          try/catch-per-resource pattern as the loop above, tracked under
          its own module-status row. */
@@ -212,6 +221,7 @@ export async function POST(req, { params }) {
         const dbStatus = classification === 'permission_required' ? 'permission_required' : 'error';
         moduleErrors.push({ resource: 'journal-entries', status: classification, message });
         await upsertModuleStatus(sb, integration.id, 'journal-entries', { status: dbStatus, last_error: classification === 'other_error' ? message : `[${classification}] ${message}` });
+      }
       }
     }
     const completedAt = new Date().toISOString();
