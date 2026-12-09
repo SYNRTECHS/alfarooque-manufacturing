@@ -9,11 +9,13 @@ import DateFilter, { dateFilterLabel } from '@/components/DateFilter';
 import { resolveDateRange } from '@/lib/resolveDateRange';
 import ListPagination from '@/components/ListPagination';
 import { useLanguage } from '@/lib/i18n';
+import { computeDocument } from '@/lib/documentMath';
+import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 
 const STATUSES = ['Draft', 'Sent', 'Paid', 'Overdue', 'Cancelled', 'Partially Paid'];
 function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Overdue' ? 'error' : s === 'Sent' ? 'info' : 'neutral'; }
 function fmt(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFractionDigits: 2 }); }
-const emptyLine = () => ({ description: '', qty: 1, unit_price: '', tax_rate: 15 });
+const emptyLine = () => ({ description: '', qty: 1, unit_price: '', discount_pct: 0, tax_rate: 15 });
 
 export default function InvoicesPage() {
   const { t, lang } = useLanguage();
@@ -26,6 +28,8 @@ export default function InvoicesPage() {
   const [form, setForm] = useState({});
   const [lines, setLines] = useState([emptyLine()]);
   const [saving, setSaving] = useState(false);
+  const [idemKey, setIdemKey] = useState(() => newIdempotencyKey());
+  const [busyId, setBusyId] = useState('');
   const [reportBusy, setReportBusy] = useState('');
   const { from: dateFrom, to: dateTo } = resolveDateRange(dateFilter);
 
@@ -79,49 +83,59 @@ export default function InvoicesPage() {
     finally { setReportBusy(''); }
   }
 
-  const lineSubtotal = lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0), 0);
-  const lineTax = lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0) * ((Number(l.tax_rate) || 0) / 100), 0);
-  const hasLines = lines.some(l => l.description && Number(l.unit_price) > 0);
+  /* Exact-decimal preview using the same engine and rounding as the database (lib/documentMath.js). */
+  const preview = useMemo(() => {
+    const filled = lines.filter(l => l.description || l.unit_price !== '');
+    if (!filled.length) return { error: '', totals: null };
+    try { return { error: '', totals: computeDocument(filled).totals }; }
+    catch (e) { return { error: e.message, totals: null }; }
+  }, [lines]);
+  const hasLines = !!preview.totals;
 
   function updateLine(i, patch) { setLines(ls => ls.map((l, idx) => idx === i ? { ...l, ...patch } : l)); }
   function addLine() { setLines(ls => [...ls, emptyLine()]); }
   function removeLine(i) { setLines(ls => ls.length > 1 ? ls.filter((_, idx) => idx !== i) : ls); }
 
   async function createInvoice() {
+    if (!hasLines) { toast(preview.error || 'Add at least one line with a description and price.', 'error'); return; }
     setSaving(true);
     try {
-      const payload = hasLines ? { ...form, lines: lines.filter(l => l.description) } : form;
-      const res = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed to create invoice');
-      toast('Invoice created', 'success');
+      const payload = { ...form, lines: lines.filter(l => l.description) };
+      await documentRequest('/api/invoices', 'POST', payload, idemKey);
+      toast('Draft saved. Issue it to get a invoice number.', 'success');
       setShowForm(false);
       setForm({});
       setLines([emptyLine()]);
+      setIdemKey(newIdempotencyKey());
       refresh();
     } catch (e) { toast(e.message, 'error'); }
     finally { setSaving(false); }
   }
 
-  async function updateStatus(id, newStatus) {
-    const res = await fetch(`/api/invoices/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: newStatus }) });
-    if (res.ok) { toast('Status updated', 'success'); refresh(); }
-    else toast('Update failed', 'error');
+  async function act(doc, body, okMessage) {
+    setBusyId(doc.id);
+    try { await documentRequest(`/api/invoices/${doc.id}`, 'PATCH', { ...body, expected_version: doc.version }); toast(okMessage, 'success'); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { setBusyId(''); refresh(); }
   }
+  const issueDoc = doc => { if (confirm('Issue this invoice? It gets its number and can no longer be edited.')) act(doc, { action: 'issue' }, 'Invoice issued'); };
+  const cancelDoc = doc => { const reason = prompt('Reason for cancelling this issued invoice:'); if (reason && reason.trim()) act(doc, { action: 'cancel', reason }, 'Invoice cancelled'); };
 
-  async function del(id) {
-    if (!confirm('Delete this invoice?')) return;
-    const res = await fetch(`/api/invoices/${id}`, { method: 'DELETE' });
-    if (res.ok) { toast('Deleted', 'success'); refresh(); }
-    else toast('Delete failed', 'error');
+  async function del(doc) {
+    if (!confirm('Delete this draft invoice?')) return;
+    setBusyId(doc.id);
+    try { await documentRequest(`/api/invoices/${doc.id}`, 'DELETE'); toast('Draft deleted', 'success'); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { setBusyId(''); refresh(); }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-white">Invoices</h1>
-        <GlassButton onClick={() => setShowForm(true)}>+ New Invoice</GlassButton>
+        <GlassButton onClick={() => { setIdemKey(newIdempotencyKey()); setShowForm(true); }}>+ New Invoice</GlassButton>
       </div>
+      <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">Native Alfarooque invoices. A draft can be edited; issuing assigns the number and locks it. Imported SmartLife invoices are under Sales, Sales Invoices (read-only). Native invoices are not included in dashboard, VAT or report totals until the cutover is approved.</div>
 
       <GlassCard>
         <div className="flex gap-3 mb-4">
@@ -150,7 +164,7 @@ export default function InvoicesPage() {
           <tbody>
             {invoices.map(inv => (
               <tr key={inv.id} className="border-b border-white/5 hover:bg-white/5">
-                <GlassTd className="font-mono">{inv.invoice_number || inv.id.slice(0, 8)}</GlassTd>
+                <GlassTd className="font-mono">{inv.invoice_number || 'Draft'}</GlassTd>
                 <GlassTd>{inv.customer_name}</GlassTd>
                 <GlassTd>{inv.invoice_date}</GlassTd>
                 <GlassTd className="text-slate-400">{inv.due_date || '—'}</GlassTd>
@@ -159,9 +173,9 @@ export default function InvoicesPage() {
                 <GlassTd>
                   <div className="flex gap-1 flex-wrap">
                     <Link href={`/invoices/${inv.id}`}><GlassButton variant="secondary" size="sm">View</GlassButton></Link>
-                    {inv.status === 'Draft' && <GlassButton variant="secondary" size="sm" onClick={() => updateStatus(inv.id, 'Sent')}>Send</GlassButton>}
-                    {inv.status === 'Sent' && <GlassButton variant="secondary" size="sm" onClick={() => updateStatus(inv.id, 'Paid')}>Mark Paid</GlassButton>}
-                    <GlassButton variant="danger" size="sm" onClick={() => del(inv.id)}>Del</GlassButton>
+                    {inv.status === 'Draft' && <GlassButton variant="secondary" size="sm" disabled={busyId === inv.id} onClick={() => issueDoc(inv)}>Issue</GlassButton>}
+                    {inv.status === 'Draft' && <GlassButton variant="danger" size="sm" disabled={busyId === inv.id} onClick={() => del(inv)}>Delete</GlassButton>}
+                    {inv.status === 'Sent' && <GlassButton variant="secondary" size="sm" disabled={busyId === inv.id} onClick={() => cancelDoc(inv)}>Cancel</GlassButton>}
                   </div>
                 </GlassTd>
               </tr>
@@ -179,7 +193,7 @@ export default function InvoicesPage() {
         <GlassModal title="New Invoice" onClose={() => setShowForm(false)} footer={
           <div className="flex gap-2 justify-end">
             <GlassButton variant="secondary" onClick={() => setShowForm(false)}>Cancel</GlassButton>
-            <GlassButton onClick={createInvoice} disabled={saving}>{saving ? 'Creating…' : 'Create'}</GlassButton>
+            <GlassButton onClick={createInvoice} disabled={saving}>{saving ? 'Saving…' : 'Save draft'}</GlassButton>
           </div>
         }>
           <div className="grid grid-cols-2 gap-4">
@@ -188,6 +202,9 @@ export default function InvoicesPage() {
             </GlassField>
             <GlassField label="Customer Email">
               <GlassInput type="email" value={form.customer_email || ''} onChange={e => setForm(f => ({ ...f, customer_email: e.target.value }))} />
+            </GlassField>
+            <GlassField label="Customer VAT Number">
+              <GlassInput value={form.customer_vat_number || ''} onChange={e => setForm(f => ({ ...f, customer_vat_number: e.target.value }))} dir="ltr" />
             </GlassField>
             <GlassField label="Invoice Date">
               <GlassInput type="date" value={form.invoice_date || ''} onChange={e => setForm(f => ({ ...f, invoice_date: e.target.value }))} />
@@ -210,31 +227,22 @@ export default function InvoicesPage() {
             <div className="space-y-2">
               {lines.map((l, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2 items-center">
-                  <div className="col-span-5"><GlassInput placeholder="Description" value={l.description} onChange={e => updateLine(i, { description: e.target.value })} /></div>
+                  <div className="col-span-4"><GlassInput placeholder="Description" value={l.description} onChange={e => updateLine(i, { description: e.target.value })} /></div>
                   <div className="col-span-2"><GlassInput type="number" placeholder="Qty" value={l.qty} onChange={e => updateLine(i, { qty: e.target.value })} /></div>
                   <div className="col-span-2"><GlassInput type="number" placeholder="Unit Price" value={l.unit_price} onChange={e => updateLine(i, { unit_price: e.target.value })} /></div>
-                  <div className="col-span-2"><GlassInput type="number" placeholder="Tax %" value={l.tax_rate} onChange={e => updateLine(i, { tax_rate: e.target.value })} /></div>
+                  <div className="col-span-1"><GlassInput type="number" placeholder="Disc %" value={l.discount_pct} onChange={e => updateLine(i, { discount_pct: e.target.value })} dir="ltr" /></div>
+                  <div className="col-span-2"><GlassInput type="number" placeholder="Tax %" value={l.tax_rate} onChange={e => updateLine(i, { tax_rate: e.target.value })} dir="ltr" /></div>
                   <div className="col-span-1"><GlassButton variant="danger" size="sm" onClick={() => removeLine(i)} disabled={lines.length <= 1}>✕</GlassButton></div>
                 </div>
               ))}
             </div>
-            {hasLines ? (
-              <div className="flex justify-end gap-6 mt-3 text-sm text-slate-300">
-                <span>Subtotal: {fmt(lineSubtotal)}</span>
-                <span>VAT: {fmt(lineTax)}</span>
-                <span className="font-semibold text-white">Total: {fmt(lineSubtotal + lineTax)}</span>
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-4 mt-3">
-                <GlassField label="Subtotal (no line items)">
-                  <GlassInput type="number" step="0.01" value={form.subtotal || ''} onChange={e => setForm(f => ({ ...f, subtotal: e.target.value }))} />
-                </GlassField>
-                <GlassField label="VAT Amount">
-                  <GlassInput type="number" step="0.01" value={form.tax_amount || ''} onChange={e => setForm(f => ({ ...f, tax_amount: e.target.value }))} />
-                </GlassField>
-                <GlassField label="Total Amount">
-                  <GlassInput type="number" step="0.01" value={form.total_amount || ''} onChange={e => setForm(f => ({ ...f, total_amount: e.target.value }))} />
-                </GlassField>
+            {preview.error && <div className="mt-3 text-sm text-red-400">{preview.error}</div>}
+            {hasLines && (
+              <div className="flex justify-end gap-6 mt-3 text-sm text-slate-300" dir="ltr">
+                <span>Subtotal: {preview.totals.subtotal}</span>
+                {Number(preview.totals.discount) > 0 && <span>Discount: {preview.totals.discount}</span>}
+                <span>VAT: {preview.totals.tax}</span>
+                <span className="font-semibold text-white">Total: {preview.totals.total}</span>
               </div>
             )}
           </div>

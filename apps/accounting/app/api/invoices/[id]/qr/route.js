@@ -17,6 +17,7 @@ export async function GET(req, { params }) {
   const sb = getDb();
   const { data: invoice } = await sb.from('acc_invoices').select('*').eq('id', params.id).maybeSingle();
   if (!invoice) return json({ error: 'Invoice not found.' }, 404);
+  if (invoice.status === 'Draft') return json({ error: 'A draft has no tax-invoice QR. Issue it first.' }, 409);
 
   const { data: settings } = await sb.from('acc_settings').select('company_name, vat_number').maybeSingle();
 
@@ -25,7 +26,7 @@ export async function GET(req, { params }) {
     const tlvBase64 = buildZatcaTlvBase64({
       sellerName: seller.sellerName,
       vatNumber: seller.vatNumber,
-      timestamp: invoice.created_at || invoice.invoice_date,
+      timestamp: invoice.issued_at || invoice.created_at || invoice.invoice_date,
       total: invoice.total_amount,
       vatTotal: invoice.tax_amount,
     });
