@@ -170,7 +170,7 @@ export default function DashboardPage() {
                     <div key={inv.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
                       <div className="min-w-0">
                         <span className="text-[color:var(--tx)] font-medium" dir="ltr">{inv.source_reference || '—'}</span>
-                        {inv.party_name && <span className="text-[color:var(--tx-3)] ms-2 truncate">{inv.party_name}</span>}
+                        {inv.party_name && <span className="text-[color:var(--tx-3)] ms-2 block truncate">{inv.party_name}</span>}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[color:var(--tx-2)]" dir="ltr">SAR {fmt(inv.total_amount)}</span>

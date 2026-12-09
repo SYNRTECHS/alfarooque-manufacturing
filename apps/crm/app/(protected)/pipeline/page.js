@@ -54,9 +54,9 @@ export default function PipelinePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">Sales Pipeline</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {data && (
             <div className="text-sm text-[color:var(--tx-3)]">
               <span className="text-[color:var(--tx)] font-medium">{data.total_open}</span> open deals ·{' '}
