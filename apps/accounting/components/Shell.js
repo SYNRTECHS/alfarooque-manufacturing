@@ -280,7 +280,10 @@ export default function Shell({ children, active }) {
         <header className="af-topbar min-h-16 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:h-16 lg:py-0 lg:flex-nowrap px-4 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)]">
           <button className="lg:hidden glass-ctrl gbtn--icon" onClick={() => setSidebarOpen(o => !o)}>☰</button>
           <div className="flex-1" />
-          <AppSwitcherButtons user={user} />
+          {/* On phones the switcher gets its own full-width row and scrolls sideways instead of stacking. */}
+          <div className="order-last w-full min-w-0 overflow-x-auto lg:order-none lg:w-auto [&>div]:flex-nowrap">
+            <AppSwitcherButtons user={user} />
+          </div>
           <button type="button" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="glass-ctrl" title="Toggle language">
             <span className="ctrl-label">{lang === 'ar' ? 'EN' : 'ع'}</span>
           </button>
