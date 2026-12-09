@@ -44,6 +44,8 @@ export default function NativeDocumentDetail({ kind }) {
   const [qr, setQr] = useState(null);
   const [pay, setPay] = useState({ amount: '', account_key: 'bank', payment_date: new Date().toISOString().slice(0, 10), reference: '' });
   const [payKey, setPayKey] = useState(() => newIdempotencyKey());
+  /* One key per duplicate intent: a double click or a retry after a lost reply returns the same new draft. */
+  const [dupKey, setDupKey] = useState(() => newIdempotencyKey());
   const doc = data && data[cfg.key];
   const status = doc && doc.status;
 
@@ -80,6 +82,20 @@ export default function NativeDocumentDetail({ kind }) {
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); refresh(); }
   }
+  async function duplicateDoc() {
+    setBusy(true);
+    try {
+      const result = await documentRequest(`${cfg.api}/${id}`, 'PATCH', { action: 'duplicate' }, dupKey);
+      const copy = result[cfg.key];
+      setDupKey(newIdempotencyKey());
+      toast(L('Draft copy created', 'تم إنشاء نسخة كمسودة'), 'success');
+      router.push(`/${kind === 'invoice' ? 'invoices' : 'bills'}/${copy.id}`);
+    } catch (e) { toast(e.message, 'error'); setBusy(false); }
+  }
+  const editNotes = () => {
+    const notes = prompt(L('Note on this document (amounts, lines and status do not change):', 'ملاحظة على هذا المستند (لا تتغير المبالغ أو البنود أو الحالة):'), doc.notes || '');
+    if (notes !== null) run({ action: 'notes', notes }, L('Note saved', 'تم حفظ الملاحظة'));
+  };
   async function del() {
     if (!confirm(`Delete this draft ${cfg.title}?`)) return;
     setBusy(true);
@@ -100,6 +116,8 @@ export default function NativeDocumentDetail({ kind }) {
           {status === 'Draft' && perm.edit && <Link href={`${cfg.list}?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
           {status === 'Draft' && canPost && perm.post && <GlassButton onClick={postDoc} disabled={busy}>{L('Post', 'ترحيل')}</GlassButton>}
           {status === 'Posted' && perm.reverse && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Credit note', 'إشعار دائن') : L('Reverse', 'عكس')}</GlassButton>}
+          {perm.add && <GlassButton variant="secondary" onClick={duplicateDoc} disabled={busy}>{L('Duplicate', 'نسخ')}</GlassButton>}
+          {status !== 'Draft' && perm.edit && <GlassButton variant="secondary" onClick={editNotes} disabled={busy}>{L('Edit note', 'تعديل الملاحظة')}</GlassButton>}
           {perm.print && <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>}
           {status === 'Draft' && perm.delete && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
         </div>

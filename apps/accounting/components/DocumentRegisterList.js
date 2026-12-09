@@ -134,6 +134,32 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
         + (status ? ` — ${status}` : '')
         + (dateFilter.preset !== 'all' ? ` — Period: ${dateFilterLabel(dateFilter, t, lang)}` : '')
         + (search.trim() ? ` — Search: "${search.trim()}"` : '');
+      const rows = all.map(r => ({
+        ...r, numberText: r.number || 'Draft', totalText: `${r.currency || 'SAR'} ${fmt(r.total_amount)}`,
+        balanceText: fmt(r.balance_amount), sourceText: r.source === 'native' ? 'Alfarooque' : 'SmartLife',
+        totalsText: r.in_totals ? 'Yes' : 'No',
+      }));
+      if (action === 'excel') {
+        /* Same filtered rows as Print/PDF; amounts as numbers so Excel can total them. */
+        const response = await fetch('/api/export/xlsx', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sheetName: sale ? 'Sales Invoices' : 'Purchase Invoices', filename: sale ? 'sales-invoices.xlsx' : 'purchase-invoices.xlsx', rtl: lang === 'ar',
+            columns: [
+              { key: 'numberText', header: 'Number' }, { key: 'party', header: sale ? 'Customer' : 'Supplier' }, { key: 'doc_date', header: 'Date' },
+              { key: 'currency', header: 'Currency' }, { key: 'total', header: 'Total' }, { key: 'balance', header: 'Balance' },
+              { key: 'status', header: 'Status' }, { key: 'sourceText', header: 'Source' }, { key: 'totalsText', header: 'In totals' },
+            ],
+            rows: rows.map(r => ({ numberText: r.numberText, party: r.party, doc_date: r.doc_date, currency: r.currency || 'SAR',
+              total: Number(r.total_amount || 0), balance: Number(r.balance_amount || 0), status: r.status, sourceText: r.sourceText, totalsText: r.totalsText })),
+          }),
+        });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Could not generate the Excel file.');
+        const url = URL.createObjectURL(await response.blob());
+        const a = document.createElement('a'); a.href = url; a.download = sale ? 'sales-invoices.xlsx' : 'purchase-invoices.xlsx'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
       await exportReportPdf({
         title,
         columns: [
@@ -141,11 +167,7 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
           { key: 'doc_date', header: 'Date' }, { key: 'totalText', header: 'Total' }, { key: 'balanceText', header: 'Balance' },
           { key: 'status', header: 'Status' }, { key: 'sourceText', header: 'Source' }, { key: 'totalsText', header: 'In totals' },
         ],
-        rows: all.map(r => ({
-          ...r, numberText: r.number || 'Draft', totalText: `${r.currency || 'SAR'} ${fmt(r.total_amount)}`,
-          balanceText: fmt(r.balance_amount), sourceText: r.source === 'native' ? 'Alfarooque' : 'SmartLife',
-          totalsText: r.in_totals ? 'Yes' : 'No',
-        })),
+        rows,
         totals: [['Documents exported', String(all.length)]],
         fileName: sale ? 'sales-invoices.pdf' : 'purchase-invoices.pdf', action,
       });
@@ -204,6 +226,7 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
         <DateFilter value={dateFilter} onChange={v => reset(setDateFilter)(v)} t={t} lang={lang} />
         {canExport && <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!total || !!reportBusy}>{reportBusy === 'print' ? L('Preparing…', 'جارٍ التحضير…') : L('Print', 'طباعة')}</GlassButton>}
         {canExport && <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? L('Generating…', 'جارٍ الإنشاء…') : L('Download PDF', 'تنزيل PDF')}</GlassButton>}
+        {canExport && <GlassButton variant="secondary" onClick={() => runReport('excel')} disabled={!total || !!reportBusy}>{reportBusy === 'excel' ? L('Generating…', 'جارٍ الإنشاء…') : L('Excel', 'إكسل')}</GlassButton>}
       </div>
 
       {error && <div role="alert" className="mb-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-[color:var(--tx)]">{L('Could not load the documents. ', 'تعذر تحميل المستندات. ')}<button type="button" className="underline" onClick={refresh}>{L('Retry', 'إعادة المحاولة')}</button></div>}

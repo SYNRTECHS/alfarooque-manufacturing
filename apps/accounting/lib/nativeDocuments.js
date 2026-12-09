@@ -124,6 +124,45 @@ async function recordPayment(sb, kind, id, body, actor, headerKey) {
 }
 const reversePayment = (sb, paymentId, reason, actor) => call(sb, 'acc_reverse_payment', { p_payment: paymentId, p_reason: String(reason || ''), p_actor: actor });
 
+/* Pure: the draft payload that duplicating a document creates. Party, notes, currency, project, destination and every
+   line are copied; the new draft is dated today and keeps the original's payment terms (days from date to due date).
+   Numbers, status, payments, journals and stock movements are not copied: the copy is an ordinary draft. */
+function duplicatePayload(kind, doc, lines, today) {
+  const dateKey = kind === 'invoice' ? 'invoice_date' : 'bill_date';
+  const days = doc.due_date && doc[dateKey] ? Math.round((Date.parse(doc.due_date) - Date.parse(doc[dateKey])) / 86400000) : null;
+  const due = days !== null && days >= 0 ? new Date(Date.parse(today) + days * 86400000).toISOString().slice(0, 10) : undefined;
+  const copy = kind === 'invoice'
+    ? ['customer_name', 'customer_email', 'customer_address', 'customer_vat_number', 'currency', 'notes', 'project_id', 'warehouse_id']
+    : ['vendor_name', 'vendor_email', 'vendor_address', 'vendor_vat_number', 'currency', 'notes', 'project_id', 'destination_type', 'destination_warehouse_id', 'asset_category'];
+  const payload = { [dateKey]: today, due_date: due };
+  for (const key of copy) if (doc[key] !== null && doc[key] !== undefined) payload[key] = doc[key];
+  payload.lines = lines.map(line => ({
+    description: line.description, qty: line.qty, unit_price: kind === 'invoice' ? line.unit_price : (line.unit_cost ?? line.unit_price),
+    discount_pct: line.discount_pct ?? 0, tax_rate: line.tax_rate, tax_code_id: line.tax_code_id || undefined,
+    inv_product_id: line.inv_product_id || undefined, inv_material_id: line.inv_material_id || undefined,
+  }));
+  return payload;
+}
+
+/* Duplicate a native document into a new draft. A retried click with the same Idempotency-Key returns the same draft. */
+async function duplicate(sb, kind, id, actor, headerKey, today = new Date().toISOString().slice(0, 10)) {
+  const table = kind === 'invoice' ? 'acc_invoices' : 'acc_bills';
+  const lineTable = kind === 'invoice' ? 'acc_invoice_lines' : 'acc_bill_lines';
+  const [{ data: doc, error: docError }, { data: lines, error: lineError }] = await Promise.all([
+    sb.from(table).select('*').eq('id', id).maybeSingle(),
+    sb.from(lineTable).select('*').eq(kind === 'invoice' ? 'invoice_id' : 'bill_id', id).order('sort_order'),
+  ]);
+  if (docError || lineError) throw new DocumentError(500, 'SERVER_ERROR', 'Could not complete the request.');
+  if (!doc) throw new DocumentError(404, 'NOT_FOUND', ERRORS.NOT_FOUND[1]);
+  const key = String(headerKey || '').trim().slice(0, 120);
+  if (!key) throw new DocumentError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Duplicate needs an Idempotency-Key header so a double click creates one draft.');
+  return saveDraft(sb, kind, duplicatePayload(kind, doc, lines || [], today), actor, { headerKey: `dup:${id}:${key}` });
+}
+
+/* Change the note on any native document, including posted, paid or reversed ones. Nothing else changes. */
+const updateNotes = (sb, kind, id, notes, expectedVersion, actor) =>
+  call(sb, 'acc_update_document_notes', { p_doc_type: kind, p_id: id, p_notes: String(notes ?? ''), p_expected_version: version(expectedVersion), p_actor: actor });
+
 /* What the UI may offer. Reads the same gates the database enforces, so a hidden button never hides a working path. */
 async function capabilities(sb) {
   const [{ data: settings }, { data: mapped }] = await Promise.all([
@@ -155,5 +194,5 @@ function errorResponse(json, error) {
 
 module.exports = {
   DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
-  recordPayment, reversePayment, capabilities, payments, errorResponse,
+  recordPayment, reversePayment, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
 };

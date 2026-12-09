@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
-const { saveDraft, post, reverse, removeDraft, reversePayment, capabilities, payments, errorResponse } = require('@/lib/nativeDocuments');
+const { saveDraft, post, reverse, removeDraft, reversePayment, capabilities, payments, errorResponse, duplicate, updateNotes } = require('@/lib/nativeDocuments');
 
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'view');
@@ -24,7 +24,8 @@ export async function GET(req, { params }) {
    Status is never set directly: Draft -> Posted -> Partially Paid / Paid, or Posted -> Reversed. */
 /* Each action needs its own permission: saving a draft is Edit, posting is Post, a credit note / reversal is Reverse,
    reversing a payment is Record payment (Settings -> Users & Permissions). */
-const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment' };
+/* Duplicate creates a new draft, so it needs Add; changing the note on a posted document needs Edit. */
+const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment', duplicate: 'add', notes: 'edit' };
 
 export async function PATCH(req, { params }) {
   const body = await req.json().catch(() => ({}));
@@ -49,7 +50,15 @@ export async function PATCH(req, { params }) {
       const result = await reversePayment(sb, body.payment_id, body.reason, session.sub);
       return json({ payment: result.payment, replayed: !!result.replayed });
     }
-    return json({ error: "Use action 'save', 'post', 'reverse' or 'reverse_payment'. Status cannot be set directly." }, 400);
+    if (body.action === 'duplicate') {
+      const result = await duplicate(sb, 'bill', params.id, session.sub, req.headers.get('idempotency-key'));
+      return json({ bill: result.bill, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
+    }
+    if (body.action === 'notes') {
+      const result = await updateNotes(sb, 'bill', params.id, body.notes, body.expected_version, session.sub);
+      return json({ notes: result });
+    }
+    return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'duplicate' or 'notes'. Status cannot be set directly." }, 400);
   } catch (error) { return errorResponse(json, error); }
 }
 
