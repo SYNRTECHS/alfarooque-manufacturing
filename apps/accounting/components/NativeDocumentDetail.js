@@ -21,11 +21,11 @@ function fmtPrice(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFr
 function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Reversed' || s === 'Cancelled' ? 'error' : s === 'Draft' ? 'neutral' : 'info'; }
 
 const CFG = {
-  invoice: { api: '/api/invoices', list: '/invoices', key: 'invoice', number: 'invoice_number', date: 'invoice_date', party: 'customer_name',
+  invoice: { api: '/api/invoices', list: '/sales-invoices', key: 'invoice', number: 'invoice_number', date: 'invoice_date', party: 'customer_name',
     partyVat: 'customer_vat_number', partyEmail: 'customer_email', partyAddress: 'customer_address', partyLabel: 'Bill To', cap: 'invoicePosting',
     title: 'invoice', reverseLabel: 'Credit note', reversePrompt: 'Reason for the credit note reversing this posted invoice:', payLabel: 'Record receipt',
     postOffMessage: 'Posting is switched off: ZATCA Phase 2 clearance/reporting is not implemented here, so this stays a draft. Keep issuing tax invoices in SmartLife.' },
-  bill: { api: '/api/bills', list: '/bills', key: 'bill', number: 'bill_number', date: 'bill_date', party: 'vendor_name',
+  bill: { api: '/api/bills', list: '/purchase-invoices', key: 'bill', number: 'bill_number', date: 'bill_date', party: 'vendor_name',
     partyVat: 'vendor_vat_number', partyEmail: 'vendor_email', partyAddress: 'vendor_address', partyLabel: 'Supplier', cap: 'billPosting',
     title: 'bill', reverseLabel: 'Reverse', reversePrompt: 'Reason for reversing this posted bill:', payLabel: 'Record payment',
     postOffMessage: 'Posting is switched off: this bill can be saved as a draft only.' },

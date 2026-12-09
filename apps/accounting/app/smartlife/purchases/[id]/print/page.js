@@ -127,7 +127,7 @@ export default function PurchasePrintPage() {
             {lang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
           </button>
         )}
-        <a href="/smartlife/purchases" style={{ color: '#0090A8', display: 'inline-block', marginTop: 12 }}>
+        <a href="/purchase-invoices" style={{ color: '#0090A8', display: 'inline-block', marginTop: 12 }}>
           {lang === 'ar' ? '→ العودة' : '← Back'}
         </a>
       </div>
@@ -163,7 +163,7 @@ export default function PurchasePrintPage() {
         <button onClick={printPdf} disabled={printing} style={btn()}>
           {printing ? (lang === 'ar' ? 'جارٍ الإنشاء…' : 'Preparing…') : (lang === 'ar' ? 'طباعة' : 'Print')}
         </button>
-        <a href="/smartlife/purchases" style={{ ...btn(), textDecoration: 'none', display: 'inline-block' }}>✕</a>
+        <a href="/purchase-invoices" style={{ ...btn(), textDecoration: 'none', display: 'inline-block' }}>✕</a>
       </div>
 
       <div ref={wrapRef} className="print-sheet-wrap" style={{ height: natH ? natH * scale : 'auto' }}>

@@ -138,7 +138,7 @@ export default function InvoicePrintPage() {
     return (
       <div style={{ padding: 40, fontFamily: 'sans-serif', color: '#888', textAlign: 'center' }}>
         <div>{lang === 'ar' ? 'لم يتم العثور على هذه الفاتورة.' : 'This invoice was not found.'}</div>
-        <a href="/smartlife/sales-invoices" style={{ color: '#0090A8', display: 'inline-block', marginTop: 12 }}>
+        <a href="/sales-invoices" style={{ color: '#0090A8', display: 'inline-block', marginTop: 12 }}>
           {lang === 'ar' ? '→ العودة' : '← Back'}
         </a>
       </div>
@@ -174,7 +174,7 @@ export default function InvoicePrintPage() {
         <button onClick={printPdf} disabled={printing} style={btn()}>
           {printing ? (lang === 'ar' ? 'جارٍ الإنشاء…' : 'Preparing…') : (lang === 'ar' ? 'طباعة' : 'Print')}
         </button>
-        <a href="/smartlife/sales-invoices" style={{ ...btn(), textDecoration: 'none', display: 'inline-block' }}>✕</a>
+        <a href="/sales-invoices" style={{ ...btn(), textDecoration: 'none', display: 'inline-block' }}>✕</a>
       </div>
 
       <div ref={wrapRef} className="print-sheet-wrap" style={{ height: natH ? natH * scale : 'auto' }}>

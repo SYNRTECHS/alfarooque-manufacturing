@@ -2,17 +2,14 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useLiveData } from '@/lib/useLiveData';
-import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, GlassModal, GlassField, toast, GlassTh, GlassTd } from '@/components/glass';
-import { exportReportPdf } from '@/lib/reportPdf';
-import DateFilter, { dateFilterLabel } from '@/components/DateFilter';
-import { resolveDateRange } from '@/lib/resolveDateRange';
-import ListPagination from '@/components/ListPagination';
+import { GlassButton, GlassInput, GlassSelect, GlassModal, GlassField, toast } from '@/components/glass';
+import DocumentRegisterList from '@/components/DocumentRegisterList';
+import SmartLifeSyncBar from '@/components/SmartLifeSyncBar';
+import { useModulePermission } from '@/lib/useModulePermission';
 import { useLanguage } from '@/lib/i18n';
 import { computeDocument } from '@/lib/documentMath';
 import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 
-const STATUSES = ['Draft', 'Posted', 'Partially Paid', 'Paid', 'Reversed'];
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
 
 const DESTINATIONS = [
@@ -21,18 +18,11 @@ const DESTINATIONS = [
   { value: 'project', label: 'Running Project — assign cost, no inventory change' },
   { value: 'asset', label: 'Company Asset — register Fixed Asset' },
 ];
-function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Overdue' || s === 'Reversed' || s === 'Cancelled' ? 'error' : s === 'Posted' || s === 'Partially Paid' || s === 'Sent' || s === 'Unpaid' ? 'info' : 'neutral'; }
-function fmt(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFractionDigits: 2 }); }
 const emptyLine = () => ({ description: '', qty: 1, unit_price: '', discount_pct: 0, tax_rate: 15, inv_product_id: '', inv_material_id: '' });
 
 export default function BillsPage() {
   const { t, lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [dateFilter, setDateFilter] = useState({ preset: 'all', from: null, to: null });
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
@@ -43,56 +33,11 @@ export default function BillsPage() {
   const [warehouses, setWarehouses] = useState([]);
   const [itemQuery, setItemQuery] = useState({});
   const [itemResults, setItemResults] = useState({});
-  const [reportBusy, setReportBusy] = useState('');
-  const { from: dateFrom, to: dateTo } = resolveDateRange(dateFilter);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [caps, setCaps] = useState(null);
+  const perm = useModulePermission('purchases');
+  const refresh = () => setReloadToken(n => n + 1);
 
-  const params = useMemo(() => {
-    const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-    if (search) p.set('search', search);
-    if (status) p.set('status', status);
-    if (dateFrom) p.set('dateFrom', dateFrom);
-    if (dateTo) p.set('dateTo', dateTo);
-    return p;
-  }, [page, pageSize, search, status, dateFrom, dateTo]);
-  const { data, refresh } = useLiveData(`/api/bills?${params}`, 15000);
-  const bills = data?.bills || [];
-  const total = Number(data?.total) || 0;
-
-  /* Same shared A4 report engine as the rest of Accounting. Walks every
-     server page (500 at a time) under the active filters instead of only
-     exporting the currently visible page. */
-  async function fetchAllBills() {
-    const all = [];
-    for (let p = 1, guard = 0; guard < 100; guard += 1) {
-      const qp = new URLSearchParams(params); qp.set('page', String(p)); qp.set('pageSize', '500');
-      const res = await fetch(`/api/bills?${qp}`, { credentials: 'same-origin' });
-      const body = await res.json().catch(() => ({}));
-      const batch = Array.isArray(body.bills) ? body.bills : [];
-      all.push(...batch);
-      if (!batch.length || batch.length < 500 || all.length >= Number(body.total || 0)) break;
-      p += 1;
-    }
-    return all;
-  }
-
-  async function runReport(action) {
-    setReportBusy(action);
-    try {
-      const all = await fetchAllBills();
-      await exportReportPdf({
-        title: 'Bills Report' + (status ? ` — ${status}` : '') + (dateFilter.preset !== 'all' ? ` — Period: ${dateFilterLabel(dateFilter, t, lang)}` : '') + (search.trim() ? ` — Search: "${search.trim()}"` : ''),
-        columns: [
-          { key: 'bill_number', header: 'Number' }, { key: 'vendor_name', header: 'Vendor' },
-          { key: 'bill_date', header: 'Date' }, { key: 'due_date', header: 'Due' },
-          { key: 'totalText', header: 'Total' }, { key: 'status', header: 'Status' },
-        ],
-        rows: all.map(b => ({ ...b, bill_number: b.bill_number || String(b.id).slice(0, 8), due_date: b.due_date || '—', totalText: `SAR ${fmt(b.total_amount)}` })),
-        totals: [['Bills exported', String(all.length)]],
-        fileName: 'bills-report.pdf', action,
-      });
-    } catch (e) { toast(e.message || 'Could not generate report.', 'error'); }
-    finally { setReportBusy(''); }
-  }
 
   useEffect(() => {
     if (form.destination_type === 'warehouse' && warehouses.length === 0) {
@@ -216,64 +161,21 @@ export default function BillsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-[color:var(--tx)]">{L('Alfarooque Purchase Bills', 'فواتير مشتريات الفاروق')}</h1>
-        <GlassButton onClick={openNew}>{L('+ New Bill', '+ فاتورة شراء جديدة')}</GlassButton>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">{L('Purchase Invoices', 'فواتير المشتريات')}</h1>
+        {perm.add && <GlassButton onClick={openNew}>{L('+ New purchase invoice', '+ فاتورة مشتريات جديدة')}</GlassButton>}
       </div>
-      <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Native Alfarooque purchase bills. A draft can be edited; posting assigns the number, posts the payable, VAT, ledger and stock receipt, and locks it. Imported SmartLife purchases are under Purchasing, Purchase Invoices (read-only). Native bills count in dashboard, VAT and report totals only from the approved cutover date.', 'فواتير مشتريات الفاروق الأصلية. يمكن تعديل المسودة؛ الترحيل يمنحها رقماً ويرحّل الذمم الدائنة والضريبة والأستاذ واستلام المخزون ويقفلها. مشتريات سمارت لايف المستوردة موجودة في المشتريات ← فواتير المشتريات (للقراءة فقط). تُحتسب الفواتير الأصلية في لوحة التحكم والضريبة والتقارير فقط من تاريخ التحويل المعتمد.')}{data?.capabilities && !data.capabilities.billPosting ? L(' Posting is switched off: drafts only.', ' الترحيل متوقف: مسودات فقط.') : ''}</div>
+      {caps && !caps.billPosting && <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Posting new Alfarooque purchase invoices is switched off: drafts only.', 'ترحيل فواتير المشتريات الجديدة متوقف: مسودات فقط.')}</div>}
 
-      <GlassCard>
-        <div className="flex flex-wrap gap-3 mb-4">
-          <GlassInput placeholder={L('Search number or vendor…', 'ابحث بالرقم أو المورد…')} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="flex-1" />
-          <GlassSelect value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
-            <option value="">{L('All Statuses', 'كل الحالات')}</option>
-            {STATUSES.map(s => <option key={s} value={s}>{L(s, STATUS_AR[s])}</option>)}
-          </GlassSelect>
-          <DateFilter value={dateFilter} onChange={v => { setDateFilter(v); setPage(1); }} t={t} lang={lang} />
-          <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!total || !!reportBusy}>{reportBusy === 'print' ? L('Preparing…', 'جارٍ التحضير…') : L('Print', 'طباعة')}</GlassButton>
-          <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? L('Generating…', 'جارٍ الإنشاء…') : L('Download PDF', 'تنزيل PDF')}</GlassButton>
-        </div>
-
-        <div className="overflow-x-auto"><table className="w-full text-sm min-w-[40rem]">
-          <thead>
-            <tr className="border-b border-white/10">
-              <GlassTh>{L('Number', 'الرقم')}</GlassTh>
-              <GlassTh>{L('Vendor', 'المورد')}</GlassTh>
-              <GlassTh>{L('Date', 'التاريخ')}</GlassTh>
-              <GlassTh>{L('Due', 'الاستحقاق')}</GlassTh>
-              <GlassTh>{L('Total', 'الإجمالي')}</GlassTh>
-              <GlassTh>{L('Status', 'الحالة')}</GlassTh>
-              <GlassTh></GlassTh>
-            </tr>
-          </thead>
-          <tbody>
-            {bills.map(b => (
-              <tr key={b.id} className="border-b border-white/5 hover:bg-white/5">
-                <GlassTd className="font-mono">{b.bill_number || L('Draft', 'مسودة')}</GlassTd>
-                <GlassTd>{b.vendor_name}</GlassTd>
-                <GlassTd>{b.bill_date}</GlassTd>
-                <GlassTd className="text-slate-400">{b.due_date || '—'}</GlassTd>
-                <GlassTd>SAR {fmt(b.total_amount)}</GlassTd>
-                <GlassTd><GlassBadge tone={statusTone(b.status)}>{L(b.status, STATUS_AR[b.status] || b.status)}</GlassBadge></GlassTd>
-                <GlassTd>
-                  <div className="flex gap-1">
-                    <Link href={`/bills/${b.id}`}><GlassButton variant="secondary" size="sm">{L('View', 'عرض')}</GlassButton></Link>
-                    {b.status === 'Draft' && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => openEdit(b)}>{L('Edit', 'تعديل')}</GlassButton>}
-                    {b.status === 'Draft' && data?.capabilities?.billPosting && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => issueDoc(b)}>{L('Post', 'ترحيل')}</GlassButton>}
-                    {b.status === 'Draft' && <GlassButton variant="danger" size="sm" disabled={busyId === b.id} onClick={() => del(b)}>{L('Delete', 'حذف')}</GlassButton>}
-                    {b.status === 'Posted' && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => cancelDoc(b)}>{L('Reverse', 'عكس')}</GlassButton>}
-                  </div>
-                </GlassTd>
-              </tr>
-            ))}
-            {!bills.length && (
-              <tr><td colSpan={7} className="text-center text-slate-500 py-8">{L('No bills found.', 'لا توجد فواتير شراء.')}</td></tr>
-            )}
-          </tbody>
-        </table></div>
-
-        <ListPagination page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={v => { setPageSize(v); setPage(1); }} label="bills" />
-      </GlassCard>
+      <SmartLifeSyncBar moduleKey="purchases" onSynced={refresh} />
+      <DocumentRegisterList kind="purchase" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
+        <>
+          {doc.status === 'Draft' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => openEdit(doc)}>{L('Edit', 'تعديل')}</GlassButton>}
+          {doc.status === 'Draft' && perm.edit && caps?.billPosting && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => issueDoc(doc)}>{L('Post', 'ترحيل')}</GlassButton>}
+          {doc.status === 'Draft' && perm.delete && <GlassButton variant="danger" size="sm" disabled={busyId === doc.id} onClick={() => del(doc)}>{L('Delete', 'حذف')}</GlassButton>}
+          {doc.status === 'Posted' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => cancelDoc(doc)}>{L('Reverse', 'عكس')}</GlassButton>}
+        </>
+      )} />
 
       {showForm && (
         <GlassModal title={editing ? L('Edit draft bill', 'تعديل مسودة فاتورة الشراء') : L('New Bill', 'فاتورة شراء جديدة')} onClose={() => setShowForm(false)} footer={

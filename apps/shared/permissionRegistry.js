@@ -99,7 +99,7 @@ function moduleFromPath(appId, pathname) {
     quotation: { 'material-categories': 'materials', 'bank-accounts': 'settings', contracts: 'quotations', translate: 'quotations' },
     projects: { 'daily-updates': 'projects', stats: 'dashboard', 'my-stats': 'dashboard', 'inventory-search': 'projects', warehouses: 'projects' },
     inventory: { brands: 'categories', subcategories: 'categories', units: 'categories', roles: 'users' },
-    accounting: { invoices: 'sales-invoices', bills: 'purchases', 'chart-of-accounts': 'accounts', 'journal-entries': 'accounts', assets: 'accounts', banking: 'account-balances', reports: 'financial-reports', 'inventory-search': 'inventory' },
+    accounting: { invoices: 'sales-invoices', bills: 'purchases', 'purchase-invoices': 'purchases', 'chart-of-accounts': 'accounts', 'journal-entries': 'accounts', assets: 'accounts', banking: 'account-balances', reports: 'financial-reports', 'inventory-search': 'inventory' },
   };
   const first = clean.split('/').filter(Boolean)[0];
   if (first === 'smartlife') {

@@ -92,17 +92,16 @@ const NAV_GROUPS = [
     { href: '/smartlife/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Report', labelAr: 'تقرير التدفقات النقدية', icon: 'chart' },
   ] },
-  /* /invoices and /bills are the native Alfarooque documents (drafts, gated posting, payments, reversals), kept apart from
-     the read-only SmartLife lists so staff always know which system a document belongs to. */
+  /* One page per document type: native Alfarooque documents and imported SmartLife history in a single server-paged
+     list (components/DocumentRegisterList.js). Each row shows its source. The old /invoices, /bills,
+     /smartlife/sales-invoices and /smartlife/purchases list URLs redirect here (middleware.js). */
   { group: 'Sales', groupAr: 'المبيعات', items: [
-    { href: '/invoices', label: 'Alfarooque Sales Invoices', labelAr: 'فواتير مبيعات الفاروق', icon: 'invoice' },
-    { href: '/smartlife/sales-invoices', label: 'Sales Invoices', labelAr: 'فواتير المبيعات', icon: 'invoice' },
+    { href: '/sales-invoices', label: 'Sales Invoices', labelAr: 'فواتير المبيعات', icon: 'invoice' },
     { href: '/smartlife/customers', label: 'Customers', labelAr: 'العملاء', icon: 'users' },
     { href: '/smartlife/payments', label: 'Payments', labelAr: 'المدفوعات', icon: 'card-pay' },
   ] },
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
-    { href: '/bills', label: 'Alfarooque Purchase Bills', labelAr: 'فواتير مشتريات الفاروق', icon: 'invoice' },
-    { href: '/smartlife/purchases', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
+    { href: '/purchase-invoices', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
     { href: '/smartlife/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
   ] },

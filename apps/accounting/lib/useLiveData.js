@@ -14,6 +14,7 @@ export function useLiveData(url, intervalMs) {
   const timerRef = useRef(null);
 
   const refresh = useCallback(async () => {
+    if (!url) return; // a caller passes null until it knows what to load
     try {
       const res = await fetch(url, { credentials: 'same-origin' });
       // An empty or non-JSON body (e.g. a crashed route) must become a readable error, not a parse exception.

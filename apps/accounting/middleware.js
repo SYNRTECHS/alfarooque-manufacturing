@@ -55,6 +55,24 @@ const LEGACY_FINANCIAL_PAGES = [
    requireAction() themselves and answer JSON, so the middleware never answers an API call with an HTML redirect. */
 const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills'];
 
+/* The two canonical document lists. Old list URLs (bookmarks, links in reports and other apps) land on them with their
+   query kept, so ?edit=<id> and filters still work; the imported lists open filtered to their source. Detail pages
+   (/invoices/<id>, /bills/<id>, /smartlife/<type>/<id>/print) are unchanged. */
+const LIST_REDIRECTS = {
+  '/invoices': ['/sales-invoices', null], '/bills': ['/purchase-invoices', null],
+  '/smartlife/sales-invoices': ['/sales-invoices', 'smartlife'], '/smartlife/purchases': ['/purchase-invoices', 'smartlife'],
+  '/smartlife/purchase-invoices': ['/purchase-invoices', 'smartlife'],
+};
+
+function listRedirect(req) {
+  const hit = LIST_REDIRECTS[req.nextUrl.pathname.replace(/\/+$/, '')];
+  if (!hit) return null;
+  const url = req.nextUrl.clone();
+  url.pathname = req.nextUrl.basePath + hit[0];
+  if (hit[1] && !url.searchParams.get('source')) url.searchParams.set('source', hit[1]);
+  return NextResponse.redirect(url, 308);
+}
+
 function redirectTo(req, path) {
   return NextResponse.redirect(new URL(req.nextUrl.basePath + path, req.url));
 }
@@ -71,14 +89,17 @@ export async function middleware(req) {
   if (NATIVE_DOCUMENT_APIS.some(p => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next();
 
   if (pathname.startsWith('/login')) {
-    if (session) return redirectTo(req, '/smartlife/sales-invoices');
+    if (session) return redirectTo(req, '/sales-invoices');
     return NextResponse.next();
   }
 
   if (!session) return redirectTo(req, '/login');
 
+  const moved = listRedirect(req);
+  if (moved) return moved;
+
   if (LEGACY_FINANCIAL_PAGES.some(p => pathname === p || pathname.startsWith(p + '/'))) {
-    const target = pathname.startsWith('/payments') ? '/smartlife/payments' : '/smartlife/sales-invoices';
+    const target = pathname.startsWith('/payments') ? '/smartlife/payments' : '/sales-invoices';
     return redirectTo(req, target);
   }
 
@@ -97,7 +118,7 @@ export async function middleware(req) {
 export const config = {
   matcher: ['/launch/:path*',
     '/dashboard/:path*', '/chart-of-accounts/:path*', '/journal-entries/:path*',
-    '/invoices/:path*', '/bills/:path*', '/payments/:path*', '/banking/:path*',
+    '/invoices/:path*', '/bills/:path*', '/sales-invoices/:path*', '/purchase-invoices/:path*', '/payments/:path*', '/banking/:path*',
     '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
     '/smartlife/:path*', '/api/chart-of-accounts/:path*', '/api/journal-entries/:path*',
     '/api/invoices/:path*', '/api/bills/:path*', '/api/payments/:path*',
