@@ -96,7 +96,7 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Payments</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">Payments</h1>
         <GlassButton onClick={() => setShowForm(true)}>+ Record Payment</GlassButton>
       </div>
 

@@ -7,7 +7,7 @@ import DocumentRegisterList from '@/components/DocumentRegisterList';
 import SmartLifeSyncBar from '@/components/SmartLifeSyncBar';
 import { useModulePermission } from '@/lib/useModulePermission';
 import { useLanguage } from '@/lib/i18n';
-import { computeDocument } from '@/lib/documentMath';
+import { computeDocument, lineErrorText } from '@/lib/documentMath';
 import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
@@ -39,8 +39,8 @@ export default function InvoicesPage() {
     const filled = lines.filter(l => l.description || l.unit_price !== '');
     if (!filled.length) return { error: '', totals: null };
     try { return { error: '', totals: computeDocument(filled).totals }; }
-    catch (e) { return { error: e.message, totals: null }; }
-  }, [lines]);
+    catch (e) { return { error: lineErrorText(e, lang), totals: null }; }
+  }, [lines, lang]);
   const hasLines = !!preview.totals;
 
   function updateLine(i, patch) { setLines(ls => ls.map((l, idx) => idx === i ? { ...l, ...patch } : l)); }
@@ -110,16 +110,16 @@ export default function InvoicesPage() {
   }, []);
 
   async function saveInvoice() {
-    if (!hasLines) { toast(preview.error || 'Add at least one line with a description and price.', 'error'); return; }
+    if (!hasLines) { toast(preview.error || L('Add at least one line with a description and price.', 'أضف بنداً واحداً على الأقل بوصف وسعر.'), 'error'); return; }
     setSaving(true);
     try {
       const payload = { ...form, lines: lines.filter(l => l.description) };
       if (editing) {
         await documentRequest(`/api/invoices/${editing.id}`, 'PATCH', { ...payload, action: 'save', expected_version: editing.version });
-        toast('Draft updated.', 'success');
+        toast(L('Draft updated.', 'تم تحديث المسودة.'), 'success');
       } else {
         await documentRequest('/api/invoices', 'POST', payload, idemKey);
-        toast('Draft saved. Post it to give it an invoice number.', 'success');
+        toast(L('Draft saved. Post it to give it an invoice number.', 'تم حفظ المسودة. رحّلها ليُخصَّص لها رقم فاتورة.'), 'success');
       }
       setShowForm(false);
       setEditing(null);
@@ -143,7 +143,7 @@ export default function InvoicesPage() {
   async function del(doc) {
     if (!confirm('Delete this draft invoice?')) return;
     setBusyId(doc.id);
-    try { await documentRequest(`/api/invoices/${doc.id}`, 'DELETE'); toast('Draft deleted', 'success'); }
+    try { await documentRequest(`/api/invoices/${doc.id}`, 'DELETE'); toast(L('Draft deleted.', 'تم حذف المسودة.'), 'success'); }
     catch (e) { toast(e.message, 'error'); }
     finally { setBusyId(''); refresh(); }
   }

@@ -838,12 +838,12 @@ export default function SmartLifeResourcePage({ params }) {
 
   return <div className="space-y-4 print:text-black">
     <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Synchronized snapshot':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
-    {syncNote && <GlassCard className="p-3 text-sm text-amber-300" role="alert">{syncNote}</GlassCard>}
-    {syncStatusLine && <p className={`px-1 text-xs ${(countMismatch || modulesAttention.length) ? 'text-amber-300' : 'text-[color:var(--tx-3)]'}`}>{syncStatusLine}</p>}
+    {syncNote && <GlassCard className="p-3 text-sm text-amber-800 dark:text-amber-300" role="alert">{syncNote}</GlassCard>}
+    {syncStatusLine && <p className={`px-1 text-xs ${(countMismatch || modulesAttention.length) ? 'text-amber-800 dark:text-amber-300' : 'text-[color:var(--tx-3)]'}`}>{syncStatusLine}</p>}
     {/* Cross-module navigation lives in the Accounting sidebar (Shell.js) —
         the old 19-button resource-tab strip duplicated it and ate the whole
         first screen, so it's gone for every resource, not just this one. */}
-    {!supported && <GlassCard className="p-6"><h2 className="font-bold text-amber-300">{LABELS[resource]} data is not currently exposed by the SmartERP API</h2><p className="mt-2 text-sm text-[color:var(--tx-3)]">The SmartERP V3 specification provides no read endpoint for this module, and no data is fabricated here. It will activate through the same central connector — with no other change — as soon as SmartERP publishes an official read endpoint.</p></GlassCard>}
+    {!supported && <GlassCard className="p-6"><h2 className="font-bold text-amber-800 dark:text-amber-300">{LABELS[resource]} data is not currently exposed by the SmartERP API</h2><p className="mt-2 text-sm text-[color:var(--tx-3)]">The SmartERP V3 specification provides no read endpoint for this module, and no data is fabricated here. It will activate through the same central connector — with no other change — as soon as SmartERP publishes an official read endpoint.</p></GlassCard>}
     {supported && <GlassCard className="p-4">
       {isInvoiceWorkspace ? (
         <ListToolbar className="mb-4">
@@ -928,7 +928,7 @@ export default function SmartLifeResourcePage({ params }) {
           : data?.connection_error
           ? 'Could not reach SmartERP over the network. It may be temporarily down or unreachable from this server.'
           : (data?.error||error);
-        return <div className={`rounded-xl border p-4 ${tone==='amber' ? 'border-amber-500/30 bg-amber-500/10 text-amber-300' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}><div className="font-semibold">{title}</div><div className="mt-1 text-sm">{body}</div>{data?.snapshot_available&&<div className="mt-2 text-sm font-semibold">Showing the latest synchronized local snapshot from {lastSync}; it is not being presented as live data.</div>}</div>;
+        return <div className={`rounded-xl border p-4 ${tone==='amber' ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'}`}><div className="font-semibold">{title}</div><div className="mt-1 text-sm">{body}</div>{data?.snapshot_available&&<div className="mt-2 text-sm font-semibold">Showing the latest synchronized local snapshot from {lastSync}; it is not being presented as live data.</div>}</div>;
       })()}
       {loading&&<div className="py-8 text-center text-[color:var(--tx-3)]">Loading latest SmartERP data…</div>}
       {!loading&&data?.connected&&!filtered.length&&<div className="py-8 text-center text-[color:var(--tx-3)]">No SmartERP records matched this view.</div>}
@@ -1116,7 +1116,7 @@ function ProductBalancesView({ data, error, loading, lastSync, sync, busy, lang 
 
   return <div className="space-y-4 print:text-black">
     <PageHeader title="Accounting / Product Balances" description="SmartLife source · read only · aggregate stock valuation" badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Synchronized snapshot' : 'Read source'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<><GlassButton variant="secondary" disabled={!record || !!reportBusy} onClick={() => runReport('print')}>{reportBusy === 'print' ? 'Preparing…' : 'Print'}</GlassButton><GlassButton variant="secondary" disabled={!record || !!reportBusy} onClick={() => runReport('save')}>{reportBusy === 'save' ? 'Generating…' : '⤓ Download PDF'}</GlassButton><GlassButton onClick={sync} disabled={busy}>{busy ? 'Synchronizing…' : 'Refresh / Sync'}</GlassButton></>} />
-    {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load product balances.</div>}
+    {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">Could not load product balances.</div>}
     {loading && !data && <div className="py-8 text-center text-[color:var(--tx-3)]">Loading…</div>}
     {data && !record && <GlassCard className="p-6"><p className="text-[color:var(--tx-3)]">No data available from SmartLife for this report.</p></GlassCard>}
     {record && <GlassCard className="p-4">
@@ -1181,7 +1181,7 @@ function FinancialReportsView({ data, error, loading, lastSync, sync, busy, lang
   return <div className="space-y-4">
     <PageHeader title="Accounting / Financial Reports" description="Financial reporting and business performance" badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Synchronized snapshot' : 'Synchronized snapshot'}</GlassBadge>} meta={`Last synced ${lastSync}`} actions={<><GlassButton variant="secondary" disabled={!data || !!reportBusy} onClick={() => runSummary('print')}>{reportBusy === 'print' ? 'Preparing…' : 'Print Summary'}</GlassButton><GlassButton variant="secondary" disabled={!data || !!reportBusy} onClick={() => runSummary('save')}>{reportBusy === 'save' ? 'Generating…' : 'Download PDF'}</GlassButton><GlassButton onClick={sync} disabled={busy}>{busy ? 'Synchronizing…' : 'Refresh / Sync'}</GlassButton></>} />
 
-    {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load financial reports.</div>}
+    {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">Could not load financial reports.</div>}
     {loading && !data && <div className="py-8 text-center text-[color:var(--tx-3)]">Loading…</div>}
 
     {data && <>

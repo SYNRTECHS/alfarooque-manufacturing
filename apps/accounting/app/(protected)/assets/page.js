@@ -102,7 +102,7 @@ export default function AssetsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Fixed Assets</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">Fixed Assets</h1>
         <GlassButton onClick={() => setShowForm(true)}>+ Add Asset</GlassButton>
       </div>
 

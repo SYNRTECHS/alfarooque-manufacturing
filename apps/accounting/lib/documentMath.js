@@ -23,15 +23,19 @@ class DocumentMathError extends Error {
 }
 
 const SCALE = { qty: 3, price: 4, pct: 4, rate: 4 };
+/* Users see these messages (the API returns them as-is), so they name the column on the form, not the field id.
+   error.field keeps the id for programmatic use. */
+const LABEL = { qty: 'Quantity', unit_price: 'Unit price', discount_pct: 'Discount %', tax_rate: 'VAT %' };
 
 function parseScaled(value, decimals, field) {
-  if (value === null || value === undefined || value === '') throw new DocumentMathError(`${field} is required.`, field, 'required');
+  const label = LABEL[field] || field;
+  if (value === null || value === undefined || value === '') throw new DocumentMathError(`${label} is required.`, field, 'required');
   const text = typeof value === 'number' ? (Number.isFinite(value) ? String(value) : '') : String(value).trim();
-  if (/e/i.test(text)) throw new DocumentMathError(`${field} must be a plain decimal number.`, field);
+  if (/e/i.test(text)) throw new DocumentMathError(`${label} must be a plain number.`, field);
   const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
-  if (!match) throw new DocumentMathError(`${field} must be a non-negative decimal number.`, field);
+  if (!match) throw new DocumentMathError(`${label} must be zero or a positive number.`, field);
   const fraction = match[2] || '';
-  if (fraction.length > decimals) throw new DocumentMathError(`${field} allows at most ${decimals} decimals.`, field, 'too_many_decimals');
+  if (fraction.length > decimals) throw Object.assign(new DocumentMathError(`${label} allows at most ${decimals} decimal places.`, field, 'too_many_decimals'), { decimals });
   return BigInt(match[1] + fraction.padEnd(decimals, '0'));
 }
 
@@ -53,9 +57,9 @@ function computeLine(input) {
   const price = parseScaled(input.unit_price, SCALE.price, 'unit_price');
   const pct = parseScaled(input.discount_pct ?? 0, SCALE.pct, 'discount_pct');
   const rate = parseScaled(input.tax_rate ?? 0, SCALE.rate, 'tax_rate');
-  if (qty === 0n) throw new DocumentMathError('qty must be greater than zero.', 'qty', 'zero_quantity');
-  if (pct > 1000000n) throw new DocumentMathError('discount_pct cannot exceed 100.', 'discount_pct', 'out_of_range');
-  if (rate > 1000000n) throw new DocumentMathError('tax_rate cannot exceed 100.', 'tax_rate', 'out_of_range');
+  if (qty === 0n) throw new DocumentMathError('Quantity must be greater than zero.', 'qty', 'zero_quantity');
+  if (pct > 1000000n) throw new DocumentMathError('Discount % cannot be more than 100.', 'discount_pct', 'out_of_range');
+  if (rate > 1000000n) throw new DocumentMathError('VAT % cannot be more than 100.', 'tax_rate', 'out_of_range');
 
   const raw = qty * price; // scale 1e7
   const grossH = roundDiv(raw, 100000n);
@@ -81,4 +85,22 @@ function computeDocument(lines) {
   };
 }
 
-module.exports = { DocumentMathError, computeLine, computeDocument, formatHalalas, parseScaled, roundDiv };
+const LABEL_AR = { qty: 'الكمية', unit_price: 'سعر الوحدة', discount_pct: 'الخصم %', tax_rate: 'ضريبة القيمة المضافة %' };
+
+/* The same validation message in the form's language. English is the error's own message. */
+function lineErrorText(error, lang) {
+  if (!error) return '';
+  if (lang !== 'ar' || !(error instanceof DocumentMathError)) return error.message || String(error);
+  const label = LABEL_AR[error.field] || error.field;
+  const text = {
+    required: `${label} مطلوب.`,
+    invalid_number: `${label} يجب أن يكون صفراً أو رقماً موجباً.`,
+    too_many_decimals: `${label} يسمح بـ ${error.decimals ?? ''} منازل عشرية كحد أقصى.`,
+    zero_quantity: 'يجب أن تكون الكمية أكبر من صفر.',
+    out_of_range: `${label} لا يمكن أن يتجاوز 100.`,
+    no_lines: 'يلزم بند واحد على الأقل.',
+  }[error.code] || error.message;
+  return error.line ? `البند ${error.line}: ${text}` : text;
+}
+
+module.exports = { DocumentMathError, computeLine, computeDocument, formatHalalas, parseScaled, roundDiv, lineErrorText };

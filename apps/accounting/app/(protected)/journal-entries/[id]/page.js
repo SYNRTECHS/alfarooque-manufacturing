@@ -42,7 +42,7 @@ export default function JournalEntryDetailPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/journal-entries"><GlassButton variant="secondary" size="sm">← Back</GlassButton></Link>
-          <h1 className="text-2xl font-bold text-white">{entry.journal_number || entry.id.slice(0, 8)}</h1>
+          <h1 className="text-2xl font-bold text-[color:var(--tx)]">{entry.journal_number || entry.id.slice(0, 8)}</h1>
           <GlassBadge tone={statusTone(entry.status)}>{entry.status}</GlassBadge>
         </div>
         <div className="flex gap-2">
@@ -63,7 +63,7 @@ export default function JournalEntryDetailPage() {
       </GlassCard>
 
       <GlassCard>
-        <h3 className="text-sm font-semibold text-slate-300 mb-3">Journal Lines</h3>
+        <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-3">Journal Lines</h3>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-white/10">

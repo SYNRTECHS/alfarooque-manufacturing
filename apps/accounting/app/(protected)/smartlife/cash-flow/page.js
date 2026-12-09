@@ -42,7 +42,7 @@ export default function CashFlowStatementPage() {
         meta={data?.lastSyncedAt ? `Snapshot as of ${new Date(data.lastSyncedAt).toLocaleString()}` : undefined}
         actions={<GlassButton variant="secondary" onClick={() => refresh?.()}>Refresh</GlassButton>} />
 
-      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load the cash flow statement.</div>}
+      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">Could not load the cash flow statement.</div>}
       {loading && !data && <div className="py-12 text-center text-[color:var(--tx-3)]">Loading…</div>}
 
       {data && (

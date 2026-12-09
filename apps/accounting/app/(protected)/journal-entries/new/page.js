@@ -57,7 +57,7 @@ export default function NewJournalEntryPage() {
     <div className="space-y-4 max-w-4xl">
       <div className="flex items-center gap-3">
         <Link href="/journal-entries"><GlassButton variant="secondary" size="sm">← Back</GlassButton></Link>
-        <h1 className="text-2xl font-bold text-white">New Journal Entry</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">New Journal Entry</h1>
       </div>
 
       <GlassCard>
@@ -83,7 +83,7 @@ export default function NewJournalEntryPage() {
 
       <GlassCard>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-slate-300">Lines</h3>
+          <h3 className="text-sm font-semibold text-[color:var(--tx-2)]">Lines</h3>
           <GlassButton variant="secondary" size="sm" onClick={addLine}>+ Add Line</GlassButton>
         </div>
         <div className="space-y-2">

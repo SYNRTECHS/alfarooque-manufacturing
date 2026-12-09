@@ -162,7 +162,7 @@ export default function LedgerReport({ reportKey }) {
         </div>
       </div>
 
-      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{error}</div>}
+      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
       {!error && totals.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

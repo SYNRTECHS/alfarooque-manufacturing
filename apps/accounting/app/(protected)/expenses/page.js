@@ -103,7 +103,7 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Expenses</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">Expenses</h1>
         <GlassButton onClick={() => setShowForm(true)}>+ New Expense</GlassButton>
       </div>
 

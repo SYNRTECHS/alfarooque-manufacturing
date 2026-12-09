@@ -29,8 +29,9 @@ html.dark { color-scheme: dark; }
   --bd-2:    rgba(15,42,64,0.14);
   --tx:      #0F1F2E;
   --tx-2:    #33475B;
-  --tx-3:    #57708A;
-  --tx-4:    #7C8FA3;
+  /* Muted text levels meet WCAG AA (4.5:1) on --bg, --bg-2 and --bg-card: #57708A/#7C8FA3 measured 4.3 and 2.8-3.3. */
+  --tx-3:    #4A6079;
+  --tx-4:    #566B82;
   /* AL FAROOQUE blue accent (was cyan) */
   --pr:      #2563EB;
   --pr-2:    #1D4ED8;
@@ -70,7 +71,8 @@ html.dark {
   --tx:      #E8F1F8;
   --tx-2:    #B4C6D6;
   --tx-3:    #8299AE;
-  --tx-4:    #5E7488;
+  /* was #5E7488: 3.7-4.1 on the dark surfaces; now 5.0+ */
+  --tx-4:    #72889C;
   --pr:      #22D3EE;
   --pr-2:    #67E8F9;
   --pr-soft: rgba(34,211,238,0.14);

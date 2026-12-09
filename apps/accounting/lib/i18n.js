@@ -235,6 +235,8 @@ export const translations = {
     // Login
     'login.accountingTagline': 'Accounting ERP',
     'login.email': 'Email',
+    'login.otp': 'Verification code',
+    'login.backToEmail': '← Back to email',
     'login.password': 'Password',
     'login.continue': 'Continue',
     'login.signingIn': 'Signing in…',
@@ -491,6 +493,8 @@ export const translations = {
     // Login
     'login.accountingTagline': 'نظام المحاسبة',
     'login.email': 'البريد الإلكتروني',
+    'login.otp': 'رمز التحقق',
+    'login.backToEmail': '→ العودة إلى البريد الإلكتروني',
     'login.password': 'كلمة المرور',
     'login.continue': 'متابعة',
     'login.signingIn': 'جارٍ تسجيل الدخول…',

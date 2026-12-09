@@ -67,7 +67,7 @@ export default function VatReportPage() {
       badge={<GlassBadge tone={data?.connected ? 'emerald' : 'amber'}>{data?.connected ? 'Synchronized snapshot' : 'Data unavailable'}</GlassBadge>}
       meta={data?.sourceCounts ? `${data.sourceCounts.sales} sales · ${data.sourceCounts.purchases} purchases in source` : null}
       actions={<GlassButton onClick={refresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</GlassButton>} />
-    {(error || data?.connected === false) && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300"><div className="font-semibold">{data?.permission_required ? 'Permission required' : 'VAT data source unavailable'}</div><div className="mt-1">{data?.error || error}</div></div>}
+    {(error || data?.connected === false) && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300"><div className="font-semibold">{data?.permission_required ? 'Permission required' : 'VAT data source unavailable'}</div><div className="mt-1">{data?.error || error}</div></div>}
     <GlassCard className="p-4">
       <ListToolbar className="mb-4">
         <GlassInput className="min-w-56 flex-1" placeholder="Search reference, customer, or supplier…" value={search} onChange={e => setSearch(e.target.value)} />

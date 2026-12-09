@@ -112,7 +112,7 @@ export default function BankingPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Banking</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">Banking</h1>
         <div className="flex gap-2">
           <GlassButton variant="secondary" onClick={() => setShowAccountForm(true)}>+ Bank Account</GlassButton>
           <GlassButton onClick={() => setShowTxForm(true)}>+ Transaction</GlassButton>
@@ -136,7 +136,7 @@ export default function BankingPage() {
 
       <GlassCard>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-300">
+          <h3 className="text-sm font-semibold text-[color:var(--tx-2)]">
             {selectedAccount ? `Transactions — ${accounts.find(a => a.id === selectedAccount)?.name}` : 'All Transactions'}
           </h3>
           <div className="flex flex-wrap items-center gap-2">

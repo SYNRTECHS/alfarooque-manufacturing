@@ -26,7 +26,7 @@ test('database error codes map to safe HTTP responses', () => {
 test('preflight rejects bad lines before the database is called', () => {
   assert.throws(() => preflightLines([]), DocumentError);
   assert.throws(() => preflightLines([{ qty: 0, unit_price: 1 }]), /Line 1/);
-  assert.throws(() => preflightLines([{ qty: 1, unit_price: '1.00001' }]), /at most 4 decimals/);
+  assert.throws(() => preflightLines([{ qty: 1, unit_price: '1.00001' }]), /Unit price allows at most 4 decimal places/);
   assert.throws(() => preflightLines([{ qty: 1, unit_price: 1, discount_pct: 150 }]), /100/);
   assert.doesNotThrow(() => preflightLines([{ qty: 1, unit_price: 1, tax_code_id: 'abc' }]));
 });

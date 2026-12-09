@@ -150,7 +150,7 @@ export default function InventoryPage() {
         <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!filtered.length || !!reportBusy}>{reportBusy === 'save' ? 'Generating…' : '⤓ Download PDF'}</GlassButton>
       </ListToolbar>
 
-      {(error || summaryError) && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load inventory data{(error || summaryError) ? `: ${error || summaryError}` : '.'}</div>}
+      {(error || summaryError) && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">Could not load inventory data{(error || summaryError) ? `: ${error || summaryError}` : '.'}</div>}
       {loading && <div className="py-8 text-center text-[color:var(--tx-3)]">Loading…</div>}
       {!loading && !filtered.length && <div className="py-8 text-center text-[color:var(--tx-3)]">No products matched this view.</div>}
       {!!filtered.length && <div className="overflow-auto">

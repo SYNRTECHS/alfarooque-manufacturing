@@ -58,7 +58,7 @@ export default function DashboardPage() {
           <GlassButton variant="secondary" onClick={() => refresh?.()}>Refresh</GlassButton>
         </div>} />
 
-      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load dashboard data.</div>}
+      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">Could not load dashboard data.</div>}
       {loading && !data && <div className="py-12 text-center text-[color:var(--tx-3)]">Loading…</div>}
 
       {data && <>

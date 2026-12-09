@@ -75,7 +75,7 @@ export default function JournalEntriesPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Journal Entries</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">Journal Entries</h1>
         <Link href="/journal-entries/new">
           <GlassButton>+ New Entry</GlassButton>
         </Link>

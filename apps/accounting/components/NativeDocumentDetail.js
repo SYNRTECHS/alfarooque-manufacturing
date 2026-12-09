@@ -198,7 +198,7 @@ export default function NativeDocumentDetail({ kind }) {
 
       {status !== 'Draft' && (
         <GlassCard className="print:hidden">
-          <h3 className="text-sm font-semibold text-slate-300 mb-3">{L('Payments', 'المدفوعات')}</h3>
+          <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-3">{L('Payments', 'المدفوعات')}</h3>
           {!payments.length && <p className="text-sm text-slate-500">{L('No payments recorded.', 'لا توجد مدفوعات.')}</p>}
           {!!payments.length && (
             <div className="overflow-x-auto">

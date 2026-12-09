@@ -26,14 +26,14 @@ export default function SettingsPage() {
     finally { setSaving(false); }
   }
 
-  if (loading) return <div className="text-center text-slate-400 py-12">Loading…</div>;
+  if (loading) return <div className="text-center text-[color:var(--tx-3)] py-12">Loading…</div>;
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <h1 className="text-2xl font-bold text-white">Accounting Settings</h1>
+      <h1 className="text-2xl font-bold text-[color:var(--tx)]">Accounting Settings</h1>
 
       <GlassCard>
-        <h3 className="text-sm font-semibold text-slate-300 mb-4">Company Information</h3>
+        <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-4">Company Information</h3>
         <div className="grid grid-cols-2 gap-4">
           <GlassField label="Company Name (English)">
             <GlassInput value={form.company_name || ''} onChange={e => setForm(f => ({ ...f, company_name: e.target.value }))} />
@@ -57,7 +57,7 @@ export default function SettingsPage() {
       </GlassCard>
 
       <GlassCard>
-        <h3 className="text-sm font-semibold text-slate-300 mb-4">Financial Settings</h3>
+        <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-4">Financial Settings</h3>
         <div className="grid grid-cols-2 gap-4">
           <GlassField label="Default Currency">
             <GlassSelect value={form.default_currency || 'SAR'} onChange={e => setForm(f => ({ ...f, default_currency: e.target.value }))}>
@@ -74,7 +74,7 @@ export default function SettingsPage() {
       </GlassCard>
 
       <GlassCard>
-        <h3 className="text-sm font-semibold text-slate-300 mb-4">Numbering Prefixes</h3>
+        <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-4">Numbering Prefixes</h3>
         <div className="grid grid-cols-3 gap-4">
           <GlassField label="Invoice Prefix">
             <GlassInput placeholder="INV-" value={form.invoice_prefix || ''} onChange={e => setForm(f => ({ ...f, invoice_prefix: e.target.value }))} />

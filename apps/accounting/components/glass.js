@@ -103,20 +103,27 @@ let _toasts = [];
 const _subs = new Set();
 let _id = 0;
 function _emit() { _toasts = _toasts.slice(); _subs.forEach(fn => fn()); }
+const _timers = new Map();
+/* The same message is shown once: a repeat (a retried save, a poll that fails every 15 s, a double click) restarts the
+   visible toast's timer instead of stacking an identical copy. */
 export function toast(message, tone = 'neutral', ttl = 3200) {
-  const id = ++_id;
-  _toasts.push({ id, message, tone });
-  _emit();
-  if (ttl) setTimeout(() => dismissToast(id), ttl);
+  const text = typeof message === 'string' ? message : String(message ?? '');
+  const existing = _toasts.find(t => t.message === text && t.tone === tone);
+  const id = existing ? existing.id : ++_id;
+  if (!existing) { _toasts.push({ id, message: text, tone }); _emit(); }
+  clearTimeout(_timers.get(id));
+  if (ttl) _timers.set(id, setTimeout(() => dismissToast(id), ttl));
   return id;
 }
-export function dismissToast(id) { _toasts = _toasts.filter(t => t.id !== id); _emit(); }
+export function dismissToast(id) { clearTimeout(_timers.get(id)); _timers.delete(id); _toasts = _toasts.filter(t => t.id !== id); _emit(); }
 function _subscribe(fn) { _subs.add(fn); return () => _subs.delete(fn); }
 function _snapshot() { return _toasts; }
 
 const TOAST_ACCENT = {
   neutral: 'var(--pr)', cyan: '#06b6d4', emerald: '#10b981',
   amber: '#f59e0b', red: '#ef4444',
+  // Names the pages also use for the same accents.
+  success: '#10b981', warning: '#f59e0b', error: '#ef4444',
 };
 export function GlassToastHost() {
   const items = useSyncExternalStore(_subscribe, _snapshot, _snapshot);

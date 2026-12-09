@@ -109,7 +109,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-white">Financial Reports</h1>
+      <h1 className="text-2xl font-bold text-[color:var(--tx)]">Financial Reports</h1>
 
       <GlassCard>
         <div className="flex gap-3 items-end flex-wrap">
@@ -144,7 +144,7 @@ export default function ReportsPage() {
         <GlassCard>
           {data.type === 'income_statement' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">Income Statement — {data.from} to {data.to}</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">Income Statement — {data.from} to {data.to}</h2>
               <table className="w-full text-sm">
                 <tbody>
                   <ReportRow label="Revenue" value={data.revenue} bold />
@@ -159,10 +159,10 @@ export default function ReportsPage() {
 
           {data.type === 'balance_sheet' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">Balance Sheet (As of Today)</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">Balance Sheet (As of Today)</h2>
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-300 mb-2">Assets</h3>
+                  <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-2">Assets</h3>
                   <table className="w-full text-sm">
                     <tbody>
                       <ReportRow label="Cash & Bank" value={data.cash} />
@@ -173,7 +173,7 @@ export default function ReportsPage() {
                   </table>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-300 mb-2">Liabilities & Equity</h3>
+                  <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-2">Liabilities & Equity</h3>
                   <table className="w-full text-sm">
                     <tbody>
                       <ReportRow label="Accounts Payable" value={data.payables} />
@@ -188,7 +188,7 @@ export default function ReportsPage() {
 
           {data.type === 'cash_flow' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">Cash Flow — {data.from} to {data.to}</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">Cash Flow — {data.from} to {data.to}</h2>
               <table className="w-full text-sm">
                 <tbody>
                   <ReportRow label="Cash Inflows" value={data.inflows} />
@@ -201,7 +201,7 @@ export default function ReportsPage() {
 
           {data.type === 'vat' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">VAT Report — {data.from} to {data.to}</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">VAT Report — {data.from} to {data.to}</h2>
               <table className="w-full text-sm">
                 <tbody>
                   <ReportRow label="Output VAT (Sales)" value={data.output_vat} />
@@ -209,28 +209,28 @@ export default function ReportsPage() {
                   <ReportRow label="Net VAT Payable" value={data.net_vat_payable} bold highlight={data.net_vat_payable >= 0} danger={data.net_vat_payable < 0} />
                 </tbody>
               </table>
-              <p className="text-xs text-slate-500 mt-4">For ZATCA filing — verify figures before submission.</p>
+              <p className="text-xs text-[color:var(--tx-4)] mt-4">For ZATCA filing — verify figures before submission.</p>
             </div>
           )}
 
           {data.type === 'inventory_valuation' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">Inventory Valuation</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">Inventory Valuation</h2>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="rounded-lg bg-white/5 p-4">
-                  <p className="text-xs text-slate-400">Total Stock Value</p>
+                <div className="rounded-lg bg-[color:var(--bg-2)] p-4">
+                  <p className="text-xs text-[color:var(--tx-3)]">Total Stock Value</p>
                   <p className="text-xl font-bold text-cyan-400 mt-1">SAR {fmt(data.total_value)}</p>
                 </div>
                 {Object.entries(data.by_warehouse || {}).map(([wh, val]) => (
-                  <div key={wh} className="rounded-lg bg-white/5 p-4">
-                    <p className="text-xs text-slate-400">{wh}</p>
-                    <p className="text-xl font-bold text-white mt-1">SAR {fmt(val)}</p>
+                  <div key={wh} className="rounded-lg bg-[color:var(--bg-2)] p-4">
+                    <p className="text-xs text-[color:var(--tx-3)]">{wh}</p>
+                    <p className="text-xl font-bold text-[color:var(--tx)] mt-1">SAR {fmt(val)}</p>
                   </div>
                 ))}
               </div>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-white/10 text-slate-400">
+                  <tr className="border-b border-[color:var(--bd)] text-[color:var(--tx-3)]">
                     <th className="text-start py-2">Item</th>
                     <th className="text-start py-2">Code</th>
                     <th className="text-start py-2">Warehouse</th>
@@ -241,16 +241,16 @@ export default function ReportsPage() {
                 </thead>
                 <tbody>
                   {(data.lines || []).map((l, i) => (
-                    <tr key={i} className="border-b border-white/5">
-                      <td className="py-2 text-white">{l.name}</td>
-                      <td className="py-2 text-slate-400">{l.code}</td>
-                      <td className="py-2 text-slate-400">{l.warehouse}</td>
+                    <tr key={i} className="border-b border-[color:var(--bd)]">
+                      <td className="py-2 text-[color:var(--tx)]">{l.name}</td>
+                      <td className="py-2 text-[color:var(--tx-3)]">{l.code}</td>
+                      <td className="py-2 text-[color:var(--tx-3)]">{l.warehouse}</td>
                       <td className="py-2 text-end">{fmt(l.qty)}</td>
                       <td className="py-2 text-end">{fmt(l.avg_cost)}</td>
-                      <td className="py-2 text-end font-semibold text-white">{fmt(l.value)}</td>
+                      <td className="py-2 text-end font-semibold text-[color:var(--tx)]">{fmt(l.value)}</td>
                     </tr>
                   ))}
-                  {!data.lines?.length && <tr><td colSpan={6} className="text-center text-slate-500 py-8">No stock on hand.</td></tr>}
+                  {!data.lines?.length && <tr><td colSpan={6} className="text-center text-[color:var(--tx-4)] py-8">No stock on hand.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -258,10 +258,10 @@ export default function ReportsPage() {
 
           {data.type === 'project_costing' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">Project Costing — {data.from} to {data.to}</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">Project Costing — {data.from} to {data.to}</h2>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-white/10 text-slate-400">
+                  <tr className="border-b border-[color:var(--bd)] text-[color:var(--tx-3)]">
                     <th className="text-start py-2">Project</th>
                     <th className="text-end py-2">Revenue (Invoiced)</th>
                     <th className="text-end py-2">Cost (Bills + Expenses)</th>
@@ -270,14 +270,14 @@ export default function ReportsPage() {
                 </thead>
                 <tbody>
                   {(data.projects || []).map(p => (
-                    <tr key={p.project_id} className="border-b border-white/5">
-                      <td className="py-2 text-white">{p.project_name}</td>
+                    <tr key={p.project_id} className="border-b border-[color:var(--bd)]">
+                      <td className="py-2 text-[color:var(--tx)]">{p.project_name}</td>
                       <td className="py-2 text-end">{fmt(p.revenue)}</td>
                       <td className="py-2 text-end">{fmt(p.cost)}</td>
-                      <td className={`py-2 text-end font-semibold ${p.margin >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmt(p.margin)}</td>
+                      <td className={`py-2 text-end font-semibold ${p.margin >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>{fmt(p.margin)}</td>
                     </tr>
                   ))}
-                  {!data.projects?.length && <tr><td colSpan={4} className="text-center text-slate-500 py-8">No project-tagged costs in this range.</td></tr>}
+                  {!data.projects?.length && <tr><td colSpan={4} className="text-center text-[color:var(--tx-4)] py-8">No project-tagged costs in this range.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -285,7 +285,7 @@ export default function ReportsPage() {
 
           {data.type === 'summary' && (
             <div>
-              <h2 className="text-lg font-bold text-white mb-4">Summary</h2>
+              <h2 className="text-lg font-bold text-[color:var(--tx)] mb-4">Summary</h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {[
                   { label: 'Total Invoices', value: data.total_invoices },
@@ -294,9 +294,9 @@ export default function ReportsPage() {
                   { label: 'Posted Journal Entries', value: data.total_journal_entries },
                   { label: 'Total Bank Balance', value: `SAR ${fmt(data.total_bank_balance)}` },
                 ].map(s => (
-                  <div key={s.label} className="rounded-lg bg-white/5 p-4">
-                    <p className="text-xs text-slate-400">{s.label}</p>
-                    <p className="text-xl font-bold text-white mt-1">{s.value}</p>
+                  <div key={s.label} className="rounded-lg bg-[color:var(--bg-2)] p-4">
+                    <p className="text-xs text-[color:var(--tx-3)]">{s.label}</p>
+                    <p className="text-xl font-bold text-[color:var(--tx)] mt-1">{s.value}</p>
                   </div>
                 ))}
               </div>
@@ -311,9 +311,9 @@ export default function ReportsPage() {
 function ReportRow({ label, value, bold, negative, highlight, danger }) {
   const displayVal = `SAR ${fmt(Math.abs(value || 0))}`;
   return (
-    <tr className="border-b border-white/5">
-      <td className={`py-2 px-2 ${bold ? 'font-bold text-white' : 'text-slate-300'}`}>{label}</td>
-      <td className={`py-2 px-2 text-right font-mono ${bold ? 'font-bold' : ''} ${highlight ? 'text-emerald-400' : danger ? 'text-rose-400' : negative ? 'text-rose-300' : 'text-white'}`}>
+    <tr className="border-b border-[color:var(--bd)]">
+      <td className={`py-2 px-2 ${bold ? 'font-bold text-[color:var(--tx)]' : 'text-[color:var(--tx-2)]'}`}>{label}</td>
+      <td className={`py-2 px-2 text-right font-mono ${bold ? 'font-bold' : ''} ${highlight ? 'text-emerald-700 dark:text-emerald-400' : danger ? 'text-rose-700 dark:text-rose-400' : negative ? 'text-rose-600 dark:text-rose-300' : 'text-[color:var(--tx)]'}`}>
         {negative && value > 0 ? `(${displayVal})` : displayVal}
       </td>
     </tr>

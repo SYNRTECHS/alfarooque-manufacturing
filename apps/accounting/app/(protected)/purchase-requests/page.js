@@ -326,7 +326,7 @@ export default function PurchaseRequestsPage() {
         <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? 'Generating…' : '⤓ Download PDF'}</GlassButton>
       </ListToolbar>
 
-      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load purchase requests.</div>}
+      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">Could not load purchase requests.</div>}
       {loading && <div className="py-8 text-center text-[color:var(--tx-3)]">Loading…</div>}
       {!loading && !requests.length && <div className="py-8 text-center text-[color:var(--tx-3)]">No purchase requests found.</div>}
       {!!requests.length && <div className="overflow-auto">
