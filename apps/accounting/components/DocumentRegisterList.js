@@ -49,7 +49,7 @@ function initialFilters() {
   };
 }
 
-export default function DocumentRegisterList({ kind, reloadToken = 0, renderNativeActions, onCapabilities }) {
+export default function DocumentRegisterList({ kind, reloadToken = 0, renderNativeActions, onCapabilities, canExport = false }) {
   const { t, lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const sale = kind === 'sale';
@@ -112,7 +112,7 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
   async function fetchAll() {
     const all = [];
     for (let p = 1; p <= 200; p += 1) {
-      const qp = new URLSearchParams(params); qp.set('page', String(p)); qp.set('pageSize', '500');
+      const qp = new URLSearchParams(params); qp.set('page', String(p)); qp.set('pageSize', '500'); qp.set('purpose', 'export');
       const res = await fetch(`${api}?${qp}`, { credentials: 'same-origin' });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || 'Could not load the documents for the report.');
@@ -184,8 +184,8 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
           {SORTS.map(([v, en, ar]) => <option key={v} value={v}>{L(en, ar)}</option>)}
         </GlassSelect>
         <DateFilter value={dateFilter} onChange={v => reset(setDateFilter)(v)} t={t} lang={lang} />
-        <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!total || !!reportBusy}>{reportBusy === 'print' ? L('Preparing…', 'جارٍ التحضير…') : L('Print', 'طباعة')}</GlassButton>
-        <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? L('Generating…', 'جارٍ الإنشاء…') : L('Download PDF', 'تنزيل PDF')}</GlassButton>
+        {canExport && <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!total || !!reportBusy}>{reportBusy === 'print' ? L('Preparing…', 'جارٍ التحضير…') : L('Print', 'طباعة')}</GlassButton>}
+        {canExport && <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? L('Generating…', 'جارٍ الإنشاء…') : L('Download PDF', 'تنزيل PDF')}</GlassButton>}
       </div>
 
       {error && <div role="alert" className="mb-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-[color:var(--tx)]">{L('Could not load the documents. ', 'تعذر تحميل المستندات. ')}<button type="button" className="underline" onClick={refresh}>{L('Retry', 'إعادة المحاولة')}</button></div>}

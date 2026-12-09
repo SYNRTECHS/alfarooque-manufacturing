@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function GET(req, { params }) {
-  const { response } = await requireAction(req, 'view');
+  const { response } = await requireAction(req, 'print');
   if (response) return response;
 
   const { id } = params;

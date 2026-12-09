@@ -34,3 +34,32 @@ test('module registry follows active application paths and aliases', () => {
   assert.equal(moduleFromPath('accounting', '/api/invoices/123'), 'sales-invoices');
   assert.equal(modulesFor('crm').some(module => module.id === 'restaurants'), false);
 });
+
+test('extended actions fall back to the stored action they used to require', () => {
+  const { expandActions } = require('./permissionRegistry');
+  const viewEdit = { ...levelToActions('view_edit'), miscellaneous: {} };
+  assert.deepEqual(expandActions(viewEdit), { view: true, add: false, edit: true, delete: false, post: true, reverse: true, payment: true, print: true, export: true, manage: false });
+  const viewOnly = { ...levelToActions('view_only'), miscellaneous: {} };
+  assert.equal(expandActions(viewOnly).post, false);
+  assert.equal(expandActions(viewOnly).print, true);
+});
+
+test('explicit extended actions override the fallback but never exceed View', () => {
+  const { expandActions } = require('./permissionRegistry');
+  const p = { view: true, add: true, edit: true, delete: false, miscellaneous: { post: false, export: false, manage: true } };
+  const a = expandActions(p);
+  assert.equal(a.post, false); assert.equal(a.export, false); assert.equal(a.manage, true); assert.equal(a.reverse, true);
+  const noView = { view: false, add: false, edit: false, delete: false, miscellaneous: { post: true, print: true } };
+  assert.equal(expandActions(noView).post, false); assert.equal(expandActions(noView).print, false);
+  assert.equal(Object.values(expandActions(null, true)).every(Boolean), true);
+});
+
+test('accounting maps receipts, journals and sync to their own modules; other apps unchanged', () => {
+  assert.equal(moduleFromPath('accounting', '/api/smartlife/sync'), 'sync');
+  assert.equal(moduleFromPath('accounting', '/smartlife/cash-receipts'), 'receipts');
+  assert.equal(moduleFromPath('accounting', '/smartlife/daily-move'), 'journals');
+  assert.equal(moduleFromPath('accounting', '/api/invoices/register'), 'sales-invoices');
+  assert.equal(moduleFromPath('accounting', '/api/bills/register'), 'purchases');
+  assert.equal(moduleFromPath('accounting', '/purchase-invoices'), 'purchases');
+  assert.equal(moduleFromPath('crm', '/api/smartlife/sync'), 'settings');
+});

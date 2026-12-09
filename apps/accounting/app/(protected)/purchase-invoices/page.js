@@ -168,12 +168,12 @@ export default function BillsPage() {
       {caps && !caps.billPosting && <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Posting new Alfarooque purchase invoices is switched off: drafts only.', 'ترحيل فواتير المشتريات الجديدة متوقف: مسودات فقط.')}</div>}
 
       <SmartLifeSyncBar moduleKey="purchases" onSynced={refresh} />
-      <DocumentRegisterList kind="purchase" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
+      <DocumentRegisterList canExport={!!perm.export} kind="purchase" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
         <>
           {doc.status === 'Draft' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => openEdit(doc)}>{L('Edit', 'تعديل')}</GlassButton>}
-          {doc.status === 'Draft' && perm.edit && caps?.billPosting && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => issueDoc(doc)}>{L('Post', 'ترحيل')}</GlassButton>}
+          {doc.status === 'Draft' && perm.post && caps?.billPosting && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => issueDoc(doc)}>{L('Post', 'ترحيل')}</GlassButton>}
           {doc.status === 'Draft' && perm.delete && <GlassButton variant="danger" size="sm" disabled={busyId === doc.id} onClick={() => del(doc)}>{L('Delete', 'حذف')}</GlassButton>}
-          {doc.status === 'Posted' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => cancelDoc(doc)}>{L('Reverse', 'عكس')}</GlassButton>}
+          {doc.status === 'Posted' && perm.reverse && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => cancelDoc(doc)}>{L('Reverse', 'عكس')}</GlassButton>}
         </>
       )} />
 

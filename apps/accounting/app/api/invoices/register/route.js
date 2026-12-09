@@ -11,7 +11,9 @@ const { capabilities } = require('@/lib/nativeDocuments');
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
-  const { response } = await requireAction(req, 'view');
+  /* The list itself needs View; the print/PDF export walk (purpose=export) needs Export. */
+  const purpose = new URL(req.url).searchParams.get('purpose');
+  const { response } = await requireAction(req, purpose === 'export' ? 'export' : 'view');
   if (response) return response;
   const sb = getDb();
   try {

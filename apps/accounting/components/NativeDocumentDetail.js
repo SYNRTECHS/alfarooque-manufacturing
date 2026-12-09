@@ -12,6 +12,7 @@ import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, toast } from '@/components/glass';
 import { useLanguage } from '@/lib/i18n';
 import { INVOICE_COMPANY } from '@/lib/invoiceCompany';
+import { useModulePermission } from '@/lib/useModulePermission';
 
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
 
@@ -33,6 +34,7 @@ const CFG = {
 
 export default function NativeDocumentDetail({ kind }) {
   const cfg = CFG[kind];
+  const perm = useModulePermission(kind === 'invoice' ? 'sales-invoices' : 'purchases');
   const { lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const { id } = useParams();
@@ -95,11 +97,11 @@ export default function NativeDocumentDetail({ kind }) {
           <GlassBadge tone="neutral">{L('Native · Alfarooque', 'أصلي · الفاروق')}</GlassBadge>
         </div>
         <div className="flex flex-wrap gap-2">
-          {status === 'Draft' && <Link href={`${cfg.list}?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
-          {status === 'Draft' && canPost && <GlassButton onClick={postDoc} disabled={busy}>{L('Post', 'ترحيل')}</GlassButton>}
-          {status === 'Posted' && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Credit note', 'إشعار دائن') : L('Reverse', 'عكس')}</GlassButton>}
-          <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>
-          {status === 'Draft' && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
+          {status === 'Draft' && perm.edit && <Link href={`${cfg.list}?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
+          {status === 'Draft' && canPost && perm.post && <GlassButton onClick={postDoc} disabled={busy}>{L('Post', 'ترحيل')}</GlassButton>}
+          {status === 'Posted' && perm.reverse && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Credit note', 'إشعار دائن') : L('Reverse', 'عكس')}</GlassButton>}
+          {perm.print && <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>}
+          {status === 'Draft' && perm.delete && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
         </div>
       </div>
 
@@ -210,14 +212,14 @@ export default function NativeDocumentDetail({ kind }) {
                       <td className="py-2">{p.account_key || '—'}</td>
                       <td className="py-2 text-end" dir="ltr">{fmt(p.amount)}</td>
                       <td className="py-2">{p.reversed_at ? <GlassBadge tone="error">Reversed</GlassBadge> : <GlassBadge tone="success">Applied</GlassBadge>}</td>
-                      <td className="py-2 text-end">{!p.reversed_at && p.journal_entry_id && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}</td>
+                      <td className="py-2 text-end">{!p.reversed_at && p.journal_entry_id && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          {(status === 'Posted' || status === 'Partially Paid') && due > 0 && (
+          {(status === 'Posted' || status === 'Partially Paid') && due > 0 && perm.payment && (
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-5 sm:items-end">
               <label className="text-xs text-slate-400">Amount<GlassInput type="number" step="0.01" value={pay.amount} onChange={e => setPay(p => ({ ...p, amount: e.target.value }))} dir="ltr" placeholder={fmt(due)} /></label>
               <label className="text-xs text-slate-400">Date<GlassInput type="date" value={pay.payment_date} onChange={e => setPay(p => ({ ...p, payment_date: e.target.value }))} dir="ltr" /></label>

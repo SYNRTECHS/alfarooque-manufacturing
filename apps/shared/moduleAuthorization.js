@@ -1,6 +1,6 @@
 'use strict';
 
-const { APPS, ROLES, modulesFor, defaultPermission, levelToActions, moduleFromPath } = require('./permissionRegistry');
+const { APPS, ROLES, modulesFor, defaultPermission, levelToActions, moduleFromPath, expandActions } = require('./permissionRegistry');
 
 function userIdOf(session) { return session?.sub || session?.id || null; }
 
@@ -35,7 +35,9 @@ async function getEffectivePermission(sb, session, appId, moduleId) {
 
 async function authorizeAction(sb, session, appId, moduleId, action) {
   const effective = await getEffectivePermission(sb, session, appId, moduleId);
-  return { ...effective, allowed: !!effective.permission?.[action] };
+  /* The four stored actions read exactly as before; post/reverse/payment/print/export/manage resolve through
+     expandActions (explicit value in miscellaneous, else the stored action they used to require). */
+  return { ...effective, allowed: !!expandActions(effective.permission, !!effective.admin)[action] };
 }
 
 async function authorizeRequest(sb, session, appId, req, action) {
@@ -47,7 +49,10 @@ async function authorizeRequest(sb, session, appId, req, action) {
 
 async function effectiveMatrix(sb, session, appId) {
   const rows = [];
-  for (const module of modulesFor(appId)) rows.push({ ...module, ...(await getEffectivePermission(sb, session, appId, module.id)) });
+  for (const module of modulesFor(appId)) {
+    const effective = await getEffectivePermission(sb, session, appId, module.id);
+    rows.push({ ...module, ...effective, actions: expandActions(effective.permission, !!effective.admin) });
+  }
   return rows;
 }
 

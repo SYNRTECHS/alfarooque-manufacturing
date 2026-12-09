@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(req, { params }) {
-  const { response } = await requireAction(req, 'view');
+  const { response } = await requireAction(req, 'print');
   if (response) return response;
   if (!/^\d+$/.test(String(params.id))) return json({ error: 'Invalid receipt id.' }, 400);
 

@@ -157,12 +157,12 @@ export default function InvoicesPage() {
       {caps && !caps.invoicePosting && <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Posting new Alfarooque invoices is switched off (ZATCA Phase 2 is not implemented here): drafts only.', 'ترحيل فواتير المبيعات الجديدة متوقف (المرحلة الثانية من فاتورة غير منفذة هنا): مسودات فقط.')}</div>}
 
       <SmartLifeSyncBar moduleKey="sales-invoices" onSynced={refresh} />
-      <DocumentRegisterList kind="sale" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
+      <DocumentRegisterList canExport={!!perm.export} kind="sale" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
         <>
           {doc.status === 'Draft' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => openEdit(doc)}>{L('Edit', 'تعديل')}</GlassButton>}
-          {doc.status === 'Draft' && perm.edit && caps?.invoicePosting && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => issueDoc(doc)}>{L('Post', 'ترحيل')}</GlassButton>}
+          {doc.status === 'Draft' && perm.post && caps?.invoicePosting && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => issueDoc(doc)}>{L('Post', 'ترحيل')}</GlassButton>}
           {doc.status === 'Draft' && perm.delete && <GlassButton variant="danger" size="sm" disabled={busyId === doc.id} onClick={() => del(doc)}>{L('Delete', 'حذف')}</GlassButton>}
-          {doc.status === 'Posted' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => cancelDoc(doc)}>{L('Credit note', 'إشعار دائن')}</GlassButton>}
+          {doc.status === 'Posted' && perm.reverse && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => cancelDoc(doc)}>{L('Credit note', 'إشعار دائن')}</GlassButton>}
         </>
       )} />
 

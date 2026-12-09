@@ -22,11 +22,15 @@ export async function GET(req, { params }) {
 
 /* Body: { action: 'save' | 'post' | 'reverse' | 'reverse_payment', expected_version, ... }.
    Status is never set directly: Draft -> Posted -> Partially Paid / Paid, or Posted -> Reversed. */
+/* Each action needs its own permission: saving a draft is Edit, posting is Post, a credit note / reversal is Reverse,
+   reversing a payment is Record payment (Settings -> Users & Permissions). */
+const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment' };
+
 export async function PATCH(req, { params }) {
-  const { response, session } = await requireAction(req, 'edit');
+  const body = await req.json().catch(() => ({}));
+  const { response, session } = await requireAction(req, ACTION_PERMISSION[body.action] || 'edit');
   if (response) return response;
 
-  const body = await req.json().catch(() => ({}));
   const sb = getDb();
   try {
     if (body.action === 'save') {

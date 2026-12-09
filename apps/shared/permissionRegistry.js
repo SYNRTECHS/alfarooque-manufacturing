@@ -3,6 +3,11 @@
 const APPS = ['quotation', 'projects', 'cars', 'inventory', 'accounting', 'crm'];
 const ROLES = ['admin', 'manager', 'sales', 'estimator', 'accountant', 'production', 'readonly'];
 const ACTIONS = ['view', 'add', 'edit', 'delete'];
+/* Finer actions on top of the four stored columns. They live in the permission's `miscellaneous` JSON; an action that
+   was never set falls back to the stored column it used to depend on, so existing roles and grants keep exactly the
+   access they had: post/reverse/payment follow Edit, print/export follow View, manage is off. Admin has all. */
+const EXTENDED_ACTIONS = ['post', 'reverse', 'payment', 'print', 'export', 'manage'];
+const EXTENDED_FALLBACK = { post: 'edit', reverse: 'edit', payment: 'edit', print: 'view', export: 'view', manage: null };
 const ACCESS_LEVELS = ['view_only', 'view_edit', 'full_access'];
 
 const MODULES = {
@@ -50,7 +55,8 @@ const MODULES = {
     ['customers', 'suppliers', 'Suppliers'], ['inventory', 'inventory', 'Inventory'],
     ['inventory', 'products', 'Products'], ['inventory', 'categories', 'Categories'],
     ['inventory', 'warehouses', 'Warehouses'], ['administration', 'settings', 'Settings'],
-    ['administration', 'users', 'Users & Roles'],
+    ['administration', 'users', 'Users & Roles'], ['sales', 'receipts', 'Receipts'],
+    ['accounting', 'journals', 'Journal Entries'], ['administration', 'sync', 'SmartLife Sync'],
   ],
   crm: [
     ['general', 'dashboard', 'Dashboard'], ['crm', 'contacts', 'Contacts'],
@@ -71,12 +77,26 @@ function levelToActions(level) {
   return { view: true, add: false, edit: false, delete: false };
 }
 
+/* All ten actions for a stored permission. `admin` (platform or app admin) has every action. An extended action is
+   never granted without View. */
+function expandActions(permission, admin = false) {
+  const out = {};
+  for (const a of ACTIONS) out[a] = admin || !!permission?.[a];
+  const misc = (permission && permission.miscellaneous) || {};
+  for (const a of EXTENDED_ACTIONS) {
+    if (admin) out[a] = true;
+    else if (typeof misc[a] === 'boolean') out[a] = misc[a] && out.view;
+    else out[a] = EXTENDED_FALLBACK[a] ? out[EXTENDED_FALLBACK[a]] : false;
+  }
+  return out;
+}
+
 function defaultPermission(role, appId, moduleId) {
   if (role === 'admin') return { ...levelToActions('full_access'), miscellaneous: {} };
   if (moduleId === 'users') return { view: false, add: false, edit: false, delete: false, miscellaneous: {} };
   if (role === 'readonly' || role === 'production') return { ...levelToActions('view_only'), miscellaneous: {} };
   if (role === 'accountant') {
-    const financial = ['accounting', 'expenses', 'vat', 'financial-reports', 'accounts', 'account-balances', 'cost-centers', 'reports', 'sales-invoices', 'purchases', 'payments'].includes(moduleId);
+    const financial = ['accounting', 'expenses', 'vat', 'financial-reports', 'accounts', 'account-balances', 'cost-centers', 'reports', 'sales-invoices', 'purchases', 'payments', 'receipts', 'journals'].includes(moduleId);
     return { ...levelToActions(financial ? 'view_edit' : 'view_only'), miscellaneous: {} };
   }
   if (role === 'sales') {
@@ -99,21 +119,21 @@ function moduleFromPath(appId, pathname) {
     quotation: { 'material-categories': 'materials', 'bank-accounts': 'settings', contracts: 'quotations', translate: 'quotations' },
     projects: { 'daily-updates': 'projects', stats: 'dashboard', 'my-stats': 'dashboard', 'inventory-search': 'projects', warehouses: 'projects' },
     inventory: { brands: 'categories', subcategories: 'categories', units: 'categories', roles: 'users' },
-    accounting: { invoices: 'sales-invoices', bills: 'purchases', 'purchase-invoices': 'purchases', 'chart-of-accounts': 'accounts', 'journal-entries': 'accounts', assets: 'accounts', banking: 'account-balances', reports: 'financial-reports', 'inventory-search': 'inventory' },
+    accounting: { invoices: 'sales-invoices', bills: 'purchases', 'purchase-invoices': 'purchases', 'chart-of-accounts': 'accounts', 'journal-entries': 'journals', assets: 'accounts', banking: 'account-balances', reports: 'financial-reports', 'inventory-search': 'inventory' },
   };
   const first = clean.split('/').filter(Boolean)[0];
   if (first === 'smartlife') {
     const resource = clean.split('/').filter(Boolean)[1];
-    const smartlifeAliases = { 'purchase-invoices': 'purchases', reports: 'financial-reports', relationships: 'financial-reports', sync: 'settings' };
+    const smartlifeAliases = { 'purchase-invoices': 'purchases', reports: 'financial-reports', relationships: 'financial-reports', sync: appId === 'accounting' ? 'sync' : 'settings', 'cash-receipts': 'receipts', 'receipt-document': 'receipts', receipt: 'receipts', 'daily-move': 'journals', 'journal-entries': 'journals' };
     if (smartlifeAliases[resource]) return smartlifeAliases[resource];
     if (modulesFor(appId).some(module => module.id === resource)) return resource;
   }
   if (appId === 'accounting' && clean.startsWith('/smartlife/relationships')) return 'financial-reports';
-  if (appId === 'accounting' && clean.startsWith('/smartlife/sync')) return 'settings';
+  if (appId === 'accounting' && clean.startsWith('/smartlife/sync')) return 'sync';
   const aliased = aliases[appId]?.[first];
   if (aliased) return aliased;
   const candidates = modulesFor(appId).sort((a, b) => b.id.length - a.id.length);
   return candidates.find(m => clean === `/${m.id}` || clean.startsWith(`/${m.id}/`) || clean.includes(`/${m.id}/`))?.id || null;
 }
 
-module.exports = { APPS, ROLES, ACTIONS, ACCESS_LEVELS, MODULES, modulesFor, levelToActions, defaultPermission, moduleFromPath };
+module.exports = { APPS, ROLES, ACTIONS, EXTENDED_ACTIONS, ACCESS_LEVELS, expandActions, MODULES, modulesFor, levelToActions, defaultPermission, moduleFromPath };

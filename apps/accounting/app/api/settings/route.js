@@ -14,7 +14,7 @@ export async function GET(req) {
 }
 
 export async function PATCH(req) {
-  const { response } = await requireAction(req, 'edit');
+  const { response } = await requireAction(req, 'manage');
   if (response) return response;
 
   const body = await req.json().catch(() => ({}));
