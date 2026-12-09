@@ -7,6 +7,7 @@ import AppSwitcherButtons from '@/components/AppSwitcherButtons';
 import { GlassToastHost } from '@/components/glass';
 import { readPref, writePref, THEME_PREF_COOKIE } from '@/lib/prefs';
 import ModuleActionVisibility from '../../shared/ModuleActionVisibility';
+import EnvironmentBanner from '@/components/EnvironmentBanner';
 
 /* Grouped nav — every href is an EXISTING route (the generic
    /smartlife/[resource] page for every SmartERP-backed module, or an
@@ -306,6 +307,7 @@ export default function Shell({ children, active }) {
             <span className="ctrl-label">{lang === 'ar' ? 'تسجيل الخروج' : 'Logout'}</span>
           </button>
         </header>
+        <EnvironmentBanner />
         {/* Page content */}
         <main className="flex-1 overflow-auto p-4 md:p-6">
           {children}

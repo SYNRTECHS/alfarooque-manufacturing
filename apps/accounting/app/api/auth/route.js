@@ -2,11 +2,11 @@
 
 const bcrypt = require('bcryptjs');
 const { getDb } = require('@/lib/db');
-const { json } = require('@/lib/http');
+const { json, currentSession } = require('@/lib/http');
 const { sendOtpEmail } = require('@/lib/email');
 const {
   APP, COOKIE_NAME, SESSION_TTL_SECONDS,
-  sha256Hex, generateOtp, signSession, readSession,
+  sha256Hex, generateOtp, signSession,
   parseCookies, sessionCookieHeader, clearCookieHeader,
   isLoginRateLimited, recordLoginAttempt,
 } = require('@/lib/auth');
@@ -33,10 +33,19 @@ function accessDenied(decision) {
   }, 403);
 }
 
+/* Current role, re-read from the database (see lib/http.js), so the UI drops admin-only screens as soon as an
+   administrator is demoted. */
 export async function GET(req) {
-  const session = readSession(req);
-  if (!session) return json({ error: 'Not authenticated.' }, 401);
+  const { response, session } = await currentSession(req);
+  if (response) return response;
   return json({ user: { id: session.sub, email: session.email, role: session.role, app: session.app || APP } });
+}
+
+/* Why a sign-in was refused, for the server log only. The public reply stays the same for every case so the form
+   cannot be used to find out which addresses have accounts. */
+function logRefusal(reason, email) {
+  const at = email.indexOf('@');
+  console.warn(`[accounting/auth] email-login refused: ${reason} (${at > 0 ? `${email[0]}***${email.slice(at)}` : 'malformed'})`);
 }
 
 export async function POST(req) {
@@ -49,8 +58,13 @@ export async function POST(req) {
   if (action === 'email-login') {
     const email = String(body.email || '').toLowerCase().trim();
     const { data: user, error: lookupError } = await sb.from('platform_users').select('id, email, is_active, otp_login_enabled').eq('email', email).maybeSingle();
-    if (lookupError) console.error('[accounting/auth] platform_users lookup failed:', lookupError.message, lookupError.code || '');
-    if (!user || !user.is_active || user.otp_login_enabled === false) return json({ error: 'Invalid username.' }, 400);
+    /* A failed lookup is an outage, not a wrong address: say so instead of "Invalid username." */
+    if (lookupError) {
+      console.error('[accounting/auth] platform_users lookup failed:', lookupError.message, lookupError.code || '');
+      return json({ error: 'Sign-in is temporarily unavailable. Please try again shortly.', code: 'AUTH_UNAVAILABLE' }, 503);
+    }
+    const refusal = !user ? 'no_account' : !user.is_active ? 'inactive' : user.otp_login_enabled === false ? 'otp_login_disabled' : null;
+    if (refusal) { logRefusal(refusal, email); return json({ error: 'Invalid username.' }, 400); }
     const otp = generateOtp();
     const { error } = await sb.from('platform_otp_codes').insert({
       user_id: user.id, app: APP, purpose: 'login', code_hash: sha256Hex(otp),

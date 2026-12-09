@@ -71,7 +71,7 @@ export async function POST(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-  const { response } = requireSession(req, { adminOnly: true });
+  const { response } = await requireSession(req, { adminOnly: true });
   if (response) return response;
   const url = new URL(req.url);
   const sourceRecordId = url.searchParams.get('source_record_id');

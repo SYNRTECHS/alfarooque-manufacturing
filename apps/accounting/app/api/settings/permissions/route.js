@@ -12,8 +12,8 @@ const { APP_ID, versionOf, applyOverrides, buildMatrix } = require('@/lib/permis
 
 export const dynamic = 'force-dynamic';
 
-function gate(req) {
-  const { response, session } = requireSession(req);
+async function gate(req) {
+  const { response, session } = await requireSession(req);
   if (response) return { response };
   if (session.role !== 'admin') return { response: json({ error: 'Only an administrator can manage permissions.' }, 403) };
   return { session };
@@ -31,7 +31,7 @@ async function loadUser(sb, userId) {
 const isAdmin = (user, grant) => user?.role === 'admin' || grant?.app_role === 'admin';
 
 export async function GET(req) {
-  const { response, session } = gate(req);
+  const { response, session } = await gate(req);
   if (response) return response;
   const sb = getDb();
   const userId = new URL(req.url).searchParams.get('user_id');
@@ -76,7 +76,7 @@ export async function GET(req) {
 }
 
 export async function PUT(req) {
-  const { response, session } = gate(req);
+  const { response, session } = await gate(req);
   if (response) return response;
   const body = await req.json().catch(() => null);
   if (!body || typeof body.user_id !== 'string') return json({ error: 'user_id is required.' }, 400);

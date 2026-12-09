@@ -19,7 +19,7 @@ const { json, requireSession } = require('@/lib/http');
 const ALL_APPS = ['quotation', 'projects', 'cars', 'inventory', 'accounting', 'crm'];
 
 export async function GET(req) {
-  const { response, session } = requireSession(req);
+  const { response, session } = await requireSession(req);
   if (response) return response;
 
   const url = new URL(req.url);
@@ -53,7 +53,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const { response, session } = requireSession(req, { adminOnly: true });
+  const { response, session } = await requireSession(req, { adminOnly: true });
   if (response) return response;
 
   const body = await req.json().catch(() => ({}));
