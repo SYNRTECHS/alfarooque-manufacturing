@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
-const { saveDraft, errorResponse } = require('@/lib/nativeDocuments');
+const { saveDraft, capabilities, errorResponse } = require('@/lib/nativeDocuments');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -43,7 +43,7 @@ export async function GET(req) {
       count = legacyRes.count || 0;
     }
   }
-  return json({ invoices: data || [], total: count || 0, page, pageSize });
+  return json({ invoices: data || [], total: count || 0, page, pageSize, capabilities: await capabilities(sb).catch(() => null) });
 }
 
 /* Create (or replay) a native DRAFT invoice. Totals come from the database in exact decimals and the invoice number is

@@ -8,6 +8,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
+const { readCutoverDate, readNativeFinancialDocuments, beforeCutover, nativeAsSourceRows } = require('@/lib/financialReportData');
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -26,7 +27,8 @@ function periodRange(month, year) {
   return { from: null, to: null, monthOnly: m };
 }
 
-function sum(rows, key) { return rows.reduce((acc, r) => acc + (Number(r[key]) || 0), 0); }
+/* Money sums are reported to the halala, so float drift (44.379999…) never reaches the client. */
+function sum(rows, key) { return Math.round(rows.reduce((acc, r) => acc + (Number(r[key]) || 0), 0) * 100) / 100; }
 
 /* PostgREST caps a single select() at 1000 rows — with ~2,400 combined
    sales+purchase records already synced, an unpaginated query silently
@@ -56,6 +58,8 @@ export async function GET(req) {
   const { from, to, monthOnly } = periodRange(month, year);
 
   let allRecords;
+  let cutoverDate = null;
+  let nativeRows = [];
   try {
     allRecords = await fetchAllRows(() => {
       let q = sb.from('erp_financial_source_records')
@@ -64,6 +68,16 @@ export async function GET(req) {
       if (from) q = q.gte('record_date', from).lt('record_date', to);
       return q;
     });
+    /* Cutover rule (lib/financialReportData.js): no cutover date = SmartLife only, exactly as before. */
+    cutoverDate = await readCutoverDate(sb);
+    if (cutoverDate) {
+      nativeRows = [
+        ...nativeAsSourceRows(await readNativeFinancialDocuments(sb, 'invoice', cutoverDate), 'sales_invoice'),
+        ...nativeAsSourceRows(await readNativeFinancialDocuments(sb, 'bill', cutoverDate), 'purchase_invoice'),
+      ];
+      allRecords = beforeCutover(allRecords, cutoverDate, r => r.record_date)
+        .concat(nativeRows.filter(r => !from || (r.record_date >= from && r.record_date < to)));
+    }
   } catch (error) { console.error('[dashboard summary] failed:', error.message); return json({ error: 'Could not load dashboard data.' }, 500); }
 
   const records = monthOnly != null && monthOnly >= 0
@@ -81,7 +95,7 @@ export async function GET(req) {
      (the dropdown must list every year that exists regardless of what's
      currently selected). */
   const allDates = await fetchAllRows(() => sb.from('erp_financial_source_records').select('record_date').in('record_type', ['sales_invoice', 'purchase_invoice']).not('record_date', 'is', null));
-  const years = [...new Set(allDates.map(r => r.record_date.slice(0, 4)))].sort((a, b) => b.localeCompare(a));
+  const years = [...new Set(allDates.concat(nativeRows).map(r => String(r.record_date || '').slice(0, 4)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
 
   /* Purchase Requests — planned/requested, kept fully separate from actual
      purchase cost above. Filtered by request_date over the same period
@@ -115,7 +129,9 @@ export async function GET(req) {
      specific year is selected, bucket by month of that year; when
      year=all, bucket by year instead. Reuses `allDates`-style full fetch
      rather than `records` (which may already be narrowed to one month). */
-  const trendSource = year !== 'all' ? allRecords : await fetchAllRows(() => sb.from('erp_financial_source_records').select('record_type, record_date, total_amount').in('record_type', ['sales_invoice', 'purchase_invoice']));
+  const trendSource = year !== 'all' ? allRecords : beforeCutover(
+    await fetchAllRows(() => sb.from('erp_financial_source_records').select('record_type, record_date, total_amount').in('record_type', ['sales_invoice', 'purchase_invoice'])),
+    cutoverDate, r => r.record_date).concat(nativeRows);
   const trendBuckets = new Map();
   for (const r of trendSource) {
     if (!r.record_date) continue;

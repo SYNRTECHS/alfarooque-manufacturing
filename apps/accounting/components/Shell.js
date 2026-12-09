@@ -37,7 +37,8 @@ const NAV_GROUPS = [
     { href: '/smartlife/cash-flow', label: 'Cash Flow Statement', labelAr: 'قائمة التدفقات النقدية', icon: 'chart' },
     { href: '/smartlife/cost-centers', label: 'Cost Centers', labelAr: 'مراكز التكلفة', icon: 'target' },
     { href: '/vat', label: 'VAT Report', labelAr: 'تقرير ضريبة القيمة المضافة', icon: 'percent-doc' },
-    /* journal-entries/invoices/bills/payments/banking/expenses/assets all
+    /* (invoices and bills are live again as native documents; see the Sales and Purchasing groups.)
+       journal-entries/invoices/bills/payments/banking/expenses/assets all
        HAVE page.js source files with real-looking forms, but every one is
        explicitly retired: middleware.js LEGACY_FINANCIAL_PAGES 301s every
        one of them straight to /smartlife/sales-invoices (or /purchase-
@@ -91,12 +92,16 @@ const NAV_GROUPS = [
     { href: '/smartlife/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Report', labelAr: 'تقرير التدفقات النقدية', icon: 'chart' },
   ] },
+  /* /invoices and /bills are the native Alfarooque documents (drafts, gated posting, payments, reversals), kept apart from
+     the read-only SmartLife lists so staff always know which system a document belongs to. */
   { group: 'Sales', groupAr: 'المبيعات', items: [
+    { href: '/invoices', label: 'Alfarooque Sales Invoices', labelAr: 'فواتير مبيعات الفاروق', icon: 'invoice' },
     { href: '/smartlife/sales-invoices', label: 'Sales Invoices', labelAr: 'فواتير المبيعات', icon: 'invoice' },
     { href: '/smartlife/customers', label: 'Customers', labelAr: 'العملاء', icon: 'users' },
     { href: '/smartlife/payments', label: 'Payments', labelAr: 'المدفوعات', icon: 'card-pay' },
   ] },
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
+    { href: '/bills', label: 'Alfarooque Purchase Bills', labelAr: 'فواتير مشتريات الفاروق', icon: 'invoice' },
     { href: '/smartlife/purchases', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
     { href: '/smartlife/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
@@ -277,7 +282,7 @@ export default function Shell({ children, active }) {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="af-topbar min-h-16 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:h-16 lg:py-0 lg:flex-nowrap px-4 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)]">
+        <header className="af-topbar print:hidden min-h-16 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:h-16 lg:py-0 lg:flex-nowrap px-4 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)]">
           <button className="lg:hidden glass-ctrl gbtn--icon" onClick={() => setSidebarOpen(o => !o)}>☰</button>
           <div className="flex-1" />
           {/* On phones the switcher gets its own full-width row and scrolls sideways instead of stacking. */}

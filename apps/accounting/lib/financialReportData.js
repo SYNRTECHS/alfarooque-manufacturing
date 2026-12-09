@@ -165,4 +165,60 @@ function buildVatReport(salesRecords, purchaseRecords, month = 'all', year = 'al
   };
 }
 
-module.exports = { first, roundMoney, dateKey, normalizeFinancialDocument, matchesPeriod, periodLabel, buildVatReport, readLocalFinancialRecords, computePeriodActivity };
+/* Cutover rule (docs/accounting-native-migration.md): until an admin sets acc_settings.cutover_date, totals come from SmartLife
+   only and native documents count nowhere. Once it is set, imported SmartLife documents dated BEFORE the cutover and native
+   posted documents dated ON/AFTER it make up the totals, so one real-world document is never counted from both systems.
+   A reversed native document contributes its original on its own date and a negative credit-note row on the reversal date. */
+async function readCutoverDate(sb) {
+  const { data } = await sb.from('acc_settings').select('cutover_date').limit(1).maybeSingle();
+  return dateKey(data?.cutover_date) || null;
+}
+
+async function readNativeFinancialDocuments(sb, kind, cutoverDate) {
+  if (!cutoverDate) return [];
+  const isInvoice = kind === 'invoice';
+  const table = isInvoice ? 'acc_invoices' : 'acc_bills';
+  const dateCol = isInvoice ? 'invoice_date' : 'bill_date';
+  /* posted_at is set only by acc_post_invoice/acc_post_bill, so rows written by the pre-v05 app (status Sent/Paid, no journal)
+     never enter the totals. */
+  const { data, error } = await sb.from(table).select('*')
+    .in('status', ['Posted', 'Partially Paid', 'Paid', 'Reversed']).not('posted_at', 'is', null).gte(dateCol, cutoverDate);
+  if (error) throw error;
+  const out = [];
+  for (const doc of data || []) {
+    const party = isInvoice ? doc.customer_name : doc.vendor_name;
+    const base = {
+      id: doc.id, reference_no: isInvoice ? doc.invoice_number : doc.bill_number, date: doc[dateCol],
+      [isInvoice ? 'customer' : 'supplier']: party, subtotal: doc.subtotal, total_tax: doc.tax_amount, grand_total: doc.total_amount,
+      paid_amount: doc.status === 'Reversed' ? 0 : doc.paid_amount, currency: doc.currency || 'SAR', source: 'native',
+    };
+    base.balance_amount = doc.status === 'Reversed' ? 0 : roundMoney(Number(doc.total_amount) - Number(doc.paid_amount || 0));
+    out.push(base);
+    if (doc.status === 'Reversed') {
+      out.push({ ...base, id: `${doc.id}:reversal`, reference_no: doc.credit_note_number || `${base.reference_no} reversal`,
+        date: dateKey(doc.reversed_at), subtotal: -Number(doc.subtotal), total_tax: -Number(doc.tax_amount), grand_total: -Number(doc.total_amount),
+        paid_amount: 0, balance_amount: 0 });
+    }
+  }
+  return out;
+}
+
+/* Imported rows filtered by the cutover rule; `dateOf` reads the record date from either a raw payload or a source row. */
+function beforeCutover(rows, cutoverDate, dateOf) {
+  if (!cutoverDate) return rows;
+  return rows.filter(row => { const d = dateKey(dateOf(row)); return !d || d < cutoverDate; });
+}
+
+/* Native documents shaped like erp_financial_source_records rows, for screens that read that table (dashboard). */
+function nativeAsSourceRows(nativeDocs, recordType) {
+  return nativeDocs.map(doc => ({
+    record_type: recordType, party_name: doc.customer || doc.supplier, record_date: doc.date, total_amount: Number(doc.grand_total),
+    paid_amount: Number(doc.paid_amount) || 0, balance_amount: Number(doc.balance_amount) || 0, source_reference: doc.reference_no,
+    currency: doc.currency, source: 'native',
+  }));
+}
+
+module.exports = {
+  first, roundMoney, dateKey, normalizeFinancialDocument, matchesPeriod, periodLabel, buildVatReport, readLocalFinancialRecords, computePeriodActivity,
+  readCutoverDate, readNativeFinancialDocuments, beforeCutover, nativeAsSourceRows,
+};

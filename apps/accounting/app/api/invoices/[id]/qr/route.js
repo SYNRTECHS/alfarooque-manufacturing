@@ -26,7 +26,9 @@ export async function GET(req, { params }) {
     const tlvBase64 = buildZatcaTlvBase64({
       sellerName: seller.sellerName,
       vatNumber: seller.vatNumber,
-      timestamp: invoice.issued_at || invoice.created_at || invoice.invoice_date,
+      /* posted_at is when acc_post_invoice issued it (v05). Postgres returns microseconds; the TLV timestamp takes
+         milliseconds, so it is re-serialised as the same instant in ISO UTC. Older columns stay as pre-v05 fallbacks. */
+      timestamp: invoice.posted_at ? new Date(invoice.posted_at).toISOString() : (invoice.issued_at || invoice.created_at || invoice.invoice_date),
       total: invoice.total_amount,
       vatTotal: invoice.tax_amount,
     });

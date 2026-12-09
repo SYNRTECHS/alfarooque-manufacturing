@@ -12,25 +12,29 @@ import { useLanguage } from '@/lib/i18n';
 import { computeDocument } from '@/lib/documentMath';
 import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 
-const STATUSES = ['Draft', 'Unpaid', 'Paid', 'Overdue', 'Cancelled', 'Partially Paid'];
+const STATUSES = ['Draft', 'Posted', 'Partially Paid', 'Paid', 'Reversed'];
+const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
+
 const DESTINATIONS = [
   { value: '', label: 'None (expense only)' },
   { value: 'warehouse', label: 'Warehouse — increase Inventory' },
   { value: 'project', label: 'Running Project — assign cost, no inventory change' },
   { value: 'asset', label: 'Company Asset — register Fixed Asset' },
 ];
-function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Overdue' ? 'error' : s === 'Unpaid' ? 'warning' : 'neutral'; }
+function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Overdue' || s === 'Reversed' || s === 'Cancelled' ? 'error' : s === 'Posted' || s === 'Partially Paid' || s === 'Sent' || s === 'Unpaid' ? 'info' : 'neutral'; }
 function fmt(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFractionDigits: 2 }); }
 const emptyLine = () => ({ description: '', qty: 1, unit_price: '', discount_pct: 0, tax_rate: 15, inv_product_id: '', inv_material_id: '' });
 
 export default function BillsPage() {
   const { t, lang } = useLanguage();
+  const L = (en, ar) => (lang === 'ar' ? ar : en);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [dateFilter, setDateFilter] = useState({ preset: 'all', from: null, to: null });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [lines, setLines] = useState([emptyLine()]);
   const [saving, setSaving] = useState(false);
@@ -112,7 +116,8 @@ export default function BillsPage() {
       inv_material_id: kind === 'material' ? item.id : '',
     });
     setItemResults(m => ({ ...m, [i]: null }));
-    setItemQuery(m => ({ ...m, [i]: '' }));
+    /* Drop the query so the field falls back to the picked item's name (an empty string would hide it). */
+    setItemQuery(m => { const next = { ...m }; delete next[i]; return next; });
   }
 
   /* Exact-decimal preview using the same engine and rounding as the database (lib/documentMath.js). */
@@ -128,14 +133,62 @@ export default function BillsPage() {
   function addLine() { setLines(ls => [...ls, emptyLine()]); }
   function removeLine(i) { setLines(ls => ls.length > 1 ? ls.filter((_, idx) => idx !== i) : ls); }
 
-  async function createBill() {
+  function openNew() {
+    setEditing(null);
+    setForm({ bill_date: new Date().toISOString().slice(0, 10) });
+    setLines([emptyLine()]);
+    setItemQuery({}); setItemResults({});
+    setIdemKey(newIdempotencyKey());
+    setShowForm(true);
+  }
+
+  /* Reopen a draft for editing: the server copy is the source, and the save carries its version so a stale edit is refused. */
+  async function openEdit(doc) {
+    setBusyId(doc.id);
+    try {
+      const res = await fetch(`/api/bills/${doc.id}`, { credentials: 'same-origin' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.bill) throw new Error(body.error || 'Could not load the draft.');
+      const b = body.bill;
+      if (b.status !== 'Draft') throw new Error('Only drafts can be edited.');
+      setForm({
+        vendor_name: b.vendor_name || '', vendor_email: b.vendor_email || '', vendor_vat_number: b.vendor_vat_number || '',
+        bill_date: b.bill_date || '', due_date: b.due_date || '', currency: b.currency || 'SAR', notes: b.notes || '',
+        destination_type: b.destination_type || '', destination_warehouse_id: b.destination_warehouse_id || '',
+        project_id: b.project_id || '', asset_category: b.asset_category || '',
+      });
+      setLines((body.lines || []).map(l => ({
+        description: l.description || '', qty: l.qty, unit_price: l.unit_price, discount_pct: l.discount_pct ?? 0, tax_rate: l.tax_rate ?? 0,
+        inv_product_id: l.inv_product_id || '', inv_material_id: l.inv_material_id || '',
+      })));
+      setItemQuery({}); setItemResults({});
+      setEditing({ id: b.id, version: b.version });
+      setShowForm(true);
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusyId(''); }
+  }
+
+  /* Detail page "Edit" links here with ?edit=<id>. Read once on mount; window.location avoids a Suspense boundary. */
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('edit');
+    if (id) { window.history.replaceState(null, '', window.location.pathname); openEdit({ id }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function saveBill() {
     if (!hasLines) { toast(preview.error || 'Add at least one line with a description and price.', 'error'); return; }
     setSaving(true);
     try {
       const payload = { ...form, lines: lines.filter(l => l.description) };
-      await documentRequest('/api/bills', 'POST', payload, idemKey);
-      toast('Draft saved. Issue it to get a bill number.', 'success');
+      if (editing) {
+        await documentRequest(`/api/bills/${editing.id}`, 'PATCH', { ...payload, action: 'save', expected_version: editing.version });
+        toast('Draft updated.', 'success');
+      } else {
+        await documentRequest('/api/bills', 'POST', payload, idemKey);
+        toast('Draft saved. Post it to give it a bill number.', 'success');
+      }
       setShowForm(false);
+      setEditing(null);
       setForm({});
       setLines([emptyLine()]);
       setIdemKey(newIdempotencyKey());
@@ -150,8 +203,8 @@ export default function BillsPage() {
     catch (e) { toast(e.message, 'error'); }
     finally { setBusyId(''); refresh(); }
   }
-  const issueDoc = doc => { if (confirm('Issue this bill? It gets its number and can no longer be edited.')) act(doc, { action: 'issue' }, 'Bill issued'); };
-  const cancelDoc = doc => { const reason = prompt('Reason for cancelling this issued bill:'); if (reason && reason.trim()) act(doc, { action: 'cancel', reason }, 'Bill cancelled'); };
+  const issueDoc = doc => { if (confirm('Post this bill? It gets its number, posts to the ledger (and stock where applicable) and can no longer be edited.')) act(doc, { action: 'post' }, 'Bill posted'); };
+  const cancelDoc = doc => { const reason = prompt('Reason for reversing this posted bill:'); if (reason && reason.trim()) act(doc, { action: 'reverse', reason }, 'Bill reversed'); };
 
   async function del(doc) {
     if (!confirm('Delete this draft bill?')) return;
@@ -164,87 +217,88 @@ export default function BillsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Bills (Accounts Payable)</h1>
-        <GlassButton onClick={() => { setIdemKey(newIdempotencyKey()); setShowForm(true); }}>+ New Bill</GlassButton>
+        <h1 className="text-2xl font-bold text-[color:var(--tx)]">{L('Alfarooque Purchase Bills', 'فواتير مشتريات الفاروق')}</h1>
+        <GlassButton onClick={openNew}>{L('+ New Bill', '+ فاتورة شراء جديدة')}</GlassButton>
       </div>
-      <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">Native Alfarooque purchase bills. A draft can be edited; issuing assigns the number and locks it. Imported SmartLife purchases are under Purchasing, Purchase Invoices (read-only). Native bills are not included in dashboard, VAT or report totals, and no stock or asset is posted, until the cutover is approved.</div>
+      <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Native Alfarooque purchase bills. A draft can be edited; posting assigns the number, posts the payable, VAT, ledger and stock receipt, and locks it. Imported SmartLife purchases are under Purchasing, Purchase Invoices (read-only). Native bills count in dashboard, VAT and report totals only from the approved cutover date.', 'فواتير مشتريات الفاروق الأصلية. يمكن تعديل المسودة؛ الترحيل يمنحها رقماً ويرحّل الذمم الدائنة والضريبة والأستاذ واستلام المخزون ويقفلها. مشتريات سمارت لايف المستوردة موجودة في المشتريات ← فواتير المشتريات (للقراءة فقط). تُحتسب الفواتير الأصلية في لوحة التحكم والضريبة والتقارير فقط من تاريخ التحويل المعتمد.')}{data?.capabilities && !data.capabilities.billPosting ? L(' Posting is switched off: drafts only.', ' الترحيل متوقف: مسودات فقط.') : ''}</div>
 
       <GlassCard>
-        <div className="flex gap-3 mb-4">
-          <GlassInput placeholder="Search number or vendor…" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="flex-1" />
+        <div className="flex flex-wrap gap-3 mb-4">
+          <GlassInput placeholder={L('Search number or vendor…', 'ابحث بالرقم أو المورد…')} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="flex-1" />
           <GlassSelect value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
-            <option value="">All Statuses</option>
-            {STATUSES.map(s => <option key={s}>{s}</option>)}
+            <option value="">{L('All Statuses', 'كل الحالات')}</option>
+            {STATUSES.map(s => <option key={s} value={s}>{L(s, STATUS_AR[s])}</option>)}
           </GlassSelect>
           <DateFilter value={dateFilter} onChange={v => { setDateFilter(v); setPage(1); }} t={t} lang={lang} />
-          <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!total || !!reportBusy}>{reportBusy === 'print' ? 'Preparing…' : 'Print'}</GlassButton>
-          <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? 'Generating…' : 'Download PDF'}</GlassButton>
+          <GlassButton variant="secondary" onClick={() => runReport('print')} disabled={!total || !!reportBusy}>{reportBusy === 'print' ? L('Preparing…', 'جارٍ التحضير…') : L('Print', 'طباعة')}</GlassButton>
+          <GlassButton variant="secondary" onClick={() => runReport('save')} disabled={!total || !!reportBusy}>{reportBusy === 'save' ? L('Generating…', 'جارٍ الإنشاء…') : L('Download PDF', 'تنزيل PDF')}</GlassButton>
         </div>
 
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full text-sm min-w-[40rem]">
           <thead>
             <tr className="border-b border-white/10">
-              <GlassTh>Number</GlassTh>
-              <GlassTh>Vendor</GlassTh>
-              <GlassTh>Date</GlassTh>
-              <GlassTh>Due</GlassTh>
-              <GlassTh>Total</GlassTh>
-              <GlassTh>Status</GlassTh>
+              <GlassTh>{L('Number', 'الرقم')}</GlassTh>
+              <GlassTh>{L('Vendor', 'المورد')}</GlassTh>
+              <GlassTh>{L('Date', 'التاريخ')}</GlassTh>
+              <GlassTh>{L('Due', 'الاستحقاق')}</GlassTh>
+              <GlassTh>{L('Total', 'الإجمالي')}</GlassTh>
+              <GlassTh>{L('Status', 'الحالة')}</GlassTh>
               <GlassTh></GlassTh>
             </tr>
           </thead>
           <tbody>
             {bills.map(b => (
               <tr key={b.id} className="border-b border-white/5 hover:bg-white/5">
-                <GlassTd className="font-mono">{b.bill_number || 'Draft'}</GlassTd>
+                <GlassTd className="font-mono">{b.bill_number || L('Draft', 'مسودة')}</GlassTd>
                 <GlassTd>{b.vendor_name}</GlassTd>
                 <GlassTd>{b.bill_date}</GlassTd>
                 <GlassTd className="text-slate-400">{b.due_date || '—'}</GlassTd>
                 <GlassTd>SAR {fmt(b.total_amount)}</GlassTd>
-                <GlassTd><GlassBadge tone={statusTone(b.status)}>{b.status}</GlassBadge></GlassTd>
+                <GlassTd><GlassBadge tone={statusTone(b.status)}>{L(b.status, STATUS_AR[b.status] || b.status)}</GlassBadge></GlassTd>
                 <GlassTd>
                   <div className="flex gap-1">
-                    <Link href={`/bills/${b.id}`}><GlassButton variant="secondary" size="sm">View</GlassButton></Link>
-                    {b.status === 'Draft' && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => issueDoc(b)}>Issue</GlassButton>}
-                    {b.status === 'Draft' && <GlassButton variant="danger" size="sm" disabled={busyId === b.id} onClick={() => del(b)}>Delete</GlassButton>}
-                    {b.status === 'Unpaid' && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => cancelDoc(b)}>Cancel</GlassButton>}
+                    <Link href={`/bills/${b.id}`}><GlassButton variant="secondary" size="sm">{L('View', 'عرض')}</GlassButton></Link>
+                    {b.status === 'Draft' && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => openEdit(b)}>{L('Edit', 'تعديل')}</GlassButton>}
+                    {b.status === 'Draft' && data?.capabilities?.billPosting && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => issueDoc(b)}>{L('Post', 'ترحيل')}</GlassButton>}
+                    {b.status === 'Draft' && <GlassButton variant="danger" size="sm" disabled={busyId === b.id} onClick={() => del(b)}>{L('Delete', 'حذف')}</GlassButton>}
+                    {b.status === 'Posted' && <GlassButton variant="secondary" size="sm" disabled={busyId === b.id} onClick={() => cancelDoc(b)}>{L('Reverse', 'عكس')}</GlassButton>}
                   </div>
                 </GlassTd>
               </tr>
             ))}
             {!bills.length && (
-              <tr><td colSpan={7} className="text-center text-slate-500 py-8">No bills found.</td></tr>
+              <tr><td colSpan={7} className="text-center text-slate-500 py-8">{L('No bills found.', 'لا توجد فواتير شراء.')}</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
 
         <ListPagination page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={v => { setPageSize(v); setPage(1); }} label="bills" />
       </GlassCard>
 
       {showForm && (
-        <GlassModal title="New Bill" onClose={() => setShowForm(false)} footer={
+        <GlassModal title={editing ? L('Edit draft bill', 'تعديل مسودة فاتورة الشراء') : L('New Bill', 'فاتورة شراء جديدة')} onClose={() => setShowForm(false)} footer={
           <div className="flex gap-2 justify-end">
-            <GlassButton variant="secondary" onClick={() => setShowForm(false)}>Cancel</GlassButton>
-            <GlassButton onClick={createBill} disabled={saving}>{saving ? 'Saving…' : 'Save draft'}</GlassButton>
+            <GlassButton variant="secondary" onClick={() => setShowForm(false)}>{L('Cancel', 'إلغاء')}</GlassButton>
+            <GlassButton onClick={saveBill} disabled={saving}>{saving ? L('Saving…', 'جارٍ الحفظ…') : L('Save draft', 'حفظ كمسودة')}</GlassButton>
           </div>
         }>
           <div className="grid grid-cols-2 gap-4">
-            <GlassField label="Vendor Name" required>
+            <GlassField label={L('Vendor Name', 'اسم المورد')} required>
               <GlassInput value={form.vendor_name || ''} onChange={e => setForm(f => ({ ...f, vendor_name: e.target.value }))} />
             </GlassField>
-            <GlassField label="Vendor Email">
+            <GlassField label={L('Vendor Email', 'بريد المورد')}>
               <GlassInput type="email" value={form.vendor_email || ''} onChange={e => setForm(f => ({ ...f, vendor_email: e.target.value }))} />
             </GlassField>
-            <GlassField label="Supplier VAT Number">
+            <GlassField label={L('Supplier VAT Number', 'الرقم الضريبي للمورد')}>
               <GlassInput value={form.vendor_vat_number || ''} onChange={e => setForm(f => ({ ...f, vendor_vat_number: e.target.value }))} dir="ltr" />
             </GlassField>
-            <GlassField label="Bill Date">
+            <GlassField label={L('Bill Date', 'تاريخ الفاتورة')}>
               <GlassInput type="date" value={form.bill_date || ''} onChange={e => setForm(f => ({ ...f, bill_date: e.target.value }))} />
             </GlassField>
-            <GlassField label="Due Date">
+            <GlassField label={L('Due Date', 'تاريخ الاستحقاق')}>
               <GlassInput type="date" value={form.due_date || ''} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
             </GlassField>
-            <GlassField label="Currency">
+            <GlassField label={L('Currency', 'العملة')}>
               <GlassSelect value={form.currency || 'SAR'} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}>
                 <option>SAR</option><option>USD</option><option>EUR</option><option>AED</option>
               </GlassSelect>
@@ -254,13 +308,13 @@ export default function BillsPage() {
           <div className="mt-4 pt-4 border-t border-white/10">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Purchase Destination</span>
             <div className="grid grid-cols-2 gap-4 mt-2">
-              <GlassField label="Destination">
+              <GlassField label={L('Destination', 'الوجهة')}>
                 <GlassSelect value={form.destination_type || ''} onChange={e => setForm(f => ({ ...f, destination_type: e.target.value }))}>
                   {DESTINATIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
                 </GlassSelect>
               </GlassField>
               {form.destination_type === 'warehouse' && (
-                <GlassField label="Warehouse" required>
+                <GlassField label={L('Warehouse', 'المستودع')} required>
                   <GlassSelect value={form.destination_warehouse_id || ''} onChange={e => setForm(f => ({ ...f, destination_warehouse_id: e.target.value }))}>
                     <option value="">Select warehouse…</option>
                     {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -282,13 +336,17 @@ export default function BillsPage() {
 
           <div className="mt-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Line Items</span>
-              <GlassButton variant="secondary" size="sm" onClick={addLine}>+ Add Line</GlassButton>
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{L('Line Items', 'البنود')}</span>
+              <GlassButton variant="secondary" size="sm" onClick={addLine}>{L('+ Add Line', '+ إضافة بند')}</GlassButton>
             </div>
             <div className="space-y-2">
+              <div className="grid grid-cols-12 gap-2 text-xs text-slate-400" aria-hidden="true">
+                <span className="col-span-3">{L('Item', 'الصنف')}</span><span className="col-span-2">{L('Qty', 'الكمية')}</span><span className="col-span-2">{L('Unit price', 'سعر الوحدة')}</span>
+                <span className="col-span-2">{L('Disc %', 'الخصم %')}</span><span className="col-span-2">{L('VAT %', 'الضريبة %')}</span>
+              </div>
               {lines.map((l, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2 items-center relative">
-                  <div className="col-span-4">
+                  <div className="col-span-3">
                     {form.destination_type === 'warehouse' ? (
                       <>
                         <GlassInput placeholder="Search inventory item…" value={itemQuery[i] ?? l.description} onChange={e => { searchInventoryItem(i, e.target.value); updateLine(i, { description: e.target.value }); }} />
@@ -311,10 +369,10 @@ export default function BillsPage() {
                       <GlassInput placeholder="Description" value={l.description} onChange={e => updateLine(i, { description: e.target.value })} />
                     )}
                   </div>
-                  <div className="col-span-2"><GlassInput type="number" placeholder="Qty" value={l.qty} onChange={e => updateLine(i, { qty: e.target.value })} /></div>
-                  <div className="col-span-2"><GlassInput type="number" placeholder="Unit Price" value={l.unit_price} onChange={e => updateLine(i, { unit_price: e.target.value })} /></div>
-                  <div className="col-span-1"><GlassInput type="number" placeholder="Disc %" value={l.discount_pct} onChange={e => updateLine(i, { discount_pct: e.target.value })} dir="ltr" /></div>
-                  <div className="col-span-2"><GlassInput type="number" placeholder="Tax %" value={l.tax_rate} onChange={e => updateLine(i, { tax_rate: e.target.value })} dir="ltr" /></div>
+                  <div className="col-span-2"><GlassInput type="number" placeholder="Qty" aria-label={`Line ${i + 1} quantity`} value={l.qty} onChange={e => updateLine(i, { qty: e.target.value })} dir="ltr" /></div>
+                  <div className="col-span-2"><GlassInput type="number" placeholder="Unit Price" aria-label={`Line ${i + 1} unit price`} value={l.unit_price} onChange={e => updateLine(i, { unit_price: e.target.value })} dir="ltr" /></div>
+                  <div className="col-span-2"><GlassInput type="number" placeholder="Disc %" aria-label={`Line ${i + 1} discount percent`} value={l.discount_pct} onChange={e => updateLine(i, { discount_pct: e.target.value })} dir="ltr" /></div>
+                  <div className="col-span-2"><GlassInput type="number" placeholder="Tax %" aria-label={`Line ${i + 1} VAT percent`} value={l.tax_rate} onChange={e => updateLine(i, { tax_rate: e.target.value })} dir="ltr" /></div>
                   <div className="col-span-1"><GlassButton variant="danger" size="sm" onClick={() => removeLine(i)} disabled={lines.length <= 1}>✕</GlassButton></div>
                 </div>
               ))}

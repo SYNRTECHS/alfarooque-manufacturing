@@ -1,0 +1,233 @@
+'use client';
+
+/* Detail view for a native sales invoice or purchase bill: status as it really is (Draft, Posted, Partially Paid, Paid,
+   Reversed), the actions that status allows, payments with their own reversal, and print. All writes go through the
+   document API, which enforces the same rules server-side. */
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useLiveData } from '@/lib/useLiveData';
+import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
+import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, toast } from '@/components/glass';
+import { useLanguage } from '@/lib/i18n';
+import { INVOICE_COMPANY } from '@/lib/invoiceCompany';
+
+const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
+
+function fmt(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+/* Unit prices keep their entered precision (up to 4 dp, as stored); amounts are always 2 dp. */
+function fmtPrice(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Reversed' || s === 'Cancelled' ? 'error' : s === 'Draft' ? 'neutral' : 'info'; }
+
+const CFG = {
+  invoice: { api: '/api/invoices', list: '/invoices', key: 'invoice', number: 'invoice_number', date: 'invoice_date', party: 'customer_name',
+    partyVat: 'customer_vat_number', partyEmail: 'customer_email', partyAddress: 'customer_address', partyLabel: 'Bill To', cap: 'invoicePosting',
+    title: 'invoice', reverseLabel: 'Credit note', reversePrompt: 'Reason for the credit note reversing this posted invoice:', payLabel: 'Record receipt',
+    postOffMessage: 'Posting is switched off: ZATCA Phase 2 clearance/reporting is not implemented here, so this stays a draft. Keep issuing tax invoices in SmartLife.' },
+  bill: { api: '/api/bills', list: '/bills', key: 'bill', number: 'bill_number', date: 'bill_date', party: 'vendor_name',
+    partyVat: 'vendor_vat_number', partyEmail: 'vendor_email', partyAddress: 'vendor_address', partyLabel: 'Supplier', cap: 'billPosting',
+    title: 'bill', reverseLabel: 'Reverse', reversePrompt: 'Reason for reversing this posted bill:', payLabel: 'Record payment',
+    postOffMessage: 'Posting is switched off: this bill can be saved as a draft only.' },
+};
+
+export default function NativeDocumentDetail({ kind }) {
+  const cfg = CFG[kind];
+  const { lang } = useLanguage();
+  const L = (en, ar) => (lang === 'ar' ? ar : en);
+  const { id } = useParams();
+  const router = useRouter();
+  const { data, loading, refresh } = useLiveData(`${cfg.api}/${id}`, 0);
+  const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState(null);
+  const [pay, setPay] = useState({ amount: '', account_key: 'bank', payment_date: new Date().toISOString().slice(0, 10), reference: '' });
+  const [payKey, setPayKey] = useState(() => newIdempotencyKey());
+  const doc = data && data[cfg.key];
+  const status = doc && doc.status;
+
+  useEffect(() => {
+    if (kind !== 'invoice' || !id || !status || status === 'Draft' || status === 'Reversed') { setQr(null); return; }
+    fetch(`/api/invoices/${id}/qr`, { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(d => d && setQr(d.dataUrl)).catch(() => {});
+  }, [kind, id, status]);
+
+  if (loading) return <div className="text-center text-slate-400 py-12">{L('Loading…', 'جارٍ التحميل…')}</div>;
+  if (!doc) return <div className="text-center text-slate-400 py-12">{L('Not found.', 'غير موجود.')}</div>;
+
+  const lines = data.lines || [];
+  const payments = data.payments || [];
+  const canPost = !!data.capabilities?.[cfg.cap];
+  const due = Math.round((Number(doc.total_amount) - Number(doc.paid_amount || 0)) * 100) / 100;
+
+  async function run(body, ok) {
+    setBusy(true);
+    try { await documentRequest(`${cfg.api}/${id}`, 'PATCH', { ...body, expected_version: doc.version }); toast(ok, 'success'); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { setBusy(false); refresh(); }
+  }
+  const postDoc = () => { if (confirm(`Post this ${cfg.title}? It gets its number, posts to the ledger (and stock where applicable) and can no longer be edited.`)) run({ action: 'post' }, 'Posted'); };
+  const reverseDoc = () => { const reason = prompt(cfg.reversePrompt); if (reason && reason.trim()) run({ action: 'reverse', reason }, 'Reversed'); };
+  const reversePay = p => { const reason = prompt(`Reason for reversing ${p.payment_number}:`); if (reason && reason.trim()) run({ action: 'reverse_payment', payment_id: p.id, reason }, 'Payment reversed'); };
+
+  async function recordPayment() {
+    setBusy(true);
+    try {
+      await documentRequest(`${cfg.api}/${id}/payments`, 'POST', pay, payKey);
+      toast('Payment recorded', 'success');
+      setPay(p => ({ ...p, amount: '', reference: '' }));
+      setPayKey(newIdempotencyKey());
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusy(false); refresh(); }
+  }
+  async function del() {
+    if (!confirm(`Delete this draft ${cfg.title}?`)) return;
+    setBusy(true);
+    try { await documentRequest(`${cfg.api}/${id}`, 'DELETE'); toast('Draft deleted', 'success'); router.push(cfg.list); }
+    catch (e) { toast(e.message, 'error'); setBusy(false); }
+  }
+
+  return (
+    <div className="space-y-4 print:text-black">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={cfg.list}><GlassButton variant="secondary" size="sm">{L('← Back', '→ رجوع')}</GlassButton></Link>
+          <h1 className="text-2xl font-bold text-[color:var(--tx)]">{doc[cfg.number] || L(`Draft ${cfg.title}`, kind === 'invoice' ? 'مسودة فاتورة' : 'مسودة فاتورة شراء')}</h1>
+          <GlassBadge tone={statusTone(status)}>{L(status, STATUS_AR[status] || status)}</GlassBadge>
+          <GlassBadge tone="neutral">{L('Native · Alfarooque', 'أصلي · الفاروق')}</GlassBadge>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {status === 'Draft' && <Link href={`${cfg.list}?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
+          {status === 'Draft' && canPost && <GlassButton onClick={postDoc} disabled={busy}>{L('Post', 'ترحيل')}</GlassButton>}
+          {status === 'Posted' && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Credit note', 'إشعار دائن') : L('Reverse', 'عكس')}</GlassButton>}
+          <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>
+          {status === 'Draft' && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
+        </div>
+      </div>
+
+      <div className="hidden print:block border-b border-black pb-3 mb-2">
+        <div className="flex justify-between gap-4">
+          <div>
+            <p className="font-bold">{INVOICE_COMPANY.name_en}</p>
+            <p dir="rtl">{INVOICE_COMPANY.name_ar}</p>
+            <p className="text-xs">{INVOICE_COMPANY.address_en} · VAT {INVOICE_COMPANY.vat_number} · CR {INVOICE_COMPANY.cr_number}</p>
+          </div>
+          <div className="text-end">
+            <p className="font-bold">{kind === 'invoice' ? 'Sales invoice / فاتورة مبيعات' : 'Purchase bill / فاتورة مشتريات'}</p>
+            <p className="font-mono">{doc[cfg.number] || 'DRAFT — no number / مسودة'}</p>
+            <p className="text-xs">{status} · {doc[cfg.date]}</p>
+            {kind === 'invoice' && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
+          </div>
+        </div>
+      </div>
+
+      {status === 'Draft' && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 print:border-black print:bg-white print:text-black">
+          {L('DRAFT — no number, nothing posted to the ledger, stock or totals.', 'مسودة — بلا رقم، ولم يُرحّل شيء إلى الأستاذ أو المخزون أو الإجماليات.')}{!canPost ? ` ${L(cfg.postOffMessage, 'الترحيل متوقف: تبقى مسودة.')}` : ''}
+        </div>
+      )}
+      {status === 'Reversed' && (
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200 print:border-black print:bg-white print:text-black">
+          REVERSED{doc.reversed_at ? ` on ${String(doc.reversed_at).slice(0, 10)}` : ''}{doc.credit_note_number ? ` by credit note ${doc.credit_note_number}` : ''}{doc.reversal_reason ? ` — ${doc.reversal_reason}` : ''}. The original number {doc[cfg.number]} and its ledger entry are kept.
+        </div>
+      )}
+
+      <GlassCard>
+        <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2">
+          <div>
+            <p className="text-slate-400">{kind === 'invoice' ? L('Bill To', 'العميل') : L('Supplier', 'المورد')}</p>
+            <p className="text-[color:var(--tx)] font-semibold">{doc[cfg.party]}</p>
+            {doc[cfg.partyVat] && <p className="text-slate-400" dir="ltr">{L('VAT No.', 'الرقم الضريبي')} {doc[cfg.partyVat]}</p>}
+            {doc[cfg.partyEmail] && <p className="text-slate-400">{doc[cfg.partyEmail]}</p>}
+            {doc[cfg.partyAddress] && <p className="text-slate-400">{doc[cfg.partyAddress]}</p>}
+          </div>
+          <div className="sm:text-end">
+            <p className="text-slate-400">{L('Date', 'التاريخ')}: <span className="text-[color:var(--tx)]" dir="ltr">{doc[cfg.date]}</span></p>
+            <p className="text-slate-400">{L('Due', 'الاستحقاق')}: <span className="text-[color:var(--tx)]" dir="ltr">{doc.due_date || '—'}</span></p>
+            <p className="text-slate-400">{L('Currency', 'العملة')}: <span className="text-[color:var(--tx)]">{doc.currency}</span></p>
+            {kind === 'bill' && doc.destination_type && <p className="text-slate-400">{L('Destination', 'الوجهة')}: <span className="text-[color:var(--tx)]">{doc.destination_type}</span></p>}
+          </div>
+        </div>
+      </GlassCard>
+
+      <GlassCard>
+        <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-3">{L('Line Items', 'البنود')}</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-white/10 text-slate-400">
+                <th className="text-start py-2">{L('Description', 'الوصف')}</th><th className="text-end py-2">{L('Qty', 'الكمية')}</th><th className="text-end py-2">{L('Unit Price', 'سعر الوحدة')}</th>
+                <th className="text-end py-2">{L('Disc %', 'الخصم %')}</th><th className="text-end py-2">{L('Net', 'الصافي')}</th><th className="text-end py-2">{L('Tax %', 'الضريبة %')}</th>
+                <th className="text-end py-2">{L('Tax', 'الضريبة')}</th><th className="text-end py-2">{L('Line Total', 'إجمالي البند')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map(l => (
+                <tr key={l.id} className="border-b border-white/5">
+                  <td className="py-2 text-[color:var(--tx)]">{l.description}</td>
+                  <td className="py-2 text-end" dir="ltr">{Number(l.qty)}</td>
+                  <td className="py-2 text-end" dir="ltr">{fmtPrice(l.unit_price)}</td>
+                  <td className="py-2 text-end" dir="ltr">{Number(l.discount_pct || 0)}%</td>
+                  <td className="py-2 text-end" dir="ltr">{fmt(l.line_net)}</td>
+                  <td className="py-2 text-end" dir="ltr">{Number(l.tax_rate)}%</td>
+                  <td className="py-2 text-end" dir="ltr">{fmt(l.line_tax)}</td>
+                  <td className="py-2 text-end font-semibold" dir="ltr">{fmt(l.line_total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap justify-between items-end gap-4 mt-4 pt-4 border-t border-white/10">
+          {qr ? (
+            <div className="text-center">
+              <img src={qr} alt="ZATCA Phase 1 QR" width={110} height={110} className="rounded bg-white p-1" />
+              <p className="text-[10px] text-slate-500 mt-1">ZATCA Phase 1 QR only. Not cleared or reported to ZATCA by this app.</p>
+            </div>
+          ) : <div />}
+          <div className="w-64 space-y-1 text-sm" dir="ltr">
+            <div className="flex justify-between"><span className="text-slate-400">{L('Subtotal', 'المجموع الفرعي')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.subtotal)}</span></div>
+            {Number(doc.discount_amount) > 0 && <div className="flex justify-between"><span className="text-slate-400">{L('Discount (already deducted)', 'الخصم (مخصوم أعلاه)')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.discount_amount)}</span></div>}
+            <div className="flex justify-between"><span className="text-slate-400">{L('VAT', 'ضريبة القيمة المضافة')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.tax_amount)}</span></div>
+            <div className="flex justify-between text-base font-bold"><span className="text-[color:var(--tx)]">{L('Total', 'الإجمالي')}</span><span className="text-cyan-400">{doc.currency} {fmt(doc.total_amount)}</span></div>
+            {status !== 'Draft' && <div className="flex justify-between"><span className="text-slate-400">{L('Paid', 'المدفوع')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.paid_amount)}</span></div>}
+            {status !== 'Draft' && status !== 'Reversed' && <div className="flex justify-between"><span className="text-slate-400">{L('Due', 'المتبقي')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(due)}</span></div>}
+          </div>
+        </div>
+        {doc.notes && <p className="mt-4 text-slate-400 text-sm">{doc.notes}</p>}
+      </GlassCard>
+
+      {status !== 'Draft' && (
+        <GlassCard className="print:hidden">
+          <h3 className="text-sm font-semibold text-slate-300 mb-3">{L('Payments', 'المدفوعات')}</h3>
+          {!payments.length && <p className="text-sm text-slate-500">{L('No payments recorded.', 'لا توجد مدفوعات.')}</p>}
+          {!!payments.length && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="border-b border-white/10 text-slate-400"><th className="text-start py-2">Number</th><th className="text-start py-2">Date</th><th className="text-start py-2">Account</th><th className="text-end py-2">Amount</th><th className="text-start py-2">State</th><th /></tr></thead>
+                <tbody>
+                  {payments.map(p => (
+                    <tr key={p.id} className="border-b border-white/5">
+                      <td className="py-2 font-mono" dir="ltr">{p.payment_number}</td>
+                      <td className="py-2" dir="ltr">{p.payment_date}</td>
+                      <td className="py-2">{p.account_key || '—'}</td>
+                      <td className="py-2 text-end" dir="ltr">{fmt(p.amount)}</td>
+                      <td className="py-2">{p.reversed_at ? <GlassBadge tone="error">Reversed</GlassBadge> : <GlassBadge tone="success">Applied</GlassBadge>}</td>
+                      <td className="py-2 text-end">{!p.reversed_at && p.journal_entry_id && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {(status === 'Posted' || status === 'Partially Paid') && due > 0 && (
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-5 sm:items-end">
+              <label className="text-xs text-slate-400">Amount<GlassInput type="number" step="0.01" value={pay.amount} onChange={e => setPay(p => ({ ...p, amount: e.target.value }))} dir="ltr" placeholder={fmt(due)} /></label>
+              <label className="text-xs text-slate-400">Date<GlassInput type="date" value={pay.payment_date} onChange={e => setPay(p => ({ ...p, payment_date: e.target.value }))} dir="ltr" /></label>
+              <label className="text-xs text-slate-400">Account<GlassSelect value={pay.account_key} onChange={e => setPay(p => ({ ...p, account_key: e.target.value }))}><option value="bank">Bank</option><option value="cash">Cash</option></GlassSelect></label>
+              <label className="text-xs text-slate-400">Reference<GlassInput value={pay.reference} onChange={e => setPay(p => ({ ...p, reference: e.target.value }))} /></label>
+              <GlassButton onClick={recordPayment} disabled={busy || !pay.amount}>{kind === 'invoice' ? L('Record receipt', 'تسجيل قبض') : L('Record payment', 'تسجيل دفعة')}</GlassButton>
+            </div>
+          )}
+        </GlassCard>
+      )}
+    </div>
+  );
+}

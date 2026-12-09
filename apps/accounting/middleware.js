@@ -43,13 +43,17 @@ const ADMIN_ONLY_PREFIXES = ['/settings', '/users'];
    payments/banking/expenses/assets) stays retired until it has a real
    backend, so users are never shown a page that quietly does nothing. */
 const LOCAL_FINANCIAL_APIS = [
-  '/api/chart-of-accounts', '/api/journal-entries', '/api/invoices', '/api/bills',
+  '/api/chart-of-accounts', '/api/journal-entries',
   '/api/payments', '/api/banking', '/api/expenses', '/api/assets',
 ];
 const LEGACY_FINANCIAL_PAGES = [
-  '/chart-of-accounts', '/journal-entries', '/invoices', '/bills',
+  '/chart-of-accounts', '/journal-entries',
   '/payments', '/banking', '/expenses', '/assets',
 ];
+/* Native Alfarooque sales invoices and purchase bills (supabase/acc-schema-v05-native-documents.sql) have a real backend
+   again: drafts, gated posting, payments and reversals. Their pages go through the normal page gate; their APIs enforce
+   requireAction() themselves and answer JSON, so the middleware never answers an API call with an HTML redirect. */
+const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills'];
 
 function redirectTo(req, path) {
   return NextResponse.redirect(new URL(req.nextUrl.basePath + path, req.url));
@@ -64,6 +68,7 @@ export async function middleware(req) {
   if (LOCAL_FINANCIAL_APIS.some(p => pathname.startsWith(p))) {
     return NextResponse.json({ error: 'This local financial API is retired. SmartLife is the financial source of truth.' }, { status: 410 });
   }
+  if (NATIVE_DOCUMENT_APIS.some(p => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next();
 
   if (pathname.startsWith('/login')) {
     if (session) return redirectTo(req, '/smartlife/sales-invoices');
@@ -73,9 +78,7 @@ export async function middleware(req) {
   if (!session) return redirectTo(req, '/login');
 
   if (LEGACY_FINANCIAL_PAGES.some(p => pathname === p || pathname.startsWith(p + '/'))) {
-    const target = pathname.startsWith('/bills') ? '/smartlife/purchase-invoices'
-      : pathname.startsWith('/payments') ? '/smartlife/payments'
-      : '/smartlife/sales-invoices';
+    const target = pathname.startsWith('/payments') ? '/smartlife/payments' : '/smartlife/sales-invoices';
     return redirectTo(req, target);
   }
 

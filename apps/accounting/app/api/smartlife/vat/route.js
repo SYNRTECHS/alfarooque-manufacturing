@@ -3,7 +3,7 @@
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
 const { classifySmartErpError } = require('../../../../../shared/integrationPlatform');
-const { buildVatReport, readLocalFinancialRecords } = require('@/lib/financialReportData');
+const { buildVatReport, readLocalFinancialRecords, readCutoverDate, readNativeFinancialDocuments, beforeCutover } = require('@/lib/financialReportData');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view'); if (response) return response;
@@ -14,14 +14,24 @@ export async function GET(req) {
   const to = url.searchParams.get('to') || '';
   try {
     const sb = getDb();
-    const [sales, purchases] = await Promise.all([
+    const [sales, purchases, cutoverDate] = await Promise.all([
       readLocalFinancialRecords(sb, 'sales_invoice'),
       readLocalFinancialRecords(sb, 'purchase_invoice'),
+      readCutoverDate(sb),
     ]);
+    /* Cutover rule: without a cutover date this is SmartLife only, exactly as before. */
+    const [nativeSales, nativePurchases] = await Promise.all([
+      readNativeFinancialDocuments(sb, 'invoice', cutoverDate),
+      readNativeFinancialDocuments(sb, 'bill', cutoverDate),
+    ]);
+    const importedSales = beforeCutover(sales.records, cutoverDate, r => r.date);
+    const importedPurchases = beforeCutover(purchases.records, cutoverDate, r => r.date);
     return json({
-      source: 'SmartLife synchronized local snapshot', connected: true,
-      ...buildVatReport(sales.records, purchases.records, month, year, from, to),
-      sourceCounts: { sales: sales.records.length, purchases: purchases.records.length },
+      source: cutoverDate ? `SmartLife snapshot before ${cutoverDate} + native Alfarooque documents from ${cutoverDate}` : 'SmartLife synchronized local snapshot',
+      connected: true,
+      ...buildVatReport(importedSales.concat(nativeSales), importedPurchases.concat(nativePurchases), month, year, from, to),
+      sourceCounts: { sales: importedSales.length, purchases: importedPurchases.length, nativeSales: nativeSales.length, nativePurchases: nativePurchases.length },
+      cutoverDate,
     });
   } catch (error) {
     const classification = classifySmartErpError(error);

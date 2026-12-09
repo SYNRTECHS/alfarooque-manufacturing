@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
-const { saveDraft, errorResponse } = require('@/lib/nativeDocuments');
+const { saveDraft, capabilities, errorResponse } = require('@/lib/nativeDocuments');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -27,7 +27,7 @@ export async function GET(req) {
 
   const { data, error, count } = await query;
   if (error) { console.error('[bills] list failed:', error.message); return json({ error: 'Could not load bills.' }, 500); }
-  return json({ bills: data || [], total: count || 0, page, pageSize });
+  return json({ bills: data || [], total: count || 0, page, pageSize, capabilities: await capabilities(sb).catch(() => null) });
 }
 
 const DESTINATIONS = ['warehouse', 'project', 'asset'];

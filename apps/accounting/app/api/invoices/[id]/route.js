@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
-const { saveDraft, issue, cancel, removeDraft, errorResponse } = require('@/lib/nativeDocuments');
+const { saveDraft, post, reverse, removeDraft, reversePayment, capabilities, payments, errorResponse } = require('@/lib/nativeDocuments');
 
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'view');
@@ -12,13 +12,16 @@ export async function GET(req, { params }) {
   const { data, error } = await sb.from('acc_invoices').select('*').eq('id', params.id).maybeSingle();
   if (error) return json({ error: 'Could not load invoice.' }, 500);
   if (!data) return json({ error: 'Invoice not found.' }, 404);
-  const { data: lines } = await sb.from('acc_invoice_lines').select('*').eq('invoice_id', params.id).order('sort_order');
-  return json({ invoice: data, lines: lines || [] });
+  const [{ data: lines }, paymentRows, caps] = await Promise.all([
+    sb.from('acc_invoice_lines').select('*').eq('invoice_id', params.id).order('sort_order'),
+    payments(sb, 'invoice', params.id),
+    capabilities(sb),
+  ]);
+  return json({ invoice: data, lines: lines || [], payments: paymentRows, capabilities: caps });
 }
 
-/* Body: { action: 'save' | 'issue' | 'cancel', expected_version, ... }.
-   Status is never set directly: it follows the document state machine (Draft -> Sent -> Cancelled);
-   Paid / Partially Paid come from recorded payments, not from a manual edit. */
+/* Body: { action: 'save' | 'post' | 'reverse' | 'reverse_payment', expected_version, ... }.
+   Status is never set directly: Draft -> Posted -> Partially Paid / Paid, or Posted -> Reversed. */
 export async function PATCH(req, { params }) {
   const { response, session } = await requireAction(req, 'edit');
   if (response) return response;
@@ -30,19 +33,23 @@ export async function PATCH(req, { params }) {
       const result = await saveDraft(sb, 'invoice', body, session.sub, { id: params.id });
       return json({ invoice: result.invoice, lines: result.lines });
     }
-    if (body.action === 'issue') {
-      const result = await issue(sb, 'invoice', params.id, body.expected_version, session.sub);
+    if (body.action === 'post') {
+      const result = await post(sb, 'invoice', params.id, body.expected_version, session.sub);
       return json({ invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });
     }
-    if (body.action === 'cancel') {
-      const result = await cancel(sb, 'invoice', params.id, body.reason, body.expected_version, session.sub);
+    if (body.action === 'reverse') {
+      const result = await reverse(sb, 'invoice', params.id, body.reason, body.expected_version, session.sub);
       return json({ invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });
     }
-    return json({ error: "Use action 'save', 'issue' or 'cancel'. Status cannot be set directly." }, 400);
+    if (body.action === 'reverse_payment') {
+      const result = await reversePayment(sb, body.payment_id, body.reason, session.sub);
+      return json({ payment: result.payment, replayed: !!result.replayed });
+    }
+    return json({ error: "Use action 'save', 'post', 'reverse' or 'reverse_payment'. Status cannot be set directly." }, 400);
   } catch (error) { return errorResponse(json, error); }
 }
 
-/* Only a draft can be deleted; an issued invoice is cancelled instead and its number is kept. */
+/* Only a draft can be deleted; a posted invoice is reversed by a credit note instead and keeps its number. */
 export async function DELETE(req, { params }) {
   const { response, session } = await requireDelete(req);
   if (response) return response;

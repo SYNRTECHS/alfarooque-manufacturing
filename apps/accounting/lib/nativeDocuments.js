@@ -1,16 +1,19 @@
 'use strict';
 
 /* Server-side service for native (Alfarooque-owned) sales invoices and purchase bills.
-   All state changes go through the acc_* database functions (supabase/acc-schema-v05-native-documents.sql), which are
-   atomic, idempotent and version-checked. This module only (1) rejects obviously bad input early with the same exact-decimal
-   engine the UI uses, (2) calls the function with the session user as actor, and (3) maps ACC:* codes to safe responses. */
+   Every state change goes through the acc_* database functions (supabase/acc-schema-v05-native-documents.sql): atomic,
+   idempotent on retry, version-checked and audited. This module only (1) rejects obviously bad input early with the same
+   exact-decimal engine the UI uses, (2) calls the function with the session user as actor, and (3) maps ACC:* codes to
+   safe responses. Lifecycle: Draft -> Posted -> Partially Paid / Paid, or Posted -> Reversed. */
 
 const { computeDocument, DocumentMathError } = require('./documentMath');
 
 const KINDS = {
-  invoice: { save: 'acc_save_invoice', issue: 'acc_issue_invoice', cancel: 'acc_cancel_invoice', remove: 'acc_delete_draft_invoice', party: 'customer_name' },
-  bill: { save: 'acc_save_bill', issue: 'acc_issue_bill', cancel: 'acc_cancel_bill', remove: 'acc_delete_draft_bill', party: 'vendor_name' },
+  invoice: { save: 'acc_save_invoice', post: 'acc_post_invoice', reverse: 'acc_reverse_invoice', remove: 'acc_delete_draft_invoice', party: 'customer_name' },
+  bill: { save: 'acc_save_bill', post: 'acc_post_bill', reverse: 'acc_reverse_bill', remove: 'acc_delete_draft_bill', party: 'vendor_name' },
 };
+
+const REQUIRED_POSTING_KEYS = ['sales', 'output_vat', 'receivables', 'purchases', 'input_vat', 'payables', 'cash', 'bank'];
 
 const ERRORS = {
   CUSTOMER_REQUIRED: [400, 'Customer name is required.'],
@@ -23,14 +26,23 @@ const ERRORS = {
   INVALID_TAX_RATE: [400, 'Tax rate must be between 0 and 100 percent.'],
   TOO_MANY_DECIMALS: [400, 'Too many decimals: quantity allows 3, price 4, discount and tax rate 4.'],
   UNKNOWN_TAX_CODE: [400, 'Unknown or inactive tax code.'],
-  REASON_REQUIRED: [400, 'A reason is required to cancel an issued document.'],
+  WAREHOUSE_REQUIRED: [400, 'Choose the receiving warehouse for a warehouse purchase.'],
+  REASON_REQUIRED: [400, 'A reason is required.'],
+  INVALID_AMOUNT: [400, 'Enter a payment amount above zero with at most 2 decimals.'],
+  INVALID_PAYMENT_ACCOUNT: [400, 'Choose cash or bank.'],
+  INVALID_PAYMENT_TARGET: [400, 'Unknown document for this payment.'],
   NOT_FOUND: [404, 'Document not found.'],
-  NOT_DRAFT: [409, 'Only a draft can be edited or deleted. Issued documents are corrected by cancelling or by a credit/debit note.'],
-  NOT_CANCELLABLE: [409, 'Only an issued document can be cancelled.'],
-  HAS_PAYMENTS: [409, 'This document has payments. Reverse the payments before cancelling it.'],
+  NOT_DRAFT: [409, 'Only a draft can be edited, posted or deleted. A posted document is corrected by reversing it.'],
+  NOT_REVERSIBLE: [409, 'Only a posted document without payments can be reversed.'],
+  HAS_PAYMENTS: [409, 'This document has payments. Reverse the payments first.'],
+  NOT_PAYABLE: [409, 'Payments can only be recorded against a posted, unpaid or partly paid document.'],
+  OVERPAYMENT: [409, 'The payment is larger than the amount still due.'],
+  INSUFFICIENT_STOCK: [409, 'Not enough stock in the selected warehouse for this document.'],
   STALE_VERSION: [409, 'Someone else changed this document. Reload it and try again.'],
-  ISSUING_DISABLED: [403, 'Issuing native sales invoices is switched off because ZATCA Phase 2 clearance is not implemented in this app. Keep issuing tax invoices in SmartLife.'],
-  NOTHING_TO_ISSUE: [422, 'A document needs at least one line and a total above zero before it can be issued.'],
+  NOTHING_TO_POST: [422, 'A document needs at least one line and a total above zero before it can be posted.'],
+  ISSUING_DISABLED: [403, 'Posting native sales invoices is switched off: ZATCA Phase 2 clearance/reporting is not implemented here. Keep issuing tax invoices in SmartLife.'],
+  POSTING_DISABLED: [403, 'Posting native purchase bills is switched off. Bills can be saved as drafts only until posting is approved.'],
+  POSTING_ACCOUNT_MISSING: [409, 'Posting accounts are not configured'],
 };
 
 class DocumentError extends Error {
@@ -39,14 +51,17 @@ class DocumentError extends Error {
 
 function mapDatabaseError(error) {
   const text = String(error && error.message || '');
-  const match = /ACC:([A-Z_]+)/.exec(text);
-  if (match && ERRORS[match[1]]) return new DocumentError(ERRORS[match[1]][0], match[1], ERRORS[match[1]][1]);
+  const match = /ACC:([A-Z_]+)(?::([a-z_]+))?/.exec(text);
+  if (match && ERRORS[match[1]]) {
+    const [status, message] = ERRORS[match[1]];
+    return new DocumentError(status, match[1], match[2] ? `${message} (missing: ${match[2]}).` : message);
+  }
   if (/invalid input syntax|22P02|date\/time field value out of range/i.test(text)) return new DocumentError(400, 'INVALID_INPUT', 'One of the values is not valid (check dates and numbers).');
   if (/foreign key|violates/i.test(text)) return new DocumentError(400, 'INVALID_REFERENCE', 'A referenced record does not exist.');
   return null;
 }
 
-/* Early rejection with the exact-decimal rules; a tax code line is validated with rate 0 here (the database resolves its rate). */
+/* Early rejection with the exact-decimal rules; a tax-code line is validated with rate 0 here (the database resolves its rate). */
 function preflightLines(lines) {
   if (!Array.isArray(lines) || lines.length === 0) throw new DocumentError(400, 'NO_LINES', ERRORS.NO_LINES[1]);
   try {
@@ -85,6 +100,8 @@ function cleanPayload(kind, body, extra = {}) {
   return { ...payload, ...extra };
 }
 
+const version = v => (Number.isInteger(Number(v)) && v !== null && v !== '' ? Number(v) : null);
+
 async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
   const cfg = KINDS[kind];
   if (!String(body[cfg.party] || '').trim()) throw new DocumentError(400, 'PARTY_REQUIRED', ERRORS[kind === 'invoice' ? 'CUSTOMER_REQUIRED' : 'VENDOR_REQUIRED'][1]);
@@ -93,9 +110,41 @@ async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
   const payload = cleanPayload(kind, body, id ? { id, expected_version: body.expected_version } : { idempotency_key: key });
   return call(sb, cfg.save, { p_payload: payload, p_actor: actor });
 }
-const issue = (sb, kind, id, expectedVersion, actor) => call(sb, KINDS[kind].issue, { p_id: id, p_expected_version: Number.isInteger(Number(expectedVersion)) ? Number(expectedVersion) : null, p_actor: actor });
-const cancel = (sb, kind, id, reason, expectedVersion, actor) => call(sb, KINDS[kind].cancel, { p_id: id, p_reason: String(reason || ''), p_expected_version: Number.isInteger(Number(expectedVersion)) ? Number(expectedVersion) : null, p_actor: actor });
+const post = (sb, kind, id, expectedVersion, actor) => call(sb, KINDS[kind].post, { p_id: id, p_expected_version: version(expectedVersion), p_actor: actor });
+const reverse = (sb, kind, id, reason, expectedVersion, actor) => call(sb, KINDS[kind].reverse, { p_id: id, p_reason: String(reason || ''), p_expected_version: version(expectedVersion), p_actor: actor });
 const removeDraft = (sb, kind, id, actor) => call(sb, KINDS[kind].remove, { p_id: id, p_actor: actor });
+
+async function recordPayment(sb, kind, id, body, actor, headerKey) {
+  const payload = {
+    doc_type: kind, doc_id: id, amount: body.amount, payment_date: body.payment_date, account_key: body.account_key,
+    reference: body.reference, bank_account_id: body.bank_account_id,
+    idempotency_key: String(headerKey || body.idempotency_key || '').trim().slice(0, 120) || undefined,
+  };
+  return call(sb, 'acc_record_payment', { p_payload: payload, p_actor: actor });
+}
+const reversePayment = (sb, paymentId, reason, actor) => call(sb, 'acc_reverse_payment', { p_payment: paymentId, p_reason: String(reason || ''), p_actor: actor });
+
+/* What the UI may offer. Reads the same gates the database enforces, so a hidden button never hides a working path. */
+async function capabilities(sb) {
+  const [{ data: settings }, { data: mapped }] = await Promise.all([
+    sb.from('acc_settings').select('native_invoice_issuing_enabled,native_bill_posting_enabled,cutover_date').limit(1).maybeSingle(),
+    sb.from('acc_posting_accounts').select('key'),
+  ]);
+  const have = new Set((mapped || []).map(row => row.key));
+  const accountsMapped = REQUIRED_POSTING_KEYS.every(key => have.has(key));
+  return {
+    invoicePosting: !!settings?.native_invoice_issuing_enabled && accountsMapped,
+    billPosting: !!settings?.native_bill_posting_enabled && accountsMapped,
+    accountsMapped, cutoverDate: settings?.cutover_date || null,
+  };
+}
+
+async function payments(sb, kind, id) {
+  const { data } = await sb.from('acc_payments')
+    .select('id,payment_number,payment_type,payment_date,amount,account_key,reference,reversed_at,reversal_reason,journal_entry_id')
+    .eq(kind === 'invoice' ? 'invoice_id' : 'bill_id', id).order('created_at');
+  return data || [];
+}
 
 /* Maps a thrown DocumentError (or anything else) to an HTTP JSON response using the app's json() helper. */
 function errorResponse(json, error) {
@@ -104,4 +153,7 @@ function errorResponse(json, error) {
   return json({ error: 'Could not complete the request.' }, 500);
 }
 
-module.exports = { DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, issue, cancel, removeDraft, errorResponse };
+module.exports = {
+  DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
+  recordPayment, reversePayment, capabilities, payments, errorResponse,
+};
