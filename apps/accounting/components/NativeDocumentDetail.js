@@ -46,6 +46,8 @@ export default function NativeDocumentDetail({ kind }) {
   const [payKey, setPayKey] = useState(() => newIdempotencyKey());
   /* One key per duplicate intent: a double click or a retry after a lost reply returns the same new draft. */
   const [dupKey, setDupKey] = useState(() => newIdempotencyKey());
+  /* WhatsApp: the user types and confirms the recipient; one key per send intent so a double click sends once. */
+  const [wa, setWa] = useState({ open: false, recipient: '', confirmed: false, key: newIdempotencyKey(), history: [] });
   const doc = data && data[cfg.key];
   const status = doc && doc.status;
 
@@ -96,6 +98,19 @@ export default function NativeDocumentDetail({ kind }) {
     const notes = prompt(L('Note on this document (amounts, lines and status do not change):', 'ملاحظة على هذا المستند (لا تتغير المبالغ أو البنود أو الحالة):'), doc.notes || '');
     if (notes !== null) run({ action: 'notes', notes }, L('Note saved', 'تم حفظ الملاحظة'));
   };
+  async function loadWaHistory() {
+    try { const r = await fetch(`/api/invoices/${id}/whatsapp`, { credentials: 'same-origin' }); const j = await r.json(); setWa(w => ({ ...w, history: j.messages || [] })); } catch { /* history is optional */ }
+  }
+  async function sendWhatsApp() {
+    setBusy(true);
+    try {
+      const r = await documentRequest(`/api/invoices/${id}/whatsapp`, 'POST', { recipient: wa.recipient, confirm: true }, wa.key);
+      const st = r.message?.status;
+      toast(st === 'accepted' ? L('Accepted by WhatsApp. Delivery is confirmed separately.', 'قبلته واتساب. يُؤكَّد التسليم لاحقاً.') : (r.message?.error_message || L('Not sent', 'لم تُرسل')), st === 'failed' ? 'error' : 'success');
+      setWa(w => ({ ...w, open: false, confirmed: false, recipient: '', key: newIdempotencyKey() }));
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusy(false); loadWaHistory(); }
+  }
   async function del() {
     if (!confirm(`Delete this draft ${cfg.title}?`)) return;
     setBusy(true);
@@ -118,6 +133,9 @@ export default function NativeDocumentDetail({ kind }) {
           {status === 'Posted' && perm.reverse && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Credit note', 'إشعار دائن') : L('Reverse', 'عكس')}</GlassButton>}
           {perm.add && <GlassButton variant="secondary" onClick={duplicateDoc} disabled={busy}>{L('Duplicate', 'نسخ')}</GlassButton>}
           {status !== 'Draft' && perm.edit && <GlassButton variant="secondary" onClick={editNotes} disabled={busy}>{L('Edit note', 'تعديل الملاحظة')}</GlassButton>}
+          {kind === 'invoice' && doc.invoice_number && ['Posted', 'Partially Paid', 'Paid'].includes(status) && perm.export && (
+            <GlassButton variant="secondary" onClick={() => { setWa(w => ({ ...w, open: !w.open })); loadWaHistory(); }} disabled={busy} aria-expanded={wa.open}>{L('Send by WhatsApp', 'إرسال عبر واتساب')}</GlassButton>
+          )}
           {perm.print && <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>}
           {status === 'Draft' && perm.delete && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
         </div>
@@ -139,6 +157,28 @@ export default function NativeDocumentDetail({ kind }) {
         </div>
       </div>
 
+      {wa.open && (
+        <GlassCard>
+          <h2 className="mb-2 font-semibold text-[color:var(--tx)]">{L('Send invoice notice by WhatsApp', 'إرسال إشعار الفاتورة عبر واتساب')}</h2>
+          <p className="mb-3 rounded-lg border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx-2)]">
+            {L('Message (approved template):', 'الرسالة (القالب المعتمد):')} {doc.customer_name || 'Customer'} · {doc.invoice_number} · {doc.currency || 'SAR'} {fmt(doc.total_amount)}
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <GlassInput aria-label={L('Recipient mobile number with country code', 'رقم جوال المستلم مع رمز الدولة')} placeholder="+9665XXXXXXXX" dir="ltr" inputMode="tel"
+              value={wa.recipient} onChange={e => setWa(w => ({ ...w, recipient: e.target.value, confirmed: false }))} />
+            <GlassButton onClick={sendWhatsApp} disabled={busy || !wa.confirmed || !wa.recipient.trim()}>{busy ? L('Sending…', 'جارٍ الإرسال…') : L('Send', 'إرسال')}</GlassButton>
+          </div>
+          <label className="mt-3 flex items-start gap-2 text-sm text-[color:var(--tx-2)]">
+            <input type="checkbox" className="mt-1" checked={wa.confirmed} onChange={e => setWa(w => ({ ...w, confirmed: e.target.checked }))} />
+            <span>{L(`I confirm ${wa.recipient || 'this number'} belongs to ${doc.customer_name || 'the customer'} and should receive this invoice.`, `أؤكد أن ${wa.recipient || 'هذا الرقم'} يخص ${doc.customer_name || 'العميل'} وأنه يجب أن يستلم هذه الفاتورة.`)}</span>
+          </label>
+          {wa.history.length > 0 && (
+            <ul className="mt-4 space-y-1 text-xs text-[color:var(--tx-3)]">
+              {wa.history.map(m => <li key={m.id}><span dir="ltr">{m.recipient}</span> · {m.status}{m.delivered_at ? ` · ${L('delivered', 'سُلّمت')} ${String(m.delivered_at).slice(0, 16).replace('T', ' ')}` : ''}{m.error_message ? ` · ${m.error_message}` : ''} · {String(m.created_at).slice(0, 16).replace('T', ' ')}</li>)}
+            </ul>
+          )}
+        </GlassCard>
+      )}
       {status === 'Draft' && (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 print:border-black print:bg-white print:text-black">
           {L('DRAFT — no number, nothing posted to the ledger, stock or totals.', 'مسودة — بلا رقم، ولم يُرحّل شيء إلى الأستاذ أو المخزون أو الإجماليات.')}{!canPost ? ` ${L(cfg.postOffMessage, 'الترحيل متوقف: تبقى مسودة.')}` : ''}

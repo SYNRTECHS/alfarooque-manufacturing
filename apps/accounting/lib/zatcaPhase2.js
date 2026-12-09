@@ -34,7 +34,8 @@ function issueParts(postedAt, invoiceDate) {
 function partyXml(tag, p, { supplier }) {
   const a = p.address || {};
   const ids = supplier && p.crNumber ? `<cac:PartyIdentification>${el('cbc:ID', p.crNumber, ' schemeID="CRN"')}</cac:PartyIdentification>` : '';
-  const addr = [['cbc:StreetName', a.street], ['cbc:BuildingNumber', a.buildingNumber], ['cbc:CitySubdivisionName', a.district], ['cbc:CityName', a.city], ['cbc:PostalZone', a.postalCode]]
+  const addr = [['cbc:StreetName', a.street], ['cbc:AdditionalStreetName', a.additionalStreet], ['cbc:BuildingNumber', a.buildingNumber],
+    ['cbc:PlotIdentification', a.plotIdentification], ['cbc:CitySubdivisionName', a.district], ['cbc:CityName', a.city], ['cbc:PostalZone', a.postalCode]]
     .filter(([, v]) => v).map(([t, v]) => el(t, v)).join('');
   const tax = p.vatNumber ? `<cac:PartyTaxScheme>${el('cbc:CompanyID', p.vatNumber)}<cac:TaxScheme>${el('cbc:ID', 'VAT')}</cac:TaxScheme></cac:PartyTaxScheme>` : '';
   return `<cac:${tag}><cac:Party>${ids}<cac:PostalAddress>${addr}<cac:Country>${el('cbc:IdentificationCode', 'SA')}</cac:Country></cac:PostalAddress>${tax}<cac:PartyLegalEntity>${el('cbc:RegistrationName', p.name)}</cac:PartyLegalEntity></cac:Party></cac:${tag}>`;
@@ -96,9 +97,9 @@ function validateZatcaInvoice({ model }) {
   if (!VAT_RE.test(String(seller.vatNumber || ''))) add(errors, 'BR-KSA-39', 'Seller VAT number must be 15 digits, starting and ending with 3.');
   if (!seller.crNumber) add(errors, 'BR-KSA-08', 'Seller identification (CRN) is required.');
   const a = seller.address || {};
-  if (!a.street || !a.city || !a.district) add(errors, 'BR-KSA-09', 'Seller address must have street, district and city as separate fields (only a single free-text address is stored).');
-  if (!/^\d{4}$/.test(String(a.buildingNumber || ''))) add(errors, 'BR-KSA-37', 'Seller building number must be 4 digits (not stored).');
-  if (!/^\d{5}$/.test(String(a.postalCode || ''))) add(errors, 'BR-KSA-66', 'Seller postal code must be 5 digits (not stored).');
+  if (!a.street || !a.city || !a.district) add(errors, 'BR-KSA-09', 'Seller address must have street, district and city (Settings → National address).');
+  if (!/^\d{4}$/.test(String(a.buildingNumber || ''))) add(errors, 'BR-KSA-37', 'Seller building number must be 4 digits (Settings → National address).');
+  if (!/^\d{5}$/.test(String(a.postalCode || ''))) add(errors, 'BR-KSA-66', 'Seller postal code must be 5 digits (Settings → National address).');
   if (standard && !VAT_RE.test(String(doc.customerVat))) add(errors, 'BR-KSA-44', 'Buyer VAT number must be 15 digits, starting and ending with 3.');
   if (standard && !(doc.customerAddress && doc.customerAddress.street && doc.customerAddress.city)) add(errors, 'BR-KSA-63', 'A standard (B2B) invoice needs the buyer street and city as separate fields (only free text is stored).');
   if (!standard && !doc.customerName) add(warnings, 'BR-KSA-25', 'Buyer name is recommended on simplified invoices.');

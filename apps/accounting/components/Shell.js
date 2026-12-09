@@ -125,6 +125,7 @@ const NAV_GROUPS = [
   { group: null, items: [
     { href: '/settings', label: 'Settings', labelAr: 'الإعدادات', icon: 'gear' },
     { href: '/settings/permissions', label: 'Users & Permissions', labelAr: 'المستخدمون والصلاحيات', icon: 'user', adminOnly: true },
+    { href: '/settings/integrations', label: 'Integrations', labelAr: 'التكاملات', icon: 'gear', adminOnly: true },
   ] },
 ];
 

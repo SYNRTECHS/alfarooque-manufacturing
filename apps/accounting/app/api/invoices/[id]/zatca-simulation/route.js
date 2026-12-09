@@ -9,6 +9,7 @@ const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
 const { resolveInvoiceSeller, INVOICE_COMPANY } = require('@/lib/invoiceCompany');
 const { buildZatcaInvoice, validateZatcaInvoice, invoiceHash, nextPih, INITIAL_PIH } = require('@/lib/zatcaPhase2');
+const { sellerAddressFromSettings } = require('@/lib/sellerAddress');
 
 export const dynamic = 'force-dynamic';
 
@@ -41,8 +42,8 @@ export async function GET(req, { params }) {
     const linesOf = id => lineRows.filter(l => l.invoice_id === id);
 
     const s = resolveInvoiceSeller(settings || {});
-    // Only a single free-text address is stored; the structured national address Phase 2 needs does not exist yet.
-    const seller = { name: s.sellerName, vatNumber: s.vatNumber, crNumber: settings?.cr_number || INVOICE_COMPANY.cr_number || null, address: null };
+    // Structured national address from Settings (migration v09); null until an administrator enters it.
+    const seller = { name: s.sellerName, vatNumber: s.vatNumber, crNumber: settings?.cr_number || INVOICE_COMPANY.cr_number || null, address: sellerAddressFromSettings(settings) };
 
     const events = [];
     for (const inv of invoices) {
