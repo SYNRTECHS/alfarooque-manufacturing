@@ -1,4 +1,5 @@
 'use strict';
+const { balanceBreakdown } = require('@/lib/balanceBreakdown');
 
 /* Dashboard data-aggregation layer — real numbers only, computed from the
    EXISTING erp_financial_source_records (synced SmartERP sales/purchase
@@ -151,12 +152,13 @@ export async function GET(req) {
     sb.from('pm_projects').select('id', { count: 'exact', head: true }),
   ]);
 
+  const ar = balanceBreakdown(sales); const ap = balanceBreakdown(purchases);
   return json({
     period: { month, year },
     availableYears: years,
     kpis: {
-      salesRevenue, salesPaid: sum(sales, 'paid_amount'), receivables: sum(sales, 'balance_amount'), salesCount: sales.length,
-      purchaseActualCost, purchasePaid: sum(purchases, 'paid_amount'), payables: sum(purchases, 'balance_amount'), purchaseCount: purchases.length,
+      salesRevenue, salesPaid: sum(sales, 'paid_amount'), receivables: ar.gross, customerCredits: ar.credits, netReceivables: ar.net, salesCount: sales.length,
+      purchaseActualCost, purchasePaid: sum(purchases, 'paid_amount'), payables: ap.gross, supplierCredits: ap.credits, netPayables: ap.net, purchaseCount: purchases.length,
       grossProfit: salesRevenue - purchaseActualCost,
       customerCount: customerCount || 0, supplierCount: supplierCount || 0, productCount: productCount || 0, projectCount: projectCount || 0,
     },

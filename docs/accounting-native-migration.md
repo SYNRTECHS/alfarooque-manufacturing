@@ -27,7 +27,7 @@ A menu item in a screenshot is **not** a verified feature. "Menu-only" below mea
 | SL P16 | POS settings (rounding Disabled) | none | n/a | SmartLife | POS out of scope | Rounding rule confirmed, §4 |
 | SL P21 | Quotations (278 pending): Details, Duplicate, Edit, Create Sale, Create Purchase, Delete | QuotePro app | separate app | QuotePro | Convert quote → native invoice not wired | Later phase |
 | SL P15 | Sales representatives, commission 0 % | none | n/a | SmartLife | Not needed for cutover | Out of scope |
-| SL P24 | WhatsApp auto-send on sale/purchase | none | n/a | SmartLife | Credentials look unset | Out of scope |
+| SL P24 | WhatsApp Cloud API settings, Test connection, send log | Settings → Integrations → WhatsApp; Send by WhatsApp on posted invoices | Admin (settings), Export (send) | SmartLife: not configured (configured=0) | Code tested against a local stub only | Owner setup required (docs/accounting-history-zatca-release.md §4) |
 | SL P8/10/12/13/25 | ZID, Matjrah, Salla integrations | none | all disconnected / menu-only | SmartLife | none needed | n/a |
 | SL P1 | Vendor subscription (yearly, expires **2026-12-19**) | none | n/a | SmartLife vendor | **Not an Alfarooque setting. Renewal date is 10 days away.** | Owner decision, §6 |
 | SL P5–7, P11 | Menus: expenses, recurring, requisitions, orders, receipt orders, reports | partial | menu-only | SmartLife | Unverified features | Not claimed |

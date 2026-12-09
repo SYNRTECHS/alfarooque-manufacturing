@@ -24,13 +24,14 @@ function money(value, currency = 'SAR') {
 
 const KPI_ACCENT = { success: '#10b981', danger: '#ef4444', default: 'var(--pr)' };
 
-function Kpi({ label, value, tone }) {
+function Kpi({ label, value, tone, sub }) {
   return (
     <GlassCard frosted className="p-4 relative overflow-hidden">
       <span className="absolute inset-y-0 start-0 w-[3px]" style={{ background: KPI_ACCENT[tone] || KPI_ACCENT.default }} aria-hidden="true" />
       <div className="ps-2">
         <div className="text-xs text-[color:var(--tx-3)]">{label}</div>
         <div className={`mt-1 text-xl font-bold ${tone === 'danger' ? 'text-red-500' : tone === 'success' ? 'text-emerald-500' : 'text-[color:var(--tx)]'}`}>{value}</div>
+        {sub && <div className="mt-1 text-[11px] text-[color:var(--tx-3)]">{sub}</div>}
       </div>
     </GlassCard>
   );
@@ -70,8 +71,10 @@ export default function DashboardPage() {
           <Kpi label={L('Sales Revenue', 'إيرادات المبيعات')} value={money(k.salesRevenue)} />
           <Kpi label={L('Actual Purchase Cost', 'تكلفة المشتريات الفعلية')} value={money(k.purchaseActualCost)} />
           <Kpi label={L('Gross Profit', 'إجمالي الربح')} value={money(k.grossProfit)} tone={k.grossProfit >= 0 ? 'success' : 'danger'} />
-          <Kpi label={L('Receivables', 'الذمم المدينة')} value={money(k.receivables)} />
-          <Kpi label={L('Payables', 'الذمم الدائنة')} value={money(k.payables)} />
+          <Kpi label={L('Receivables (gross)', 'الذمم المدينة (إجمالي)')} value={money(k.receivables)}
+            sub={`${L('Customer credits', 'أرصدة دائنة للعملاء')} ${money(k.customerCredits)} · ${L('Net', 'الصافي')} ${money(k.netReceivables)}`} />
+          <Kpi label={L('Payables (gross)', 'الذمم الدائنة (إجمالي)')} value={money(k.payables)}
+            sub={`${L('Supplier credits', 'أرصدة مدينة للموردين')} ${money(k.supplierCredits)} · ${L('Net', 'الصافي')} ${money(k.netPayables)}`} />
           <Kpi label={L('Customers', 'العملاء')} value={String(k.customerCount || 0)} />
           <Kpi label={L('Suppliers', 'الموردون')} value={String(k.supplierCount || 0)} />
           <Kpi label={L('Products', 'المنتجات')} value={String(k.productCount || 0)} />

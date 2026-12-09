@@ -1,4 +1,5 @@
 'use strict';
+const { balanceBreakdown } = require('@/lib/balanceBreakdown');
 
 /* Financial Reports hub — real business report categories, computed from
    the synced SmartLife snapshot (erp_financial_source_records) and
@@ -64,17 +65,18 @@ export async function GET(req) {
      against CRM's dashboard, which already summed positive balances only —
      this brought the two apps' identical "Outstanding Receivables" metric
      back into agreement instead of changing the correct one). */
-  const sumPositive = (items, key) => items.reduce((total, row) => total + Math.max(0, Number(row[key] || 0)), 0);
   const localPayments = payments.data || [];
 
   const hasSales = sales.length > 0;
   const hasPurchases = purchases.length > 0;
 
+  const ar = balanceBreakdown(sales); const ap = balanceBreakdown(purchases);
   const kpis = {
     totalSales: hasSales ? r2(sum(sales, 'total_amount')) : null,
     totalPurchases: hasPurchases ? r2(sum(purchases, 'total_amount')) : null,
-    receivables: hasSales ? r2(sumPositive(sales, 'balance_amount')) : null,
-    payables: hasPurchases ? r2(sumPositive(purchases, 'balance_amount')) : null,
+    /* Same breakdown as the dashboard (lib/balanceBreakdown.js). */
+    receivables: hasSales ? ar.gross : null, customerCredits: hasSales ? ar.credits : null, netReceivables: hasSales ? ar.net : null,
+    payables: hasPurchases ? ap.gross : null, supplierCredits: hasPurchases ? ap.credits : null, netPayables: hasPurchases ? ap.net : null,
     salesVat: hasSales ? r2(sum(sales, 'vat_amount')) : null,
     purchaseVat: hasPurchases ? r2(sum(purchases, 'vat_amount')) : null,
     grossProfit: (hasSales || hasPurchases) ? r2(sum(sales, 'total_amount') - sum(purchases, 'total_amount')) : null,

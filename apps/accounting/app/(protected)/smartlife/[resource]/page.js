@@ -1164,7 +1164,8 @@ function FinancialReportsView({ data, error, loading, lastSync, sync, busy, lang
     try {
       const rows = [
         ['Total Sales', kpis.totalSales], ['Total Purchases', kpis.totalPurchases], ['Gross Profit', kpis.grossProfit],
-        ['Receivables', kpis.receivables], ['Payables', kpis.payables], ['Sales VAT', kpis.salesVat],
+        ['Receivables (gross)', kpis.receivables], ['Customer credits', kpis.customerCredits], ['Net receivables', kpis.netReceivables],
+        ['Payables (gross)', kpis.payables], ['Supplier credits', kpis.supplierCredits], ['Net payables', kpis.netPayables], ['Sales VAT', kpis.salesVat],
         ['Purchase VAT', kpis.purchaseVat], ['Net VAT', kpis.netVat],
       ].map(([metric, value]) => ({ metric, amount: value == null ? 'Data not available' : money(value) }));
       await exportReportPdf({
@@ -1190,8 +1191,12 @@ function FinancialReportsView({ data, error, loading, lastSync, sync, busy, lang
           <Metric label="Total Sales" value={<KpiValue value={kpis.totalSales} />} />
           <Metric label="Total Purchases" value={<KpiValue value={kpis.totalPurchases} />} />
           <Metric label="Gross Profit" value={<KpiValue value={kpis.grossProfit} />} />
-          <Metric label="Receivables" value={<KpiValue value={kpis.receivables} />} />
-          <Metric label="Payables" value={<KpiValue value={kpis.payables} />} />
+          <Metric label="Receivables (gross)" value={<KpiValue value={kpis.receivables} />} />
+          <Metric label="Customer credits" value={<KpiValue value={kpis.customerCredits} />} />
+          <Metric label="Net receivables" value={<KpiValue value={kpis.netReceivables} />} />
+          <Metric label="Payables (gross)" value={<KpiValue value={kpis.payables} />} />
+          <Metric label="Supplier credits" value={<KpiValue value={kpis.supplierCredits} />} />
+          <Metric label="Net payables" value={<KpiValue value={kpis.netPayables} />} />
           <Metric label="Sales VAT" value={<KpiValue value={kpis.salesVat} />} />
           <Metric label="Purchase VAT" value={<KpiValue value={kpis.purchaseVat} />} />
           <Metric label="Net VAT" value={<KpiValue value={kpis.netVat} />} />
