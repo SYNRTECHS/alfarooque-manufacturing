@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
-  const { record, source, liveFailed } = await resolveSmartLifeDocument(req, 'sales-invoices', params.id);
+  const { record, source, liveFailed, linesUnavailable } = await resolveSmartLifeDocument(req, 'sales-invoices', params.id);
   if (!record) {
     return json({
       error: liveFailed
@@ -22,5 +22,5 @@ export async function GET(req, { params }) {
       live_failed: liveFailed,
     }, liveFailed ? 502 : 404);
   }
-  return json({ record, source });
+  return json({ record, source, lines_unavailable: !!linesUnavailable });
 }

@@ -37,6 +37,23 @@ test('skips rewriting a record whose SmartERP payload is unchanged', async () =>
   assert.equal(writeCalls[0].external_id, '2');
 });
 
+test('treats a payload returned by jsonb in a different key order as unchanged, but a changed value as changed', async () => {
+  const writeCalls = [];
+  // Postgres jsonb returns shorter keys first; the API sends them in its own order.
+  const existing = [
+    { external_id: '540', raw_payload: { id: '540', paid: '1.0000', items: [{ qty: '2', name: 'A' }], customer: 'X', grand_total: '1.0000' } },
+    { external_id: '541', raw_payload: { id: '541', customer: 'Old' } },
+  ];
+  const chain = { eq: () => chain, select: () => chain, then: (resolve) => resolve({ data: existing, error: null }) };
+  const sb = { from: () => ({ ...chain, upsert: async (rows) => { writeCalls.push(...rows); return { error: null }; } }) };
+  const result = await upsertSmartErpFinancialRecords(sb, 'sales-invoices', [
+    { grand_total: '1.0000', customer: 'X', id: '540', items: [{ name: 'A', qty: '2' }], paid: '1.0000' },
+    { id: '541', customer: 'New' },
+  ]);
+  assert.deepEqual([result.written, result.unchanged], [1, 1]);
+  assert.equal(writeCalls[0].external_id, '541');
+});
+
 test('does not invent unsupported SmartERP financial resources', () => {
   assert.equal(normalizeSmartErpFinancialRecord('purchase-invoices', { id: 1 }), null);
   assert.equal(normalizeSmartErpFinancialRecord('payments', { id: 1 }), null);

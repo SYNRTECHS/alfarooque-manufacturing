@@ -87,6 +87,9 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales' }) {
     ? (first(inv, ['supplier', 'supplier_name', 'party_name']) || '—')
     : (first(inv, ['customer', 'customer_name', 'party_name']) || '—');
   const items = Array.isArray(inv.items) ? inv.items : [];
+  /* No items key at all = the lines were never stored and SmartLife could not supply them (v08 stored details).
+     Say so on the document rather than printing an empty table that looks like a zero-line invoice. */
+  const linesMissing = !Array.isArray(inv.items);
   const subtotal = Number(first(inv, ['total', 'subtotal', 'sub_total', 'net_amount']) || 0);
   const totalDiscount = Number(first(inv, ['total_discount']) || 0);
   const vatAmount = Number(first(inv, ['total_tax', 'vat_amount', 'tax_amount', 'vat', 'tax']) || 0);
@@ -248,6 +251,11 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales' }) {
             </tr>
           </thead>
           <tbody>
+            {linesMissing && (
+              <tr><td colSpan={7} style={{ padding: '10px 8px', color: '#8a4b00', fontSize: 11.5 }}>
+                {lang === 'ar' ? 'بنود هذا المستند غير محفوظة بعد ولم يتمكن سمارت لايف من توفيرها. الإجماليات أدناه من رأس المستند المستورد.' : 'The line items of this document are not stored yet and SmartLife could not supply them. The totals below come from the imported document header.'}
+              </td></tr>
+            )}
             {items.map((p, i) => (
               <tr key={p.product_id || i} style={{ borderBottom: '1px solid #e5e2dd', verticalAlign: 'top', breakInside: 'avoid' }}>
                 <td style={{ padding: '8px', color: '#6b6b63' }}>{i + 1}</td>
@@ -264,7 +272,7 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales' }) {
                 <td style={{ padding: '8px', textAlign: 'end' }} dir="ltr">{money(first(p, ['unit_price', 'unit_cost', 'net_unit_price', 'net_unit_cost']))}</td>
                 <td style={{ padding: '8px', textAlign: 'end' }} dir="ltr">{money(p.discount)}</td>
                 <td style={{ padding: '8px', textAlign: 'center' }}>{p.tax != null ? `${p.tax}%` : '—'}</td>
-                <td style={{ padding: '8px', textAlign: 'end', fontWeight: 600 }} dir="ltr">{money(p.total)}</td>
+                <td style={{ padding: '8px', textAlign: 'end', fontWeight: 600 }} dir="ltr">{money(first(p, ['total', 'subtotal']))}</td>
               </tr>
             ))}
           </tbody>

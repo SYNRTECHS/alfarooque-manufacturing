@@ -65,6 +65,15 @@ function normalizeSmartErpFinancialRecord(resource, record) {
    still has to be walked in full every sync (no bulk incremental endpoint
    exists), but the database write, which is the actual cost this matters
    for, only happens for records that are genuinely new or changed. */
+/* raw_payload is jsonb, and Postgres returns jsonb keys in its own order (shorter keys first), never in the order the
+   API sent them. A plain JSON.stringify comparison therefore never matched and every sync rewrote every row. Comparing
+   with keys sorted at every level makes the comparison independent of key order; values are compared exactly. */
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
+  return JSON.stringify(value === undefined ? null : value);
+}
+
 async function upsertSmartErpFinancialRecords(sb, resource, records) {
   const recordType = RESOURCE_TYPES[resource];
   const rows = (records || []).map(record => normalizeSmartErpFinancialRecord(resource, record)).filter(Boolean);
@@ -76,9 +85,9 @@ async function upsertSmartErpFinancialRecords(sb, resource, records) {
       .select('external_id, raw_payload')
       .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('record_type', recordType);
     if (readError) throw readError;
-    for (const row of existing || []) existingByExternalId.set(row.external_id, JSON.stringify(row.raw_payload));
+    for (const row of existing || []) existingByExternalId.set(row.external_id, canonicalJson(row.raw_payload));
   }
-  const toWrite = rows.filter(row => JSON.stringify(row.raw_payload) !== existingByExternalId.get(row.external_id));
+  const toWrite = rows.filter(row => canonicalJson(row.raw_payload) !== existingByExternalId.get(row.external_id));
 
   for (let offset = 0; offset < toWrite.length; offset += 500) {
     const { error } = await sb.from('erp_financial_source_records').upsert(toWrite.slice(offset, offset + 500), {

@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLiveData } from '@/lib/useLiveData';
-import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, toast, GlassTh, GlassTd } from '@/components/glass';
+import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, GlassModal, GlassField, toast, GlassTh, GlassTd } from '@/components/glass';
 import { exportReportPdf } from '@/lib/reportPdf';
 import DateFilter, { dateFilterLabel } from '@/components/DateFilter';
 import { resolveDateRange } from '@/lib/resolveDateRange';
@@ -49,7 +49,7 @@ function initialFilters() {
   };
 }
 
-export default function DocumentRegisterList({ kind, reloadToken = 0, renderNativeActions, onCapabilities, canExport = false }) {
+export default function DocumentRegisterList({ kind, reloadToken = 0, renderNativeActions, onCapabilities, canExport = false, canCorrect = false }) {
   const { t, lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const sale = kind === 'sale';
@@ -66,6 +66,8 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
   const [pageSize, setPageSize] = useState(25);
   const [dateFilter, setDateFilter] = useState({ preset: 'all', from: null, to: null });
   const [reportBusy, setReportBusy] = useState('');
+  const [correcting, setCorrecting] = useState(null); // { row, field, value, reason }
+  const [savingCorrection, setSavingCorrection] = useState(false);
 
   /* Read the bookmark / deep-link filters once on mount. */
   useEffect(() => {
@@ -153,6 +155,22 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
 
   const reset = fn => v => { fn(v); setPage(1); };
 
+  /* Local correction of an imported document (party shown, due date, note). Stored beside the SmartLife record, never
+     in it; amounts and status cannot be corrected, so totals do not change. An empty value withdraws the correction. */
+  async function saveCorrection() {
+    const c = correcting;
+    setSavingCorrection(true);
+    try {
+      const res = await fetch(`${api}/corrections`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ external_id: c.row.external_id, field: c.field, value: c.value.trim() ? c.value.trim() : null, reason: c.reason }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      toast(body.withdrawn ? L('Correction withdrawn.', 'تم سحب التصحيح.') : L('Correction saved. SmartLife is unchanged.', 'تم حفظ التصحيح. لم يتغير سمارت لايف.'), 'success');
+      setCorrecting(null); refresh();
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setSavingCorrection(false); }
+  }
+
   return (
     <GlassCard>
       <div className="mb-3 rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">
@@ -211,7 +229,10 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
             return (
               <tr key={r.doc_key} className="border-b border-[color:var(--bd)] hover:bg-[color:var(--pr-soft)]">
                 <GlassTd className="font-mono"><Link className="hover:underline" href={r.href}>{r.number || L('Draft', 'مسودة')}</Link>{r.reversal_number && <div className="text-[11px] text-[color:var(--tx-3)]">{L('Credit note', 'إشعار دائن')} {r.reversal_number}</div>}</GlassTd>
-                <GlassTd className="max-w-64 truncate" title={r.party || ''}>{r.party || '—'}</GlassTd>
+                <GlassTd className="max-w-64 truncate" title={r.source_party ? L(`SmartLife: ${r.source_party}`, `سمارت لايف: ${r.source_party}`) : (r.party || '')}>
+                  {r.party || '—'}
+                  {r.corrected && <GlassBadge tone={r.correction_conflict ? 'error' : 'info'} className="ms-1" title={r.local_note || ''}>{r.correction_conflict ? L('Source changed', 'تغيّر المصدر') : L('Corrected', 'مصحح')}</GlassBadge>}
+                </GlassTd>
                 <GlassTd className="whitespace-nowrap">{r.doc_date || '—'}</GlassTd>
                 <GlassTd className="whitespace-nowrap text-end tabular-nums" dir="ltr">{r.currency || 'SAR'} {fmt(r.total_amount)}</GlassTd>
                 <GlassTd className="whitespace-nowrap text-end tabular-nums" dir="ltr">{fmt(r.balance_amount)}</GlassTd>
@@ -222,6 +243,7 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
                   <div className="flex flex-wrap gap-1">
                     <Link href={r.href}><GlassButton variant="secondary" size="sm">{native ? L('View', 'عرض') : L('View · PDF', 'عرض · PDF')}</GlassButton></Link>
                     {native && renderNativeActions && renderNativeActions({ ...r, id: r.native_id })}
+                    {!native && canCorrect && <GlassButton variant="secondary" size="sm" onClick={() => setCorrecting({ row: r, field: 'party_name', value: '', reason: '' })}>{L('Correct', 'تصحيح')}</GlassButton>}
                   </div>
                 </GlassTd>
               </tr>
@@ -231,6 +253,31 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
           {!loading && !error && !rows.length && <tr><td colSpan={9} className="py-8 text-center text-[color:var(--tx-3)]">{L('No documents match these filters.', 'لا توجد مستندات تطابق عوامل التصفية.')}</td></tr>}
         </tbody>
       </table></div>
+
+      {correcting && (
+        <GlassModal title={L(`Local correction — ${correcting.row.number}`, `تصحيح محلي — ${correcting.row.number}`)} onClose={() => setCorrecting(null)} footer={
+          <div className="flex justify-end gap-2">
+            <GlassButton variant="secondary" onClick={() => setCorrecting(null)}>{L('Cancel', 'إلغاء')}</GlassButton>
+            <GlassButton onClick={saveCorrection} disabled={savingCorrection || !correcting.reason.trim()}>{savingCorrection ? L('Saving…', 'جارٍ الحفظ…') : L('Save correction', 'حفظ التصحيح')}</GlassButton>
+          </div>}>
+          <p className="mb-3 text-xs text-[color:var(--tx-3)]">{L('This changes only what Alfarooque shows. The SmartLife record, its amounts and the totals stay as imported. If SmartLife later changes the same field, the list marks it "Source changed".', 'يغيّر هذا ما يعرضه نظام الفاروق فقط. يبقى سجل سمارت لايف ومبالغه والإجماليات كما استُوردت. إذا غيّر سمارت لايف الحقل نفسه لاحقاً تُعلَّم القائمة بـ "تغيّر المصدر".')}</p>
+          <div className="grid gap-3">
+            <GlassField label={L('Field', 'الحقل')}>
+              <GlassSelect value={correcting.field} onChange={e => setCorrecting(c => ({ ...c, field: e.target.value }))}>
+                <option value="party_name">{partyLabel}</option>
+                <option value="due_date">{L('Due date', 'تاريخ الاستحقاق')}</option>
+                <option value="note">{L('Note', 'ملاحظة')}</option>
+              </GlassSelect>
+            </GlassField>
+            <GlassField label={L('Corrected value (leave empty to withdraw)', 'القيمة المصححة (اتركها فارغة للسحب)')}>
+              <GlassInput type={correcting.field === 'due_date' ? 'date' : 'text'} value={correcting.value} onChange={e => setCorrecting(c => ({ ...c, value: e.target.value }))} />
+            </GlassField>
+            <GlassField label={L('Reason', 'السبب')} required>
+              <GlassInput value={correcting.reason} onChange={e => setCorrecting(c => ({ ...c, reason: e.target.value }))} />
+            </GlassField>
+          </div>
+        </GlassModal>
+      )}
 
       <ListPagination page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={v => { setPageSize(v); setPage(1); }} label={L('documents', 'مستند')} />
     </GlassCard>

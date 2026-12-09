@@ -151,15 +151,21 @@ export default function Shell({ children, active }) {
        trigger, not the sync itself, so even if several tabs/apps all fire it
        around the same time, only one real sync runs (see
        apps/crm/app/api/integrations/[key]/sync/route.js). */
+    const fireBackgroundSync = () => fetch('/api/smartlife/sync', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin', body: JSON.stringify({ trigger: 'background' }),
+    }).catch(() => {});
     try {
       if (!sessionStorage.getItem('af_smartlife_bg_sync_fired')) {
         sessionStorage.setItem('af_smartlife_bg_sync_fired', '1');
-        fetch('/api/smartlife/sync', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin', body: JSON.stringify({ trigger: 'background' }),
-        }).catch(() => {});
+        fireBackgroundSync();
       }
     } catch (_) {}
+    /* Bounded recurring refresh: one trigger every 30 minutes, only while this tab is visible. The central route still
+       decides (fresh data, a run already in progress, or the SmartLife login cooldown all skip), so several open tabs
+       cannot cause more than one run. */
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') fireBackgroundSync(); }, 30 * 60 * 1000);
+    return () => clearInterval(timer);
   }, []);
 
   function toggleTheme() {

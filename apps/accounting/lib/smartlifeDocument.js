@@ -28,6 +28,7 @@ const { getDb } = require('@/lib/db');
 const { parseCookies, COOKIE_NAME } = require('@/lib/auth');
 const { SSO_COOKIE_NAME } = require('@/lib/sso');
 const { readSmartLife } = require('@/lib/smartlife');
+const { readDetail, mergeDetail, storeDetail } = require('@/lib/sourceDocuments');
 
 const RECORD_TYPES = { 'sales-invoices': 'sales_invoice', purchases: 'purchase_invoice' };
 const ID_KEYS = ['id', 'invoice_id', 'reference_no', 'invoice_number', 'number', 'reference'];
@@ -79,11 +80,26 @@ async function fromListEndpoint(req, resource, id) {
 /* Returns { record, source, liveFailed }. `record` is null only when every
    consulted source genuinely had no such document. */
 async function resolveSmartLifeDocument(req, resource, id) {
+  const recordType = RECORD_TYPES[resource];
   const local = await fromLocalSnapshot(resource, id).catch(() => null);
-  if (local) return { record: local, source: 'synchronized-snapshot', liveFailed: false };
+  if (local) {
+    /* Stored line items (v08) make the document complete without SmartLife. Without them, and only when the list
+       record has no lines, one live detail read is tried and its result stored for next time. */
+    const stored = recordType ? await readDetail(getDb(), recordType, id).catch(() => null) : null;
+    if (stored || Array.isArray(local.items)) return { record: mergeDetail(local, stored), source: stored ? 'synchronized-snapshot+stored-lines' : 'synchronized-snapshot', liveFailed: false };
+    const live = await fromDetailEndpoint(req, resource, id);
+    if (live.record) {
+      await storeDetail(getDb(), recordType, id, live.record, 'detail_read').catch(() => null);
+      return { record: mergeDetail(local, { detail_payload: live.record, fetched_at: new Date().toISOString(), fetched_via: 'detail_read' }), source: 'synchronized-snapshot+live-lines', liveFailed: false };
+    }
+    return { record: local, source: 'synchronized-snapshot', liveFailed: live.failed, linesUnavailable: true };
+  }
 
   const detail = await fromDetailEndpoint(req, resource, id);
-  if (detail.record) return { record: detail.record, source: 'smarterp-detail', liveFailed: false };
+  if (detail.record) {
+    if (recordType) await storeDetail(getDb(), recordType, id, detail.record, 'detail_read').catch(() => null);
+    return { record: detail.record, source: 'smarterp-detail', liveFailed: false };
+  }
 
   const list = await fromListEndpoint(req, resource, id);
   if (list.record) return { record: list.record, source: 'smarterp-list', liveFailed: false };

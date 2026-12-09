@@ -168,7 +168,7 @@ export default function BillsPage() {
       {caps && !caps.billPosting && <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Posting new Alfarooque purchase invoices is switched off: drafts only.', 'ترحيل فواتير المشتريات الجديدة متوقف: مسودات فقط.')}</div>}
 
       <SmartLifeSyncBar moduleKey="purchases" onSynced={refresh} />
-      <DocumentRegisterList canExport={!!perm.export} kind="purchase" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
+      <DocumentRegisterList canExport={!!perm.export} canCorrect={!!perm.edit} kind="purchase" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
         <>
           {doc.status === 'Draft' && perm.edit && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => openEdit(doc)}>{L('Edit', 'تعديل')}</GlassButton>}
           {doc.status === 'Draft' && perm.post && caps?.billPosting && <GlassButton variant="secondary" size="sm" disabled={busyId === doc.id} onClick={() => issueDoc(doc)}>{L('Post', 'ترحيل')}</GlassButton>}
