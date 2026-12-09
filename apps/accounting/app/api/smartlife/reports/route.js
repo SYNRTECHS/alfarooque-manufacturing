@@ -11,11 +11,10 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
-const { readLocalFinancialRecords } = require('@/lib/financialReportData');
+const { readLocalFinancialRecords, normalizeFinancialDocument, readCutoverDate, readNativeFinancialDocuments, beforeCutover } = require('@/lib/financialReportData');
 const { ledgerReportSummary } = require('@/lib/ledgerSummary');
 
 function r2(value) { return Math.round((Number(value) || 0) * 100) / 100; }
-function first(record, keys) { for (const k of keys) if (record?.[k] != null && record[k] !== '') return record[k]; return null; }
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view'); if (response) return response;
@@ -41,16 +40,20 @@ export async function GET(req) {
   ]);
   if (payments.error) return json({ error: 'Could not build financial reports.' }, 500);
 
-  const sales = salesResult.records.map(r => ({
-    total_amount: Number(first(r, ['grand_total', 'total_amount', 'total'])) || 0,
-    balance_amount: Number(first(r, ['balance', 'balance_amount'])) || 0,
-    vat_amount: Number(first(r, ['total_tax', 'vat_amount'])) || 0,
-  }));
-  const purchases = purchasesResult.records.map(r => ({
-    total_amount: Number(first(r, ['grand_total', 'total_amount', 'total'])) || 0,
-    balance_amount: Number(first(r, ['balance', 'balance_amount'])) || 0,
-    vat_amount: Number(first(r, ['tax', 'total_tax', 'vat_amount'])) || 0,
-  }));
+  /* Same documents and the same rounding as the dashboard and the VAT report: the cutover rule decides which imported
+     and native documents count, and every document is rounded to halalas (as printed and as reported to ZATCA) before
+     summing. Summing SmartLife's 4-decimal values and rounding once made this hub differ from the dashboard by cents
+     (0.49 SAR over 2,272 purchases), and without the cutover rule it ignored native documents entirely. */
+  const cutoverDate = await readCutoverDate(sb).catch(() => null);
+  const [nativeSales, nativePurchases] = await Promise.all([
+    readNativeFinancialDocuments(sb, 'invoice', cutoverDate).catch(() => []),
+    readNativeFinancialDocuments(sb, 'bill', cutoverDate).catch(() => []),
+  ]);
+  const asKpiRow = d => ({ total_amount: d.total, balance_amount: d.balance, vat_amount: d.vat });
+  const sales = beforeCutover(salesResult.records, cutoverDate, r => r.date).concat(nativeSales)
+    .map(r => asKpiRow(normalizeFinancialDocument('sales-invoices', r)));
+  const purchases = beforeCutover(purchasesResult.records, cutoverDate, r => r.date).concat(nativePurchases)
+    .map(r => asKpiRow(normalizeFinancialDocument('purchases', r)));
   const sum = (items, key) => items.reduce((total, row) => total + Number(row[key] || 0), 0);
   /* Receivables/payables must sum only POSITIVE balances — a negative
      balance_amount is a customer/supplier credit (overpayment), a distinct

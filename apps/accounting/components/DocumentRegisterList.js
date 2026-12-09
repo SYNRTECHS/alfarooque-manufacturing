@@ -28,7 +28,7 @@ const SORTS = [
 /* Why a listed document is or is not in dashboard, VAT and report totals (acc_document_register.totals_reason). */
 const REASONS = {
   counted: ['Counted', 'محتسبة'],
-  reversed: ['Counted with reversal', 'محتسبة مع العكس'],
+  reversed: ['Not counted: reversed by its credit note (nets to zero)', 'غير محتسبة: عُكست بإشعار دائن (صافيها صفر)'],
   draft: ['Not counted: draft', 'غير محتسبة: مسودة'],
   native_no_cutover: ['Not counted: no cutover date set', 'غير محتسبة: لم يُحدد تاريخ التحويل'],
   native_before_cutover: ['Not counted: dated before cutover', 'غير محتسبة: قبل تاريخ التحويل'],

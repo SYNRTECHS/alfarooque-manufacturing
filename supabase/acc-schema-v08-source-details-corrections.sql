@@ -9,7 +9,8 @@
 --    note). The source row is never modified, so a refresh cannot overwrite a correction and a correction cannot
 --    corrupt the source. source_value is what SmartLife said when the correction was made; when SmartLife later says
 --    something else the register shows a conflict instead of silently choosing a value.
--- 3. acc_document_register (v06) is redefined to show corrections and their conflict flag. Amounts, dates and status
+-- 3. acc_document_register (v06) is redefined to show corrections and their conflict flag, and a reversed native
+--    document no longer counts in totals (it nets to zero with its credit note, as in every report). Amounts, dates and status
 --    are never corrected locally, so totals and the cutover rule are unchanged.
 --
 -- Additive: two new tables, one helper function, one view replaced with the same columns plus four. Rollback: re-run
@@ -120,7 +121,9 @@ select
   coalesce(i.paid_amount, 0) as paid_amount,
   case when i.status in ('Draft', 'Reversed') then 0 else greatest(i.total_amount - coalesce(i.paid_amount, 0), 0) end as balance_amount,
   i.status, null::text as source_status, i.version, i.posted_at, i.reversed_at, i.credit_note_number as reversal_number,
-  case when i.status = 'Draft' or i.posted_at is null then false when s.cutover_date is null then false
+  -- A reversed document and its credit note cancel out, so it counts as zero (v06 counted it at full value while the
+  -- reports netted it against the credit note; found by reconciling the register with the dashboard and VAT).
+  case when i.status in ('Draft', 'Reversed') or i.posted_at is null then false when s.cutover_date is null then false
        else i.invoice_date >= s.cutover_date end as in_totals,
   case when i.status = 'Draft' or i.posted_at is null then 'draft' when s.cutover_date is null then 'native_no_cutover'
        when i.invoice_date < s.cutover_date then 'native_before_cutover' when i.status = 'Reversed' then 'reversed'
@@ -135,7 +138,7 @@ select
   b.currency, b.subtotal, b.tax_amount, b.total_amount, coalesce(b.paid_amount, 0),
   case when b.status in ('Draft', 'Reversed') then 0 else greatest(b.total_amount - coalesce(b.paid_amount, 0), 0) end,
   b.status, null, b.version, b.posted_at, b.reversed_at, null,
-  case when b.status = 'Draft' or b.posted_at is null then false when s.cutover_date is null then false
+  case when b.status in ('Draft', 'Reversed') or b.posted_at is null then false when s.cutover_date is null then false
        else b.bill_date >= s.cutover_date end,
   case when b.status = 'Draft' or b.posted_at is null then 'draft' when s.cutover_date is null then 'native_no_cutover'
        when b.bill_date < s.cutover_date then 'native_before_cutover' when b.status = 'Reversed' then 'reversed'

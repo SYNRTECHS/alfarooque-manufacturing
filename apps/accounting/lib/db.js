@@ -21,6 +21,11 @@ function getDb() {
   }
   _client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    /* Next.js 14 keeps GET fetch() responses in its Data Cache, even on force-dynamic routes. Supabase reads are
+       fetch() GETs, so a list read right after a post or payment could return the rows from before it (verified on
+       the isolated stack: the register returned 8 counted sales while the database had 9). Financial data must
+       never be served from that cache. */
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   });
   return _client;
 }
