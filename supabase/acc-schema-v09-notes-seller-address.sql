@@ -33,6 +33,10 @@ begin
     alter table acc_settings add constraint acc_settings_seller_postal_code_chk
       check (seller_postal_code is null or seller_postal_code ~ '^[0-9]{5}$');
   end if;
+  if not exists (select 1 from pg_constraint where conname = 'acc_settings_seller_plot_identification_chk') then
+    alter table acc_settings add constraint acc_settings_seller_plot_identification_chk
+      check (seller_plot_identification is null or seller_plot_identification ~ '^[0-9]{4}$');
+  end if;
   if not exists (select 1 from pg_constraint where conname = 'acc_settings_seller_country_code_chk') then
     alter table acc_settings add constraint acc_settings_seller_country_code_chk check (seller_country_code ~ '^[A-Z]{2}$');
   end if;
@@ -40,16 +44,17 @@ end $$;
 
 create or replace function acc_update_document_notes(p_doc_type text, p_id uuid, p_notes text, p_expected_version integer, p_actor uuid default null)
 returns jsonb language plpgsql as $$
-declare v_old text; v_version integer; v_notes text := nullif(left(trim(coalesce(p_notes, '')), 2000), '');
+declare v_old text; v_version integer; v_status text; v_notes text := nullif(left(trim(coalesce(p_notes, '')), 2000), '');
 begin
   if p_doc_type = 'invoice' then
-    select notes, version into v_old, v_version from acc_invoices where id = p_id for update;
+    select notes, version, status into v_old, v_version, v_status from acc_invoices where id = p_id for update;
   elsif p_doc_type = 'bill' then
-    select notes, version into v_old, v_version from acc_bills where id = p_id for update;
+    select notes, version, status into v_old, v_version, v_status from acc_bills where id = p_id for update;
   else
     raise exception 'ACC:NOT_FOUND';
   end if;
   if not found then raise exception 'ACC:NOT_FOUND'; end if;
+  if v_status = 'Draft' then raise exception 'ACC:NOT_POSTED'; end if; -- drafts change their note through save
   if p_expected_version is null or p_expected_version <> v_version then raise exception 'ACC:STALE_VERSION'; end if;
   if coalesce(v_old, '') = coalesce(v_notes, '') then
     return jsonb_build_object('id', p_id, 'notes', v_old, 'version', v_version, 'unchanged', true);

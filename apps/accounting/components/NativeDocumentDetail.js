@@ -106,7 +106,9 @@ export default function NativeDocumentDetail({ kind }) {
     try {
       const r = await documentRequest(`/api/invoices/${id}/whatsapp`, 'POST', { recipient: wa.recipient, confirm: true }, wa.key);
       const st = r.message?.status;
-      toast(st === 'accepted' ? L('Accepted by WhatsApp. Delivery is confirmed separately.', 'قبلته واتساب. يُؤكَّد التسليم لاحقاً.') : (r.message?.error_message || L('Not sent', 'لم تُرسل')), st === 'failed' ? 'error' : 'success');
+      toast(st === 'accepted' ? L('Accepted by WhatsApp. Delivery is confirmed separately.', 'قبلته واتساب. يُؤكَّد التسليم لاحقاً.')
+        : st === 'sending' ? L('Already being sent. Check the list below in a moment.', 'جارٍ الإرسال بالفعل. راجع القائمة أدناه بعد قليل.')
+        : (r.message?.error_message || L('Not sent', 'لم تُرسل')), st === 'failed' ? 'error' : 'success');
       setWa(w => ({ ...w, open: false, confirmed: false, recipient: '', key: newIdempotencyKey() }));
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); loadWaHistory(); }

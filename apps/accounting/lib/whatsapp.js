@@ -121,10 +121,11 @@ async function saveSettings(sb, body, actor) {
   if (body.mode !== undefined) config.mode = body.mode === 'live' ? 'live' : 'test';
   if (body.test_recipients !== undefined) {
     const list = String(body.test_recipients).split(/[,\n]/).map(s => s.trim()).filter(Boolean);
-    if (!(list.length && list.every(s => s.includes('•')))) {
-      const normalized = list.map(normalizePhone);
-      if (normalized.some(n => !n)) errors.test_recipients = 'Each test recipient must be a full phone number with country code.'; else config.test_recipients = [...new Set(normalized)];
-    }
+    /* The form shows saved numbers masked: keep a saved number whose masked form is listed, normalise the rest. */
+    const saved = config.test_recipients || [];
+    const kept = list.filter(s => s.includes('•')).map(m => saved.find(n => maskPhone(n) === m)).filter(Boolean);
+    const typed = list.filter(s => !s.includes('•')).map(normalizePhone);
+    if (typed.some(n => !n)) errors.test_recipients = 'Each test recipient must be a full phone number with country code.'; else config.test_recipients = [...new Set([...kept, ...typed])];
   }
   for (const f of SECRET_FIELDS) { const v = typeof body[f] === 'string' ? body[f].trim() : ''; if (v) secrets[f] = v; }
   if (Object.keys(errors).length) { const e = new WhatsAppError(400, 'INVALID_SETTINGS', 'Check the highlighted WhatsApp fields.'); e.fields = errors; throw e; }
@@ -183,6 +184,7 @@ async function sendInvoice(sb, { invoiceId, recipient, idempotencyKey, actor }) 
   const key = String(idempotencyKey || '').trim().slice(0, 120);
   if (!key) throw new WhatsAppError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Sending needs an Idempotency-Key so a double click sends once.');
   const { data: prior } = await sb.from('acc_whatsapp_messages').select('*').eq('idempotency_key', key).maybeSingle();
+  if (prior && prior.doc_id !== invoiceId) throw new WhatsAppError(409, 'IDEMPOTENCY_KEY_REUSED', 'This request key belongs to another document. Reload the page and try again.');
   if (prior) return { message: prior, replayed: true };
 
   const row = await loadRow(sb);
@@ -205,7 +207,7 @@ async function sendInvoice(sb, { invoiceId, recipient, idempotencyKey, actor }) 
   if (insertError) {
     /* A concurrent click with the same key won the insert: return that one. */
     const { data: other } = await sb.from('acc_whatsapp_messages').select('*').eq('idempotency_key', key).maybeSingle();
-    if (other) return { message: other, replayed: true };
+    if (other && other.doc_id === invoice.id) return { message: other, replayed: true };
     throw new WhatsAppError(500, 'SERVER_ERROR', 'Could not record the message.');
   }
 
@@ -241,7 +243,12 @@ async function applyStatusWebhook(sb, rawBody, signature) {
   const statuses = (payload.entry || []).flatMap(e => (e.changes || []).flatMap(ch => ch.value?.statuses || []));
   let updated = 0; let delivered = false;
   for (const s of statuses) {
-    const { data: msg } = await sb.from('acc_whatsapp_messages').select('id,status').eq('provider_message_id', String(s.id || '')).maybeSingle();
+    /* Meta can report a status before our send has stored its message id: wait briefly for it. */
+    let msg = null;
+    for (let attempt = 0; attempt < 4 && !msg; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, 750));
+      ({ data: msg } = await sb.from('acc_whatsapp_messages').select('id,status').eq('provider_message_id', String(s.id || '')).maybeSingle());
+    }
     if (!msg) continue;
     const next = nextStatus(msg.status, s.status);
     if (next === msg.status) continue;

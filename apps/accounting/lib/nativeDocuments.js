@@ -33,6 +33,7 @@ const ERRORS = {
   INVALID_PAYMENT_TARGET: [400, 'Unknown document for this payment.'],
   NOT_FOUND: [404, 'Document not found.'],
   NOT_DRAFT: [409, 'Only a draft can be edited, posted or deleted. A posted document is corrected by reversing it.'],
+  NOT_POSTED: [409, 'A draft changes its note through Edit. Edit note is for posted documents.'],
   NOT_REVERSIBLE: [409, 'Only a posted document without payments can be reversed.'],
   HAS_PAYMENTS: [409, 'This document has payments. Reverse the payments first.'],
   NOT_PAYABLE: [409, 'Payments can only be recorded against a posted, unpaid or partly paid document.'],

@@ -11,7 +11,7 @@ const ADDRESS_FIELDS = [
   ['seller_street', 'Street name', 'اسم الشارع'],
   ['seller_building_number', 'Building number (4 digits)', 'رقم المبنى (4 أرقام)', { inputMode: 'numeric', maxLength: 4 }],
   ['seller_additional_street', 'Additional street (optional)', 'الشارع الإضافي (اختياري)'],
-  ['seller_plot_identification', 'Additional number (optional)', 'الرقم الإضافي (اختياري)'],
+  ['seller_plot_identification', 'Additional number (4 digits, optional)', 'الرقم الإضافي (4 أرقام، اختياري)', { inputMode: 'numeric', maxLength: 4 }],
   ['seller_district', 'District', 'الحي'],
   ['seller_city', 'City', 'المدينة'],
   ['seller_postal_code', 'Postal code (5 digits)', 'الرمز البريدي (5 أرقام)', { inputMode: 'numeric', maxLength: 5 }],

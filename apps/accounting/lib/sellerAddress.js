@@ -9,7 +9,7 @@ const FIELDS = {
   seller_street: { max: 120, en: 'Street name', ar: 'اسم الشارع' },
   seller_additional_street: { max: 120, en: 'Additional street', ar: 'الشارع الإضافي' },
   seller_building_number: { pattern: /^[0-9]{4}$/, en: 'Building number (4 digits)', ar: 'رقم المبنى (4 أرقام)' },
-  seller_plot_identification: { max: 40, en: 'Additional number / plot', ar: 'الرقم الإضافي' },
+  seller_plot_identification: { pattern: /^[0-9]{4}$/, en: 'Additional number (4 digits)', ar: 'الرقم الإضافي (4 أرقام)' },
   seller_district: { max: 120, en: 'District', ar: 'الحي' },
   seller_city: { max: 120, en: 'City', ar: 'المدينة' },
   seller_postal_code: { pattern: /^[0-9]{5}$/, en: 'Postal code (5 digits)', ar: 'الرمز البريدي (5 أرقام)' },
