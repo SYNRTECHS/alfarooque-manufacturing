@@ -15,6 +15,11 @@ function getDb() {
   }
   _client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    /* Next.js 14 keeps GET fetch() responses in its Data Cache. The central SmartLife sync reads its own latest run
+       to apply the authentication cooldown and the freshness window; a cached read returned an older run (verified
+       on the isolated stack: after a rejected login the next scheduled run saw an earlier success and logged in
+       again). Same fix as apps/accounting/lib/db.js. */
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   });
   return _client;
 }
