@@ -95,6 +95,7 @@ export default function IntegrationsPage() {
               </div>
             )}
             {i.error && <p role="alert" className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-[color:var(--tx)]">{i.error}</p>}
+            {i.key === 'zatca' && <Link href="/settings/integrations/zatca" className="mt-3 inline-block text-sm font-medium text-[color:var(--tx)] underline">{L('Device onboarding and submissions →', 'تسجيل الجهاز والإرسال ←')}</Link>}
           </GlassCard>
         ))}
       </div>
