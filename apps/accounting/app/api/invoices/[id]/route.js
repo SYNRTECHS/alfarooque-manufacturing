@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
-const { saveDraft, post, reverse, removeDraft, reversePayment, capabilities, payments, errorResponse, duplicate, updateNotes, issueAdjustmentNote, adjustmentNotes } = require('@/lib/nativeDocuments');
+const { saveDraft, post, reverse, removeDraft, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicate, updateNotes, issueAdjustmentNote, adjustmentNotes } = require('@/lib/nativeDocuments');
 
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'view');
@@ -18,7 +18,10 @@ export async function GET(req, { params }) {
     capabilities(sb),
     adjustmentNotes(sb, 'invoice', params.id),
   ]);
-  return json({ invoice: data, lines: lines || [], payments: paymentRows, capabilities: caps, adjustment_notes: noteRows });
+  const credit = Math.round((Number(data.paid_amount || 0) - Number(data.total_amount || 0) - Number(data.adjusted_total || 0)) * 100) / 100;
+  const targets = credit > 0 ? await creditTargets(sb, 'invoice', data) : [];
+  return json({ invoice: data, lines: lines || [], payments: paymentRows, capabilities: caps, adjustment_notes: noteRows,
+    credit: { available: (credit > 0 ? credit : 0).toFixed(2), targets } });
 }
 
 /* Body: { action: 'save' | 'post' | 'reverse' | 'reverse_payment', expected_version, ... }.
@@ -28,7 +31,7 @@ export async function GET(req, { params }) {
 /* Duplicate creates a new draft, so it needs Add; changing the note on a posted document needs Edit. */
 const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment', duplicate: 'add', notes: 'edit' };
 /* A credit note (return or reduction) needs Reverse; a debit note issues a new charge, so it needs Post. */
-const permissionFor = body => (body.action === 'adjustment_note' ? (body.note_type === 'debit' ? 'post' : 'reverse') : (ACTION_PERMISSION[body.action] || 'edit'));
+const permissionFor = body => (body.action === 'refund' || body.action === 'apply_credit' ? 'payment' : body.action === 'adjustment_note' ? (body.note_type === 'debit' ? 'post' : 'reverse') : (ACTION_PERMISSION[body.action] || 'edit'));
 
 export async function PATCH(req, { params }) {
   const body = await req.json().catch(() => ({}));
@@ -53,6 +56,14 @@ export async function PATCH(req, { params }) {
       const result = await reversePayment(sb, body.payment_id, body.reason, session.sub);
       return json({ payment: result.payment, replayed: !!result.replayed });
     }
+    if (body.action === 'refund') {
+      const result = await recordRefund(sb, 'invoice', params.id, body, session.sub, req.headers.get('idempotency-key'));
+      return json({ payment: result.payment, replayed: !!result.replayed }, result.replayed ? 200 : 201);
+    }
+    if (body.action === 'apply_credit') {
+      const result = await applyCredit(sb, 'invoice', params.id, body, session.sub, req.headers.get('idempotency-key'));
+      return json({ payment: result.payment, replayed: !!result.replayed }, result.replayed ? 200 : 201);
+    }
     if (body.action === 'duplicate') {
       const result = await duplicate(sb, 'invoice', params.id, session.sub, req.headers.get('idempotency-key'));
       return json({ invoice: result.invoice, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
@@ -65,7 +76,7 @@ export async function PATCH(req, { params }) {
       const result = await issueAdjustmentNote(sb, 'invoice', params.id, body, session.sub, req.headers.get('idempotency-key'));
       return json({ note: result.note, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
     }
-    return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'duplicate', 'notes' or 'adjustment_note'. Status cannot be set directly." }, 400);
+    return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'refund', 'apply_credit', 'duplicate', 'notes' or 'adjustment_note'. Status cannot be set directly." }, 400);
   } catch (error) { return errorResponse(json, error); }
 }
 

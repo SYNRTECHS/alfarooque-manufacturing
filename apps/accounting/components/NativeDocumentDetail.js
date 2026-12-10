@@ -46,6 +46,7 @@ export default function NativeDocumentDetail({ kind }) {
   const [qr, setQr] = useState(null);
   const [pay, setPay] = useState({ amount: '', account_key: 'bank', payment_date: new Date().toISOString().slice(0, 10), reference: '' });
   const [payKey, setPayKey] = useState(() => newIdempotencyKey());
+  const [creditForm, setCreditForm] = useState({ mode: 'refund', amount: '', account_key: 'bank', reason: '', to_id: '', key: newIdempotencyKey() });
   /* One key per duplicate intent: a double click or a retry after a lost reply returns the same new draft. */
   const [dupKey, setDupKey] = useState(() => newIdempotencyKey());
   /* WhatsApp: the user types and confirms the recipient; one key per send intent so a double click sends once. */
@@ -80,6 +81,8 @@ export default function NativeDocumentDetail({ kind }) {
   const adjusted = Number(doc.adjusted_total || 0);
   const owed = Math.round((Number(doc.total_amount) + adjusted) * 100) / 100;
   const due = Math.round((owed - Number(doc.paid_amount || 0)) * 100) / 100;
+  const creditAvailable = ['Posted', 'Partially Paid', 'Paid'].includes(doc.status) ? Number(data.credit?.available || 0) : 0;
+  const creditTargets = data.credit?.targets || [];
   const adjustable = ['Posted', 'Partially Paid', 'Paid'].includes(status);
   const movesStock = kind === 'invoice' ? !!doc.warehouse_id : doc.destination_type === 'warehouse' && !!doc.destination_warehouse_id;
   const emptyCharge = () => ({ description: '', qty: '1', unit_price: '', tax_rate: '15' });
@@ -131,6 +134,20 @@ export default function NativeDocumentDetail({ kind }) {
       toast('Payment recorded', 'success');
       setPay(p => ({ ...p, amount: '', reference: '' }));
       setPayKey(newIdempotencyKey());
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusy(false); refresh(); }
+  }
+  /* The document's credit (paid beyond what is owed after notes) is refunded or moved to another open document. */
+  async function submitCredit() {
+    const f = creditForm;
+    const body = f.mode === 'refund'
+      ? { action: 'refund', amount: f.amount, account_key: f.account_key, reason: f.reason }
+      : { action: 'apply_credit', amount: f.amount, to_id: f.to_id };
+    setBusy(true);
+    try {
+      const r = await documentRequest(`${cfg.api}/${id}`, 'PATCH', body, f.key);
+      toast(`${r.payment?.payment_number || ''} ${f.mode === 'refund' ? L('refund recorded', 'تم تسجيل الاسترداد') : L('credit applied', 'تم تطبيق الرصيد الدائن')}`, 'success');
+      setCreditForm({ mode: f.mode, amount: '', account_key: f.account_key, reason: '', to_id: '', key: newIdempotencyKey() });
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); refresh(); }
   }
@@ -431,16 +448,18 @@ export default function NativeDocumentDetail({ kind }) {
           {!!payments.length && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="border-b border-white/10 text-slate-400"><th className="text-start py-2">Number</th><th className="text-start py-2">Date</th><th className="text-start py-2">Account</th><th className="text-end py-2">Amount</th><th className="text-start py-2">State</th><th /></tr></thead>
+                <thead><tr className="border-b border-white/10 text-slate-400"><th scope="col" className="text-start py-2">{L('Number', 'الرقم')}</th><th scope="col" className="text-start py-2">{L('Date', 'التاريخ')}</th><th scope="col" className="text-start py-2">{L('Type', 'النوع')}</th><th scope="col" className="text-start py-2">{L('Account', 'الحساب')}</th><th scope="col" className="text-end py-2">{L('Amount', 'المبلغ')}</th><th scope="col" className="text-start py-2">{L('State', 'الحالة')}</th><th /></tr></thead>
                 <tbody>
                   {payments.map(p => (
                     <tr key={p.id} className="border-b border-white/5">
                       <td className="py-2 font-mono" dir="ltr">{p.payment_number}</td>
                       <td className="py-2" dir="ltr">{p.payment_date}</td>
-                      <td className="py-2">{p.account_key || '—'}</td>
-                      <td className="py-2 text-end" dir="ltr">{fmt(p.amount)}</td>
-                      <td className="py-2">{p.reversed_at ? <GlassBadge tone="error">Reversed</GlassBadge> : <GlassBadge tone="success">Applied</GlassBadge>}</td>
-                      <td className="py-2 text-end">{!p.reversed_at && p.journal_entry_id && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}</td>
+                      <td className="py-2">{p.purpose === 'refund' ? L('Refund', 'استرداد') : p.purpose === 'credit_applied' ? (Number(p.allocated) < 0 ? L('Credit moved out', 'رصيد دائن محوّل') : L('Credit applied', 'رصيد دائن مطبّق')) : (kind === 'invoice' ? L('Receipt', 'قبض') : L('Payment', 'دفعة'))}
+                        {(p.reference || p.notes) && <div className="text-xs text-slate-500">{[p.reference, p.notes].filter(Boolean).join(' · ')}</div>}</td>
+                      <td className="py-2">{p.account_key === 'bank' ? L('Bank', 'البنك') : p.account_key === 'cash' ? L('Cash', 'النقد') : '—'}</td>
+                      <td className="py-2 text-end" dir="ltr">{fmt(p.allocated ?? p.amount)}</td>
+                      <td className="py-2">{p.reversed_at ? <GlassBadge tone="red">{L('Reversed', 'معكوس')}</GlassBadge> : <GlassBadge tone="emerald">{L('Applied', 'مطبّق')}</GlassBadge>}</td>
+                      <td className="py-2 text-end">{!p.reversed_at && (p.journal_entry_id || p.purpose === 'credit_applied') && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -454,6 +473,39 @@ export default function NativeDocumentDetail({ kind }) {
               <label className="text-xs text-slate-400">Account<GlassSelect value={pay.account_key} onChange={e => setPay(p => ({ ...p, account_key: e.target.value }))}><option value="bank">Bank</option><option value="cash">Cash</option></GlassSelect></label>
               <label className="text-xs text-slate-400">Reference<GlassInput value={pay.reference} onChange={e => setPay(p => ({ ...p, reference: e.target.value }))} /></label>
               <GlassButton onClick={recordPayment} disabled={busy || !pay.amount}>{kind === 'invoice' ? L('Record receipt', 'تسجيل قبض') : L('Record payment', 'تسجيل دفعة')}</GlassButton>
+            </div>
+          )}
+          {creditAvailable > 0 && (
+            <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+              <p className="text-sm text-[color:var(--tx)]">
+                {kind === 'invoice' ? L('Customer credit on this invoice', 'رصيد دائن للعميل على هذه الفاتورة') : L('Supplier credit on this bill', 'رصيد دائن لدى المورد على هذه الفاتورة')}: <strong dir="ltr">{fmt(creditAvailable)}</strong>
+                <span className="ms-2 text-xs text-[color:var(--tx-3)]">{L('Paid beyond what is owed after credit notes. Refund it, or apply it to another open document of the same party.', 'مدفوع زيادة عن المستحق بعد الإشعارات الدائنة. يمكن استرداده أو تطبيقه على مستند مفتوح آخر للطرف نفسه.')}</span>
+              </p>
+              {perm.payment && (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-5 sm:items-end">
+                  <label className="text-xs text-slate-400">{L('Action', 'الإجراء')}
+                    <GlassSelect value={creditForm.mode} onChange={e => setCreditForm(c => ({ ...c, mode: e.target.value }))}>
+                      <option value="refund">{kind === 'invoice' ? L('Refund to customer', 'استرداد للعميل') : L('Refund from supplier', 'استرداد من المورد')}</option>
+                      <option value="apply" disabled={!creditTargets.length}>{L('Apply to another document', 'تطبيق على مستند آخر')}</option>
+                    </GlassSelect>
+                  </label>
+                  <label className="text-xs text-slate-400">{L('Amount', 'المبلغ')}<GlassInput type="number" step="0.01" min="0" value={creditForm.amount} onChange={e => setCreditForm(c => ({ ...c, amount: e.target.value }))} dir="ltr" placeholder={fmt(creditAvailable)} /></label>
+                  {creditForm.mode === 'refund' ? (<>
+                    <label className="text-xs text-slate-400">{L('Account', 'الحساب')}<GlassSelect value={creditForm.account_key} onChange={e => setCreditForm(c => ({ ...c, account_key: e.target.value }))}><option value="bank">{L('Bank', 'البنك')}</option><option value="cash">{L('Cash', 'النقد')}</option></GlassSelect></label>
+                    <label className="text-xs text-slate-400">{L('Reason', 'السبب')}<GlassInput value={creditForm.reason} onChange={e => setCreditForm(c => ({ ...c, reason: e.target.value }))} /></label>
+                  </>) : (
+                    <label className="text-xs text-slate-400 sm:col-span-2">{L('Document', 'المستند')}
+                      <GlassSelect value={creditForm.to_id} onChange={e => setCreditForm(c => ({ ...c, to_id: e.target.value }))}>
+                        <option value="">{L('Choose…', 'اختر…')}</option>
+                        {creditTargets.map(t => <option key={t.id} value={t.id}>{t.number} · {t.date} · {L('due', 'المستحق')} {fmt(t.due)}</option>)}
+                      </GlassSelect>
+                    </label>
+                  )}
+                  <GlassButton onClick={submitCredit} disabled={busy || !(Number(creditForm.amount) > 0) || Number(creditForm.amount) > creditAvailable || (creditForm.mode === 'refund' ? !creditForm.reason.trim() : !creditForm.to_id)}>
+                    {creditForm.mode === 'refund' ? L('Record refund', 'تسجيل الاسترداد') : L('Apply credit', 'تطبيق الرصيد')}
+                  </GlassButton>
+                </div>
+              )}
             </div>
           )}
         </GlassCard>

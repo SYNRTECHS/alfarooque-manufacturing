@@ -225,11 +225,9 @@ begin
   end loop;
 
   if v_sum_net + v_sum_tax <= 0 then raise exception 'ACC:NOTHING_TO_POST'; end if;
-  if v_kind = 'credit' then
-    select coalesce(sum(a.amount), 0) into v_paid from acc_payment_allocations a join acc_payments p on p.id = a.payment_id
-      where (case when v_type = 'invoice' then a.invoice_id else a.bill_id end) = v_doc and p.reversed_at is null;
-    if v_sum_net + v_sum_tax > v_total + v_adjusted - v_paid then raise exception 'ACC:CREDIT_EXCEEDS_BALANCE'; end if;
-  end if;
+  -- A credit may exceed the unpaid balance: the party is then in credit, which v14 refunds or applies to another
+  -- document. It may not exceed what remains of the document itself.
+  if v_kind = 'credit' and v_sum_net + v_sum_tax > v_total + v_adjusted then raise exception 'ACC:CREDIT_EXCEEDS_DOCUMENT'; end if;
 
   v_number := acc_next_document_number(
     case v_type || ':' || v_kind when 'invoice:credit' then 'credit_note' when 'invoice:debit' then 'debit_note'
@@ -451,7 +449,7 @@ select
   i.due_date, i.currency, i.subtotal + i.adjusted_subtotal as subtotal, i.tax_amount + i.adjusted_tax as vat_amount,
   i.total_amount + i.adjusted_total as total_amount,
   coalesce(i.paid_amount, 0) as paid_amount,
-  case when i.status in ('Draft', 'Reversed') then 0 else greatest(i.total_amount + i.adjusted_total - coalesce(i.paid_amount, 0), 0) end as balance_amount,
+  case when i.status in ('Draft', 'Reversed') then 0 else i.total_amount + i.adjusted_total - coalesce(i.paid_amount, 0) end as balance_amount,
   i.status, null::text as source_status, i.version, i.posted_at, i.reversed_at, i.credit_note_number as reversal_number,
   case when i.status in ('Draft', 'Reversed') or i.posted_at is null then false when s.cutover_date is null then false
        else i.invoice_date >= s.cutover_date end as in_totals,
@@ -467,7 +465,7 @@ union all
 select
   'purchase', 'native', 'native:' || b.id::text, b.id, null, b.bill_number, b.vendor_name, b.bill_date, b.due_date,
   b.currency, b.subtotal + b.adjusted_subtotal, b.tax_amount + b.adjusted_tax, b.total_amount + b.adjusted_total, coalesce(b.paid_amount, 0),
-  case when b.status in ('Draft', 'Reversed') then 0 else greatest(b.total_amount + b.adjusted_total - coalesce(b.paid_amount, 0), 0) end,
+  case when b.status in ('Draft', 'Reversed') then 0 else b.total_amount + b.adjusted_total - coalesce(b.paid_amount, 0) end,
   b.status, null, b.version, b.posted_at, b.reversed_at, null,
   case when b.status in ('Draft', 'Reversed') or b.posted_at is null then false when s.cutover_date is null then false
        else b.bill_date >= s.cutover_date end,

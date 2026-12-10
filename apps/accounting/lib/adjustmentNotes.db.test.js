@@ -67,24 +67,30 @@ test('returning every unit in parts equals the original line to the halala; over
   assert.equal(await n(db, 'select qty_on_hand n from inv_products'), 10);
 });
 
-test('credit cannot exceed the unpaid balance; payments use the amount owed after notes', { skip }, async () => {
+test('payments use the amount owed after notes; a credit beyond the unpaid balance leaves the customer in credit', { skip }, async () => {
   const db = await db0();
   const { inv, lines } = await stockedSale(db, SALE_LINES);
   await call(db, 'acc_record_payment', { doc_type: 'invoice', doc_id: inv.id, amount: '100.00', account_key: 'bank', idempotency_key: 'rc-a' }, ACTOR);
-  // 44.90 unpaid: returning all four panels (87.40) is more than that.
-  await rejects(call(db, 'acc_issue_adjustment_note', note({ doc_type: 'invoice', doc_id: inv.id, expected_version: inv.version,
-    lines: [{ source_line_id: lines[0].id, qty: 4 }] }), ACTOR), 'CREDIT_EXCEEDS_BALANCE');
-  assert.equal(await n(db, 'select count(*) n from acc_adjustment_notes'), 0);
-  assert.equal(await n(db, 'select count(*) n from inv_stock_movements where movement_type=$1', ['return_in']), 0, 'refused note left no stock movement');
+  // 44.90 unpaid. Returning two panels (43.70) leaves 1.20 to pay.
   const cn = await call(db, 'acc_issue_adjustment_note', note({ doc_type: 'invoice', doc_id: inv.id, expected_version: inv.version,
-    lines: [{ source_line_id: lines[0].id, qty: 2 }] }), ACTOR); // 43.70
-  assert.equal(cn.note.note_number, 'CN-2026-00001', 'the refused note consumed no number');
+    lines: [{ source_line_id: lines[0].id, qty: 2 }] }), ACTOR);
+  assert.equal(cn.note.note_number, 'CN-2026-00001');
   await rejects(call(db, 'acc_record_payment', { doc_type: 'invoice', doc_id: inv.id, amount: '1.21', account_key: 'bank' }, ACTOR), 'OVERPAYMENT');
   await call(db, 'acc_record_payment', { doc_type: 'invoice', doc_id: inv.id, amount: '1.20', account_key: 'bank' }, ACTOR);
-  const after = await docRow(db, 'acc_invoices', inv.id);
+  let after = await docRow(db, 'acc_invoices', inv.id);
   assert.deepEqual([after.status, money(after.paid_amount)], ['Paid', '101.20']);
-  const reg = (await db.query('select balance_amount from acc_document_register where native_id=$1', [inv.id])).rows[0];
+  let reg = (await db.query('select balance_amount from acc_document_register where native_id=$1', [inv.id])).rows[0];
   assert.equal(money(reg.balance_amount), '0.00');
+
+  // Returning the other two panels of a now fully paid invoice is accepted: the register shows a negative balance,
+  // the customer's credit (refunded or applied through migration v14).
+  await call(db, 'acc_issue_adjustment_note', note({ doc_type: 'invoice', doc_id: inv.id, expected_version: after.version,
+    lines: [{ source_line_id: lines[0].id, qty: 2 }] }), ACTOR);
+  after = await docRow(db, 'acc_invoices', inv.id);
+  assert.deepEqual([after.status, money(after.paid_amount), money(Number(after.total_amount) + Number(after.adjusted_total))], ['Paid', '101.20', '57.50']);
+  reg = (await db.query('select balance_amount from acc_document_register where native_id=$1', [inv.id])).rows[0];
+  assert.equal(money(reg.balance_amount), '-43.70');
+  assert.equal(await n(db, 'select qty_on_hand n from inv_products'), 10, 'all four panels are back in stock, once each');
 });
 
 test('sales debit note adds a charge: journal, VAT, status back to Partially Paid, no stock', { skip }, async () => {

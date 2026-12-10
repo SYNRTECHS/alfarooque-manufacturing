@@ -53,7 +53,15 @@ const ERRORS = {
   UNKNOWN_LINE: [400, 'A returned line does not belong to this document.'],
   DUPLICATE_LINE: [400, 'Each original line can appear only once in a note.'],
   QTY_EXCEEDS_REMAINING: [409, 'The quantity is more than what remains on that line after earlier credit notes.'],
-  CREDIT_EXCEEDS_BALANCE: [409, 'A credit note cannot exceed the unpaid balance. Refunds are not recorded here: reverse the payment first.'],
+  CREDIT_EXCEEDS_DOCUMENT: [409, 'A credit note cannot be larger than what remains of the document after earlier notes.'],
+  // Credits, refunds and applying a credit (supabase/acc-schema-v14-credits-refunds.sql)
+  IDEMPOTENCY_KEY_REQUIRED: [400, 'An Idempotency-Key header is required for this action.'],
+  IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for a different action.'],
+  NOT_REFUNDABLE: [409, 'Only a posted document can hold a credit.'],
+  NO_CREDIT: [409, 'This document has no credit: nothing was paid beyond the amount owed.'],
+  EXCEEDS_CREDIT: [409, 'The amount is larger than the credit available on this document.'],
+  DIFFERENT_PARTY: [409, 'A credit can only be applied to another document of the same customer or supplier.'],
+  CREDIT_ALREADY_USED: [409, 'Credit from this payment has been refunded or applied elsewhere. Reverse that refund or application first.'],
   HAS_ADJUSTMENT_NOTES: [409, 'This document has credit or debit notes, so it cannot be reversed as a whole. Issue a credit note for the remaining lines.'],
   IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for another document.'],
 };
@@ -238,11 +246,48 @@ async function capabilities(sb) {
   };
 }
 
+const requestKey = (headerKey, body) => String(headerKey || body.idempotency_key || '').trim().slice(0, 120) || undefined;
+
+/* Pays a document's credit out (invoice) or receives it back (bill). The credit is what was paid beyond the amount owed. */
+async function recordRefund(sb, kind, id, body, actor, headerKey) {
+  const payload = { doc_type: kind, doc_id: id, amount: body.amount, refund_date: body.refund_date, account_key: body.account_key,
+    reference: body.reference, reason: body.reason, idempotency_key: requestKey(headerKey, body) };
+  return call(sb, 'acc_record_refund', { p_payload: payload, p_actor: actor });
+}
+
+/* Moves credit from this document to another posted document of the same party. No cash moves. */
+async function applyCredit(sb, kind, id, body, actor, headerKey) {
+  const payload = { doc_type: kind, from_id: id, to_id: body.to_id, amount: body.amount, apply_date: body.apply_date, idempotency_key: requestKey(headerKey, body) };
+  return call(sb, 'acc_apply_credit', { p_payload: payload, p_actor: actor });
+}
+
+/* Every payment row that touches the document, with the signed amount allocated to it: a receipt or payment is
+   positive, a refund and credit moved away are negative. The allocations of live rows add up to the paid amount. */
 async function payments(sb, kind, id) {
-  const { data } = await sb.from('acc_payments')
-    .select('id,payment_number,payment_type,payment_date,amount,account_key,reference,reversed_at,reversal_reason,journal_entry_id')
-    .eq(kind === 'invoice' ? 'invoice_id' : 'bill_id', id).order('created_at');
-  return data || [];
+  const column = kind === 'invoice' ? 'invoice_id' : 'bill_id';
+  const { data: allocations, error } = await sb.from('acc_payment_allocations').select('payment_id,amount,created_at').eq(column, id).order('created_at');
+  if (error) { console.error('[native-documents] payments failed:', error.message); return []; }
+  if (!allocations || !allocations.length) return [];
+  const { data: rows, error: paymentError } = await sb.from('acc_payments')
+    .select('id,payment_number,payment_type,purpose,payment_date,amount,account_key,reference,notes,reversed_at,reversal_reason,journal_entry_id')
+    .in('id', [...new Set(allocations.map(a => a.payment_id))]);
+  if (paymentError) { console.error('[native-documents] payments failed:', paymentError.message); return []; }
+  const byId = new Map((rows || []).map(r => [r.id, r]));
+  return allocations.filter(a => byId.has(a.payment_id)).map(a => ({ ...byId.get(a.payment_id), allocated: a.amount }));
+}
+
+/* Other posted documents of the same party that still have something to pay: where a credit can be applied. */
+async function creditTargets(sb, kind, doc) {
+  const table = kind === 'invoice' ? 'acc_invoices' : 'acc_bills';
+  const party = kind === 'invoice' ? 'customer_name' : 'vendor_name';
+  const number = kind === 'invoice' ? 'invoice_number' : 'bill_number';
+  const date = kind === 'invoice' ? 'invoice_date' : 'bill_date';
+  if (!doc || !doc[party]) return [];
+  const { data } = await sb.from(table).select(`id,${number},${date},total_amount,adjusted_total,paid_amount,status`)
+    .ilike(party, String(doc[party]).trim().replace(/[%_\\]/g, m => '\\' + m)).in('status', ['Posted', 'Partially Paid']).neq('id', doc.id).order(date).limit(50);
+  return (data || []).map(r => ({ id: r.id, number: r[number], date: r[date], status: r.status,
+    due: (Math.round((Number(r.total_amount) + Number(r.adjusted_total || 0) - Number(r.paid_amount || 0)) * 100) / 100).toFixed(2) }))
+    .filter(r => Number(r.due) > 0);
 }
 
 /* Maps a thrown DocumentError (or anything else) to an HTTP JSON response using the app's json() helper. */
@@ -254,6 +299,6 @@ function errorResponse(json, error) {
 
 module.exports = {
   DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
-  recordPayment, reversePayment, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
+  recordPayment, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
   issueAdjustmentNote, adjustmentNotes,
 };
