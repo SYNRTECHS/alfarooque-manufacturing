@@ -192,7 +192,8 @@ async function readNativeFinancialDocuments(sb, kind, cutoverDate) {
       [isInvoice ? 'customer' : 'supplier']: party, subtotal: doc.subtotal, total_tax: doc.tax_amount, grand_total: doc.total_amount,
       paid_amount: doc.status === 'Reversed' ? 0 : doc.paid_amount, currency: doc.currency || 'SAR', source: 'native',
     };
-    base.balance_amount = doc.status === 'Reversed' ? 0 : roundMoney(Number(doc.total_amount) - Number(doc.paid_amount || 0));
+    // Amount owed after credit/debit notes (v12); adjusted_total is 0 (or absent before v12) for a document without notes.
+    base.balance_amount = doc.status === 'Reversed' ? 0 : roundMoney(Number(doc.total_amount) + Number(doc.adjusted_total || 0) - Number(doc.paid_amount || 0));
     out.push(base);
     if (doc.status === 'Reversed') {
       out.push({ ...base, id: `${doc.id}:reversal`, reference_no: doc.credit_note_number || `${base.reference_no} reversal`,
@@ -200,7 +201,34 @@ async function readNativeFinancialDocuments(sb, kind, cutoverDate) {
         paid_amount: 0, balance_amount: 0 });
     }
   }
-  return out;
+  return out.concat(await readAdjustmentNoteRows(sb, isInvoice, data || []));
+}
+
+/* Credit and debit notes (v12) on the counted native documents: one row per note on its own date, negative for a credit
+   note and positive for a debit note, so sales, purchases and VAT for a period include them where they were issued. A
+   note on a document outside the totals (before the cutover) stays outside with it. Before v12 the table does not
+   exist and there are no notes. */
+async function readAdjustmentNoteRows(sb, isInvoice, docs) {
+  const counted = new Map(docs.filter(d => d.status !== 'Reversed').map(d => [d.id, d]));
+  if (!counted.size) return [];
+  const parentCol = isInvoice ? 'invoice_id' : 'bill_id';
+  const { data, error } = await sb.from('acc_adjustment_notes')
+    .select(`id,${parentCol},note_type,note_number,note_date,subtotal,tax_amount,total_amount`)
+    .eq('doc_type', isInvoice ? 'invoice' : 'bill'); // all notes of this kind, matched below (an id list would grow the URL)
+  if (error) {
+    if (/acc_adjustment_notes/.test(String(error.message || '')) && /does not exist|schema cache/i.test(String(error.message || ''))) return [];
+    throw error;
+  }
+  return (data || []).filter(note => counted.has(note[parentCol])).map(note => {
+    const doc = counted.get(note[parentCol]);
+    const sign = note.note_type === 'credit' ? -1 : 1;
+    return {
+      id: `${note.id}:${note.note_type}_note`, reference_no: note.note_number, date: dateKey(note.note_date),
+      [isInvoice ? 'customer' : 'supplier']: isInvoice ? doc.customer_name : doc.vendor_name,
+      subtotal: sign * Number(note.subtotal), total_tax: sign * Number(note.tax_amount), grand_total: sign * Number(note.total_amount),
+      paid_amount: 0, balance_amount: 0, currency: doc.currency || 'SAR', source: 'native', note_type: note.note_type,
+    };
+  });
 }
 
 /* Imported rows filtered by the cutover rule; `dateOf` reads the record date from either a raw payload or a source row. */

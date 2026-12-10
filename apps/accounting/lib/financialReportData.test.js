@@ -31,7 +31,10 @@ test('VAT report keeps sales and purchase tax separate and calculates net VAT', 
 /* ---- cutover rule: imported before the cutover, native posted documents on/after it ---- */
 {
   const { readNativeFinancialDocuments, beforeCutover, nativeAsSourceRows, buildVatReport: vat } = require('./financialReportData');
-  const fakeSb = rows => ({ from: () => ({ select: () => ({ in: () => ({ not: () => ({ gte: async () => ({ data: rows, error: null }) }) }) }) }) });
+  /* Documents come from the invoice/bill table; credit and debit notes (v12) from acc_adjustment_notes. */
+  const fakeSb = (rows, notes = []) => ({ from: table => (table === 'acc_adjustment_notes'
+    ? { select: () => ({ eq: async () => ({ data: notes, error: null }) }) }
+    : { select: () => ({ in: () => ({ not: () => ({ gte: async () => ({ data: rows, error: null }) }) }) }) }) });
   const posted = { id: 'a', invoice_number: 'INV-2026-00001', invoice_date: '2026-12-05', customer_name: 'C', subtotal: 100, tax_amount: 15, total_amount: 115, paid_amount: 15, status: 'Partially Paid', currency: 'SAR' };
   const reversed = { id: 'b', invoice_number: 'INV-2026-00002', invoice_date: '2026-12-06', customer_name: 'D', subtotal: 200, tax_amount: 30, total_amount: 230, paid_amount: 0, status: 'Reversed', reversed_at: '2027-01-03T10:00:00Z', credit_note_number: 'CN-2027-00001', currency: 'SAR' };
 
@@ -55,6 +58,22 @@ test('VAT report keeps sales and purchase tax separate and calculates net VAT', 
     assert.deepEqual([report.summary.sales, report.summary.salesVat], [345, 45], 'Dec 2026 shows both originals; the credit note falls in 2027');
     const all = vat(docs, [], 'all', 'all', '', '');
     assert.deepEqual([all.summary.sales, all.summary.salesVat], [115, 15], 'across all periods the reversal nets to zero');
+  });
+
+  test('credit and debit notes count on their own dates; notes on a reversed or uncounted document do not', async () => {
+    const adjusted = { ...posted, adjusted_total: -23 };
+    const notes = [
+      { id: 'n1', invoice_id: 'a', note_type: 'credit', note_number: 'CN-2027-00002', note_date: '2027-01-10', subtotal: 40, tax_amount: 6, total_amount: 46 },
+      { id: 'n2', invoice_id: 'a', note_type: 'debit', note_number: 'DN-2027-00001', note_date: '2027-01-11', subtotal: 20, tax_amount: 3, total_amount: 23 },
+      { id: 'n3', invoice_id: 'b', note_type: 'credit', note_number: 'CN-2027-00003', note_date: '2027-01-12', subtotal: 1, tax_amount: 0.15, total_amount: 1.15 },
+      { id: 'n4', invoice_id: 'elsewhere', note_type: 'credit', note_number: 'CN-2026-00009', note_date: '2026-11-01', subtotal: 9, tax_amount: 1.35, total_amount: 10.35 },
+    ];
+    const docs = await readNativeFinancialDocuments(fakeSb([adjusted, reversed], notes), 'invoice', '2026-12-01');
+    assert.deepEqual(docs.filter(d => d.note_type).map(d => [d.reference_no, d.date, d.grand_total, d.total_tax]),
+      [['CN-2027-00002', '2027-01-10', -46, -6], ['DN-2027-00001', '2027-01-11', 23, 3]]);
+    assert.equal(docs.find(d => d.id === 'a').balance_amount, 77, 'amount owed 115 - 23 net notes, less 15 paid');
+    const jan = vat(docs, [], 'all', '2027', '', '');
+    assert.deepEqual([jan.summary.sales, jan.summary.salesVat], [-253, -33], 'January 2027 (VAT-inclusive sales): the full reversal -230/-30 and the two notes -46/-6 and +23/+3');
   });
 
   test('native rows map onto the dashboard source-row shape', async () => {

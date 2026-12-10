@@ -44,6 +44,18 @@ const ERRORS = {
   ISSUING_DISABLED: [403, 'Posting native sales invoices is switched off: ZATCA Phase 2 clearance/reporting is not implemented here. Keep issuing tax invoices in SmartLife.'],
   POSTING_DISABLED: [403, 'Posting native purchase bills is switched off. Bills can be saved as drafts only until posting is approved.'],
   POSTING_ACCOUNT_MISSING: [409, 'Posting accounts are not configured'],
+  // Credit and debit notes (supabase/acc-schema-v12-adjustment-notes.sql)
+  INVALID_NOTE_TARGET: [400, 'Unknown document for this note.'],
+  INVALID_NOTE_TYPE: [400, 'Choose a credit note or a debit note.'],
+  NOT_ADJUSTABLE: [409, 'Credit and debit notes are for posted documents that are not reversed. A draft is changed through Edit.'],
+  INVALID_NOTE_DATE: [400, 'The note date cannot be before the document date.'],
+  LINE_REQUIRED: [400, 'Each returned line must name the original line.'],
+  UNKNOWN_LINE: [400, 'A returned line does not belong to this document.'],
+  DUPLICATE_LINE: [400, 'Each original line can appear only once in a note.'],
+  QTY_EXCEEDS_REMAINING: [409, 'The quantity is more than what remains on that line after earlier credit notes.'],
+  CREDIT_EXCEEDS_BALANCE: [409, 'A credit note cannot exceed the unpaid balance. Refunds are not recorded here: reverse the payment first.'],
+  HAS_ADJUSTMENT_NOTES: [409, 'This document has credit or debit notes, so it cannot be reversed as a whole. Issue a credit note for the remaining lines.'],
+  IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for another document.'],
 };
 
 class DocumentError extends Error {
@@ -168,6 +180,49 @@ async function duplicate(sb, kind, id, actor, headerKey, today = new Date().toIS
 const updateNotes = (sb, kind, id, notes, expectedVersion, actor) =>
   call(sb, 'acc_update_document_notes', { p_doc_type: kind, p_id: id, p_notes: String(notes ?? ''), p_expected_version: version(expectedVersion), p_actor: actor });
 
+/* Credit note (line-level return: [{source_line_id, qty}]) or debit note (charge lines like a draft line) on a posted
+   document. The database computes every amount from the original line or the line rule; the client sends quantities
+   and charge lines only. A retried click with the same Idempotency-Key returns the same note. */
+async function issueAdjustmentNote(sb, kind, id, body, actor, headerKey) {
+  const noteType = body.note_type;
+  if (noteType !== 'credit' && noteType !== 'debit') throw new DocumentError(400, 'INVALID_NOTE_TYPE', ERRORS.INVALID_NOTE_TYPE[1]);
+  if (!String(body.reason || '').trim()) throw new DocumentError(400, 'REASON_REQUIRED', ERRORS.REASON_REQUIRED[1]);
+  const lines = Array.isArray(body.lines) ? body.lines : [];
+  if (!lines.length) throw new DocumentError(400, 'NO_LINES', ERRORS.NO_LINES[1]);
+  let payloadLines;
+  if (noteType === 'credit') {
+    payloadLines = lines.map(line => {
+      const qty = String((line && line.qty) ?? '').trim();
+      if (!line || !line.source_line_id) throw new DocumentError(400, 'LINE_REQUIRED', ERRORS.LINE_REQUIRED[1]);
+      if (!/^\d+(\.\d{1,3})?$/.test(qty) || Number(qty) <= 0) throw new DocumentError(400, 'INVALID_QTY', ERRORS.INVALID_QTY[1]);
+      return { source_line_id: String(line.source_line_id), qty };
+    });
+  } else {
+    preflightLines(lines);
+    payloadLines = lines.map(line => ({
+      description: line.description, qty: line.qty, unit_price: line.unit_price, discount_pct: line.discount_pct ?? 0,
+      tax_rate: line.tax_rate, tax_code_id: line.tax_code_id || undefined,
+    }));
+  }
+  const payload = {
+    doc_type: kind, doc_id: id, note_type: noteType, reason: String(body.reason).trim(), note_date: body.note_date || undefined,
+    expected_version: version(body.expected_version), restock: body.restock === false ? false : undefined, lines: payloadLines,
+    idempotency_key: String(headerKey || body.idempotency_key || '').trim().slice(0, 120) || undefined,
+  };
+  return call(sb, 'acc_issue_adjustment_note', { p_payload: payload, p_actor: actor });
+}
+
+/* Notes on one document with their lines, oldest first. Empty before migration v12 is applied. */
+async function adjustmentNotes(sb, kind, id) {
+  const { data, error } = await sb.from('acc_adjustment_notes')
+    .select('id,note_type,note_number,note_date,reason,subtotal,tax_amount,total_amount,restocked,journal_entry_id,created_at,acc_adjustment_note_lines(id,source_line_id,description,qty,unit_price,discount_pct,tax_rate,line_gross,line_discount,line_net,line_tax,line_total,restock_qty,sort_order)')
+    .eq(kind === 'invoice' ? 'invoice_id' : 'bill_id', id).order('created_at');
+  if (error) return [];
+  return (data || []).map(({ acc_adjustment_note_lines: noteLines, ...note }) => ({
+    ...note, lines: (noteLines || []).sort((a, b) => a.sort_order - b.sort_order),
+  }));
+}
+
 /* What the UI may offer. Reads the same gates the database enforces, so a hidden button never hides a working path. */
 async function capabilities(sb) {
   const [{ data: settings }, { data: mapped }] = await Promise.all([
@@ -200,4 +255,5 @@ function errorResponse(json, error) {
 module.exports = {
   DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
   recordPayment, reversePayment, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
+  issueAdjustmentNote, adjustmentNotes,
 };

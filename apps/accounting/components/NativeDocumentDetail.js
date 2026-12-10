@@ -1,8 +1,9 @@
 'use client';
 
 /* Detail view for a native sales invoice or purchase bill: status as it really is (Draft, Posted, Partially Paid, Paid,
-   Reversed), the actions that status allows, payments with their own reversal, and print. All writes go through the
-   document API, which enforces the same rules server-side. */
+   Reversed), the actions that status allows, credit and debit notes (line returns and charges, migration v12), payments
+   with their own reversal, and print. All writes go through the document API, which enforces the same rules
+   server-side; note amounts are computed by the database, the preview here uses the same line rule. */
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -13,6 +14,7 @@ import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, toast } fr
 import { useLanguage } from '@/lib/i18n';
 import { INVOICE_COMPANY } from '@/lib/invoiceCompany';
 import { useModulePermission } from '@/lib/useModulePermission';
+import { computeLine, formatHalalas } from '@/lib/documentMath';
 
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
 
@@ -48,6 +50,18 @@ export default function NativeDocumentDetail({ kind }) {
   const [dupKey, setDupKey] = useState(() => newIdempotencyKey());
   /* WhatsApp: the user types and confirms the recipient; one key per send intent so a double click sends once. */
   const [wa, setWa] = useState({ open: false, recipient: '', confirmed: false, key: newIdempotencyKey(), history: [] });
+  /* Credit/debit note editor; one key per note intent so a double click or a retried request posts one note. */
+  const [noteForm, setNoteForm] = useState(null);
+  const [printNote, setPrintNote] = useState(null);
+  /* Printing one note prints only that note, not the document it adjusts. */
+  const hideOnNotePrint = printNote ? 'print:hidden' : '';
+  useEffect(() => {
+    if (!printNote) return undefined;
+    const after = () => setPrintNote(null);
+    window.addEventListener('afterprint', after);
+    const t = setTimeout(() => window.print(), 50);
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', after); };
+  }, [printNote]);
   const doc = data && data[cfg.key];
   const status = doc && doc.status;
 
@@ -62,7 +76,43 @@ export default function NativeDocumentDetail({ kind }) {
   const lines = data.lines || [];
   const payments = data.payments || [];
   const canPost = !!data.capabilities?.[cfg.cap];
-  const due = Math.round((Number(doc.total_amount) - Number(doc.paid_amount || 0)) * 100) / 100;
+  const notes = data.adjustment_notes || [];
+  const adjusted = Number(doc.adjusted_total || 0);
+  const owed = Math.round((Number(doc.total_amount) + adjusted) * 100) / 100;
+  const due = Math.round((owed - Number(doc.paid_amount || 0)) * 100) / 100;
+  const adjustable = ['Posted', 'Partially Paid', 'Paid'].includes(status);
+  const movesStock = kind === 'invoice' ? !!doc.warehouse_id : doc.destination_type === 'warehouse' && !!doc.destination_warehouse_id;
+  const emptyCharge = () => ({ description: '', qty: '1', unit_price: '', tax_rate: '15' });
+  /* Quantity of each original line already returned by credit notes. */
+  const credited = {};
+  for (const n of notes) if (n.note_type === 'credit') for (const l of n.lines || []) credited[l.source_line_id] = (credited[l.source_line_id] || 0) + Number(l.qty);
+  const remaining = l => Math.round((Number(l.qty) - (credited[l.id] || 0)) * 1000) / 1000;
+  function notePreview(form) {
+    try {
+      let h = 0n;
+      if (form.type === 'credit') {
+        for (const l of lines) { const q = form.qty[l.id]; if (q && Number(q) > 0) h += computeLine({ qty: q, unit_price: l.unit_price, discount_pct: l.discount_pct || 0, tax_rate: l.tax_rate }).totalH; }
+      } else {
+        for (const c of form.charges) if (c.description && c.qty && c.unit_price !== '') h += computeLine({ qty: c.qty, unit_price: c.unit_price, discount_pct: 0, tax_rate: c.tax_rate || 0 }).totalH;
+      }
+      return formatHalalas(h);
+    } catch { return null; }
+  }
+  async function submitNote() {
+    const f = noteForm;
+    const body = { action: 'adjustment_note', note_type: f.type, reason: f.reason, expected_version: doc.version,
+      lines: f.type === 'credit'
+        ? lines.filter(l => f.qty[l.id] && Number(f.qty[l.id]) > 0).map(l => ({ source_line_id: l.id, qty: String(f.qty[l.id]).trim() }))
+        : f.charges.filter(c => c.description.trim()).map(c => ({ description: c.description.trim(), qty: c.qty, unit_price: c.unit_price, tax_rate: c.tax_rate })),
+      ...(f.type === 'credit' && !f.restock ? { restock: false } : {}) };
+    setBusy(true);
+    try {
+      const r = await documentRequest(`${cfg.api}/${id}`, 'PATCH', body, f.key);
+      toast(`${r.note?.note_number || ''} ${f.type === 'credit' ? L('credit note posted', 'تم ترحيل الإشعار الدائن') : L('debit note posted', 'تم ترحيل الإشعار المدين')}`, 'success');
+      setNoteForm(null);
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusy(false); refresh(); }
+  }
 
   async function run(body, ok) {
     setBusy(true);
@@ -132,7 +182,9 @@ export default function NativeDocumentDetail({ kind }) {
         <div className="flex flex-wrap gap-2">
           {status === 'Draft' && perm.edit && <Link href={`${cfg.list}?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
           {status === 'Draft' && canPost && perm.post && <GlassButton onClick={postDoc} disabled={busy}>{L('Post', 'ترحيل')}</GlassButton>}
-          {status === 'Posted' && perm.reverse && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Credit note', 'إشعار دائن') : L('Reverse', 'عكس')}</GlassButton>}
+          {adjustable && perm.reverse && <GlassButton variant="secondary" onClick={() => setNoteForm({ type: 'credit', reason: '', restock: true, qty: {}, charges: [], key: newIdempotencyKey() })} disabled={busy}>{kind === 'invoice' ? L('Credit note / return', 'إشعار دائن / مرتجع') : L('Supplier credit / return', 'إشعار دائن من المورد / مرتجع')}</GlassButton>}
+          {adjustable && perm.post && <GlassButton variant="secondary" onClick={() => setNoteForm({ type: 'debit', reason: '', restock: false, qty: {}, charges: [emptyCharge()], key: newIdempotencyKey() })} disabled={busy}>{L('Debit note', 'إشعار مدين')}</GlassButton>}
+          {status === 'Posted' && !notes.length && perm.reverse && <GlassButton variant="secondary" onClick={reverseDoc} disabled={busy}>{kind === 'invoice' ? L('Reverse whole invoice', 'عكس الفاتورة كاملة') : L('Reverse whole bill', 'عكس الفاتورة كاملة')}</GlassButton>}
           {perm.add && <GlassButton variant="secondary" onClick={duplicateDoc} disabled={busy}>{L('Duplicate', 'نسخ')}</GlassButton>}
           {status !== 'Draft' && perm.edit && <GlassButton variant="secondary" onClick={editNotes} disabled={busy}>{L('Edit note', 'تعديل الملاحظة')}</GlassButton>}
           {kind === 'invoice' && doc.invoice_number && ['Posted', 'Partially Paid', 'Paid'].includes(status) && perm.export && (
@@ -143,7 +195,7 @@ export default function NativeDocumentDetail({ kind }) {
         </div>
       </div>
 
-      <div className="hidden print:block border-b border-black pb-3 mb-2">
+      <div className={`hidden ${printNote ? '' : 'print:block'} border-b border-black pb-3 mb-2`}>
         <div className="flex justify-between gap-4">
           <div>
             <p className="font-bold">{INVOICE_COMPANY.name_en}</p>
@@ -181,18 +233,76 @@ export default function NativeDocumentDetail({ kind }) {
           )}
         </GlassCard>
       )}
+      {noteForm && (
+        <GlassCard className="print:hidden">
+          <h2 className="mb-1 font-semibold text-[color:var(--tx)]">
+            {noteForm.type === 'credit' ? L(`Credit note on ${doc[cfg.number]}`, `إشعار دائن على ${doc[cfg.number]}`) : L(`Debit note on ${doc[cfg.number]}`, `إشعار مدين على ${doc[cfg.number]}`)}
+          </h2>
+          <p className="mb-3 text-xs text-[color:var(--tx-3)]">
+            {noteForm.type === 'credit'
+              ? L('Enter the quantity returned or credited for each line. Amounts follow the original line price, discount and VAT. A credit note cannot exceed the unpaid balance.', 'أدخل الكمية المرتجعة أو المخصومة لكل بند. تتبع المبالغ سعر البند الأصلي وخصمه وضريبته. لا يتجاوز الإشعار الدائن الرصيد غير المدفوع.')
+              : L('Add the extra charges. Each line is priced like an invoice line, with VAT.', 'أضف الرسوم الإضافية. يُسعَّر كل بند كبند الفاتورة مع الضريبة.')}
+          </p>
+          {noteForm.type === 'credit' ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="border-b border-white/10 text-slate-400"><th className="text-start py-2">{L('Line', 'البند')}</th><th className="text-end py-2">{L('Invoiced', 'المفوتر')}</th><th className="text-end py-2">{L('Remaining', 'المتبقي')}</th><th className="text-end py-2">{L('Return / credit qty', 'الكمية المرتجعة')}</th></tr></thead>
+                <tbody>
+                  {lines.map(l => (
+                    <tr key={l.id} className="border-b border-white/5">
+                      <td className="py-2 text-[color:var(--tx)]">{l.description}</td>
+                      <td className="py-2 text-end" dir="ltr">{Number(l.qty)}</td>
+                      <td className="py-2 text-end" dir="ltr">{remaining(l)}</td>
+                      <td className="py-2 text-end"><GlassInput type="number" min="0" step="0.001" max={remaining(l)} dir="ltr" className="w-28" disabled={remaining(l) <= 0}
+                        aria-label={L(`Quantity to credit for ${l.description}`, `الكمية المرتجعة لـ ${l.description}`)}
+                        value={noteForm.qty[l.id] || ''} onChange={e => setNoteForm(f => ({ ...f, qty: { ...f.qty, [l.id]: e.target.value } }))} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {movesStock && <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[color:var(--tx-2)]">
+                <input type="checkbox" checked={noteForm.restock} onChange={e => setNoteForm(f => ({ ...f, restock: e.target.checked }))} />
+                {kind === 'invoice' ? L('Returned goods go back into stock', 'تعود البضاعة المرتجعة إلى المخزون') : L('Returned goods leave stock', 'تخرج البضاعة المرتجعة من المخزون')}
+                <span className="text-xs text-[color:var(--tx-3)]">{L('(untick for a price reduction without goods)', '(ألغِ التحديد لتخفيض سعر بلا بضاعة)')}</span>
+              </label>}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {noteForm.charges.map((c, i) => (
+                <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+                  <label className="text-xs text-slate-400">{L('Description', 'الوصف')}<GlassInput value={c.description} onChange={e => setNoteForm(f => ({ ...f, charges: f.charges.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)) }))} /></label>
+                  <label className="text-xs text-slate-400">{L('Qty', 'الكمية')}<GlassInput type="number" min="0" step="0.001" dir="ltr" value={c.qty} onChange={e => setNoteForm(f => ({ ...f, charges: f.charges.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)) }))} /></label>
+                  <label className="text-xs text-slate-400">{L('Unit price', 'سعر الوحدة')}<GlassInput type="number" min="0" step="0.0001" dir="ltr" value={c.unit_price} onChange={e => setNoteForm(f => ({ ...f, charges: f.charges.map((x, j) => (j === i ? { ...x, unit_price: e.target.value } : x)) }))} /></label>
+                  <label className="text-xs text-slate-400">{L('VAT %', 'الضريبة %')}<GlassInput type="number" min="0" max="100" step="0.01" dir="ltr" value={c.tax_rate} onChange={e => setNoteForm(f => ({ ...f, charges: f.charges.map((x, j) => (j === i ? { ...x, tax_rate: e.target.value } : x)) }))} /></label>
+                </div>
+              ))}
+              <GlassButton size="sm" variant="secondary" onClick={() => setNoteForm(f => ({ ...f, charges: [...f.charges, emptyCharge()] }))}>{L('Add line', 'إضافة بند')}</GlassButton>
+            </div>
+          )}
+          <label className="mt-3 block text-sm text-[color:var(--tx-2)]">{L('Reason (printed on the note)', 'السبب (يُطبع على الإشعار)')}
+            <GlassInput aria-label={L('Reason', 'السبب')} value={noteForm.reason} onChange={e => setNoteForm(f => ({ ...f, reason: e.target.value }))} />
+          </label>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-[color:var(--tx-2)]" dir="ltr">{L('Preview total', 'الإجمالي التقريبي')}: {doc.currency} {notePreview(noteForm) ?? '—'}</p>
+            <div className="flex gap-2">
+              <GlassButton variant="secondary" onClick={() => setNoteForm(null)} disabled={busy}>{L('Cancel', 'إلغاء')}</GlassButton>
+              <GlassButton onClick={submitNote} disabled={busy || !noteForm.reason.trim() || !(Number(notePreview(noteForm)) > 0)}>{busy ? L('Posting…', 'جارٍ الترحيل…') : L('Post note', 'ترحيل الإشعار')}</GlassButton>
+            </div>
+          </div>
+        </GlassCard>
+      )}
       {status === 'Draft' && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 print:border-black print:bg-white print:text-black">
+        <div className={`rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 print:border-black print:bg-white print:text-black ${hideOnNotePrint}`}>
           {L('DRAFT — no number, nothing posted to the ledger, stock or totals.', 'مسودة — بلا رقم، ولم يُرحّل شيء إلى الأستاذ أو المخزون أو الإجماليات.')}{!canPost ? ` ${L(cfg.postOffMessage, 'الترحيل متوقف: تبقى مسودة.')}` : ''}
         </div>
       )}
       {status === 'Reversed' && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200 print:border-black print:bg-white print:text-black">
+        <div className={`rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200 print:border-black print:bg-white print:text-black ${hideOnNotePrint}`}>
           REVERSED{doc.reversed_at ? ` on ${String(doc.reversed_at).slice(0, 10)}` : ''}{doc.credit_note_number ? ` by credit note ${doc.credit_note_number}` : ''}{doc.reversal_reason ? ` — ${doc.reversal_reason}` : ''}. The original number {doc[cfg.number]} and its ledger entry are kept.
         </div>
       )}
 
-      <GlassCard>
+      <GlassCard className={hideOnNotePrint}>
         <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2">
           <div>
             <p className="text-slate-400">{kind === 'invoice' ? L('Bill To', 'العميل') : L('Supplier', 'المورد')}</p>
@@ -210,7 +320,7 @@ export default function NativeDocumentDetail({ kind }) {
         </div>
       </GlassCard>
 
-      <GlassCard>
+      <GlassCard className={hideOnNotePrint}>
         <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-3">{L('Line Items', 'البنود')}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -249,12 +359,70 @@ export default function NativeDocumentDetail({ kind }) {
             {Number(doc.discount_amount) > 0 && <div className="flex justify-between"><span className="text-slate-400">{L('Discount (already deducted)', 'الخصم (مخصوم أعلاه)')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.discount_amount)}</span></div>}
             <div className="flex justify-between"><span className="text-slate-400">{L('VAT', 'ضريبة القيمة المضافة')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.tax_amount)}</span></div>
             <div className="flex justify-between text-base font-bold"><span className="text-[color:var(--tx)]">{L('Total', 'الإجمالي')}</span><span className="text-cyan-400">{doc.currency} {fmt(doc.total_amount)}</span></div>
+            {adjusted !== 0 && <div className="flex justify-between"><span className="text-slate-400">{L('Credit / debit notes', 'الإشعارات الدائنة / المدينة')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(adjusted)}</span></div>}
+            {adjusted !== 0 && <div className="flex justify-between font-semibold"><span className="text-[color:var(--tx)]">{L('Amount owed', 'المبلغ المستحق')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(owed)}</span></div>}
             {status !== 'Draft' && <div className="flex justify-between"><span className="text-slate-400">{L('Paid', 'المدفوع')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.paid_amount)}</span></div>}
             {status !== 'Draft' && status !== 'Reversed' && <div className="flex justify-between"><span className="text-slate-400">{L('Due', 'المتبقي')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(due)}</span></div>}
           </div>
         </div>
         {doc.notes && <p className="mt-4 text-slate-400 text-sm">{doc.notes}</p>}
       </GlassCard>
+
+      {!!notes.length && (
+        <GlassCard className={printNote ? 'print:hidden' : ''}>
+          <h3 className="text-sm font-semibold text-[color:var(--tx-2)] mb-3">{L('Credit and debit notes', 'الإشعارات الدائنة والمدينة')}</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-white/10 text-slate-400"><th className="text-start py-2">{L('Number', 'الرقم')}</th><th className="text-start py-2">{L('Date', 'التاريخ')}</th><th className="text-start py-2">{L('Reason', 'السبب')}</th><th className="text-end py-2">{L('VAT', 'الضريبة')}</th><th className="text-end py-2">{L('Total', 'الإجمالي')}</th><th className="print:hidden"><span className="sr-only">{L('Actions', 'إجراءات')}</span></th></tr></thead>
+              <tbody>
+                {notes.map(n => (
+                  <tr key={n.id} className="border-b border-white/5">
+                    <td className="py-2 font-mono" dir="ltr">{n.note_number} <GlassBadge tone={n.note_type === 'credit' ? 'info' : 'neutral'}>{n.note_type === 'credit' ? L('Credit', 'دائن') : L('Debit', 'مدين')}</GlassBadge>{n.restocked && <span className="ms-1 text-[11px] text-[color:var(--tx-3)]">{L('stock', 'مخزون')}</span>}</td>
+                    <td className="py-2" dir="ltr">{n.note_date}</td>
+                    <td className="py-2">{n.reason}</td>
+                    <td className="py-2 text-end" dir="ltr">{n.note_type === 'credit' ? '-' : ''}{fmt(n.tax_amount)}</td>
+                    <td className="py-2 text-end font-semibold" dir="ltr">{n.note_type === 'credit' ? '-' : ''}{fmt(n.total_amount)}</td>
+                    <td className="py-2 text-end print:hidden">{perm.print && <GlassButton size="sm" variant="secondary" onClick={() => setPrintNote(n)}>{L('Print', 'طباعة')}</GlassButton>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </GlassCard>
+      )}
+
+      {printNote && (
+        <div className="hidden print:block" data-print-note={printNote.note_number}>
+          <div className="flex justify-between gap-4 border-b border-black pb-3 mb-3">
+            <div>
+              <p className="font-bold">{INVOICE_COMPANY.name_en}</p>
+              <p dir="rtl">{INVOICE_COMPANY.name_ar}</p>
+              <p className="text-xs">{INVOICE_COMPANY.address_en} · VAT {INVOICE_COMPANY.vat_number} · CR {INVOICE_COMPANY.cr_number}</p>
+            </div>
+            <div className="text-end">
+              <p className="font-bold">{kind === 'invoice'
+                ? (printNote.note_type === 'credit' ? 'Credit note / إشعار دائن' : 'Debit note / إشعار مدين')
+                : (printNote.note_type === 'credit' ? 'Supplier credit / return record / سجل إشعار دائن من المورد' : 'Supplier debit note record / سجل إشعار مدين من المورد')}</p>
+              <p className="font-mono">{printNote.note_number}</p>
+              <p className="text-xs">{printNote.note_date} · {kind === 'invoice' ? 'Invoice' : 'Bill'} {doc[cfg.number]} ({doc[cfg.date]})</p>
+              {kind === 'invoice' && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
+            </div>
+          </div>
+          <p className="text-sm mb-1">{doc[cfg.party]}{doc[cfg.partyVat] ? ` · VAT ${doc[cfg.partyVat]}` : ''}</p>
+          <p className="text-sm mb-3">Reason / السبب: {printNote.reason}</p>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-black"><th className="text-start py-1">Description</th><th className="text-end py-1">Qty</th><th className="text-end py-1">Unit price</th><th className="text-end py-1">Net</th><th className="text-end py-1">VAT %</th><th className="text-end py-1">VAT</th><th className="text-end py-1">Total</th></tr></thead>
+            <tbody>{(printNote.lines || []).map(l => (
+              <tr key={l.id} className="border-b border-black/30"><td className="py-1">{l.description}</td><td className="py-1 text-end">{Number(l.qty)}</td><td className="py-1 text-end">{fmtPrice(l.unit_price)}</td><td className="py-1 text-end">{fmt(l.line_net)}</td><td className="py-1 text-end">{Number(l.tax_rate)}%</td><td className="py-1 text-end">{fmt(l.line_tax)}</td><td className="py-1 text-end">{fmt(l.line_total)}</td></tr>
+            ))}</tbody>
+          </table>
+          <div className="mt-3 ms-auto w-64 text-sm">
+            <div className="flex justify-between"><span>Subtotal</span><span>{doc.currency} {fmt(printNote.subtotal)}</span></div>
+            <div className="flex justify-between"><span>VAT</span><span>{doc.currency} {fmt(printNote.tax_amount)}</span></div>
+            <div className="flex justify-between font-bold"><span>Total</span><span>{doc.currency} {fmt(printNote.total_amount)}</span></div>
+          </div>
+        </div>
+      )}
 
       {status !== 'Draft' && (
         <GlassCard className="print:hidden">

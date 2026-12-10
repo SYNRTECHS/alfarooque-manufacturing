@@ -1,8 +1,9 @@
 'use strict';
 
-/* ZATCA Phase 2 SIMULATION for one posted sales invoice (?doc=credit_note for its credit note). Read-only: builds the
-   UBL XML, runs the locally checkable rules and computes the ICV / PIH chain over every posted Alfarooque invoice and
-   credit note in issue order. Nothing is signed, stored or sent to ZATCA; production issuance stays gated. */
+/* ZATCA Phase 2 SIMULATION for one posted sales invoice (?doc=credit_note for its full-reversal credit note,
+   ?note=<id> for one of its partial credit or debit notes, migration v12). Read-only: builds the UBL XML, runs the
+   locally checkable rules and computes the ICV / PIH chain over every posted Alfarooque invoice, credit note and debit
+   note in issue order. Nothing is signed, stored or sent to ZATCA; production issuance stays gated. */
 
 const crypto = require('crypto');
 const { getDb } = require('@/lib/db');
@@ -30,7 +31,9 @@ function derivedUuid(seed) {
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'export');
   if (response) return response;
-  const wantCredit = new URL(req.url).searchParams.get('doc') === 'credit_note';
+  const search = new URL(req.url).searchParams;
+  const wantCredit = search.get('doc') === 'credit_note';
+  const wantNote = search.get('note') || null;
   try {
     const sb = getDb();
     const [{ data: invoices, error: e1 }, { data: settings }] = await Promise.all([
@@ -42,6 +45,13 @@ export async function GET(req, { params }) {
     const target = (invoices || []).find(i => i.id === params.id);
     if (!target) return json({ error: 'Only a posted Alfarooque sales invoice can be simulated.' }, 404);
     if (wantCredit && !target.credit_note_number) return json({ error: 'This invoice has no credit note.' }, 404);
+
+    /* Partial credit and debit notes with their lines (v12). Before v12 the table does not exist: no notes. */
+    const { data: noteRows, error: e3 } = await sb.from('acc_adjustment_notes')
+      .select('id,invoice_id,note_type,note_number,note_date,reason,subtotal,tax_amount,total_amount,created_at,acc_adjustment_note_lines(description,qty,unit_price,tax_rate,line_gross,line_discount,line_net,line_tax,sort_order)')
+      .eq('doc_type', 'invoice').not('note_number', 'is', null);
+    const notes = e3 ? [] : (noteRows || []);
+    if (wantNote && !notes.some(n => n.id === wantNote && n.invoice_id === target.id)) return json({ error: 'This invoice has no such credit or debit note.' }, 404);
 
     const { data: lineRows, error: e2 } = await sb.from('acc_invoice_lines')
       .select('invoice_id,description,qty,unit_price,tax_rate,line_gross,line_discount,line_net,line_tax,sort_order')
@@ -58,24 +68,35 @@ export async function GET(req, { params }) {
       events.push({ kind: 'invoice', inv, at: inv.posted_at });
       if (inv.credit_note_number && inv.reversed_at) events.push({ kind: 'credit_note', inv, at: inv.reversed_at });
     }
+    const byId = new Map(invoices.map(inv => [inv.id, inv]));
+    for (const note of notes) {
+      const inv = byId.get(note.invoice_id);
+      if (inv) events.push({ kind: note.note_type === 'debit' ? 'debit_note' : 'credit_note', inv, note, at: note.created_at });
+    }
     events.sort((a, b) => String(a.at).localeCompare(String(b.at)));
 
     let pih = INITIAL_PIH;
     for (let i = 0; i < events.length; i++) {
-      const { kind, inv } = events[i];
-      const credit = kind === 'credit_note';
+      const { kind, inv, note } = events[i];
+      const credit = kind === 'credit_note' && !note; // full reversal (v05)
+      const doc = note
+        ? { kind, number: note.note_number, uuid: note.id, invoiceDate: note.note_date, postedAt: note.created_at,
+            lines: [...(note.acc_adjustment_note_lines || [])].sort((a, b) => a.sort_order - b.sort_order),
+            subtotal: note.subtotal, tax_amount: note.tax_amount, total_amount: note.total_amount, reason: note.reason }
+        : { kind, number: credit ? inv.credit_note_number : inv.invoice_number, uuid: credit ? derivedUuid(`${inv.id}:credit_note`) : inv.id,
+            invoiceDate: credit ? String(inv.reversed_at).slice(0, 10) : inv.invoice_date, postedAt: credit ? inv.reversed_at : inv.posted_at,
+            lines: linesOf(inv.id), subtotal: inv.subtotal, tax_amount: inv.tax_amount, total_amount: inv.total_amount,
+            reason: credit ? inv.reversal_reason : null };
       const built = buildZatcaInvoice({
-        kind, number: credit ? inv.credit_note_number : inv.invoice_number, uuid: credit ? derivedUuid(`${inv.id}:credit_note`) : inv.id,
-        invoiceDate: credit ? String(inv.reversed_at).slice(0, 10) : inv.invoice_date, postedAt: credit ? inv.reversed_at : inv.posted_at,
-        customerName: inv.customer_name, customerVat: inv.customer_vat_number || null, customerAddress: buyerAddress(inv),
-        lines: linesOf(inv.id), subtotal: inv.subtotal, tax_amount: inv.tax_amount, total_amount: inv.total_amount,
-        original: credit ? { number: inv.invoice_number, date: inv.invoice_date } : null, reason: credit ? inv.reversal_reason : null,
+        ...doc, customerName: inv.customer_name, customerVat: inv.customer_vat_number || null, customerAddress: buyerAddress(inv),
+        original: kind === 'invoice' ? null : { number: inv.invoice_number, date: inv.invoice_date },
       }, seller, { icv: i + 1, pih });
-      if (inv.id === target.id && credit === wantCredit) {
+      const wanted = wantNote ? note && note.id === wantNote : inv.id === target.id && !note && credit === wantCredit;
+      if (wanted) {
         return json({
           simulation: true,
           issuance: 'Gated. Nothing was signed, stamped, stored or sent to ZATCA.',
-          document: credit ? 'credit_note' : 'invoice', number: credit ? inv.credit_note_number : inv.invoice_number,
+          document: note ? `${note.note_type}_note` : credit ? 'credit_note' : 'invoice', number: doc.number,
           type: built.model.standard ? 'standard (B2B, cleared)' : 'simplified (B2C, reported)',
           icv: i + 1, pih, hash: invoiceHash(built.xml), validation: validateZatcaInvoice(built),
           not_verified: ['ZATCA XSD / Schematron (official SDK: fatoora -validate)', 'XAdES signature with a CSID certificate', 'C14N 1.1 canonical hash', 'Phase 2 QR (tags 6-9)'],

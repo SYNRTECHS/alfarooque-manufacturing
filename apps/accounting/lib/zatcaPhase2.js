@@ -43,7 +43,7 @@ function partyXml(tag, p, { supplier }) {
   return `<cac:${tag}><cac:Party>${ids}<cac:PostalAddress>${addr}<cac:Country>${el('cbc:IdentificationCode', a.countryCode || 'SA')}</cac:Country></cac:PostalAddress>${tax}<cac:PartyLegalEntity>${el('cbc:RegistrationName', p.name)}</cac:PartyLegalEntity></cac:Party></cac:${tag}>`;
 }
 
-/* doc: { kind: 'invoice'|'credit_note'|'bill', number, uuid, invoiceDate, postedAt, customerName, customerVat,
+/* doc: { kind: 'invoice'|'credit_note'|'debit_note'|'bill', number, uuid, invoiceDate, postedAt, customerName, customerVat,
           customerAddress (structured or null), lines: [{ description, qty, unit_price, tax_rate, line_gross,
           line_discount, line_net, line_tax }], subtotal, tax_amount, total_amount, original: { number, date },
           reason }
@@ -54,6 +54,8 @@ function buildZatcaInvoice(doc, seller, chain) {
     throw Object.assign(new Error('Supplier bills are received documents; they are never issued as ZATCA tax invoices.'), { code: 'NOT_AN_OUTGOING_INVOICE' });
   }
   const credit = doc.kind === 'credit_note';
+  const debit = doc.kind === 'debit_note';
+  const note = credit || debit; // both reference the original invoice and state a reason
   const standard = !!doc.customerVat; // B2B with a VAT-registered buyer
   const { date, time } = issueParts(doc.postedAt, doc.invoiceDate);
   const lines = doc.lines.map((l, i) => ({
@@ -71,22 +73,22 @@ function buildZatcaInvoice(doc, seller, chain) {
     `<Invoice ${NS}>`,
     el('cbc:ProfileID', 'reporting:1.0'), el('cbc:ID', doc.number), el('cbc:UUID', doc.uuid),
     el('cbc:IssueDate', date), el('cbc:IssueTime', time),
-    el('cbc:InvoiceTypeCode', credit ? '381' : '388', ` name="${standard ? '0100000' : '0200000'}"`),
+    el('cbc:InvoiceTypeCode', credit ? '381' : debit ? '383' : '388', ` name="${standard ? '0100000' : '0200000'}"`),
     el('cbc:DocumentCurrencyCode', 'SAR'), el('cbc:TaxCurrencyCode', 'SAR'),
-    credit && doc.original ? `<cac:BillingReference><cac:InvoiceDocumentReference>${el('cbc:ID', doc.original.number)}${doc.original.date ? el('cbc:IssueDate', doc.original.date) : ''}</cac:InvoiceDocumentReference></cac:BillingReference>` : '',
+    note && doc.original ? `<cac:BillingReference><cac:InvoiceDocumentReference>${el('cbc:ID', doc.original.number)}${doc.original.date ? el('cbc:IssueDate', doc.original.date) : ''}</cac:InvoiceDocumentReference></cac:BillingReference>` : '',
     `<cac:AdditionalDocumentReference>${el('cbc:ID', 'ICV')}${el('cbc:UUID', chain.icv)}</cac:AdditionalDocumentReference>`,
     `<cac:AdditionalDocumentReference>${el('cbc:ID', 'PIH')}<cac:Attachment>${el('cbc:EmbeddedDocumentBinaryObject', chain.pih, ' mimeCode="text/plain"')}</cac:Attachment></cac:AdditionalDocumentReference>`,
     partyXml('AccountingSupplierParty', seller, { supplier: true }),
     partyXml('AccountingCustomerParty', { name: doc.customerName, vatNumber: doc.customerVat, address: doc.customerAddress }, { supplier: false }),
     standard ? `<cac:Delivery>${el('cbc:ActualDeliveryDate', date)}</cac:Delivery>` : '',
-    `<cac:PaymentMeans>${el('cbc:PaymentMeansCode', '10')}${credit && doc.reason ? el('cbc:InstructionNote', doc.reason) : ''}</cac:PaymentMeans>`,
+    `<cac:PaymentMeans>${el('cbc:PaymentMeansCode', '10')}${note && doc.reason ? el('cbc:InstructionNote', doc.reason) : ''}</cac:PaymentMeans>`,
     `<cac:TaxTotal>${money('cbc:TaxAmount', taxTotal)}</cac:TaxTotal>`,
     `<cac:TaxTotal>${money('cbc:TaxAmount', taxTotal)}${[...byRate].map(([rate, g]) => `<cac:TaxSubtotal>${money('cbc:TaxableAmount', g.taxable)}${money('cbc:TaxAmount', g.tax)}${catXml(rate)}</cac:TaxSubtotal>`).join('')}</cac:TaxTotal>`,
     `<cac:LegalMonetaryTotal>${money('cbc:LineExtensionAmount', lineExt)}${money('cbc:TaxExclusiveAmount', lineExt)}${money('cbc:TaxInclusiveAmount', payable)}${money('cbc:AllowanceTotalAmount', 0)}${money('cbc:PrepaidAmount', 0)}${money('cbc:PayableAmount', payable)}</cac:LegalMonetaryTotal>`,
     ...lines.map(l => `<cac:InvoiceLine>${el('cbc:ID', l.id)}${el('cbc:InvoicedQuantity', l.qty, ' unitCode="PCE"')}${money('cbc:LineExtensionAmount', l.net)}${l.discount ? `<cac:AllowanceCharge>${el('cbc:ChargeIndicator', 'false')}${el('cbc:AllowanceChargeReason', 'discount')}${money('cbc:Amount', l.discount)}</cac:AllowanceCharge>` : ''}<cac:TaxTotal>${money('cbc:TaxAmount', l.tax)}${money('cbc:RoundingAmount', l.net + l.tax)}</cac:TaxTotal><cac:Item>${el('cbc:Name', l.name)}<cac:ClassifiedTaxCategory>${el('cbc:ID', l.rate > 0 ? 'S' : 'Z')}${el('cbc:Percent', l.rate.toFixed(2))}<cac:TaxScheme>${el('cbc:ID', 'VAT')}</cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price>${el('cbc:PriceAmount', l.price, ' currencyID="SAR"')}</cac:Price></cac:InvoiceLine>`),
     '</Invoice>',
   ].join('');
-  return { xml, model: { credit, standard, date, time, lines, byRate, lineExt, taxTotal, payable, seller, doc, chain } };
+  return { xml, model: { credit, debit, note, standard, date, time, lines, byRate, lineExt, taxTotal, payable, seller, doc, chain } };
 }
 
 const VAT_RE = /^3\d{13}3$/;
@@ -95,7 +97,7 @@ const VAT_RE = /^3\d{13}3$/;
 function validateZatcaInvoice({ model }) {
   const errors = []; const warnings = [];
   const add = (list, rule, message) => list.push({ rule, message });
-  const { seller, doc, lines, byRate, credit, standard } = model;
+  const { seller, doc, lines, byRate, note, standard } = model;
   if (!VAT_RE.test(String(seller.vatNumber || ''))) add(errors, 'BR-KSA-39', 'Seller VAT number must be 15 digits, starting and ending with 3.');
   if (!seller.crNumber) add(errors, 'BR-KSA-08', 'Seller identification (CRN) is required.');
   const a = seller.address || {};
@@ -109,8 +111,8 @@ function validateZatcaInvoice({ model }) {
   if (standard && !buyerSA && !(b.street && b.city)) add(errors, 'BR-KSA-10', 'A standard invoice to a buyer outside Saudi Arabia needs the buyer street and city.');
   if (standard && buyerSA && b.postalCode && !/^[0-9]{5}$/.test(String(b.postalCode))) add(errors, 'BR-KSA-67', 'Buyer postal code must be 5 digits.');
   if (!standard && !doc.customerName) add(warnings, 'BR-KSA-25', 'Buyer name is recommended on simplified invoices.');
-  if (credit && !doc.original?.number) add(errors, 'BR-KSA-56', 'A credit note must reference the original invoice.');
-  if (credit && !doc.reason) add(errors, 'BR-KSA-17', 'A credit note must state the reason for issuance.');
+  if (note && !doc.original?.number) add(errors, 'BR-KSA-56', 'A credit or debit note must reference the original invoice.');
+  if (note && !doc.reason) add(errors, 'BR-KSA-17', 'A credit or debit note must state the reason for issuance.');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(doc.uuid))) add(errors, 'BR-KSA-03', 'UUID must be a valid UUID.');
   if (!(Number.isInteger(Number(model.chain.icv)) && Number(model.chain.icv) > 0)) add(errors, 'BR-KSA-33', 'Invoice counter (ICV) must be a positive integer.');
   // The first PIH of a chain is ZATCA's fixed seed; every later PIH is the previous invoice hash (base64 of 32 bytes).

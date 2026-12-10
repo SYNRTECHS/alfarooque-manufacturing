@@ -2,7 +2,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
-const { saveDraft, post, reverse, removeDraft, reversePayment, capabilities, payments, errorResponse, duplicate, updateNotes } = require('@/lib/nativeDocuments');
+const { saveDraft, post, reverse, removeDraft, reversePayment, capabilities, payments, errorResponse, duplicate, updateNotes, issueAdjustmentNote, adjustmentNotes } = require('@/lib/nativeDocuments');
 
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'view');
@@ -12,12 +12,13 @@ export async function GET(req, { params }) {
   const { data, error } = await sb.from('acc_invoices').select('*').eq('id', params.id).maybeSingle();
   if (error) return json({ error: 'Could not load invoice.' }, 500);
   if (!data) return json({ error: 'Invoice not found.' }, 404);
-  const [{ data: lines }, paymentRows, caps] = await Promise.all([
+  const [{ data: lines }, paymentRows, caps, noteRows] = await Promise.all([
     sb.from('acc_invoice_lines').select('*').eq('invoice_id', params.id).order('sort_order'),
     payments(sb, 'invoice', params.id),
     capabilities(sb),
+    adjustmentNotes(sb, 'invoice', params.id),
   ]);
-  return json({ invoice: data, lines: lines || [], payments: paymentRows, capabilities: caps });
+  return json({ invoice: data, lines: lines || [], payments: paymentRows, capabilities: caps, adjustment_notes: noteRows });
 }
 
 /* Body: { action: 'save' | 'post' | 'reverse' | 'reverse_payment', expected_version, ... }.
@@ -26,10 +27,12 @@ export async function GET(req, { params }) {
    reversing a payment is Record payment (Settings -> Users & Permissions). */
 /* Duplicate creates a new draft, so it needs Add; changing the note on a posted document needs Edit. */
 const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment', duplicate: 'add', notes: 'edit' };
+/* A credit note (return or reduction) needs Reverse; a debit note issues a new charge, so it needs Post. */
+const permissionFor = body => (body.action === 'adjustment_note' ? (body.note_type === 'debit' ? 'post' : 'reverse') : (ACTION_PERMISSION[body.action] || 'edit'));
 
 export async function PATCH(req, { params }) {
   const body = await req.json().catch(() => ({}));
-  const { response, session } = await requireAction(req, ACTION_PERMISSION[body.action] || 'edit');
+  const { response, session } = await requireAction(req, permissionFor(body));
   if (response) return response;
 
   const sb = getDb();
@@ -58,7 +61,11 @@ export async function PATCH(req, { params }) {
       const result = await updateNotes(sb, 'invoice', params.id, body.notes, body.expected_version, session.sub);
       return json({ notes: result });
     }
-    return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'duplicate' or 'notes'. Status cannot be set directly." }, 400);
+    if (body.action === 'adjustment_note') {
+      const result = await issueAdjustmentNote(sb, 'invoice', params.id, body, session.sub, req.headers.get('idempotency-key'));
+      return json({ note: result.note, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
+    }
+    return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'duplicate', 'notes' or 'adjustment_note'. Status cannot be set directly." }, 400);
   } catch (error) { return errorResponse(json, error); }
 }
 
