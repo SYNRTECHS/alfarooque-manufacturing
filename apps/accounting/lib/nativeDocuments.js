@@ -62,6 +62,8 @@ const ERRORS = {
   EXCEEDS_CREDIT: [409, 'The amount is larger than the credit available on this document.'],
   DIFFERENT_PARTY: [409, 'A credit can only be applied to another document of the same customer or supplier.'],
   CREDIT_ALREADY_USED: [409, 'Credit from this payment has been refunded or applied elsewhere. Reverse that refund or application first.'],
+  // Fiscal periods (supabase/acc-schema-v18-accounting-setup.sql)
+  PERIOD_CLOSED: [409, 'This date falls in a closed accounting period. Choose a date in an open period, or have an administrator reopen the period.'],
   HAS_ADJUSTMENT_NOTES: [409, 'This document has credit or debit notes, so it cannot be reversed as a whole. Issue a credit note for the remaining lines.'],
   IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for another document.'],
 };

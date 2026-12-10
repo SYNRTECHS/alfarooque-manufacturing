@@ -83,6 +83,37 @@ documents and the payment history above do not depend on it.
 SmartLife opens each fiscal year with an entry that restates the balances brought forward. A balance read from
 the journal is that year's opening entry plus that year's movements; adding earlier years counts them twice.
 
+### Cause and fix (commit 3193fbb, migration erp-v02, held)
+
+The journal synchronization re-read only the newest 40 entries, never removed an entry deleted in SmartLife,
+wrote headers and lines separately (an entry that lost a line kept the old one: that is the 2,033.00 imbalance)
+and stored no posting state. It also kept the account number a line had when first read: 5,991 lines carry an
+account number SmartLife has since changed, the main reason the copy disagreed with SmartLife's trial balance.
+
+The fixed synchronization replaces an entry and its lines together, reconciles every fully read range, re-reads
+the 100 entries that have waited longest on each run, and removes an entry only after reading it as missing
+twice while SmartLife demonstrably answers (at most 25 a run; a failed run removes nothing).
+
+Rebuilt on the isolated database by running the fixed synchronization against a stub that serves the capture:
+11,133 entries and 31,883 lines equal to the capture on every field, no unbalanced entry, and SmartLife's own
+trial balances for 2024, 2025 and 2026 reproduced on all 837 rows. The rule that reproduces them: posted
+entries only; the opening of a year is that year's opening entries; movement is every other entry of the year;
+nothing from earlier years is added. With the rebuilt copy all 4,181 imported vouchers match their ledger entry
+and the customer and supplier control totals equal SmartLife's (114,765.95 and 50,461.38).
+
+Production repair, in order, none of it done: back up the two ledger tables; apply `erp-schema-v02`; deploy
+`apps/crm` and `apps/accounting`; run one full re-walk from a machine with the CRM production environment
+(about 11,700 read-only requests; not inside a Vercel function); flag the 12 drafts; verify the trial balance;
+repeat the walk as late as possible before 2026-12-19. After that date nothing can be re-read.
+
+### Open documents against the ledger
+
+Open balances by documents are larger than the party accounts in the ledger: receivables 142,692.76 by
+documents against 114,765.95 in the ledger; payables 233,873.38 against 50,461.38. SmartLife users settled
+part of what they owed or were owed with hand-keyed vouchers that are not allocated to an invoice, so the
+invoice stays open while the party's account is settled. Opening balances at cutover therefore have to come from
+the ledger accounts, and the open documents need review, not the other way round.
+
 ## 4. Returns on paid documents, credits and refunds (commit ae5db7a, migration v14, held)
 
 Cause of the reported inconsistency: a credit note was refused when it exceeded the unpaid balance, so a fully
@@ -105,6 +136,30 @@ is, and a separate block shows revenue, cost of sales, gross profit, operating e
 profit from the ledger accounts, linking to the Income Statement. Those figures inherit the ledger problem in
 section 3 until the copy is rebuilt.
 
+## 5a. ZATCA Phase 2 (commits 55d2044 and 753888f, migration v15, held)
+
+| Milestone | State |
+|---|---|
+| XML generation: invoice, credit note (381), debit note (383), standard and simplified | Done |
+| Signing, invoice hash, Phase 2 QR, CSR | Done in the app. The official SDK 238-R3.4.9 validates every signed document as PASSED with no errors or warnings (simplified: all stages including QR and signature; standard: the SDK itself runs no QR or signature stage) |
+| Key management | Keys are generated in the app and stored encrypted; the private key never leaves the server |
+| Counters and previous-invoice hash | One chain per environment under a database lock; proven unique and unbroken under concurrent requests |
+| Onboarding flow, reporting and clearance, retries, rejection handling, submission history, deadline tracking | Built and exercised against a local stand-in for the gateway only |
+| Simulation with ZATCA | **Not done.** Needs the taxpayer's one-time password from the Fatoora simulation portal |
+| Production onboarding and issuing | **Off.** Needs a production one-time password and a database switch that has no screen; SmartLife reports Alfarooque's invoices today, so switching on before cutover would report twice |
+
+Not verifiable offline (taken from ZATCA's published documentation, to be confirmed by the first simulation
+run): gateway URLs and paths, header names, response field names, the behaviour on a duplicate submission.
+
+Still missing: a scheduler to process the queue (today it runs from the screen), a Prepare button on the invoice
+screen (the API exists), re-issue after a rejection, and certificate renewal.
+
+Owner steps for simulation: store company name, VAT number, CR number and the national address in Settings;
+Settings -> Integrations -> ZATCA: choose Simulation, fill the device fields, Generate CSR; in the Fatoora
+simulation portal log in as the taxpayer, onboard a new solution unit and request one one-time password (valid
+about an hour); enter it on the ZATCA page, Request compliance CSID, Run compliance check, Request production
+CSID. The one-time password is sent to ZATCA once and is not stored.
+
 ## 6. Backup and rollback (rehearsed on the isolated database)
 
 1. Before any migration: `pg_dump -Fc` of the database (isolated run: 1.6 s, 5.5 MB).
@@ -116,6 +171,20 @@ section 3 until the copy is rebuilt.
    its time.
 
 Code rollback is a redeploy of the previous Vercel deployment; no migration removes or rewrites existing data.
+
+Migration rehearsal (throwaway database from the production structure mirror with legacy-shaped rows): v05 to
+v14 apply in order, each in one transaction; legacy and imported rows are unchanged afterwards; the currently
+deployed app's plain writes still succeed; the public API roles cannot call the new functions or read the new
+tables. Running the whole set a second time succeeds except v06 and v08, which refuse to shrink the register
+view that v12 widened and roll back without effect. Apply the set once, in order; do not re-run v06 or v08
+after v12.
+
+## 6a. Lines against header in imported documents (commit d4e8eb4, migration v17, held)
+
+Settings -> Data import lists the imported documents whose lines do not add up to the header, at SmartLife's
+four decimals, with the cause. Against the 2,883 production documents: 2,844 agree; 38 sales differ by rounding
+(22 by exactly half a halala, 16 by more, the largest 0.39); one purchase (1388) carries a header discount of
+1.05 that is not in its lines; none is unexplained. Values are SmartLife's and are not corrected.
 
 ## 7. Release conditions (all held)
 
