@@ -17,6 +17,7 @@ import TaxCodesTab from '@/components/accounting-setup/TaxCodesTab';
 import PeriodsTab from '@/components/accounting-setup/PeriodsTab';
 import OpeningTab from '@/components/accounting-setup/OpeningTab';
 import TrialBalanceTab from '@/components/accounting-setup/TrialBalanceTab';
+import StatementsTab from '@/components/accounting-setup/StatementsTab';
 
 export default function AccountingSetupPage() {
   const { lang } = useLanguage();
@@ -31,6 +32,7 @@ export default function AccountingSetupPage() {
     { value: 'periods', label: L('Periods', 'الفترات') },
     { value: 'opening', label: L('Cutover & opening balances', 'الانتقال والأرصدة الافتتاحية') },
     { value: 'trial', label: L('Trial balance', 'ميزان المراجعة') },
+    { value: 'statements', label: L('Statements', 'القوائم المالية') },
   ];
   const current = tabs.find(t => t.value === tab) || tabs[0];
 
@@ -53,6 +55,7 @@ export default function AccountingSetupPage() {
         {tab === 'periods' && <PeriodsTab lang={lang} />}
         {tab === 'opening' && <OpeningTab lang={lang} />}
         {tab === 'trial' && <TrialBalanceTab lang={lang} />}
+        {tab === 'statements' && <StatementsTab lang={lang} />}
       </section>
     </div>
   );
