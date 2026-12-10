@@ -140,18 +140,21 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
         totalsText: r.in_totals ? 'Yes' : 'No',
       }));
       if (action === 'excel') {
-        /* Same filtered rows as Print/PDF; amounts as numbers so Excel can total them. */
+        /* Same filtered rows as Print/PDF; amounts as numbers so Excel can total them. Headers, sheet name and the
+           status/source/totals words follow the selected language, as the on-screen table does. */
         const response = await fetch('/api/export/xlsx', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            sheetName: sale ? 'Sales Invoices' : 'Purchase Invoices', filename: sale ? 'sales-invoices.xlsx' : 'purchase-invoices.xlsx', rtl: lang === 'ar',
+            sheetName: sale ? L('Sales Invoices', 'فواتير المبيعات') : L('Purchase Invoices', 'فواتير المشتريات'),
+            filename: sale ? 'sales-invoices.xlsx' : 'purchase-invoices.xlsx', rtl: lang === 'ar',
             columns: [
-              { key: 'numberText', header: 'Number' }, { key: 'party', header: sale ? 'Customer' : 'Supplier' }, { key: 'doc_date', header: 'Date' },
-              { key: 'currency', header: 'Currency' }, { key: 'total', header: 'Total' }, { key: 'balance', header: 'Balance' },
-              { key: 'status', header: 'Status' }, { key: 'sourceText', header: 'Source' }, { key: 'totalsText', header: 'In totals' },
+              { key: 'numberText', header: L('Number', 'الرقم') }, { key: 'party', header: partyLabel }, { key: 'doc_date', header: L('Date', 'التاريخ') },
+              { key: 'currency', header: L('Currency', 'العملة') }, { key: 'total', header: L('Total', 'الإجمالي') }, { key: 'balance', header: L('Balance', 'المتبقي') },
+              { key: 'status', header: L('Status', 'الحالة') }, { key: 'sourceText', header: L('Source', 'المصدر') }, { key: 'totalsText', header: L('In totals', 'ضمن الإجماليات') },
             ],
-            rows: rows.map(r => ({ numberText: r.numberText, party: r.party, doc_date: r.doc_date, currency: r.currency || 'SAR',
-              total: Number(r.total_amount || 0), balance: Number(r.balance_amount || 0), status: r.status, sourceText: r.sourceText, totalsText: r.totalsText })),
+            rows: rows.map(r => ({ numberText: r.number || L('Draft', 'مسودة'), party: r.party, doc_date: r.doc_date, currency: r.currency || 'SAR',
+              total: Number(r.total_amount || 0), balance: Number(r.balance_amount || 0), status: L(r.status, STATUS_AR[r.status] || r.status),
+              sourceText: r.source === 'native' ? L('Alfarooque', 'الفاروق') : L('SmartLife', 'سمارت لايف'), totalsText: r.in_totals ? L('Yes', 'نعم') : L('No', 'لا') })),
           }),
         });
         if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Could not generate the Excel file.');
