@@ -62,7 +62,10 @@ export default function SettingsPage() {
     <div className="space-y-6 max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">{L('Accounting Settings', 'إعدادات المحاسبة')}</h1>
-        <Link href="/settings/integrations"><GlassButton variant="secondary">{L('Integrations', 'التكاملات')}</GlassButton></Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/settings/data-import"><GlassButton variant="secondary">{L('Data import', 'استيراد البيانات')}</GlassButton></Link>
+          <Link href="/settings/integrations"><GlassButton variant="secondary">{L('Integrations', 'التكاملات')}</GlassButton></Link>
+        </div>
       </div>
 
       <GlassCard>

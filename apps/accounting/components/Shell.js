@@ -126,6 +126,7 @@ const NAV_GROUPS = [
     { href: '/settings', label: 'Settings', labelAr: 'الإعدادات', icon: 'gear' },
     { href: '/settings/permissions', label: 'Users & Permissions', labelAr: 'المستخدمون والصلاحيات', icon: 'user', adminOnly: true },
     { href: '/settings/integrations', label: 'Integrations', labelAr: 'التكاملات', icon: 'gear', adminOnly: true },
+    { href: '/settings/data-import', label: 'Data Import', labelAr: 'استيراد البيانات', icon: 'folder', adminOnly: true },
   ] },
 ];
 
