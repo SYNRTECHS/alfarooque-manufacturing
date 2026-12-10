@@ -99,12 +99,14 @@ const NAV_GROUPS = [
   { group: 'Sales', groupAr: 'المبيعات', items: [
     { href: '/sales-invoices', label: 'Sales Invoices', labelAr: 'فواتير المبيعات', icon: 'invoice' },
     { href: '/smartlife/customers', label: 'Customers', labelAr: 'العملاء', icon: 'users' },
+    { href: '/smartlife/customers/statement', label: 'Customer Statements', labelAr: 'كشوف حسابات العملاء', icon: 'ledger' },
     { href: '/smartlife/payments', label: 'Payments', labelAr: 'المدفوعات', icon: 'card-pay' },
   ] },
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
     { href: '/purchase-invoices', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
     { href: '/smartlife/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
+    { href: '/smartlife/suppliers/statement', label: 'Supplier Statements', labelAr: 'كشوف حسابات الموردين', icon: 'ledger' },
   ] },
   { group: 'Inventory', groupAr: 'المخزون', items: [
     { href: '/inventory', label: 'Inventory', labelAr: 'المخزون', icon: 'warehouse' },

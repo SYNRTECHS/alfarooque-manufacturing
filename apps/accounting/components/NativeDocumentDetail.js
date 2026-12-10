@@ -15,6 +15,7 @@ import { useLanguage } from '@/lib/i18n';
 import { INVOICE_COMPANY } from '@/lib/invoiceCompany';
 import { useModulePermission } from '@/lib/useModulePermission';
 import { computeLine, formatHalalas } from '@/lib/documentMath';
+import DocumentAttachments from '@/components/DocumentAttachments';
 
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
 
@@ -510,6 +511,8 @@ export default function NativeDocumentDetail({ kind }) {
           )}
         </GlassCard>
       )}
+
+      <DocumentAttachments api={`${cfg.api}/${id}/attachments`} moduleId={kind === 'invoice' ? 'sales-invoices' : 'purchases'} />
     </div>
   );
 }
