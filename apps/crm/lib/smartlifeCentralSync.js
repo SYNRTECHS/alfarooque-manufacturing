@@ -292,10 +292,23 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
         const result = await syncJournalEntries(sb);
         total += result.written;
         anyModuleConnected = true;
-        await upsertModuleStatus(sb, integration.id, 'journal-entries', {
-          status: 'connected', records_read: result.written, records_inserted: result.written,
-          last_synced_at: new Date().toISOString(), last_error: null,
-        });
+        if (result.removalsSkipped) {
+          /* Stored entries SmartERP no longer returned were deliberately left in place
+             (see confirmAndRemove in shared/journalEntries.js). Everything read was
+             written, but the copy still holds entries the source does not, so the
+             module must not report a clean sync. */
+          const leftover = `${result.removalsSkipped} stored journal entr${result.removalsSkipped === 1 ? 'y' : 'ies'} no longer returned by SmartERP ${result.removalsSkipped === 1 ? 'was' : 'were'} not removed (${result.removalSkipReason})`;
+          moduleErrors.push({ resource: 'journal-entries', status: 'incomplete', message: leftover });
+          await upsertModuleStatus(sb, integration.id, 'journal-entries', {
+            status: 'error', records_read: result.written, records_inserted: result.written,
+            last_error: `[incomplete] ${leftover}`,
+          });
+        } else {
+          await upsertModuleStatus(sb, integration.id, 'journal-entries', {
+            status: 'connected', records_read: result.written, records_inserted: result.written,
+            last_synced_at: new Date().toISOString(), last_error: null,
+          });
+        }
       } catch (moduleError) {
         const message = moduleError?.message || 'Synchronization failed.';
         const classification = classifySmartErpError(moduleError);

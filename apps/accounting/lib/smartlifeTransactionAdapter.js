@@ -75,17 +75,38 @@ function availableResult(records, totals, extra = {}) {
 const PAGE_SIZE = 1000;
 const SAFETY_MAX = 100000;
 
+const ENTRY_COLUMNS = 'entry_id, entry_seq, entry_number, entry_date, entry_datetime, entry_type, description, reference_number, branch_id, branch_name, fiscal_year, related_id';
+/* SmartERP keeps drafts (unposted entries) in the same journal as posted
+   ones, and its own statements leave them out: its trial balance for 2024
+   and 2025 is reproduced from this ledger to the cent only when the 12
+   drafts it holds are excluded. A draft is not a ledger movement, so every
+   report built on loadEntries() leaves out entries the synchronization
+   flagged posting_status = 'unposted'. NULL (the source reported no posting
+   state) is kept: absence of a flag is never treated as "draft". */
+const POSTED_ONLY = 'posting_status.is.null,posting_status.neq.unposted';
+
+/* posting_status arrives with supabase/erp-schema-v02-journal-status.sql.
+   Against a database that does not have it yet the reports must keep
+   working exactly as before, not fail. */
+function isMissingPostingStatus(error) {
+  const code = String(error?.code || '');
+  return (code === '42703' || code === 'PGRST204') && /posting_status/i.test(String(error?.message || ''));
+}
+
 async function loadEntries(sb, { from, to, branchId, types } = {}) {
+  let postedOnly = true;
+  const filtered = query => {
+    let next = query.eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife');
+    if (Array.isArray(types) && types.length) next = next.in('entry_type', types);
+    if (from) next = next.gte('entry_date', from);
+    if (to) next = next.lte('entry_date', to);
+    if (branchId) next = next.eq('branch_id', String(branchId));
+    return next;
+  };
   const buildQuery = () => {
-    let query = sb.from('erp_smartlife_journal_entries')
-      .select('entry_id, entry_seq, entry_number, entry_date, entry_datetime, entry_type, description, reference_number, branch_id, branch_name, fiscal_year, related_id')
-      .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife')
+    const query = filtered(sb.from('erp_smartlife_journal_entries').select(ENTRY_COLUMNS))
       .order('entry_seq', { ascending: true });
-    if (Array.isArray(types) && types.length) query = query.in('entry_type', types);
-    if (from) query = query.gte('entry_date', from);
-    if (to) query = query.lte('entry_date', to);
-    if (branchId) query = query.eq('branch_id', String(branchId));
-    return query;
+    return postedOnly ? query.or(POSTED_ONLY) : query;
   };
 
   const entries = [];
@@ -95,6 +116,14 @@ async function loadEntries(sb, { from, to, branchId, types } = {}) {
     /* An offset past the end of the result set is a normal end-of-data
        condition in PostgREST, not a failure. */
     if (error) {
+      if (postedOnly && isMissingPostingStatus(error)) {
+        /* No posting_status column: read the period again without the
+           filter, from the first page. */
+        postedOnly = false;
+        entries.length = 0;
+        offset = -PAGE_SIZE;
+        continue;
+      }
       if (error.code === 'PGRST103' || /range not satisfiable/i.test(error.message || '')) break;
       throw error;
     }
@@ -103,7 +132,17 @@ async function loadEntries(sb, { from, to, branchId, types } = {}) {
     if (data.length < PAGE_SIZE) break;
     if (entries.length >= SAFETY_MAX) { truncated = true; break; }
   }
-  if (!entries.length) return { entries: [], linesByEntry: new Map(), truncated: false };
+  /* How many drafts the period holds, so a report can say what it left out
+     instead of leaving it out silently. null = not known (no posting_status
+     column yet, or the count could not be read); never a guessed 0. */
+  let unpostedExcluded = null;
+  if (postedOnly) {
+    const { count, error: countError } = await filtered(
+      sb.from('erp_smartlife_journal_entries').select('entry_id', { count: 'exact', head: true }),
+    ).eq('posting_status', 'unposted');
+    if (!countError) unpostedExcluded = count || 0;
+  }
+  if (!entries.length) return { entries: [], linesByEntry: new Map(), truncated: false, unpostedExcluded };
 
   const ids = entries.map(e => e.entry_id);
   const linesByEntry = new Map();
@@ -135,7 +174,7 @@ async function loadEntries(sb, { from, to, branchId, types } = {}) {
       linesByEntry.get(line.entry_id).push(line);
     }
   }
-  return { entries, linesByEntry, truncated };
+  return { entries, linesByEntry, truncated, unpostedExcluded };
 }
 
 /* ── Sorting ─────────────────────────────────────────────────────────────
@@ -197,7 +236,7 @@ function timeOf(entry) {
    order, computed here and documented rather than read from SmartERP
    (SmartERP does not report a running balance on the entry endpoint). */
 async function getDailyMove(sb, { from, to, branchId, sort, direction } = {}) {
-  const { entries, linesByEntry, truncated } = await loadEntries(sb, { from, to, branchId });
+  const { entries, linesByEntry, truncated, unpostedExcluded } = await loadEntries(sb, { from, to, branchId });
   const records = [];
   let totalDebit = 0;
   let totalCredit = 0;
@@ -251,6 +290,7 @@ async function getDailyMove(sb, { from, to, branchId, sort, direction } = {}) {
   }, {
     formula: 'Net = Total Debit − Total Credit. Running balance accumulates (debit − credit) in record order (Entry # ascending), so it stays a true ledger balance whatever display sort is selected.',
     truncated,
+    unposted_excluded: unpostedExcluded,
   });
 }
 
@@ -300,13 +340,14 @@ function receiptTotals(rows) {
 
 /* ── Receipts ── SmartERP entry type 'receipt'. */
 async function getReceipts(sb, { from, to, branchId, sort, direction } = {}) {
-  const { entries, linesByEntry, truncated } = await loadEntries(sb, { from, to, branchId, types: ['receipt'] });
+  const { entries, linesByEntry, truncated, unpostedExcluded } = await loadEntries(sb, { from, to, branchId, types: ['receipt'] });
   const rows = receiptRows(entries, linesByEntry);
   const sorted = sortRows(rows, sort, direction);
   const totals = receiptTotals(sorted);
   return availableResult(stripInternal(sorted), totals, {
     formula: 'Amount = sum of the entry\'s debit lines, as posted by SmartERP. Credit total is shown separately so an unbalanced entry is visible.',
     truncated,
+    unposted_excluded: unpostedExcluded,
   });
 }
 
@@ -314,7 +355,7 @@ async function getReceipts(sb, { from, to, branchId, sort, direction } = {}) {
    cash receipt). Kept separate from Receipts because SmartLife itself
    treats them as distinct documents. */
 async function getCashReceipts(sb, { from, to, branchId, sort, direction } = {}) {
-  const { entries, linesByEntry, truncated } = await loadEntries(sb, { from, to, branchId, types: ['catch_receipt'] });
+  const { entries, linesByEntry, truncated, unpostedExcluded } = await loadEntries(sb, { from, to, branchId, types: ['catch_receipt'] });
   const rows = receiptRows(entries, linesByEntry);
   const sorted = sortRows(rows, sort, direction);
   /* Totals BEFORE stripping — they need the raw un-rounded amounts. */
@@ -322,6 +363,7 @@ async function getCashReceipts(sb, { from, to, branchId, sort, direction } = {})
   return availableResult(stripInternal(sorted), totals, {
     formula: 'Amount = sum of the entry\'s debit lines, as posted by SmartERP. Credit total is shown separately so an unbalanced entry is visible.',
     truncated,
+    unposted_excluded: unpostedExcluded,
   });
 }
 
