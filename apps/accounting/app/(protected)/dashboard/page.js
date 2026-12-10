@@ -9,6 +9,7 @@
    AL FAROOQUE's own local Purchase Request records. No fabricated numbers. */
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useLiveData } from '@/lib/useLiveData';
 import { GlassCard, GlassButton, GlassSelect } from '@/components/glass';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -24,8 +25,8 @@ function money(value, currency = 'SAR') {
 
 const KPI_ACCENT = { success: '#10b981', danger: '#ef4444', default: 'var(--pr)' };
 
-function Kpi({ label, value, tone, sub }) {
-  return (
+function Kpi({ label, value, tone, sub, href }) {
+  const card = (
     <GlassCard frosted className="p-4 relative overflow-hidden">
       <span className="absolute inset-y-0 start-0 w-[3px]" style={{ background: KPI_ACCENT[tone] || KPI_ACCENT.default }} aria-hidden="true" />
       <div className="ps-2">
@@ -35,6 +36,7 @@ function Kpi({ label, value, tone, sub }) {
       </div>
     </GlassCard>
   );
+  return href ? <Link href={href} className="block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">{card}</Link> : card;
 }
 
 export default function DashboardPage() {
@@ -43,6 +45,8 @@ export default function DashboardPage() {
   const [month, setMonth] = useState('all');
   const [year, setYear] = useState('all');
   const { data, error, loading, refresh } = useLiveData(`/api/dashboard/summary?month=${month}&year=${year}`, 60000);
+  const ledger = useLiveData('/api/smartlife/income-statement', 300000);
+  const pl = ledger.data?.sections;
 
   const k = data?.kpis || {};
   const pr = data?.purchaseRequests || {};
@@ -70,7 +74,8 @@ export default function DashboardPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Kpi label={L('Sales Revenue', 'إيرادات المبيعات')} value={money(k.salesRevenue)} />
           <Kpi label={L('Actual Purchase Cost', 'تكلفة المشتريات الفعلية')} value={money(k.purchaseActualCost)} />
-          <Kpi label={L('Gross Profit', 'إجمالي الربح')} value={money(k.grossProfit)} tone={k.grossProfit >= 0 ? 'success' : 'danger'} />
+          <Kpi label={L('Sales less purchases (incl. VAT)', 'المبيعات ناقص المشتريات (شامل الضريبة)')} value={money(k.salesLessPurchases)}
+            sub={L('Documents of the period. Not gross profit: see the ledger figures below.', 'مستندات الفترة. ليس إجمالي الربح: انظر أرقام الدفتر أدناه.')} />
           <Kpi label={L('Receivables (gross)', 'الذمم المدينة (إجمالي)')} value={money(k.receivables)}
             sub={`${L('Customer credits', 'أرصدة دائنة للعملاء')} ${money(k.customerCredits)} · ${L('Net', 'الصافي')} ${money(k.netReceivables)}`} />
           <Kpi label={L('Payables (gross)', 'الذمم الدائنة (إجمالي)')} value={money(k.payables)}
@@ -80,8 +85,33 @@ export default function DashboardPage() {
           <Kpi label={L('Products', 'المنتجات')} value={String(k.productCount || 0)} />
         </div>
 
+        <GlassCard className="p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">{L('Profit and loss from the ledger', 'الأرباح والخسائر من الدفتر')}</h3>
+            <Link href="/smartlife/income-statement" className="text-xs underline text-[color:var(--tx-2)]">{L('Open income statement', 'فتح قائمة الدخل')}</Link>
+          </div>
+          <p className="mt-1 text-[11px] text-[color:var(--tx-3)]">
+            {L('SmartLife account balances as last synchronized; not narrowed by the month and year above. Amounts exclude VAT. Cost of sales is the purchases accounts (301 less 302 and 303); a change in stock is in it only where SmartLife posted one.',
+               'أرصدة حسابات SmartLife حسب آخر مزامنة؛ لا تتأثر باختيار الشهر والسنة أعلاه. المبالغ دون الضريبة. تكلفة المبيعات هي حسابات المشتريات (301 ناقص 302 و303)، ولا تتضمن تغير المخزون إلا حيث رحّله SmartLife.')}
+            {ledger.data?.lastSyncedAt ? ` ${L('Last synchronized', 'آخر مزامنة')}: ${String(ledger.data.lastSyncedAt).slice(0, 16).replace('T', ' ')}` : ''}
+          </p>
+          {ledger.error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{L('Ledger figures could not be loaded.', 'تعذر تحميل أرقام الدفتر.')}</p>}
+          {ledger.loading && !ledger.data && <p className="mt-3 text-sm text-[color:var(--tx-3)]" role="status">{L('Loading…', 'جارٍ التحميل…')}</p>}
+          {pl && ledger.data && !ledger.data.complete && <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{L('Some ledger accounts are missing from the synchronized balances, so the totals below are incomplete.', 'بعض حسابات الدفتر غير موجودة في الأرصدة المتزامنة، لذا فالإجماليات أدناه غير مكتملة.')}</p>}
+          {pl && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Kpi href="/smartlife/income-statement" label={L('Revenue (net sales)', 'الإيرادات (صافي المبيعات)')} value={money(pl.sales.netSales)} />
+              <Kpi href="/smartlife/income-statement" label={L('Cost of sales', 'تكلفة المبيعات')} value={money(pl.salesCost.salesCost)} />
+              <Kpi href="/smartlife/income-statement" label={L('Gross profit', 'إجمالي الربح')} value={money(pl.totalProfit)} tone={pl.totalProfit >= 0 ? 'success' : 'danger'} />
+              <Kpi href="/smartlife/income-statement" label={L('Operating expenses', 'المصاريف التشغيلية')} value={money(pl.expenses.totalExpenses)} />
+              <Kpi href="/smartlife/income-statement" label={L('Other income', 'إيرادات أخرى')} value={money(pl.income.totalIncome)} />
+              <Kpi href="/smartlife/income-statement" label={L('Net profit', 'صافي الربح')} value={money(pl.netProfitLoss)} tone={pl.netProfitLoss >= 0 ? 'success' : 'danger'} />
+            </div>
+          )}
+        </GlassCard>
+
         <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-[color:var(--tx-3)]">
-          {L('Not available yet — no real data source: Expenses, Net Profit (requires Expenses), Cash/Bank balance, Top Products (needs per-product line-item aggregation).', 'غير متاح بعد — لا يوجد مصدر بيانات فعلي: المصروفات، صافي الربح (يتطلب المصروفات)، رصيد النقد/البنك، أعلى المنتجات (يتطلب تجميع البنود لكل منتج).')}
+          {L('Not on this dashboard yet: cash and bank balances and inventory value (see Account Balances), and top products.', 'غير موجود في هذه اللوحة بعد: أرصدة النقد والبنك وقيمة المخزون (انظر أرصدة الحسابات)، وأعلى المنتجات.')}
         </div>
 
         <div>
@@ -111,7 +141,7 @@ export default function DashboardPage() {
             )}
           </GlassCard>
           <GlassCard className="p-4 min-w-0">
-            <h3 className="mb-3 text-sm font-semibold">{L('Profit Trend', 'اتجاه الربح')}</h3>
+            <h3 className="mb-3 text-sm font-semibold">{L('Sales less purchases, by period', 'المبيعات ناقص المشتريات حسب الفترة')}</h3>
             {!trend.length ? <div className="py-8 text-center text-sm text-[color:var(--tx-3)]">{L('No data for this period.', 'لا توجد بيانات لهذه الفترة.')}</div> : (
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={trend}>
@@ -119,7 +149,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="period" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip formatter={v => money(v)} />
-                  <Line type="monotone" dataKey="profit" name={L('Profit', 'الربح')} stroke="#10b981" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="difference" name={L('Sales less purchases', 'المبيعات ناقص المشتريات')} stroke="#10b981" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}

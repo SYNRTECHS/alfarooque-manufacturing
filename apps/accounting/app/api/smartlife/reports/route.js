@@ -79,6 +79,7 @@ export async function GET(req) {
     payables: hasPurchases ? ap.gross : null, supplierCredits: hasPurchases ? ap.credits : null, netPayables: hasPurchases ? ap.net : null,
     salesVat: hasSales ? r2(sum(sales, 'vat_amount')) : null,
     purchaseVat: hasPurchases ? r2(sum(purchases, 'vat_amount')) : null,
+    /* Sales documents less purchase documents, both including VAT; shown as "Sales less purchases". Not gross profit. */
     grossProfit: (hasSales || hasPurchases) ? r2(sum(sales, 'total_amount') - sum(purchases, 'total_amount')) : null,
     localPaymentsReceived: r2(sum(localPayments.filter(p => p.direction === 'received'), 'amount')),
     localPaymentsMade: r2(sum(localPayments.filter(p => p.direction === 'made'), 'amount')),

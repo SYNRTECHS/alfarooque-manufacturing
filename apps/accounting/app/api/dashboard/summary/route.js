@@ -143,7 +143,7 @@ export async function GET(req) {
     trendBuckets.set(key, bucket);
   }
   const trend = [...trendBuckets.entries()].sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([key, v]) => ({ period: key, sales: Math.round(v.sales * 100) / 100, purchases: Math.round(v.purchases * 100) / 100, profit: Math.round((v.sales - v.purchases) * 100) / 100 }));
+    .map(([key, v]) => ({ period: key, sales: Math.round(v.sales * 100) / 100, purchases: Math.round(v.purchases * 100) / 100, difference: Math.round((v.sales - v.purchases) * 100) / 100 }));
 
   const [{ count: customerCount }, { count: supplierCount }, { count: productCount }, { count: projectCount }] = await Promise.all([
     sb.from('crm_record_mappings').select('id', { count: 'exact', head: true }).eq('entity_type', 'customers'),
@@ -159,7 +159,10 @@ export async function GET(req) {
     kpis: {
       salesRevenue, salesPaid: sum(sales, 'paid_amount'), receivables: ar.gross, customerCredits: ar.credits, netReceivables: ar.net, salesCount: sales.length,
       purchaseActualCost, purchasePaid: sum(purchases, 'paid_amount'), payables: ap.gross, supplierCredits: ap.credits, netPayables: ap.net, purchaseCount: purchases.length,
-      grossProfit: salesRevenue - purchaseActualCost,
+      /* Sales documents less purchase documents, both including VAT. This is NOT gross profit: purchases are what was
+         bought in the period, not the cost of what was sold, and both sides carry VAT. Gross profit comes from the
+         ledger's revenue and cost-of-sales accounts (see /api/smartlife/income-statement). */
+      salesLessPurchases: Math.round((salesRevenue - purchaseActualCost) * 100) / 100,
       customerCount: customerCount || 0, supplierCount: supplierCount || 0, productCount: productCount || 0, projectCount: projectCount || 0,
     },
     purchaseRequests: {
@@ -171,7 +174,6 @@ export async function GET(req) {
     recentSales: recent(sales),
     recentPurchases: recent(purchases),
     notes: {
-      expenses: 'Not available — no expense records with real amounts exist in the local database yet.',
       cash: 'Not available — no cash/bank ledger data source exists yet.',
       topProducts: 'Not available — invoice line items are stored per-invoice, not yet aggregated by product.',
     },

@@ -1163,7 +1163,7 @@ function FinancialReportsView({ data, error, loading, lastSync, sync, busy, lang
     setReportBusy(action);
     try {
       const rows = [
-        ['Total Sales', kpis.totalSales], ['Total Purchases', kpis.totalPurchases], ['Gross Profit', kpis.grossProfit],
+        ['Total Sales', kpis.totalSales], ['Total Purchases', kpis.totalPurchases], ['Sales less purchases (incl. VAT)', kpis.grossProfit],
         ['Receivables (gross)', kpis.receivables], ['Customer credits', kpis.customerCredits], ['Net receivables', kpis.netReceivables],
         ['Payables (gross)', kpis.payables], ['Supplier credits', kpis.supplierCredits], ['Net payables', kpis.netPayables], ['Sales VAT', kpis.salesVat],
         ['Purchase VAT', kpis.purchaseVat], ['Net VAT', kpis.netVat],
@@ -1190,7 +1190,7 @@ function FinancialReportsView({ data, error, loading, lastSync, sync, busy, lang
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Metric label="Total Sales" value={<KpiValue value={kpis.totalSales} />} />
           <Metric label="Total Purchases" value={<KpiValue value={kpis.totalPurchases} />} />
-          <Metric label="Gross Profit" value={<KpiValue value={kpis.grossProfit} />} />
+          <Metric label="Sales less purchases (incl. VAT)" value={<KpiValue value={kpis.grossProfit} />} />
           <Metric label="Receivables (gross)" value={<KpiValue value={kpis.receivables} />} />
           <Metric label="Customer credits" value={<KpiValue value={kpis.customerCredits} />} />
           <Metric label="Net receivables" value={<KpiValue value={kpis.netReceivables} />} />
