@@ -63,6 +63,24 @@ export default function DataImportPage() {
   }
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [lineCheck, setLineCheck] = useState({ loading: true, error: '', data: null });
+  useEffect(() => {
+    fetch('/api/smartlife/reports/line-exceptions', { credentials: 'same-origin' })
+      .then(async res => {
+        const body = (res.headers.get('content-type') || '').includes('application/json') ? await res.json().catch(() => ({})) : {};
+        if (!res.ok) throw new Error(body.error || 'failed');
+        setLineCheck({ loading: false, error: '', data: body });
+      })
+      .catch(() => setLineCheck({ loading: false, error: 'failed', data: null }));
+  }, []);
+  const CAUSE = {
+    header_discount: L('Order discount held only in the header', 'خصم على مستوى الفاتورة موجود في الرأس فقط'),
+    rounding: L('Rounding in SmartLife', 'تقريب في SmartLife'),
+    unexplained: L('Not explained', 'غير مفسَّر'),
+    no_lines: L('No lines stored', 'لا توجد بنود مخزّنة'),
+    no_header_total: L('No header total stored', 'لا يوجد إجمالي في الرأس'),
+  };
+
   async function runPreview(next, kind) {
     setBusy('preview'); setPreview(null); setFileError(null); setResult(null); setProgress(null);
     try { setPreview(await call({ action: 'preview', file_name: next.name, content: next.content, voucher_kind: kind || undefined })); }
@@ -293,6 +311,47 @@ export default function DataImportPage() {
                       <td className="px-2 py-1 tabular-nums" dir="ltr">{e.record_date || '—'}</td><td className="px-2 py-1">{e.party_name || '—'}</td>
                       <td className="px-2 py-1 text-end tabular-nums" dir="ltr">{money(e.paid)}</td><td className="px-2 py-1 text-end tabular-nums" dir="ltr">{money(e.history)}</td>
                       <td className="px-2 py-1 text-end tabular-nums text-amber-300" dir="ltr">{money(e.difference)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </GlassCard>
+
+      <GlassCard>
+        <h2 className="text-sm font-semibold text-[color:var(--tx-2)]">{L('Imported documents: lines against header', 'المستندات المستوردة: البنود مقابل الرأس')}</h2>
+        <p className="mt-1 text-xs text-[color:var(--tx-3)]">
+          {L('Each imported sale and purchase: the grand total in its header against the sum of its lines, at SmartLife’s four decimals. The values are SmartLife’s own and are not corrected here.',
+             'لكل بيع وشراء مستورد: الإجمالي في الرأس مقابل مجموع البنود بأربع خانات عشرية كما في SmartLife. القيم هي قيم SmartLife ولا تُصحَّح هنا.')}
+        </p>
+        {lineCheck.loading && <p className="mt-3 text-sm text-[color:var(--tx-3)]" role="status">{L('Loading…', 'جارٍ التحميل…')}</p>}
+        {lineCheck.error && <p role="alert" className="mt-3 text-sm text-red-300">{L('The exception report could not be loaded.', 'تعذر تحميل تقرير الاستثناءات.')}</p>}
+        {lineCheck.data && (
+          <div className="mt-3 space-y-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label={L('Documents', 'المستندات')} value={lineCheck.data.documents.toLocaleString('en-US')} />
+              <Stat label={L('Lines equal header', 'البنود تساوي الرأس')} value={lineCheck.data.agree.toLocaleString('en-US')} tone="good" />
+              <Stat label={L('For review', 'للمراجعة')} value={(lineCheck.data.documents - lineCheck.data.agree).toLocaleString('en-US')} tone={lineCheck.data.documents - lineCheck.data.agree ? 'warn' : 'good'} />
+              <Stat label={L('Net difference', 'صافي الفرق')} value={Number(lineCheck.data.net_difference).toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} />
+            </div>
+            {lineCheck.data.exceptions.length > 0 && (
+              <div className="max-h-96 overflow-auto">
+                <table className="w-full min-w-[640px] text-sm">
+                  <caption className="sr-only">{L('Documents whose lines do not add up to the header', 'مستندات لا تساوي بنودها الرأس')}</caption>
+                  <thead><tr className="text-xs text-[color:var(--tx-3)]">
+                    <th scope="col" className="px-2 py-1 text-start">{L('Document', 'المستند')}</th><th scope="col" className="px-2 py-1 text-start">{L('Date', 'التاريخ')}</th>
+                    <th scope="col" className="px-2 py-1 text-end">{L('Header total', 'إجمالي الرأس')}</th><th scope="col" className="px-2 py-1 text-end">{L('Lines total', 'مجموع البنود')}</th>
+                    <th scope="col" className="px-2 py-1 text-end">{L('Difference', 'الفرق')}</th><th scope="col" className="px-2 py-1 text-start">{L('Cause', 'السبب')}</th></tr></thead>
+                  <tbody>{lineCheck.data.exceptions.map(e => (
+                    <tr key={`${e.doc_type}-${e.external_id}`} className="border-t border-white/10">
+                      <td className="px-2 py-1" dir="ltr">{e.doc_type === 'invoice' ? L('Sale', 'بيع') : L('Purchase', 'شراء')} {e.reference} <span className="text-[color:var(--tx-4)]">#{e.external_id}</span></td>
+                      <td className="px-2 py-1 tabular-nums" dir="ltr">{e.record_date || '—'}</td>
+                      <td className="px-2 py-1 text-end tabular-nums" dir="ltr">{e.grand_total === null ? '—' : Number(e.grand_total).toFixed(4)}</td>
+                      <td className="px-2 py-1 text-end tabular-nums" dir="ltr">{Number(e.lines_total).toFixed(4)}</td>
+                      <td className="px-2 py-1 text-end tabular-nums text-amber-300" dir="ltr">{e.difference === null ? '—' : Number(e.difference).toFixed(4)}</td>
+                      <td className="px-2 py-1">{CAUSE[e.cause] || e.cause}</td>
                     </tr>
                   ))}</tbody>
                 </table>
