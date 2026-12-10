@@ -152,6 +152,16 @@ export default function NativeDocumentDetail({ kind }) {
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); refresh(); }
   }
+  /* Builds, chains and signs this invoice for the active ZATCA environment. It sends nothing: sending is an
+     administrator action under Settings → Integrations → ZATCA. Without a certificate the server refuses and says so. */
+  async function prepareZatca() {
+    setBusy(true);
+    try {
+      const r = await documentRequest(`/api/invoices/${id}/zatca`, 'POST', {});
+      toast(r.created === false ? L('Already prepared for ZATCA', 'سبق تجهيزه لزاتكا') : L('Prepared and signed for ZATCA. Not sent.', 'تم التجهيز والتوقيع لزاتكا. لم يُرسل.'), 'success');
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusy(false); }
+  }
   async function duplicateDoc() {
     setBusy(true);
     try {
@@ -207,6 +217,12 @@ export default function NativeDocumentDetail({ kind }) {
           {status !== 'Draft' && perm.edit && <GlassButton variant="secondary" onClick={editNotes} disabled={busy}>{L('Edit note', 'تعديل الملاحظة')}</GlassButton>}
           {kind === 'invoice' && doc.invoice_number && ['Posted', 'Partially Paid', 'Paid'].includes(status) && perm.export && (
             <GlassButton variant="secondary" onClick={() => { setWa(w => ({ ...w, open: !w.open })); loadWaHistory(); }} disabled={busy} aria-expanded={wa.open}>{L('Send by WhatsApp', 'إرسال عبر واتساب')}</GlassButton>
+          )}
+          {kind === 'invoice' && doc.invoice_number && ['Posted', 'Partially Paid', 'Paid'].includes(status) && perm.export && (
+            <GlassButton variant="secondary" onClick={prepareZatca} disabled={busy}
+              title={L('Builds and signs the ZATCA document for the active environment. Nothing is sent from here.', 'ينشئ مستند زاتكا ويوقّعه للبيئة النشطة. لا يُرسل شيء من هنا.')}>
+              {L('Prepare for ZATCA', 'تجهيز لزاتكا')}
+            </GlassButton>
           )}
           {perm.print && <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>}
           {status === 'Draft' && perm.delete && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
