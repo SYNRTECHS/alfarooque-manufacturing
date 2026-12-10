@@ -68,6 +68,8 @@ Permissions use Settings → Users & Permissions: View, Add, Edit, Delete, Post,
 
 | SmartLife action | State | Why |
 |---|---|---|
+| Attachments | **Built** (commit b1cb956) | Files up to 4 MB on native and imported documents; SmartLife's own historical files could not be exported |
+| Customer and supplier account statements | **Built** (commit b1cb956) | By documents and their payments, with print and Excel; closing balance equals the register |
 | Insurance refund | Not built | No retention or insurance model; no posting rule was confirmed |
 | Add earned discount | Not built | Settlement-discount posting rule not confirmed (SmartLife posts it to account 303) |
 | Create Sales Invoice from a purchase | Not built | Convenience action; a sale is created from the Sales page |

@@ -160,6 +160,45 @@ simulation portal log in as the taxpayer, onboard a new solution unit and reques
 about an hour); enter it on the ZATCA page, Request compliance CSID, Run compliance check, Request production
 CSID. The one-time password is sent to ZATCA once and is not stored.
 
+## 5b. Accounting setup and opening balances (commits 2ef72e6 and c4790b4, migration v18, held)
+
+Settings -> Accounting setup: import SmartLife's chart into the native chart (837 accounts, by account number,
+without guessing a type), map the nine posting accounts, tax codes, fiscal periods that lock (no native posting
+can land in a closed period), the cutover date, the opening-balance journal, a native trial balance, and an
+income statement and financial position of the native books.
+
+The opening balance comes from the ledger copy by the rule in section 3. Its preview equals SmartLife's own
+trial balance on all 837 accounts for cutovers 2024-01-01, 2025-01-01, 2026-01-01 and 2026-12-11. It posts as
+exactly one journal entry and refuses unmapped accounts, an unbalanced total, a stale preview and a second
+opening; it can be reversed with a reason. Verified end to end in a throwaway database (53/53 checks).
+
+Decisions the accountant has to make, which the software does not:
+1. The type of every account. All 837 import without one; statements stay marked incomplete until set.
+2. The nine posting accounts. Receivables 10201, inventory 10206 and payables 20301 are headings in the real
+   chart and are refused; a postable account under each is needed.
+3. The cutover date. 2027-01-01 needs SmartLife's year-end close first (no 2027 opening entry exists); a
+   mid-year cutover carries profit-and-loss accounts at their year-to-date balances.
+4. The opening at 2026-12-11 is out of balance by 0.0002: SmartLife entries 7394, 11334, 11342 and 11349 have
+   unequal sides. Correct them in SmartLife, or name the account that takes a difference below 0.01.
+5. The 12 draft entries in SmartLife: post or delete them there before cutover.
+
+Not carried by the opening journal: per-customer and per-supplier open invoices, cost-centre splits, stock
+quantities and cost layers, the fixed-asset register.
+
+## 5c. Statements and attachments (commit b1cb956, migration v16, held)
+
+Customer Statements and Supplier Statements: per party, optional date range, running balance, print and Excel
+in English and Arabic. Built on the document register, so the closing balance always equals the party's balance
+there (customers 157,167.81 and suppliers 234,609.38 in total on the isolated copy, equal to the dashboard).
+It is a statement by documents and their payments: SmartLife opening balances and hand-keyed ledger entries not
+tied to a document are not in it. Where SmartLife's header shows an amount settled that the imported payment
+history does not explain, a visible "difference" line carries it (2 lines, −1,000.01 for customers; 54 lines,
+−245.31 for suppliers).
+
+Attachments: PDF, images, Excel, Word, CSV and text up to 4 MB on native invoices and bills and on imported
+sales and purchases, checked by content, stored in the database, served only as authenticated downloads, with
+upload and removal audited. SmartLife's own files could not be exported and have to be added by hand.
+
 ## 6. Backup and rollback (rehearsed on the isolated database)
 
 1. Before any migration: `pg_dump -Fc` of the database (isolated run: 1.6 s, 5.5 MB).
@@ -188,8 +227,10 @@ four decimals, with the cause. Against the 2,883 production documents: 2,844 agr
 
 ## 7. Release conditions (all held)
 
-Migrations for the shared project, in order: v05, v06, v07, v08, v09, v10, v11, v12 (amended), v13, v14, then the
-migrations listed in section 8 once reviewed.
+Migrations for the shared project, applied once and in this order: v05, v06, v07, v08, v09, v10, v11, v12
+(amended), v13, v14, v15, v16, v17, v18, then `erp-schema-v02`. Later migrations re-create functions and views
+that earlier ones define (payments, reversal, the register, `acc_post_journal`), so an earlier migration must
+never be re-run on its own afterwards: it would put the older definition back.
 
 Decisions only the owner can make: cutover date and opening balances; posting-account mapping; enabling native
 posting and issuing; ZATCA onboarding (Fatoora portal OTP); the production schedule and `CRON_SECRET` for the CRM
