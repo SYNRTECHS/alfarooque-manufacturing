@@ -19,7 +19,9 @@ const NS = 'xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns
 /* ZATCA's PIH for the first invoice of a chain: base64 of the hex SHA-256 of "0". */
 const INITIAL_PIH = Buffer.from(crypto.createHash('sha256').update('0').digest('hex')).toString('base64');
 
-const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/* Text is escaped the way C14N 1.1 writes it (& < > only), so the hash of this string equals the hash ZATCA computes
+   over the canonical form (checked against the official SDK's -generateHash). Attribute values here are constants. */
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r/g, '&#xD;');
 const cents = v => Math.round(Number(v || 0) * 100);
 const amt = c => (c / 100).toFixed(2);
 const el = (tag, value, attrs = '') => `<${tag}${attrs}>${esc(value)}</${tag}>`;
@@ -38,7 +40,7 @@ function partyXml(tag, p, { supplier }) {
     ['cbc:PlotIdentification', a.plotIdentification], ['cbc:CitySubdivisionName', a.district], ['cbc:CityName', a.city], ['cbc:PostalZone', a.postalCode]]
     .filter(([, v]) => v).map(([t, v]) => el(t, v)).join('');
   const tax = p.vatNumber ? `<cac:PartyTaxScheme>${el('cbc:CompanyID', p.vatNumber)}<cac:TaxScheme>${el('cbc:ID', 'VAT')}</cac:TaxScheme></cac:PartyTaxScheme>` : '';
-  return `<cac:${tag}><cac:Party>${ids}<cac:PostalAddress>${addr}<cac:Country>${el('cbc:IdentificationCode', 'SA')}</cac:Country></cac:PostalAddress>${tax}<cac:PartyLegalEntity>${el('cbc:RegistrationName', p.name)}</cac:PartyLegalEntity></cac:Party></cac:${tag}>`;
+  return `<cac:${tag}><cac:Party>${ids}<cac:PostalAddress>${addr}<cac:Country>${el('cbc:IdentificationCode', a.countryCode || 'SA')}</cac:Country></cac:PostalAddress>${tax}<cac:PartyLegalEntity>${el('cbc:RegistrationName', p.name)}</cac:PartyLegalEntity></cac:Party></cac:${tag}>`;
 }
 
 /* doc: { kind: 'invoice'|'credit_note'|'bill', number, uuid, invoiceDate, postedAt, customerName, customerVat,
@@ -101,13 +103,18 @@ function validateZatcaInvoice({ model }) {
   if (!/^\d{4}$/.test(String(a.buildingNumber || ''))) add(errors, 'BR-KSA-37', 'Seller building number must be 4 digits (Settings → National address).');
   if (!/^\d{5}$/.test(String(a.postalCode || ''))) add(errors, 'BR-KSA-66', 'Seller postal code must be 5 digits (Settings → National address).');
   if (standard && !VAT_RE.test(String(doc.customerVat))) add(errors, 'BR-KSA-44', 'Buyer VAT number must be 15 digits, starting and ending with 3.');
-  if (standard && !(doc.customerAddress && doc.customerAddress.street && doc.customerAddress.city)) add(errors, 'BR-KSA-63', 'A standard (B2B) invoice needs the buyer street and city as separate fields (only free text is stored).');
+  const b = doc.customerAddress || {};
+  const buyerSA = (b.countryCode || 'SA') === 'SA';
+  if (standard && buyerSA && !(b.street && b.buildingNumber && b.district && b.city && b.postalCode)) add(errors, 'BR-KSA-63', 'A standard (B2B) invoice needs the buyer street, building number, district, city and postal code (invoice → Buyer national address).');
+  if (standard && !buyerSA && !(b.street && b.city)) add(errors, 'BR-KSA-10', 'A standard invoice to a buyer outside Saudi Arabia needs the buyer street and city.');
+  if (standard && buyerSA && b.postalCode && !/^[0-9]{5}$/.test(String(b.postalCode))) add(errors, 'BR-KSA-67', 'Buyer postal code must be 5 digits.');
   if (!standard && !doc.customerName) add(warnings, 'BR-KSA-25', 'Buyer name is recommended on simplified invoices.');
   if (credit && !doc.original?.number) add(errors, 'BR-KSA-56', 'A credit note must reference the original invoice.');
   if (credit && !doc.reason) add(errors, 'BR-KSA-17', 'A credit note must state the reason for issuance.');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(doc.uuid))) add(errors, 'BR-KSA-03', 'UUID must be a valid UUID.');
   if (!(Number.isInteger(Number(model.chain.icv)) && Number(model.chain.icv) > 0)) add(errors, 'BR-KSA-33', 'Invoice counter (ICV) must be a positive integer.');
-  if (Buffer.from(String(model.chain.pih), 'base64').length !== 64) add(errors, 'BR-KSA-61', 'PIH must be the base64 of a 64-character hex SHA-256.');
+  // The first PIH of a chain is ZATCA's fixed seed; every later PIH is the previous invoice hash (base64 of 32 bytes).
+  if (String(model.chain.pih) !== INITIAL_PIH && Buffer.from(String(model.chain.pih), 'base64').length !== 32) add(errors, 'BR-KSA-61', 'PIH must be the previous invoice hash (base64 SHA-256).');
   for (const l of lines) {
     if (!l.name) add(errors, 'BR-25', `Line ${l.id}: item name is required.`);
     if (!(l.qty > 0)) add(errors, 'BR-KSA-F-04', `Line ${l.id}: quantity must be positive.`);
@@ -131,14 +138,16 @@ function validateZatcaInvoice({ model }) {
   return { valid: errors.length === 0, errors, warnings, categoryTax: amt(categoryTax) };
 }
 
-/* SHA-256 of the XML as generated (no UBLExtensions, signature or QR are emitted), base64. Not the C14N 1.1 hash ZATCA
-   computes over a signed document; stable for this generator only. */
+/* SHA-256 of the XML as generated, base64. The generator emits no UBLExtensions, signature or QR and writes its
+   elements in canonical form, so this equals the invoice hash ZATCA computes (SDK 238-R3.4.9 -generateHash gave the
+   same value for standard and simplified invoices and credit notes). */
 function invoiceHash(xml) {
   return crypto.createHash('sha256').update(xml, 'utf8').digest('base64');
 }
-/* PIH carried by the next invoice: base64 of the hex digest, matching INITIAL_PIH's format. */
+/* PIH carried by the next invoice: the previous invoice hash itself (base64 of the 32-byte digest). Only the first
+   invoice of a chain uses INITIAL_PIH, which ZATCA defines as base64 of the hex digest of "0". */
 function nextPih(xml) {
-  return Buffer.from(crypto.createHash('sha256').update(xml, 'utf8').digest('hex')).toString('base64');
+  return invoiceHash(xml);
 }
 
 module.exports = { buildZatcaInvoice, validateZatcaInvoice, invoiceHash, nextPih, INITIAL_PIH };

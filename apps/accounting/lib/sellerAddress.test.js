@@ -27,3 +27,15 @@ test('nothing stored gives no address; the three address checks then fail, and p
   for (const c of ['BR-KSA-09', 'BR-KSA-37', 'BR-KSA-66']) assert.ok(codes({ ...base, address: null }).includes(c), c);
   for (const c of ['BR-KSA-09', 'BR-KSA-37', 'BR-KSA-66']) assert.ok(!codes({ ...base, address: synthetic }).includes(c), c);
 });
+
+test('buyer address: Arabic digits normalised, Saudi formats enforced only for SA, plot must be 4 digits', () => {
+  const { normalizeBuyerAddress } = require('./sellerAddress');
+  const ok = { customer_building_number: '١٢٣٤', customer_postal_code: ' 12211 ', customer_country_code: 'sa' };
+  assert.deepEqual(normalizeBuyerAddress(ok), {});
+  assert.equal(ok.customer_building_number, '1234');
+  assert.equal(ok.customer_country_code, 'SA');
+  assert.deepEqual(Object.keys(normalizeBuyerAddress({ customer_building_number: '12', customer_postal_code: '1221' })).sort(), ['customer_building_number', 'customer_postal_code']);
+  assert.deepEqual(normalizeBuyerAddress({ customer_building_number: 'B-12', customer_postal_code: 'SW1A 1AA', customer_country_code: 'GB' }), {});
+  assert.ok(normalizeBuyerAddress({ customer_plot_identification: '12a' }).customer_plot_identification);
+  assert.ok(normalizeBuyerAddress({ customer_country_code: 'SAU' }).customer_country_code);
+});

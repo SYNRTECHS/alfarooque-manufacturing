@@ -13,6 +13,14 @@ const { sellerAddressFromSettings } = require('@/lib/sellerAddress');
 
 export const dynamic = 'force-dynamic';
 
+/* Structured buyer address (migration v11); null when none of its fields was entered. */
+function buyerAddress(inv) {
+  const a = { street: inv.customer_street, additionalStreet: inv.customer_additional_street, buildingNumber: inv.customer_building_number,
+    plotIdentification: inv.customer_plot_identification, district: inv.customer_district, city: inv.customer_city,
+    postalCode: inv.customer_postal_code, countryCode: inv.customer_country_code || 'SA' };
+  return [a.street, a.buildingNumber, a.district, a.city, a.postalCode].some(Boolean) ? a : null;
+}
+
 /* A credit note has no row of its own; give it a stable UUID derived from its invoice. */
 function derivedUuid(seed) {
   const h = crypto.createHash('sha1').update(seed).digest('hex');
@@ -26,7 +34,7 @@ export async function GET(req, { params }) {
   try {
     const sb = getDb();
     const [{ data: invoices, error: e1 }, { data: settings }] = await Promise.all([
-      sb.from('acc_invoices').select('id,invoice_number,invoice_date,posted_at,reversed_at,reversal_reason,credit_note_number,customer_name,customer_vat_number,subtotal,tax_amount,total_amount,status')
+      sb.from('acc_invoices').select('id,invoice_number,invoice_date,posted_at,reversed_at,reversal_reason,credit_note_number,customer_name,customer_vat_number,customer_street,customer_additional_street,customer_building_number,customer_plot_identification,customer_district,customer_city,customer_postal_code,customer_country_code,subtotal,tax_amount,total_amount,status')
         .not('posted_at', 'is', null).order('posted_at', { ascending: true }).order('id', { ascending: true }),
       sb.from('acc_settings').select('*').limit(1).maybeSingle(),
     ]);
@@ -59,7 +67,7 @@ export async function GET(req, { params }) {
       const built = buildZatcaInvoice({
         kind, number: credit ? inv.credit_note_number : inv.invoice_number, uuid: credit ? derivedUuid(`${inv.id}:credit_note`) : inv.id,
         invoiceDate: credit ? String(inv.reversed_at).slice(0, 10) : inv.invoice_date, postedAt: credit ? inv.reversed_at : inv.posted_at,
-        customerName: inv.customer_name, customerVat: inv.customer_vat_number || null, customerAddress: null,
+        customerName: inv.customer_name, customerVat: inv.customer_vat_number || null, customerAddress: buyerAddress(inv),
         lines: linesOf(inv.id), subtotal: inv.subtotal, tax_amount: inv.tax_amount, total_amount: inv.total_amount,
         original: credit ? { number: inv.invoice_number, date: inv.invoice_date } : null, reason: credit ? inv.reversal_reason : null,
       }, seller, { icv: i + 1, pih });

@@ -57,5 +57,23 @@ test('the PIH chain links each document to the previous one', () => {
   const a = buildZatcaInvoice(doc(), seller, { icv: 1, pih: INITIAL_PIH });
   const b = buildZatcaInvoice(doc({ number: 'INV-2026-00008', uuid: '24d63001-4761-4534-908f-9707e03fbbf4' }), seller, { icv: 2, pih: nextPih(a.xml) });
   assert.ok(b.xml.includes(nextPih(a.xml)));
-  assert.equal(Buffer.from(nextPih(a.xml), 'base64').length, 64);
+  // ZATCA's PIH is the previous invoice hash (base64 of the 32-byte SHA-256), not base64 of its hex form (SDK KSA-13).
+  assert.equal(nextPih(a.xml), invoiceHash(a.xml));
+  assert.equal(Buffer.from(nextPih(a.xml), 'base64').length, 32);
+  assert.ok(!validateZatcaInvoice(b).errors.some(e => e.rule === 'BR-KSA-61'));
+});
+
+test('a standard invoice with a full buyer national address passes BR-KSA-63 and carries each field', () => {
+  const customerAddress = { street: 'King Fahd Road', buildingNumber: '1234', district: 'Al Olaya', city: 'Riyadh', postalCode: '12211', countryCode: 'SA' };
+  const built = buildZatcaInvoice(doc({ customerVat: '311111111111113', customerAddress }), seller, { icv: 2, pih: INITIAL_PIH });
+  const rules = validateZatcaInvoice(built).errors.map(e => e.rule);
+  assert.ok(!rules.includes('BR-KSA-63') && !rules.includes('BR-KSA-67'), rules.join());
+  assert.match(built.xml, /<cac:AccountingCustomerParty>.*<cbc:BuildingNumber>1234<\/cbc:BuildingNumber>.*<cbc:CitySubdivisionName>Al Olaya<\/cbc:CitySubdivisionName>.*<cbc:PostalZone>12211<\/cbc:PostalZone>/);
+  const bad = validateZatcaInvoice(buildZatcaInvoice(doc({ customerVat: '311111111111113', customerAddress: { ...customerAddress, postalCode: '1221' } }), seller, { icv: 2, pih: INITIAL_PIH }));
+  assert.ok(bad.errors.some(e => e.rule === 'BR-KSA-67'));
+});
+
+test('text is escaped as C14N writes it: a double quote stays literal so the hash matches ZATCA', () => {
+  const built = buildZatcaInvoice(doc({ customerName: 'Buyer "Quoted" & Co' }), seller, { icv: 1, pih: INITIAL_PIH });
+  assert.ok(built.xml.includes('Buyer "Quoted" &amp; Co'));
 });

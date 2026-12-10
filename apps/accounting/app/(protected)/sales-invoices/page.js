@@ -15,6 +15,18 @@ const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid
 
 const emptyLine = () => ({ description: '', qty: 1, unit_price: '', discount_pct: 0, tax_rate: 15, inv_product_id: '' });
 
+/* Structured buyer address (migration v11), shown when a buyer VAT number makes the invoice a ZATCA standard invoice. */
+const BUYER_FIELDS = [
+  ['customer_street', 'Street', 'الشارع'],
+  ['customer_building_number', 'Building number (4 digits)', 'رقم المبنى (4 أرقام)', { inputMode: 'numeric', maxLength: 4, dir: 'ltr' }],
+  ['customer_additional_street', 'Additional street (optional)', 'الشارع الإضافي (اختياري)'],
+  ['customer_plot_identification', 'Additional number (optional)', 'الرقم الإضافي (اختياري)', { inputMode: 'numeric', maxLength: 4, dir: 'ltr' }],
+  ['customer_district', 'District', 'الحي'],
+  ['customer_city', 'City', 'المدينة'],
+  ['customer_postal_code', 'Postal code (5 digits)', 'الرمز البريدي (5 أرقام)', { inputMode: 'numeric', maxLength: 5, dir: 'ltr' }],
+  ['customer_country_code', 'Country code', 'رمز الدولة', { maxLength: 2, dir: 'ltr', placeholder: 'SA' }],
+];
+
 export default function InvoicesPage() {
   const { t, lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
@@ -90,6 +102,7 @@ export default function InvoicesPage() {
         customer_name: v.customer_name || '', customer_email: v.customer_email || '', customer_vat_number: v.customer_vat_number || '',
         invoice_date: v.invoice_date || '', due_date: v.due_date || '', currency: v.currency || 'SAR', notes: v.notes || '',
         warehouse_id: v.warehouse_id || '',
+        ...Object.fromEntries(BUYER_FIELDS.map(([k]) => [k, v[k] || ''])),
       });
       setLines((body.lines || []).map(l => ({
         description: l.description || '', qty: l.qty, unit_price: l.unit_price, discount_pct: l.discount_pct ?? 0, tax_rate: l.tax_rate ?? 0,
@@ -183,6 +196,18 @@ export default function InvoicesPage() {
             <GlassField label={L('Customer VAT Number', 'الرقم الضريبي للعميل')}>
               <GlassInput value={form.customer_vat_number || ''} onChange={e => setForm(f => ({ ...f, customer_vat_number: e.target.value }))} dir="ltr" />
             </GlassField>
+            {String(form.customer_vat_number || '').trim() && (
+              <div className="col-span-2 rounded-lg border border-white/10 p-3">
+                <p className="text-xs text-gray-400 mb-2">{L('Buyer national address — required by ZATCA for a standard (B2B) invoice to a VAT-registered buyer.', 'العنوان الوطني للمشتري — مطلوب من هيئة الزكاة والضريبة والجمارك للفاتورة الضريبية (B2B) لمشترٍ مسجل في ضريبة القيمة المضافة.')}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {BUYER_FIELDS.map(([key, en, ar, extra]) => (
+                    <GlassField key={key} label={L(en, ar)}>
+                      <GlassInput value={form[key] || ''} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} {...(extra || {})} />
+                    </GlassField>
+                  ))}
+                </div>
+              </div>
+            )}
             <GlassField label={L('Invoice Date', 'تاريخ الفاتورة')}>
               <GlassInput type="date" value={form.invoice_date || ''} onChange={e => setForm(f => ({ ...f, invoice_date: e.target.value }))} />
             </GlassField>

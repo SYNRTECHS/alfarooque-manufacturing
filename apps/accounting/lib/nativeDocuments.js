@@ -89,7 +89,7 @@ async function call(sb, fn, args) {
 
 function cleanPayload(kind, body, extra = {}) {
   const allowed = kind === 'invoice'
-    ? ['customer_name', 'customer_email', 'customer_address', 'customer_vat_number', 'invoice_date', 'due_date', 'currency', 'notes', 'project_id', 'warehouse_id']
+    ? ['customer_name', 'customer_email', 'customer_address', 'customer_vat_number', 'customer_street', 'customer_additional_street', 'customer_building_number', 'customer_plot_identification', 'customer_district', 'customer_city', 'customer_postal_code', 'customer_country_code', 'invoice_date', 'due_date', 'currency', 'notes', 'project_id', 'warehouse_id']
     : ['vendor_name', 'vendor_email', 'vendor_address', 'vendor_vat_number', 'bill_date', 'due_date', 'currency', 'notes', 'project_id', 'destination_type', 'destination_warehouse_id', 'asset_category'];
   const payload = {};
   for (const key of allowed) if (body[key] !== undefined) payload[key] = body[key];
@@ -107,6 +107,10 @@ async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
   const cfg = KINDS[kind];
   if (!String(body[cfg.party] || '').trim()) throw new DocumentError(400, 'PARTY_REQUIRED', ERRORS[kind === 'invoice' ? 'CUSTOMER_REQUIRED' : 'VENDOR_REQUIRED'][1]);
   preflightLines(body.lines);
+  if (kind === 'invoice') {
+    const addressErrors = require('./sellerAddress').normalizeBuyerAddress(body);
+    if (Object.keys(addressErrors).length) throw Object.assign(new DocumentError(400, 'INVALID_BUYER_ADDRESS', Object.values(addressErrors)[0]), { fields: addressErrors });
+  }
   const key = String(headerKey || body.idempotency_key || '').trim().slice(0, 120) || undefined;
   const payload = cleanPayload(kind, body, id ? { id, expected_version: body.expected_version } : { idempotency_key: key });
   return call(sb, cfg.save, { p_payload: payload, p_actor: actor });
@@ -133,7 +137,7 @@ function duplicatePayload(kind, doc, lines, today) {
   const days = doc.due_date && doc[dateKey] ? Math.round((Date.parse(doc.due_date) - Date.parse(doc[dateKey])) / 86400000) : null;
   const due = days !== null && days >= 0 ? new Date(Date.parse(today) + days * 86400000).toISOString().slice(0, 10) : undefined;
   const copy = kind === 'invoice'
-    ? ['customer_name', 'customer_email', 'customer_address', 'customer_vat_number', 'currency', 'notes', 'project_id', 'warehouse_id']
+    ? ['customer_name', 'customer_email', 'customer_address', 'customer_vat_number', 'customer_street', 'customer_additional_street', 'customer_building_number', 'customer_plot_identification', 'customer_district', 'customer_city', 'customer_postal_code', 'customer_country_code', 'currency', 'notes', 'project_id', 'warehouse_id']
     : ['vendor_name', 'vendor_email', 'vendor_address', 'vendor_vat_number', 'currency', 'notes', 'project_id', 'destination_type', 'destination_warehouse_id', 'asset_category'];
   const payload = { [dateKey]: today, due_date: due };
   for (const key of copy) if (doc[key] !== null && doc[key] !== undefined) payload[key] = doc[key];

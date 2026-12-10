@@ -43,4 +43,20 @@ function sellerAddressFromSettings(s) {
   return Object.entries(a).some(([k, v]) => k !== 'countryCode' && v) ? a : null;
 }
 
-module.exports = { FIELDS, validateSellerAddress, sellerAddressFromSettings };
+/* Buyer national address on a sales invoice (migration v11). Normalises digits in place and returns field errors that
+   mirror the database CHECKs; Saudi formats apply only when the country code is SA (the default). */
+function normalizeBuyerAddress(body) {
+  const errors = {};
+  for (const k of ['customer_building_number', 'customer_plot_identification', 'customer_postal_code']) {
+    if (typeof body[k] === 'string') body[k] = asciiDigits(body[k].trim());
+  }
+  if (typeof body.customer_country_code === 'string') body.customer_country_code = body.customer_country_code.trim().toUpperCase();
+  const country = body.customer_country_code || 'SA';
+  if (body.customer_country_code && !/^[A-Z]{2}$/.test(body.customer_country_code)) errors.customer_country_code = 'Country code must be two letters, such as SA.';
+  if (country === 'SA' && body.customer_building_number && !/^[0-9]{4}$/.test(body.customer_building_number)) errors.customer_building_number = 'Buyer building number must be 4 digits.';
+  if (country === 'SA' && body.customer_postal_code && !/^[0-9]{5}$/.test(body.customer_postal_code)) errors.customer_postal_code = 'Buyer postal code must be 5 digits.';
+  if (body.customer_plot_identification && !/^[0-9]{4}$/.test(body.customer_plot_identification)) errors.customer_plot_identification = 'Buyer additional number must be 4 digits.';
+  return errors;
+}
+
+module.exports = { FIELDS, validateSellerAddress, sellerAddressFromSettings, normalizeBuyerAddress };
