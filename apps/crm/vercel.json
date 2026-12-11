@@ -1,4 +1,12 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "cd ../.. && npm install && npm install --prefix apps/crm"
+  "installCommand": "cd ../.. && npm install && npm install --prefix apps/crm",
+  "schedules": {
+    "smartlife-sync": {
+      "schedule": "*/30 * * * *",
+      "path": "/api/cron/smartlife-sync",
+      "requestMethod": "GET"
+    }
+  }
 }

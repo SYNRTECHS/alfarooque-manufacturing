@@ -5,7 +5,8 @@
    It is the same job as Refresh / Sync (lib/smartlifeCentralSync.js): one lease lock across every trigger, so a
    manual click during a scheduled run is told "already_running" instead of starting a second sync; a recent
    successful sync is skipped; after SmartLife rejects the login it waits out the authentication cooldown.
-   Production scheduling is NOT configured here: the schedule entry is added to vercel.json only at release. */
+   The schedule is the "smartlife-sync" entry in vercel.json (every 30 minutes). The route is public, so the secret check
+   below is its only protection: CRON_SECRET is set per project in Vercel and is never logged or returned. */
 
 const crypto = require('crypto');
 const { getDb } = require('@/lib/db');

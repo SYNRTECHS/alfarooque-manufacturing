@@ -1,4 +1,12 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "cd ../.. && npm install && npm install --prefix apps/accounting"
+  "installCommand": "cd ../.. && npm install && npm install --prefix apps/accounting",
+  "schedules": {
+    "zatca-queue": {
+      "schedule": "*/30 * * * *",
+      "path": "/api/cron/zatca-queue",
+      "requestMethod": "GET"
+    }
+  }
 }
