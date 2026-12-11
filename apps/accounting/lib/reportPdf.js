@@ -262,8 +262,11 @@ function formatPeriodForHeader(period) {
  *   exactly as before; 'print' opens the same PDF in a new tab instead.
  */
 export async function exportReportPdf({ title, columns, rows, lang = 'en', generatedBy, fileName = 'report.pdf', action = 'save', period, source, summary = [], totals = [], orientation = 'portrait' }) {
-  const [{ default: jsPDF }] = await Promise.all([import('jspdf')]);
-  await import('jspdf-autotable');
+  const [{ default: jsPDF }, { applyPlugin }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+  /* jspdf-autotable 5 no longer attaches itself to a bundled jsPDF when it is imported (only to a global
+     window.jsPDF), so doc.autoTable() below would not exist. applyPlugin() is the plugin's own way to attach it; it
+     exists in 3.x too and may be called on every export. */
+  applyPlugin(jsPDF);
 
   const ar = lang === 'ar';
   const S = L[ar ? 'ar' : 'en'];
@@ -451,6 +454,10 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
       font: 'helvetica', fontSize: 8, cellPadding: PADX, overflow: 'linebreak',
       textColor: TXT, lineColor: BORDER, lineWidth: 0.15,
       halign: ar ? 'right' : 'left', valign: 'middle',
+      /* jspdf-autotable 5.0.9 passes its own text options to doc.text(), with isInputVisual: false, which switches
+         off jsPDF's reordering of right-to-left text. The Arabic text of a cell lies under the shaped image and is
+         what a reader copies or searches, so it keeps jsPDF's default order, as with autotable 3. */
+      textOptions: { isInputVisual: true },
     },
     headStyles: { font: 'helvetica', fontStyle: 'bold', fontSize: 8.2, fillColor: BRAND, textColor: [255, 255, 255], halign: ar ? 'right' : 'left' },
     columnStyles,

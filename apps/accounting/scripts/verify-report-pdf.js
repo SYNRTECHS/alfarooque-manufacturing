@@ -56,9 +56,9 @@ function browserEntry(name) {
     }
     return null;
   };
-  const hit = pick(pkg.exports && (pkg.exports['.'] || pkg.exports), false)
-    || { rel: pkg.browser || pkg.module || pkg.main, esm: !!(pkg.browser || pkg.module) && (pkg.browser || pkg.module) === pkg.module };
-  return { file: path.join(dir, hit.rel), esm: hit.esm || /\.mjs$/.test(hit.rel) };
+  const hit = pick(pkg.exports && (pkg.exports['.'] || pkg.exports), false) || { rel: pkg.browser || pkg.module || pkg.main, esm: false };
+  const isModuleBuild = !!pkg.module && path.normalize(hit.rel) === path.normalize(pkg.module);
+  return { file: path.join(dir, hit.rel), esm: hit.esm || isModuleBuild || /\.mjs$/.test(hit.rel) };
 }
 const REPORT_LIB = pathToFileURL(path.join(APP_DIR, 'lib', 'reportPdf.js')).href;
 require('node:module').registerHooks({
