@@ -16,6 +16,7 @@ import { INVOICE_COMPANY } from '@/lib/invoiceCompany';
 import { useModulePermission } from '@/lib/useModulePermission';
 import { computeLine, formatHalalas } from '@/lib/documentMath';
 import DocumentAttachments from '@/components/DocumentAttachments';
+import ZatcaDocumentStatus from '@/components/ZatcaDocumentStatus';
 
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
 
@@ -44,6 +45,19 @@ export default function NativeDocumentDetail({ kind }) {
   const router = useRouter();
   const { data, loading, refresh } = useLiveData(`${cfg.api}/${id}`, 0);
   const [busy, setBusy] = useState(false);
+  /* ZATCA: zatcaTick reloads the status panel after "Prepare for ZATCA"; zatcaAccepted is true only when ZATCA has
+     accepted this invoice in the active environment, and decides what the printed page may say about it. */
+  const [zatcaTick, setZatcaTick] = useState(0);
+  const [zatcaAccepted, setZatcaAccepted] = useState(false);
+  useEffect(() => {
+    if (kind !== 'invoice' || !id) return undefined;
+    let live = true;
+    fetch(`/api/invoices/${id}/zatca/status`, { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => { if (live) setZatcaAccepted(['accepted', 'accepted_with_warnings'].includes(j?.zatca?.submission?.status)); })
+      .catch(() => { if (live) setZatcaAccepted(false); });
+    return () => { live = false; };
+  }, [kind, id, zatcaTick]);
   const [qr, setQr] = useState(null);
   const [pay, setPay] = useState({ amount: '', account_key: 'bank', payment_date: new Date().toISOString().slice(0, 10), reference: '' });
   const [payKey, setPayKey] = useState(() => newIdempotencyKey());
@@ -158,6 +172,7 @@ export default function NativeDocumentDetail({ kind }) {
     setBusy(true);
     try {
       const r = await documentRequest(`/api/invoices/${id}/zatca`, 'POST', {});
+      setZatcaTick(n => n + 1);
       toast(r.created === false ? L('Already prepared for ZATCA', 'سبق تجهيزه لزاتكا') : L('Prepared and signed for ZATCA. Not sent.', 'تم التجهيز والتوقيع لزاتكا. لم يُرسل.'), 'success');
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); }
@@ -240,7 +255,7 @@ export default function NativeDocumentDetail({ kind }) {
             <p className="font-bold">{kind === 'invoice' ? 'Sales invoice / فاتورة مبيعات' : 'Purchase bill / فاتورة مشتريات'}</p>
             <p className="font-mono">{doc[cfg.number] || 'DRAFT — no number / مسودة'}</p>
             <p className="text-xs">{status} · {doc[cfg.date]}</p>
-            {kind === 'invoice' && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
+            {kind === 'invoice' && !zatcaAccepted && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
           </div>
         </div>
       </div>
@@ -385,7 +400,7 @@ export default function NativeDocumentDetail({ kind }) {
           {qr ? (
             <div className="text-center">
               <img src={qr} alt="ZATCA Phase 1 QR" width={110} height={110} className="rounded bg-white p-1" />
-              <p className="text-[10px] text-slate-500 mt-1">ZATCA Phase 1 QR only. Not cleared or reported to ZATCA by this app.</p>
+              {!zatcaAccepted && <p className="text-[10px] text-slate-500 mt-1">ZATCA Phase 1 QR only. Not cleared or reported to ZATCA by this app.</p>}
             </div>
           ) : <div />}
           <div className="w-64 space-y-1 text-sm" dir="ltr">
@@ -439,7 +454,7 @@ export default function NativeDocumentDetail({ kind }) {
                 : (printNote.note_type === 'credit' ? 'Supplier credit / return record / سجل إشعار دائن من المورد' : 'Supplier debit note record / سجل إشعار مدين من المورد')}</p>
               <p className="font-mono">{printNote.note_number}</p>
               <p className="text-xs">{printNote.note_date} · {kind === 'invoice' ? 'Invoice' : 'Bill'} {doc[cfg.number]} ({doc[cfg.date]})</p>
-              {kind === 'invoice' && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
+              {kind === 'invoice' && !zatcaAccepted && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
             </div>
           </div>
           <p className="text-sm mb-1">{doc[cfg.party]}{doc[cfg.partyVat] ? ` · VAT ${doc[cfg.partyVat]}` : ''}</p>
@@ -528,6 +543,9 @@ export default function NativeDocumentDetail({ kind }) {
         </GlassCard>
       )}
 
+      {kind === 'invoice' && doc.invoice_number && status !== 'Draft' && (
+        <div className="print:hidden"><ZatcaDocumentStatus invoiceId={id} refreshKey={zatcaTick} /></div>
+      )}
       <DocumentAttachments api={`${cfg.api}/${id}/attachments`} moduleId={kind === 'invoice' ? 'sales-invoices' : 'purchases'} />
     </div>
   );

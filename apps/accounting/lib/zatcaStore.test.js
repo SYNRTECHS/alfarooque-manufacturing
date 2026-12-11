@@ -12,7 +12,7 @@ const { verifySignedInvoice, invoiceHash } = require('./zatcaSigner');
 const { parseCsr, verifyCsr, generateKeyPair, buildSelfSignedTestCertificate } = require('./zatcaCrypto');
 const { createZatcaApi, BASE_URLS } = require('./zatcaApi');
 const store = require('./zatcaStore');
-const { SETTINGS, DEVICE, fakeZatca, memoryRepository, invoiceRow, noteRow, tokenOf } = require('./zatcaTestkit');
+const { SETTINGS, PLAIN_SETTINGS, DEVICE, fakeZatca, memoryRepository, invoiceRow, noteRow, tokenOf } = require('./zatcaTestkit');
 
 const T0 = Date.parse('2026-12-10T09:00:00Z');
 const ACTOR = '00000000-0000-4000-8000-0000000000aa';
@@ -290,7 +290,7 @@ test('without a certificate nothing is prepared; an expired certificate is refus
 /* ---------- sending: state machine ---------- */
 
 async function prepared(options = {}) {
-  const doc = invoiceRow(1, { standard: !!options.standard });
+  const doc = invoiceRow(1, { standard: !!options.standard, plain: !!options.plain });
   const ctx = setup({ tables: tablesWith(doc), ...options });
   await onboard(ctx);
   const { submission } = await ctx.s.prepareSubmission({ invoiceId: doc.invoice.id }, ACTOR);
@@ -353,7 +353,7 @@ test('500 then success: failed with back-off, retried only when due, with the sa
   assert.equal(ctx.row().attempt_count, 2);
 });
 
-test('a timeout, a network fault and 401 are failures that are retried', async () => {
+test('a timeout and a network fault are retried automatically; 401 is held for a person', async () => {
   const ctx = await prepared();
   const abort = new Error('This operation was aborted'); abort.name = 'AbortError';
   ctx.zatca.script('/invoices/reporting/single', abort, new TypeError('fetch failed'), { status: 401, body: { message: 'Unauthorized' } });
@@ -362,9 +362,15 @@ test('a timeout, a network fault and 401 are failures that are retried', async (
   r = await ctx.s.submit(ctx.id, { manual: true }); // a person may retry before the wait is over
   assert.deepEqual([r.submission.status, r.submission.last_error, r.submission.attempt_count], ['failed', 'ZATCA could not be reached.', 2]);
   assert.equal(r.submission.next_attempt_at, new Date(T0 + 120000).toISOString());
+  assert.equal(r.submission.failure_kind, 'transport');
   r = await ctx.s.submit(ctx.id, { manual: true });
-  assert.deepEqual([r.submission.status, r.submission.http_status], ['failed', 401]);
-  assert.equal(r.submission.next_attempt_at, new Date(T0 + 240000).toISOString());
+  assert.deepEqual([r.submission.status, r.submission.http_status, r.submission.failure_kind], ['failed', 401, 'held']);
+  assert.equal(r.submission.next_attempt_at, null, 'refused credentials are not a transport failure: no automatic attempt is scheduled');
+  ctx.clock.t += 24 * 3600 * 1000;
+  assert.deepEqual((await ctx.s.processDue()).results, [], 'the scheduler leaves a held document alone');
+  assert.equal(documentCalls(ctx.zatca).length, 3);
+  r = await ctx.s.submit(ctx.id, { manual: true }); // a person retries after looking: the same document, accepted
+  assert.deepEqual([r.sent, r.submission.status, r.submission.attempt_count, r.submission.failure_kind], [true, 'accepted', 4, null]);
 });
 
 test('automatic attempts are capped; afterwards only a person can retry', async () => {
@@ -440,8 +446,9 @@ test('production is refused unless the switch is on, the database is not a test 
   await rejectsWith(ctx.s.requestComplianceCsid('production', '123456', ACTOR), 'PRODUCTION_DISABLED', 409);
   assert.equal(ctx.zatca.calls.length, 0);
 
-  // 2. A submission that names production (forced into storage) is not sent while any blocker stands.
-  ctx = await prepared();
+  // 2. A submission that names production (forced into storage) is not sent while any blocker stands. The fixture
+  //    carries no test marker: production refuses the synthetic one outright (see the test-data test below).
+  ctx = await prepared({ plain: true, settings: PLAIN_SETTINGS });
   const row = ctx.row();
   row.environment = 'production';
   ctx.repo.state.devices.production = JSON.parse(JSON.stringify(ctx.repo.state.devices.sandbox));

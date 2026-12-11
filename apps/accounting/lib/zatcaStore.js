@@ -1,7 +1,8 @@
 'use strict';
 
 /* ZATCA Phase 2 (Fatoora) for Accounting: device onboarding, signing a native document into the invoice chain, and
-   sending it for reporting (simplified) or clearance (standard). Storage is migration v15 (acc_zatca_*).
+   sending it for reporting (simplified) or clearance (standard). Storage is migration v15 (acc_zatca_*) and, for the
+   attempt log, re-issue after a rejection and the certificate history / renewal, migration v22.
 
    This module adds plumbing only. It does not post or issue anything: a document is prepared when someone asks for
    it, and nothing is sent until a device is onboarded. Posting stays gated by acc_settings exactly as before.
@@ -13,18 +14,25 @@
      - a test database or a labelled non-production copy sends only to a loopback stand-in, never to a ZATCA host;
      - only native documents (acc_invoices.source = 'native' and their notes) are eligible; SmartLife imports never;
      - without a CSID nothing is sent: the submission stays queued with the reason "not onboarded";
-     - a rejected document is final: it is never sent again; a retry of a failed one sends the same signed XML.
+     - a rejected document is final: it is never sent again; a retry of a failed one sends the same signed XML;
+     - only a transport failure (no answer, a timeout, 5xx, 408, 429) is retried automatically, at most MAX_ATTEMPTS
+       times with a growing wait; any other answer that is not a verdict is held until a person retries it;
+     - after a rejection the document can be re-issued: built and signed again on the CURRENT chain head with a new
+       counter. The rejected row keeps its counter and hash, so no counter is used twice and the chain never forks;
+     - in production a document that carries a test marker (placeholder VAT number, synthetic seller, test number)
+       is neither prepared nor sent (lib/zatcaLifecycle.js syntheticMarkers; again in the database, migration v22).
 
    Secrets (private key, CSID secrets) are stored only encrypted and never leave this module; the one-time password
    is handed to ZATCA and neither stored nor logged. Every network call goes through the injected `api`
    (lib/zatcaApi.js), which uses one injected fetch. */
 
 const crypto = require('crypto');
-const { buildZatcaInvoice, validateZatcaInvoice } = require('./zatcaPhase2');
+const { buildZatcaInvoice, validateZatcaInvoice, INITIAL_PIH } = require('./zatcaPhase2');
 const { generateKeyPair, buildCsr, verifyCsr, csrToBase64, parseCertificate, publicKeyDerOf, ZatcaCryptoError } = require('./zatcaCrypto');
 const { signInvoice, verifySignedInvoice, invoiceHash } = require('./zatcaSigner');
-const { resolveBaseUrl, classifySubmissionResponse, describeRefusal, validationSummary, ENVIRONMENTS, ZatcaApiError } = require('./zatcaApi');
-const { sellerFromSettings } = require('./zatcaDocuments');
+const { resolveBaseUrl, classifySubmissionResponse, describeRefusal, validationSummary, validationMessages, authorityStatus, ENVIRONMENTS, ZatcaApiError } = require('./zatcaApi');
+const { sellerFromSettings, derivedUuid } = require('./zatcaDocuments');
+const { certificateHealth, needsAttention, syntheticMarkers, syntheticMarkersOfXml, correctionGuidance } = require('./zatcaLifecycle');
 
 const MAX_ATTEMPTS = 8;                      // automatic sends per document; after that a person must press Retry
 const BACKOFF_BASE_MS = 60 * 1000;           // 1 min, 2, 4, 8 … capped
@@ -34,7 +42,8 @@ const REPORTING_WINDOW_MS = 24 * 3600 * 1000;
 const MAX_CHAIN_RETRIES = 6;
 const DEVICE_STATUSES = ['not_configured', 'csr_generated', 'compliance_csid', 'compliance_passed', 'onboarded'];
 const SUBMISSION_STATUSES = ['queued', 'submitted', 'accepted', 'accepted_with_warnings', 'rejected', 'failed'];
-const SUBMISSION_COLUMNS = 'id,environment,mode,document_type,document_key,invoice_id,note_id,document_number,document_uuid,icv,previous_hash,invoice_hash,qr,status,attempt_count,next_attempt_at,last_attempt_at,last_error,http_status,zatca_response,issued_at,deadline_at,prepared_by,created_at,updated_at,completed_at';
+const SUBMISSION_COLUMNS = 'id,environment,mode,document_type,document_key,root_key,revision,supersedes_id,invoice_id,note_id,document_number,document_uuid,icv,previous_hash,invoice_hash,qr,status,failure_kind,attempt_count,next_attempt_at,last_attempt_at,last_error,http_status,zatca_response,issued_at,deadline_at,prepared_by,created_at,updated_at,completed_at';
+const FAILURE_KINDS = ['transport', 'held'];
 
 class ZatcaStoreError extends Error {
   constructor(status, code, message, extra) { super(message); this.name = 'ZatcaStoreError'; this.status = status; this.code = code; if (extra) Object.assign(this, extra); }
@@ -197,12 +206,21 @@ function complianceSamples(seller, invoiceType, runId, now) {
   return out;
 }
 
-/* What a browser may see of a submission: never the XML itself (downloaded separately by an administrator). */
+/* What a browser may see of a submission: never the XML itself (downloaded separately by an administrator).
+   validation is ZATCA's own findings from the last answer; authority_status is its clearance / reporting word. */
 function publicSubmission(row, now) {
   if (!row) return null;
   const { signed_xml, cleared_xml, ...rest } = row;
   const open = ['queued', 'failed', 'submitted'].includes(row.status);
-  return { ...rest, deadline: row.mode === 'reporting' && open ? deadlineState(row, now) : null };
+  const summary = validationSummary(row.zatca_response);
+  return { ...rest, revision: row.revision || 1, supersedes_id: row.supersedes_id || null, failure_kind: row.status === 'failed' ? row.failure_kind || null : null,
+    authority_status: authorityStatus(row.zatca_response), validation: { status: summary.status, errors: summary.errors, warnings: summary.warnings },
+    deadline: row.mode === 'reporting' && open ? deadlineState(row, now) : null };
+}
+
+/* Why production refuses a document as test data; empty for an ordinary document. */
+function productionDocumentBlockers(document) {
+  return syntheticMarkers({ number: document?.input?.number, sellerName: document?.seller?.name, sellerVat: document?.seller?.vatNumber, buyerVat: document?.input?.customerVat });
 }
 
 /* ---------- the store ---------- */
@@ -224,6 +242,11 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
   async function deviceOf(environment) {
     return (await repo.getDevice(environment)) || { environment, status: 'not_configured', device_fields: {}, secrets: {} };
   }
+  /* Production never takes test data, whatever else is switched on. */
+  function refuseTestDataInProduction(environment, markers, verb) {
+    if (environment !== 'production' || !markers.length) return;
+    fail(409, 'TEST_DATA_IN_PRODUCTION', `This document is test data and is never ${verb} for ZATCA production: ${markers.map(m => m.en).join(' ')}`, { reasons: markers });
+  }
   const hasCsid = device => !!(device && device.status === 'onboarded' && device.certificate && device.secrets?.api_secret && device.secrets?.private_key);
 
   function deviceView(device, settings) {
@@ -241,6 +264,14 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       compliance_results: device.compliance_results || null,
       certificate: certificateFacts(device.certificate, now()),
       certificate_request_id: device.certificate_request_id || null,
+      certificate_health: certificateHealth(certificateFacts(device.certificate, now()), now()),
+      certificate_generation: Number(device.certificate_generation || 0),
+      /* A renewal that was started and not finished. The identity is the one the current certificate was issued for. */
+      renewal: {
+        started: !!(device.renewal_csr_pem && secrets.renewal_private_key), requested_at: device.renewal_requested_at || null,
+        identity: subject ? { organization_name: subject.organizationName, vat_number: subject.organizationIdentifier, device_name: subject.commonName, serial: subject.serialNumber, branch: subject.organizationUnitName } : null,
+        identity_matches_settings: !!current && sameFields(current, subject),
+      },
       secrets: { private_key: !!secrets.private_key, compliance_secret: !!secrets.compliance_secret, api_secret: !!secrets.api_secret },
       can_send: hasCsid(device),
       last_error: device.last_error || null, updated_at: device.updated_at || null,
@@ -251,7 +282,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
   async function status() {
     const [config, settings] = await Promise.all([repo.getConfig(), repo.getSettings()]);
     const devices = {};
-    for (const environment of ENVIRONMENTS) devices[environment] = deviceView(await deviceOf(environment), settings);
+    for (const environment of ENVIRONMENTS) devices[environment] = { ...deviceView(await deviceOf(environment), settings), certificate_history: await certificateHistory(environment) };
     const seller = sellerFromSettings(settings);
     const blockers = productionBlockers(config, environmentLabel);
     if (!devices.production.can_send) blockers.push({ code: 'NO_PRODUCTION_CSID', en: 'No production CSID: the production device is not onboarded.', ar: 'لا توجد شهادة إنتاج: جهاز الإنتاج غير مسجَّل.' });
@@ -267,7 +298,101 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       chain: { environment: config.active_environment, last_icv: Number(head?.last_icv || 0) },
       submissions: counts,
       deadlines: await deadlines(),
+      certificates: await certificateMonitor(),
     };
+  }
+
+  /* Expiry of every certificate that exists, for the settings page and the scheduler's answer. Real dates only. */
+  async function certificateMonitor() {
+    const config = await repo.getConfig();
+    const at = now();
+    const items = [];
+    for (const environment of ENVIRONMENTS) {
+      const device = await repo.getDevice(environment);
+      if (!device || !device.certificate) continue;
+      const health = certificateHealth(certificateFacts(device.certificate, at), at);
+      items.push({ environment, active: environment === config.active_environment, state: health.state, days_left: health.days_left, valid_to: health.valid_to,
+        renewal_started: !!device.renewal_csr_pem, en: health.en, ar: health.ar });
+    }
+    const active = items.find(i => i.active) || null;
+    return { as_of: at.toISOString(), thresholds_days: certificateHealth(null, at).thresholds, active_environment: config.active_environment,
+      active: active || { environment: config.active_environment, active: true, state: 'none', days_left: null, valid_to: null, renewal_started: false, en: 'No certificate.', ar: 'لا توجد شهادة.' },
+      items, attention: items.filter(i => needsAttention(i)).map(i => i.environment) };
+  }
+
+  /* The certificates a device has held: the active one and the retired ones, with the chain position at which each
+     became active. Public facts only. */
+  async function certificateHistory(environment) {
+    environmentOf(environment);
+    const rows = await repo.listCertificates(environment);
+    return rows.map(r => ({ id: r.id, generation: r.generation, status: r.status, origin: r.origin, first_icv: Number(r.first_icv || 0), activated_at: r.activated_at,
+      retired_at: r.retired_at || null, retired_reason: r.retired_reason || null, request_id: r.request_id || null, facts: certificateFacts(r.certificate, now()) }));
+  }
+
+  /* Renewal, step 1: a new key and a new CSR for the SAME device identity (the fields the current certificate was
+     issued for). No network. The current key and certificate keep signing until step 2 succeeds. */
+  async function startRenewal(environment, actor) {
+    environmentOf(environment);
+    const [device, settings] = await Promise.all([deviceOf(environment), repo.getSettings()]);
+    if (!hasCsid(device)) fail(409, 'NOT_ONBOARDED', 'Only an onboarded device has a certificate to renew. Finish onboarding first.');
+    if (!device.csr_subject) fail(409, 'NO_DEVICE_IDENTITY', 'The fields the current certificate was issued for are not on record. Onboard the device again instead.');
+    let pair; let csrPem;
+    try { pair = generateKeyPair(); csrPem = buildCsr({ ...device.csr_subject, environment }, pair.privateKeyPem); }
+    catch (error) {
+      if (error instanceof ZatcaCryptoError) fail(422, 'INVALID_CSR_FIELD', error.message, { field: error.field || null });
+      throw error;
+    }
+    if (!verifyCsr(csrPem)) fail(500, 'CSR_CHECK_FAILED', 'The generated CSR did not verify; nothing was saved.');
+    await repo.saveDevice(environment, { status: device.status, renewal_csr_pem: csrPem, renewal_requested_at: now().toISOString(), renewal_requested_by: actor || null },
+      { ...device.secrets, renewal_private_key: pair.privateKeyPem }, actor);
+    return deviceView(await deviceOf(environment), settings);
+  }
+
+  /* Renewal, step 2: the renewal CSR + a fresh one-time password, authenticated with the certificate being replaced.
+     On success the new certificate, key and secret replace the old ones in one statement and the old certificate is
+     retired (migration v22 keeps the history). The invoice chain is not touched: the next document continues the same
+     counter and previous hash. On any refusal the old certificate stays in use. */
+  async function completeRenewal(environment, otp, actor) {
+    environmentOf(environment);
+    const code = asciiDigits(otp).trim();
+    if (!/^\d{6}$/.test(code)) fail(400, 'INVALID_OTP', 'Enter the 6-digit one-time password from the Fatoora portal.');
+    const [config, device] = await Promise.all([repo.getConfig(), deviceOf(environment)]);
+    const target = targetFor(environment, config); // guards first
+    if (!hasCsid(device)) fail(409, 'NOT_ONBOARDED', 'Only an onboarded device has a certificate to renew.');
+    if (!device.renewal_csr_pem || !device.secrets?.renewal_private_key) fail(409, 'NO_RENEWAL', 'Start the renewal first: it creates the new CSR.');
+    const res = await api.renewProductionCsid(target, { token: device.certificate, secret: device.secrets.api_secret, csrBase64: csrToBase64(device.renewal_csr_pem), otp: code });
+    if (res.status !== 200 || !res.body?.binarySecurityToken || !res.body?.secret) {
+      const message = describeRefusal(res.status === 200 ? { status: 200, body: { message: 'The answer carried no CSID.' } } : res);
+      await repo.saveDevice(environment, { status: device.status, last_error: `Renewal: ${message}` }, undefined, actor);
+      fail(502, 'ZATCA_REFUSED', `The certificate was not renewed; the current one stays in use. ${message}`);
+    }
+    const token = String(res.body.binarySecurityToken);
+    if (!keyMatchesCertificate(device.secrets.renewal_private_key, certificateFromToken(token))) {
+      await repo.saveDevice(environment, { status: device.status, last_error: 'Renewal: the certificate ZATCA returned does not belong to the renewal key.' }, undefined, actor);
+      fail(502, 'CSID_KEY_MISMATCH', 'The certificate ZATCA returned does not belong to the renewal key; nothing was replaced.');
+    }
+    const facts = certificateFacts(token, now());
+    if (!facts || facts.unreadable || facts.expired) {
+      await repo.saveDevice(environment, { status: device.status, last_error: 'Renewal: the certificate ZATCA returned is not valid.' }, undefined, actor);
+      fail(502, 'INVALID_CSID', 'The certificate ZATCA returned is not valid; nothing was replaced.');
+    }
+    const { renewal_private_key: renewalKey, ...kept } = device.secrets;
+    const replaced = await repo.replaceDeviceCertificate(environment, Number(device.certificate_generation || 0), {
+      status: 'onboarded', certificate: token, certificate_request_id: String(res.body.requestID ?? ''), certificate_expires_at: facts.valid_to,
+      csr_pem: device.renewal_csr_pem, last_error: null,
+    }, { ...kept, private_key: renewalKey, api_secret: String(res.body.secret) }, actor);
+    if (!replaced) fail(409, 'CERTIFICATE_CHANGED', 'The certificate of this device changed while the renewal was running. Nothing was replaced here; check the device before trying again.');
+    return deviceView(await deviceOf(environment), await repo.getSettings());
+  }
+
+  /* Drops a renewal that was started and not finished. The current certificate is unaffected. */
+  async function cancelRenewal(environment, actor) {
+    environmentOf(environment);
+    const device = await deviceOf(environment);
+    if (!device.renewal_csr_pem && !device.secrets?.renewal_private_key) fail(409, 'NO_RENEWAL', 'No renewal is in progress.');
+    const { renewal_private_key: dropped, ...kept } = device.secrets || {};
+    await repo.saveDevice(environment, { status: device.status, renewal_csr_pem: null, renewal_requested_at: null, renewal_requested_by: null }, kept, actor);
+    return deviceView(await deviceOf(environment), await repo.getSettings());
   }
 
   async function saveDeviceFields(environment, body, actor) {
@@ -302,6 +427,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     await repo.saveDevice(environment, {
       status: 'csr_generated', csr_pem: csrPem, csr_subject: fields, compliance_certificate: null, compliance_request_id: null, compliance_results: null,
       certificate: null, certificate_request_id: null, certificate_expires_at: null, last_error: null,
+      renewal_csr_pem: null, renewal_requested_at: null, renewal_requested_by: null,
     }, { private_key: pair.privateKeyPem }, actor);
     return deviceView(await deviceOf(environment), settings);
   }
@@ -333,7 +459,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
   }
 
   /* Signs one document on the environment's chain head and stores it. Retries when another document took the head. */
-  async function signAndCommit({ environment, mode, documentType, key, invoiceId, noteId, input, seller, certificate, privateKey, actor }) {
+  async function signAndCommit({ environment, mode, documentType, key, invoiceId, noteId, input, seller, certificate, privateKey, actor, commit = payload => repo.commitSubmission(payload) }) {
     for (let attempt = 0; attempt < MAX_CHAIN_RETRIES; attempt++) {
       const head = await repo.getChainHead(environment);
       if (!head) fail(503, 'STORAGE_UNAVAILABLE', 'The invoice chain is not available (migration v15 not applied?).');
@@ -344,7 +470,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       if (!verifySignedInvoice({ xml: signed.xml, certificatePem: certificate }).valid) fail(500, 'SIGNATURE_CHECK_FAILED', 'The signed document did not verify. Nothing was stored.');
       const issuedAt = new Date(`${built.model.date}T${built.model.time}+03:00`);
       const resolvedMode = mode || (built.model.standard ? 'clearance' : 'reporting');
-      const result = await repo.commitSubmission({
+      const result = await commit({
         environment, mode: resolvedMode, document_type: documentType, document_key: key, invoice_id: invoiceId || null, note_id: noteId || null,
         document_number: String(input.number), document_uuid: input.uuid, icv: Number(head.last_icv) + 1, previous_hash: head.last_hash,
         invoice_hash: signed.invoiceHash, qr: signed.qr, signed_xml: signed.xml, issued_at: issuedAt.toISOString(),
@@ -352,6 +478,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       });
       if (result.outcome === 'created') return { created: true, submission: result.submission };
       if (result.outcome === 'exists') return { created: false, submission: result.submission };
+      if (result.outcome === 'not_rejected') fail(409, 'NOT_REJECTED', `Only a document ZATCA rejected can be re-issued; this one is ${result.status}.`);
     }
     return fail(503, 'CHAIN_BUSY', 'Other documents were being signed at the same moment. Try again.');
   }
@@ -367,14 +494,16 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       try { same = invoiceHash(outcome.clearedXml) === submission.invoice_hash; } catch { same = false; }
       if (!same) error = 'The cleared XML returned by ZATCA does not hash to the submitted invoice hash; check it before sharing.';
     }
-    const retryable = outcome.status === 'failed' && submission.mode !== 'compliance' && submission.attempt_count < MAX_ATTEMPTS;
+    // Only a transport failure (no verdict from ZATCA) is ever sent again by itself; anything else waits for a person.
+    const failureKind = outcome.status === 'failed' ? (outcome.automatic ? 'transport' : 'held') : null;
+    const retryable = failureKind === 'transport' && submission.mode !== 'compliance' && submission.attempt_count < MAX_ATTEMPTS;
     const final = outcome.status !== 'failed';
     const saved = await repo.finishSubmission(submission.id, submission.attempt_count, {
-      status: outcome.status, http_status: outcome.httpStatus, zatca_response: outcome.response, last_error: error || null,
+      status: outcome.status, failure_kind: failureKind, http_status: outcome.httpStatus, zatca_response: outcome.response, last_error: error || null,
       ...(outcome.clearedXml ? { cleared_xml: outcome.clearedXml } : {}),
       next_attempt_at: retryable ? new Date(at.getTime() + backoffMs(submission.attempt_count)).toISOString() : null,
       completed_at: final ? at.toISOString() : null,
-    });
+    }, { authority_status: authorityStatus(res && res.body), messages: validationMessages(res && res.body) });
     return saved || { ...submission, status: outcome.status };
   }
 
@@ -456,8 +585,9 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       if (blockers.length) fail(409, 'PRODUCTION_DISABLED', `ZATCA production is off: ${blockers.map(b => b.en).join(' ')} Nothing was prepared.`, { reasons: blockers });
     }
     const document = await repo.loadDocument(ref); // refuses anything that is not a posted native document
-    const existing = await repo.findSubmission(environment, document.key);
+    const existing = await repo.findLatestSubmission(environment, document.key);
     if (existing) return { created: false, submission: publicSubmission(existing, now()) };
+    refuseTestDataInProduction(environment, productionDocumentBlockers(document), 'prepared');
     const device = await deviceOf(environment);
     if (!device.certificate || !device.secrets?.private_key) fail(409, 'NOT_ONBOARDED', `The ${environment} device has no CSID certificate to sign with. Nothing was prepared.`);
     const facts = certificateFacts(device.certificate, now());
@@ -481,6 +611,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     if (submission.status === 'rejected') fail(409, 'REJECTED_FINAL', 'ZATCA rejected this document. It is never sent again as it is.');
     const config = await repo.getConfig();
     const target = targetFor(submission.environment, config); // production and test-database guards
+    refuseTestDataInProduction(submission.environment, syntheticMarkersOfXml(submission.document_number, submission.signed_xml), 'sent');
     const device = await deviceOf(submission.environment);
     if (!hasCsid(device)) {
       const noted = await repo.noteSubmission(submission.id, { last_error: 'not onboarded' });
@@ -537,12 +668,125 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       q: String(filters.q || '').replace(/[%_,()\\*]/g, '').trim().slice(0, 60) || null,
       limit: Math.min(Math.max(Number(filters.limit) || 25, 1), 100), offset: Math.max(Number(filters.offset) || 0, 0),
     };
+    const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+    clean.failure_kind = FAILURE_KINDS.includes(filters.failure_kind) ? filters.failure_kind : null;
+    clean.from = day(filters.from); clean.to = day(filters.to);
     const { rows, total } = await repo.listSubmissions(clean);
-    return { submissions: rows.map(r => publicSubmission(r, now())), total, limit: clean.limit, offset: clean.offset };
+    return { submissions: await withNextStep(rows), total, limit: clean.limit, offset: clean.offset };
+  }
+
+  /* Public rows with what replaced each rejected one and the next step for each. */
+  async function withNextStep(rows) {
+    const rejected = rows.filter(r => r.status === 'rejected').map(r => r.id);
+    const successors = rejected.length ? await repo.listSuccessors(rejected) : [];
+    const byOld = new Map(successors.map(s => [s.supersedes_id, s]));
+    return rows.map(r => {
+      const view = publicSubmission(r, now());
+      const next = byOld.get(r.id) || null;
+      const guidance = correctionGuidance(view, { replacedBy: next, maxAttempts: MAX_ATTEMPTS });
+      return { ...view, replaced_by: next ? { id: next.id, revision: next.revision, icv: next.icv, status: next.status } : null,
+        next_step: { code: guidance.code, tone: guidance.tone, title: guidance.title, actions: view.mode === 'compliance' ? { retry: false, reissue: false, reissue_needs_confirmation: false } : guidance.actions } };
+    });
   }
 
   async function historyForInvoice(invoiceId) {
-    return (await repo.listForInvoice(String(invoiceId))).map(r => publicSubmission(r, now()));
+    return withNextStep(await repo.listForInvoice(String(invoiceId)));
+  }
+
+  /* Where a stored document sits on the chain: its counter, the head, and whether its previous hash really is the
+     hash of the document before it. */
+  async function chainPosition(row) {
+    const head = await repo.getChainHead(row.environment);
+    const icv = Number(row.icv);
+    const before = icv > 1 ? await repo.getByIcv(row.environment, icv - 1) : null;
+    const linked = icv === 1 ? row.previous_hash === INITIAL_PIH : !!before && before.invoice_hash === row.previous_hash;
+    return { environment: row.environment, icv, head_icv: Number(head?.last_icv || 0), is_head: Number(head?.last_icv || 0) === icv, first: icv === 1,
+      previous: before ? { icv: icv - 1, document_number: before.document_number } : null, linked };
+  }
+
+  /* One submission with everything a person needs to act on it: ZATCA's messages per attempt, its revisions, its
+     place on the chain and the next step. Never the XML. */
+  async function submissionDetail(id) {
+    const row = await repo.getSubmission(id);
+    if (!row) fail(404, 'NOT_FOUND', 'Submission not found.');
+    const [events, revisions, chain] = await Promise.all([repo.listEvents(row.id), repo.listRevisions(row.environment, row.root_key || row.document_key), chainPosition(row)]);
+    const [view] = await withNextStep([row]);
+    const next = revisions.find(r => r.supersedes_id === row.id) || null;
+    const guidance = row.mode === 'compliance' ? null : correctionGuidance(view, { replacedBy: next, maxAttempts: MAX_ATTEMPTS });
+    return { submission: view, chain, guidance,
+      events: events.map(e => ({ id: e.id, event: e.event, attempt: e.attempt ?? null, outcome: e.outcome || null, failure_kind: e.failure_kind || null, http_status: e.http_status ?? null,
+        authority_status: e.authority_status || null, messages: Array.isArray(e.messages) ? e.messages : [], detail: e.detail || null, at: e.created_at })),
+      revisions: revisions.map(r => ({ id: r.id, revision: r.revision || 1, icv: Number(r.icv), status: r.status, created_at: r.created_at, supersedes_id: r.supersedes_id || null })) };
+  }
+
+  /* What the invoice screen shows for one document (the invoice, its full credit note, or one of its notes) in the
+     active environment. Read-only; ref as for prepareSubmission. */
+  async function documentStatus(ref) {
+    const config = await repo.getConfig();
+    const environment = config.active_environment;
+    const base = { environment, eligible: true, reason: null, document: null, prepared: false, submission: null, chain: null, guidance: null, revisions: [], signing: null };
+    let document;
+    try { document = await repo.loadDocument(ref); }
+    catch (error) {
+      if (error instanceof ZatcaStoreError && (error.code === 'NOT_NATIVE' || error.code === 'NOT_POSTED')) {
+        const ar = error.code === 'NOT_NATIVE' ? 'المستندات المستوردة من SmartLife لا تُرسل إلى هيئة الزكاة من هذا التطبيق.' : 'يُجهَّز المستند لهيئة الزكاة بعد ترحيله فقط.';
+        return { ...base, eligible: false, reason: { code: error.code, en: error.message, ar } };
+      }
+      throw error;
+    }
+    const device = await deviceOf(environment);
+    const health = certificateHealth(certificateFacts(device.certificate, now()), now());
+    const signing = { can_sign: !!(device.certificate && device.secrets?.private_key) && !['expired', 'unreadable', 'none'].includes(health.state), can_send: hasCsid(device), certificate: { state: health.state, days_left: health.days_left, valid_to: health.valid_to } };
+    const info = { kind: document.kind, number: String(document.input.number), key: document.key, standard: !!document.input.customerVat };
+    const revisions = await repo.listRevisions(environment, document.key);
+    const latest = revisions.length ? revisions[revisions.length - 1] : null;
+    if (!latest) return { ...base, document: info, signing, guidance: correctionGuidance(null) };
+    const [view] = await withNextStep([latest]);
+    return { ...base, document: info, prepared: true, submission: view, chain: await chainPosition(latest), signing,
+      guidance: correctionGuidance(view, { replacedBy: null, maxAttempts: MAX_ATTEMPTS }),
+      revisions: revisions.map(r => ({ id: r.id, revision: r.revision || 1, icv: Number(r.icv), status: r.status, created_at: r.created_at })) };
+  }
+
+  /* After a rejection: builds and signs the same native document again on the current chain head and stores it as
+     the next revision. Idempotent: a rejected document that already has its replacement returns that replacement.
+     confirm: required when ZATCA's findings point at the document's own content (a re-issue would repeat it). */
+  async function reissue(id, { confirm = false } = {}, actor) {
+    const old = await repo.getSubmission(id);
+    if (!old) fail(404, 'NOT_FOUND', 'Submission not found.');
+    if (old.mode === 'compliance') fail(409, 'COMPLIANCE_SAMPLE', 'Compliance samples are not re-issued; run the compliance check again.');
+    const config = await repo.getConfig();
+    const environment = old.environment;
+    if (environment !== config.active_environment) fail(409, 'NOT_ACTIVE_ENVIRONMENT', `This document belongs to ${environment}; the active environment is ${config.active_environment}. Nothing was prepared.`);
+    if (environment === 'production') {
+      const blockers = productionBlockers(config, environmentLabel);
+      if (blockers.length) fail(409, 'PRODUCTION_DISABLED', `ZATCA production is off: ${blockers.map(b => b.en).join(' ')} Nothing was prepared.`, { reasons: blockers });
+    }
+    const [successor] = await repo.listSuccessors([old.id]);
+    if (successor) return { created: false, submission: (await withNextStep([successor]))[0] };
+    if (old.status !== 'rejected') fail(409, 'NOT_REJECTED', `Only a document ZATCA rejected can be re-issued; this one is ${old.status}.`);
+    const guidance = correctionGuidance(publicSubmission(old, now()), { maxAttempts: MAX_ATTEMPTS });
+    if (guidance.actions.reissue_needs_confirmation && !confirm) {
+      fail(409, 'CONFIRM_REISSUE', `${guidance.title.en} Re-issuing signs the same content again with a new counter. Confirm to do it anyway.`, { guidance: { code: guidance.code, title: guidance.title, steps: guidance.steps } });
+    }
+    const ref = { invoiceId: old.invoice_id, noteId: old.note_id || null, doc: old.document_type === 'credit_note' && !old.note_id ? 'credit_note' : 'invoice' };
+    const document = await repo.loadDocument(ref); // the posted document as it is, with the seller details of Settings as they are now
+    const rootKey = old.root_key || old.document_key;
+    if (document.key !== rootKey) fail(409, 'DOCUMENT_MISMATCH', 'The stored submission does not belong to this document. Nothing was prepared.');
+    refuseTestDataInProduction(environment, productionDocumentBlockers(document), 'prepared');
+    const device = await deviceOf(environment);
+    if (!device.certificate || !device.secrets?.private_key) fail(409, 'NOT_ONBOARDED', `The ${environment} device has no CSID certificate to sign with. Nothing was prepared.`);
+    const facts = certificateFacts(device.certificate, now());
+    if (!facts || facts.unreadable) fail(409, 'NOT_ONBOARDED', 'The stored CSID certificate cannot be read. Nothing was prepared.');
+    if (facts.expired) fail(409, 'CERTIFICATE_EXPIRED', `The ${environment} CSID certificate expired on ${facts.valid_to.slice(0, 10)}. Nothing was prepared.`);
+    const revision = Number(old.revision || 1) + 1;
+    const result = await signAndCommit({
+      environment, documentType: document.kind, key: `${rootKey}#r${revision}`, invoiceId: document.inv.id, noteId: document.note ? document.note.id : null,
+      // A new XML document is a new instance: it carries its own UUID, derived from the document and the revision.
+      input: { ...document.input, uuid: derivedUuid(`${rootKey}:revision:${revision}`) }, seller: document.seller,
+      certificate: certificateFromToken(device.certificate), privateKey: device.secrets.private_key, actor,
+      commit: payload => repo.reissueSubmission({ ...payload, supersedes_id: old.id }),
+    });
+    return { created: result.created, submission: (await withNextStep([result.submission]))[0] };
   }
 
   /* kind: 'signed' (what was sent) or 'cleared' (what ZATCA returned for a standard document). */
@@ -555,7 +799,8 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
   }
 
   return { status, saveDeviceFields, generateCsr, requestComplianceCsid, runComplianceChecks, requestProductionCsid, switchEnvironment,
-    prepareSubmission, submit, processDue, deadlines, listSubmissions, historyForInvoice, xmlOf };
+    prepareSubmission, submit, processDue, deadlines, listSubmissions, historyForInvoice, xmlOf,
+    certificateMonitor, certificateHistory, startRenewal, completeRenewal, cancelRenewal, submissionDetail, documentStatus, reissue };
 }
 
 /* ---------- Supabase storage ---------- */
@@ -568,7 +813,10 @@ function supabaseRepository(sb) {
     const message = String(error.message || '');
     console.error('[zatca store]', what, message.slice(0, 300));
     if (/ACC:ZATCA_PRODUCTION_DISABLED/.test(message)) throw new ZatcaStoreError(409, 'PRODUCTION_DISABLED', 'ZATCA production is off in the database. Nothing was sent.');
-    throw new ZatcaStoreError(503, 'STORAGE_UNAVAILABLE', 'ZATCA storage is not available (is migration v15 applied?).');
+    if (/ACC:ZATCA_SYNTHETIC_DOCUMENT/.test(message)) throw new ZatcaStoreError(409, 'TEST_DATA_IN_PRODUCTION', 'The database refused this document for ZATCA production: it carries a test marker. Nothing was sent.');
+    if (/ACC:ZATCA_NOT_NATIVE/.test(message)) throw new ZatcaStoreError(409, 'NOT_NATIVE', 'The database refused this document: only posted documents created in this app are submitted to ZATCA.');
+    if (/ACC:ZATCA_NOT_REISSUABLE|ACC:ZATCA_SUBMISSION_NOT_FOUND/.test(message)) throw new ZatcaStoreError(409, 'NOT_REISSUABLE', 'This document cannot be re-issued.');
+    throw new ZatcaStoreError(503, 'STORAGE_UNAVAILABLE', 'ZATCA storage is not available (are migrations v15 and v22 applied?).');
   };
   return {
     async getConfig() {
@@ -617,6 +865,53 @@ function supabaseRepository(sb) {
       check(error, 'find submission');
       return data || null;
     },
+    /* The newest revision of a document (the first one, or the replacement of a rejected one). */
+    async findLatestSubmission(environment, rootKey) {
+      const { data, error } = await sb.from('acc_zatca_submissions').select(SUBMISSION_COLUMNS).eq('environment', environment).eq('root_key', rootKey).order('revision', { ascending: false }).limit(1);
+      check(error, 'find latest submission');
+      return (data && data[0]) || null;
+    },
+    async listRevisions(environment, rootKey) {
+      const { data, error } = await sb.from('acc_zatca_submissions').select(SUBMISSION_COLUMNS).eq('environment', environment).eq('root_key', rootKey).order('revision', { ascending: true }).limit(100);
+      check(error, 'revisions');
+      return data || [];
+    },
+    async listSuccessors(ids) {
+      const clean = (ids || []).filter(id => /^[0-9a-f-]{36}$/i.test(String(id)));
+      if (!clean.length) return [];
+      const { data, error } = await sb.from('acc_zatca_submissions').select(SUBMISSION_COLUMNS).in('supersedes_id', clean);
+      check(error, 'successors');
+      return data || [];
+    },
+    async getByIcv(environment, icv) {
+      const { data, error } = await sb.from('acc_zatca_submissions').select('id,icv,invoice_hash,document_number').eq('environment', environment).eq('icv', icv).maybeSingle();
+      check(error, 'chain neighbour');
+      return data || null;
+    },
+    async reissueSubmission(payload) {
+      const { data, error } = await sb.rpc('acc_zatca_reissue_submission', { p: payload });
+      check(error, 'reissue submission');
+      return data;
+    },
+    async listEvents(submissionId) {
+      const { data, error } = await sb.from('acc_zatca_submission_events').select('id,event,attempt,outcome,failure_kind,http_status,authority_status,messages,detail,created_at')
+        .eq('submission_id', submissionId).order('id', { ascending: true }).limit(200);
+      check(error, 'submission events');
+      return data || [];
+    },
+    async listCertificates(environment) {
+      const { data, error } = await sb.from('acc_zatca_certificates').select('id,generation,certificate,request_id,valid_to,status,origin,first_icv,activated_at,retired_at,retired_reason')
+        .eq('environment', environment).order('generation', { ascending: false }).limit(50);
+      check(error, 'certificates');
+      return data || [];
+    },
+    /* Replaces the certificate only if it is still the one the caller saw (generation). Returns false otherwise. */
+    async replaceDeviceCertificate(environment, generation, patch, secrets, actor) {
+      const row = { ...patch, updated_by: actor || null, updated_at: new Date().toISOString(), ...encryptSecrets(secrets) };
+      const { data, error } = await sb.from('acc_zatca_devices').update(row).eq('environment', environment).eq('certificate_generation', generation).select('environment');
+      check(error, 'replace certificate');
+      return !!(data && data.length);
+    },
     async commitSubmission(payload) {
       const { data, error } = await sb.rpc('acc_zatca_commit_submission', { p: payload });
       check(error, 'commit submission');
@@ -633,9 +928,9 @@ function supabaseRepository(sb) {
       check(error, 'claim submission');
       return data;
     },
-    async finishSubmission(id, attemptCount, patch) {
-      const { data, error } = await sb.from('acc_zatca_submissions').update({ ...patch, updated_at: new Date().toISOString() })
-        .eq('id', id).eq('status', 'submitted').eq('attempt_count', attemptCount).select(SUBMISSION_COLUMNS).maybeSingle();
+    /* The outcome of one attempt and its log row, in one transaction (acc_zatca_finish_submission, migration v22). */
+    async finishSubmission(id, attemptCount, patch, log = {}) {
+      const { data, error } = await sb.rpc('acc_zatca_finish_submission', { p_id: id, p_attempt: attemptCount, p: { ...patch, authority_status: log.authority_status || null, messages: log.messages || [] } });
       check(error, 'finish submission');
       return data || null;
     },
@@ -648,9 +943,11 @@ function supabaseRepository(sb) {
     async listDue(environment, at, maxAttempts, limit) {
       const { data, error } = await sb.from('acc_zatca_submissions').select('id,document_number,status,attempt_count,next_attempt_at')
         .eq('environment', environment).in('mode', ['reporting', 'clearance']).in('status', ['queued', 'failed']).lt('attempt_count', maxAttempts)
-        .or(`next_attempt_at.is.null,next_attempt_at.lte.${at}`).order('deadline_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(limit);
+        // queued, or failed with a wait that is over. A failed row without a next attempt (held for a person, or
+        // attempts used up) is left out here, in the query, so that such rows can never crowd out the ones that are due.
+        .or(`status.eq.queued,next_attempt_at.lte.${at}`).order('deadline_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(limit);
       check(error, 'due submissions');
-      return (data || []).filter(r => r.status === 'queued' || r.next_attempt_at); // a failed row without a next attempt has used up its attempts
+      return (data || []).filter(r => r.status === 'queued' || r.next_attempt_at);
     },
     async listOpenReporting(environment) {
       const { data, error } = await sb.from('acc_zatca_submissions').select('id,document_number,document_type,status,attempt_count,deadline_at')
@@ -660,8 +957,10 @@ function supabaseRepository(sb) {
     },
     async listSubmissions(f) {
       let query = sb.from('acc_zatca_submissions').select(SUBMISSION_COLUMNS, { count: 'exact' });
-      for (const key of ['environment', 'status', 'mode', 'document_type']) if (f[key]) query = query.eq(key, f[key]);
+      for (const key of ['environment', 'status', 'mode', 'document_type', 'failure_kind']) if (f[key]) query = query.eq(key, f[key]);
       if (f.q) query = query.ilike('document_number', `%${f.q}%`);
+      if (f.from) query = query.gte('created_at', `${f.from}T00:00:00Z`);
+      if (f.to) query = query.lte('created_at', `${f.to}T23:59:59.999Z`);
       const { data, error, count } = await query.order('created_at', { ascending: false }).range(f.offset, f.offset + f.limit - 1);
       check(error, 'list submissions');
       return { rows: data || [], total: count ?? (data || []).length };
@@ -690,7 +989,8 @@ function zatcaStoreFor(sb) {
 
 module.exports = {
   ZatcaStoreError, createZatcaStore, supabaseRepository, zatcaStoreFor,
-  MAX_ATTEMPTS, BACKOFF_BASE_MS, BACKOFF_CAP_MS, STALE_ATTEMPT_SECONDS, REPORTING_WINDOW_MS, DEVICE_STATUSES, SUBMISSION_STATUSES, SUBMISSION_COLUMNS, DEVICE_FIELDS,
+  MAX_ATTEMPTS, BACKOFF_BASE_MS, BACKOFF_CAP_MS, STALE_ATTEMPT_SECONDS, REPORTING_WINDOW_MS, DEVICE_STATUSES, SUBMISSION_STATUSES, SUBMISSION_COLUMNS, DEVICE_FIELDS, FAILURE_KINDS,
+  productionDocumentBlockers,
   backoffMs, reportingDeadline, deadlineState, validateDeviceFields, csrRequirements, csrFieldsFrom, certificateFromToken, certificateFacts,
   keyMatchesCertificate, productionBlockers, complianceSamples, publicSubmission,
 };
