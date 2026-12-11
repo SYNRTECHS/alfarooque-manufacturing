@@ -7,7 +7,7 @@
    Filters live in the URL query, so a bookmark or a link from the dashboard reopens the same view. Rows link by id
    (doc_key), never by number. */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLiveData } from '@/lib/useLiveData';
 import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, GlassModal, GlassField, toast, GlassTh, GlassTd } from '@/components/glass';
@@ -16,6 +16,7 @@ import DateFilter, { dateFilterLabel } from '@/components/DateFilter';
 import { resolveDateRange } from '@/lib/resolveDateRange';
 import ListPagination from '@/components/ListPagination';
 import { useLanguage } from '@/lib/i18n';
+import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 
 const STATUSES = ['Draft', 'Posted', 'Unpaid', 'Partially Paid', 'Paid', 'Reversed'];
 const STATUS_AR = { Draft: 'مسودة', Posted: 'مرحّلة', Unpaid: 'غير مدفوعة', 'Partially Paid': 'مدفوعة جزئياً', Paid: 'مدفوعة', Reversed: 'معكوسة' };
@@ -37,6 +38,207 @@ const REASONS = {
 
 function statusTone(s) { return s === 'Paid' ? 'success' : s === 'Reversed' ? 'error' : s === 'Draft' ? 'neutral' : 'info'; }
 function fmt(n) { return Number(n || 0).toLocaleString('en-SA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+/* Settling an imported SmartLife document here after the cutover (supabase/acc-schema-v19-source-settlements.sql).
+   The register row says what was settled here (settlement_state); the dialog below asks the server what is open and
+   whether a settlement may be recorded, so the reasons shown are the server's own. */
+const SETTLEMENT_STATE = {
+  partial: ['Part settled here', 'مسدد جزئياً هنا', 'cyan'],
+  settled: ['Settled here', 'مسدد هنا', 'emerald'],
+  over_settled: ['Over-settled — review', 'تسوية زائدة — راجع', 'red'],
+};
+const SETTLEMENT_KIND = {
+  receipt: ['Receipt', 'قبض'], payment: ['Payment', 'دفعة'],
+  credit_payout: ['Credit paid out', 'صرف رصيد دائن'], credit_receipt: ['Credit received', 'استلام رصيد دائن'],
+};
+const AMOUNT_RE = /^\d{1,13}(\.\d{1,2})?$/;
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+/* What the row action does, from the sign of what is still open: [English, Arabic]. */
+function settleActionLabel(sale, open) {
+  if (open > 0) return sale ? ['Receive', 'قبض'] : ['Pay', 'دفع'];
+  if (open < 0) return sale ? ['Pay out credit', 'صرف الرصيد الدائن'] : ['Receive credit', 'استلام الرصيد الدائن'];
+  return ['Settlements', 'التسويات'];
+}
+
+function SettlementDialog({ row, sale, lang, onClose, onChanged }) {
+  const L = (en, ar) => (lang === 'ar' ? ar : en);
+  const api = `/api/smartlife/${sale ? 'sales-invoices' : 'purchases'}/${encodeURIComponent(row.external_id)}/settlements`;
+  const [info, setInfo] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [form, setForm] = useState({ amount: '', date: localToday(), account_key: 'bank', reference: '', note: '' });
+  const [key, setKey] = useState(() => newIdempotencyKey());
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [reversing, setReversing] = useState(null); // { id, reason }
+
+  const apply = useCallback(next => {
+    setInfo(next);
+    setForm(f => ({ ...f, amount: next.can_settle ? next.max_amount : '' }));
+  }, []);
+  const load = useCallback(async () => {
+    setLoadError('');
+    try { apply(await documentRequest(api, 'GET')); }
+    catch (e) { setLoadError(e.message || L('Could not load this document.', 'تعذر تحميل هذا المستند.')); }
+  }, [api, apply]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [load]);
+
+  const mayRecord = !!info?.permissions?.record;
+  const open = Number(info?.open_amount || 0);
+  const credit = open < 0;
+  const canRecord = !!info?.can_settle && mayRecord;
+  const amountText = String(form.amount).trim();
+  const amountProblem = !canRecord || !amountText ? ''
+    : !AMOUNT_RE.test(amountText) || Number(amountText) <= 0 ? L('Enter an amount above zero with at most 2 decimals.', 'أدخل مبلغاً أكبر من صفر بخانتين عشريتين على الأكثر.')
+      : Number(amountText) > Number(info.max_amount) ? L(`The most that can be recorded is ${fmt(info.max_amount)}.`, `أقصى مبلغ يمكن تسجيله هو ${fmt(info.max_amount)}.`)
+        : info.cutover_date && form.date && form.date < info.cutover_date ? L(`The date cannot be before the cutover date (${info.cutover_date}).`, `لا يمكن أن يسبق التاريخ تاريخ التحويل (${info.cutover_date}).`) : '';
+  const verb = !info ? ['', ''] : credit ? (sale ? ['Pay out', 'صرف'] : ['Receive back', 'استلام']) : (sale ? ['Record receipt', 'تسجيل قبض'] : ['Record payment', 'تسجيل دفعة']);
+  const blockedText = info?.blocked ? L(info.blocked.message, info.blocked.message_ar || info.blocked.message) : '';
+
+  async function record(e) {
+    e.preventDefault();
+    if (!canRecord || busy || amountProblem || !amountText) return;
+    setBusy(true); setFormError('');
+    try {
+      const r = await documentRequest(api, 'POST', { amount: amountText, date: form.date, account_key: form.account_key, reference: form.reference, note: form.note }, key);
+      toast(`${r.payment?.payment_number || ''} ${L('recorded', 'تم التسجيل')}`.trim(), 'success');
+      setKey(newIdempotencyKey());
+      setForm(f => ({ ...f, reference: '', note: '' }));
+      if (r.settlement) apply({ ...r.settlement, permissions: info.permissions, opening_balance_posted: info.opening_balance_posted }); else await load();
+      onChanged();
+    } catch (err) {
+      /* The same key is kept: if the first request did reach the server, the retry returns that settlement. */
+      setFormError(err.message || L('The settlement could not be recorded.', 'تعذر تسجيل التسوية.'));
+      if (err.status === 409) load();
+    } finally { setBusy(false); }
+  }
+
+  async function reverse() {
+    if (!reversing || !reversing.reason.trim() || busy) return;
+    setBusy(true); setFormError('');
+    try {
+      const r = await documentRequest(`${api}/${encodeURIComponent(reversing.id)}/reverse`, 'POST', { reason: reversing.reason.trim() });
+      toast(`${r.payment?.payment_number || ''} ${L('reversed', 'تم العكس')}`.trim(), 'success');
+      setReversing(null);
+      if (r.settlement) apply({ ...r.settlement, permissions: info.permissions, opening_balance_posted: info.opening_balance_posted }); else await load();
+      onChanged();
+    } catch (err) { setFormError(err.message || L('The settlement could not be reversed.', 'تعذر عكس التسوية.')); }
+    finally { setBusy(false); }
+  }
+
+  const figure = (label, value, strong) => (
+    <div className="rounded-xl border border-[color:var(--bd)] p-2.5">
+      <div className="text-[11px] text-[color:var(--tx-3)]">{label}</div>
+      <div className={`tabular-nums ${strong ? 'text-base font-semibold text-[color:var(--tx)]' : 'text-sm text-[color:var(--tx)]'}`} dir="ltr">{value}</div>
+    </div>
+  );
+  const title = `${L('SmartLife', 'سمارت لايف')} ${sale ? L('sales invoice', 'فاتورة مبيعات') : L('purchase invoice', 'فاتورة مشتريات')} ${row.number || row.external_id}`;
+
+  return (
+    <GlassModal title={title} onClose={onClose} footer={
+      <div className="flex w-full flex-wrap justify-end gap-2">
+        <GlassButton variant="secondary" onClick={onClose}>{L('Close', 'إغلاق')}</GlassButton>
+        {canRecord && <GlassButton type="submit" form="source-settlement-form" disabled={busy || !amountText || !!amountProblem}>{busy ? L('Saving…', 'جارٍ الحفظ…') : L(verb[0], verb[1])}</GlassButton>}
+      </div>}>
+      {!info && !loadError && <p role="status" className="py-6 text-center text-sm text-[color:var(--tx-3)]">{L('Loading…', 'جارٍ التحميل…')}</p>}
+      {loadError && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-[color:var(--tx)]">{loadError} <button type="button" className="underline" onClick={load}>{L('Retry', 'إعادة المحاولة')}</button></div>}
+      {info && (
+        <div className="grid gap-4">
+          <p className="text-xs text-[color:var(--tx-3)]">{info.document.party || '—'} · <span dir="ltr">{info.document.date || '—'}</span></p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {figure(L('Total', 'الإجمالي'), `${info.document.currency} ${fmt(info.document.total_amount)}`)}
+            {figure(L('Paid in SmartLife', 'المدفوع في سمارت لايف'), fmt(info.document.smartlife_paid_amount))}
+            {figure(L('Recorded here', 'المسجل هنا'), fmt(info.settled_amount))}
+            {figure(credit ? (sale ? L('Credit owed to the customer', 'رصيد دائن للعميل') : L('Credit owed by the supplier', 'رصيد دائن على المورد')) : L('Open amount', 'المبلغ المفتوح'), fmt(Math.abs(open)), true)}
+          </div>
+
+          {info.over_settled && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-[color:var(--tx)]">{blockedText}</div>}
+          {!info.over_settled && info.blocked && <div role="status" className="rounded-xl border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx)]">{blockedText}</div>}
+          {info.can_settle && !mayRecord && <div role="status" className="rounded-xl border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx)]">{L('You can view this document, but recording money needs the Record payment permission.', 'يمكنك عرض هذا المستند، لكن تسجيل المبالغ يتطلب صلاحية تسجيل الدفعات.')}</div>}
+          {info.can_settle && info.opening_balance_posted === false && <p className="text-xs text-[color:var(--tx-3)]">{L('Opening balances have not been posted yet. Until they are, the ledger\'s receivables and payables do not hold the balance being settled.', 'لم تُرحَّل الأرصدة الافتتاحية بعد. إلى أن تُرحَّل لا تتضمن ذمم الأستاذ الرصيد الجاري تسويته.')}</p>}
+
+          {canRecord && (
+            <form id="source-settlement-form" onSubmit={record} className="grid gap-3" noValidate>
+              <p className="text-xs text-[color:var(--tx-3)]">{credit
+                ? (sale ? L('Pays the customer\'s credit out: cash or bank goes down, receivables go up towards zero.', 'يصرف الرصيد الدائن للعميل: ينقص النقد أو البنك وترتفع الذمم المدينة نحو الصفر.')
+                  : L('Receives the supplier\'s credit back: cash or bank goes up, payables go up towards zero.', 'يستلم الرصيد الدائن من المورد: يزيد النقد أو البنك وترتفع الذمم الدائنة نحو الصفر.'))
+                : (sale ? L('Receives money against this invoice: cash or bank goes up, receivables go down. Sales and VAT do not change.', 'يقبض مبلغاً مقابل هذه الفاتورة: يزيد النقد أو البنك وتنقص الذمم المدينة. لا تتغير المبيعات ولا الضريبة.')
+                  : L('Pays this invoice: payables go down, cash or bank goes down. Purchases and VAT do not change.', 'يدفع هذه الفاتورة: تنقص الذمم الدائنة وينقص النقد أو البنك. لا تتغير المشتريات ولا الضريبة.'))}</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <GlassField label={L(`Amount (up to ${fmt(info.max_amount)})`, `المبلغ (حتى ${fmt(info.max_amount)})`)} required>
+                  <GlassInput autoFocus inputMode="decimal" dir="ltr" value={form.amount} aria-invalid={!!amountProblem} aria-describedby={amountProblem ? 'source-settlement-problem' : undefined}
+                    onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} />
+                </GlassField>
+                <GlassField label={L('Date', 'التاريخ')} required>
+                  <GlassInput type="date" dir="ltr" value={form.date} min={info.cutover_date || undefined} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+                </GlassField>
+                <GlassField label={credit === sale ? L('Paid from', 'يُدفع من') : L('Received in', 'يُستلم في')} required>
+                  <GlassSelect value={form.account_key} onChange={e => setForm(f => ({ ...f, account_key: e.target.value }))}>
+                    <option value="bank">{L('Bank', 'البنك')}</option>
+                    <option value="cash">{L('Cash', 'النقد')}</option>
+                  </GlassSelect>
+                </GlassField>
+                <GlassField label={L('Reference', 'المرجع')}>
+                  <GlassInput maxLength={120} value={form.reference} onChange={e => setForm(f => ({ ...f, reference: e.target.value }))} />
+                </GlassField>
+                <GlassField label={L('Note', 'ملاحظة')} className="sm:col-span-2">
+                  <GlassInput maxLength={500} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} />
+                </GlassField>
+              </div>
+              {amountProblem && <p id="source-settlement-problem" role="alert" className="text-xs text-[#c2362f] dark:text-[#fca5a5]">{amountProblem}</p>}
+            </form>
+          )}
+          {formError && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-[color:var(--tx)]">{formError}</div>}
+
+          <section aria-label={L('Recorded here', 'المسجل هنا')}>
+            <h3 className="mb-2 text-sm font-semibold text-[color:var(--tx)]">{L('Recorded here', 'المسجل هنا')}</h3>
+            {!info.settlements.length && <p className="text-sm text-[color:var(--tx-3)]">{L('Nothing has been recorded here for this document.', 'لم يُسجَّل شيء هنا لهذا المستند.')}</p>}
+            <ul className="grid gap-2">
+              {info.settlements.map(s => {
+                const kind = SETTLEMENT_KIND[s.kind] || [s.kind, s.kind];
+                return (
+                  <li key={s.id} className="rounded-xl border border-[color:var(--bd)] p-2.5 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <span className="font-mono text-[color:var(--tx)]" dir="ltr">{s.number}</span>
+                      <span className="tabular-nums text-[color:var(--tx)]" dir="ltr">{fmt(s.amount)}</span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[color:var(--tx-3)]">
+                      <span>{L(kind[0], kind[1])}</span>
+                      <span dir="ltr">{s.date}</span>
+                      <span>{s.account_key === 'cash' ? L('Cash', 'النقد') : L('Bank', 'البنك')}</span>
+                      {s.reference && <span className="break-all">{s.reference}</span>}
+                      <GlassBadge tone={s.reversed ? 'red' : 'emerald'}>{s.reversed ? L('Reversed', 'معكوس') : L('In force', 'سارٍ')}</GlassBadge>
+                      {!s.reversed && info.permissions?.reverse && reversing?.id !== s.id && (
+                        <GlassButton variant="secondary" className="ms-auto" disabled={busy} onClick={() => setReversing({ id: s.id, reason: '' })}
+                          aria-label={L(`Reverse ${s.number}`, `عكس ${s.number}`)}>{L('Reverse', 'عكس')}</GlassButton>
+                      )}
+                    </div>
+                    {s.note && <div className="mt-1 break-words text-xs text-[color:var(--tx-3)]">{s.note}</div>}
+                    {s.reversed && s.reversal_reason && <div className="mt-1 break-words text-xs text-[color:var(--tx-3)]">{L('Reason: ', 'السبب: ')}{s.reversal_reason}</div>}
+                    {reversing?.id === s.id && (
+                      <div className="mt-2 grid gap-2">
+                        <GlassField label={L(`Reason for reversing ${s.number}`, `سبب عكس ${s.number}`)} required>
+                          <GlassInput autoFocus maxLength={500} value={reversing.reason} onChange={e => setReversing(r => ({ ...r, reason: e.target.value }))}
+                            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); reverse(); } }} />
+                        </GlassField>
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <GlassButton variant="secondary" disabled={busy} onClick={() => setReversing(null)}>{L('Cancel', 'إلغاء')}</GlassButton>
+                          <GlassButton variant="danger" disabled={busy || !reversing.reason.trim()} onClick={reverse}>{busy ? L('Reversing…', 'جارٍ العكس…') : L('Reverse settlement', 'عكس التسوية')}</GlassButton>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      )}
+    </GlassModal>
+  );
+}
 
 function initialFilters() {
   if (typeof window === 'undefined') return {};
@@ -68,6 +270,7 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
   const [reportBusy, setReportBusy] = useState('');
   const [correcting, setCorrecting] = useState(null); // { row, field, value, reason }
   const [savingCorrection, setSavingCorrection] = useState(false);
+  const [settling, setSettling] = useState(null); // the imported row whose settlement dialog is open
 
   /* Read the bookmark / deep-link filters once on mount. */
   useEffect(() => {
@@ -204,6 +407,11 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
               `قاعدة الإجماليات: تُحتسب مستندات سمارت لايف المؤرخة قبل ${cutover} ومستندات الفاروق المرحّلة اعتباراً من ${cutover} في لوحة التحكم والضريبة والتقارير. يوضح عمود الإجماليات سبب عدم احتساب أي مستند آخر.`)
           : L('Totals rule: no cutover date is set, so dashboard, VAT and report totals use SmartLife documents only. Alfarooque documents are listed but not counted until a cutover date is approved.',
               'قاعدة الإجماليات: لم يُحدد تاريخ التحويل، لذا تعتمد لوحة التحكم والضريبة والتقارير على مستندات سمارت لايف فقط. تظهر مستندات الفاروق دون احتسابها حتى يُعتمد تاريخ التحويل.')}
+        {' '}
+        {cutover
+          ? (sale ? L(`Money against an open SmartLife invoice dated before ${cutover} is received here (Receive), and a customer credit is paid out here.`, `تُقبض هنا المبالغ مقابل فواتير سمارت لايف المفتوحة المؤرخة قبل ${cutover} (قبض)، ويُصرف هنا الرصيد الدائن للعميل.`)
+            : L(`An open SmartLife purchase invoice dated before ${cutover} is paid here (Pay), and a supplier credit is received here.`, `تُدفع هنا فواتير مشتريات سمارت لايف المفتوحة المؤرخة قبل ${cutover} (دفع)، ويُستلم هنا الرصيد الدائن من المورد.`))
+          : L('No cutover date is set: payments against SmartLife documents are still recorded in SmartLife, not here.', 'لم يُحدد تاريخ التحويل: ما زالت المدفوعات على مستندات سمارت لايف تُسجَّل في سمارت لايف وليس هنا.')}
       </div>
 
       <div className="mb-4 flex flex-wrap gap-3">
@@ -252,6 +460,14 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
           {rows.map(r => {
             const reason = REASONS[r.totals_reason] || [r.totals_reason, r.totals_reason];
             const native = r.source === 'native';
+            /* Imported rows: what was settled here, and whether money can be recorded against the row here. The
+               register carries settlement_state only once migration v19 is applied. */
+            const settledHere = !native && SETTLEMENT_STATE[r.settlement_state];
+            const openAmount = Number(r.balance_amount || 0);
+            const settleable = !native && r.settlement_state !== undefined && r.settlement_state !== null && !!cutover
+              && (openAmount !== 0 || r.settlement_state !== 'none');
+            const afterCutover = settleable && (!r.doc_date || r.doc_date >= cutover) && r.settlement_state === 'none';
+            const settleLabel = settleActionLabel(sale, openAmount);
             return (
               <tr key={r.doc_key} className="border-b border-[color:var(--bd)] hover:bg-[color:var(--pr-soft)]">
                 <GlassTd className="font-mono"><Link className="hover:underline" href={r.href}>{r.number || L('Draft', 'مسودة')}</Link>{r.reversal_number && <div className="text-[11px] text-[color:var(--tx-3)]">{L('Credit note', 'إشعار دائن')} {r.reversal_number}</div>}</GlassTd>
@@ -262,13 +478,21 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
                 <GlassTd className="whitespace-nowrap">{r.doc_date || '—'}</GlassTd>
                 <GlassTd className="whitespace-nowrap text-end tabular-nums" dir="ltr">{r.currency || 'SAR'} {fmt(r.total_amount)}</GlassTd>
                 <GlassTd className="whitespace-nowrap text-end tabular-nums" dir="ltr">{fmt(r.balance_amount)}</GlassTd>
-                <GlassTd><GlassBadge tone={statusTone(r.status)}>{L(r.status, STATUS_AR[r.status] || r.status)}</GlassBadge></GlassTd>
+                <GlassTd>
+                  <GlassBadge tone={statusTone(r.status)}>{L(r.status, STATUS_AR[r.status] || r.status)}</GlassBadge>
+                  {settledHere && <GlassBadge tone={settledHere[2]} className="ms-1"
+                    title={L(`Balance in SmartLife ${fmt(r.source_balance_amount)}; recorded here ${fmt(r.settled_amount)}`, `الرصيد في سمارت لايف ${fmt(r.source_balance_amount)}؛ المسجل هنا ${fmt(r.settled_amount)}`)}>{L(settledHere[0], settledHere[1])}</GlassBadge>}
+                </GlassTd>
                 <GlassTd><GlassBadge tone={native ? 'success' : 'neutral'}>{native ? L('Alfarooque', 'الفاروق') : L('SmartLife', 'سمارت لايف')}</GlassBadge></GlassTd>
                 <GlassTd className="text-xs" title={L(reason[0], reason[1])}><span className={r.in_totals ? '' : 'text-[color:var(--tx-3)]'}>{L(reason[0], reason[1])}</span></GlassTd>
                 <GlassTd>
                   <div className="flex flex-wrap gap-1">
                     <Link href={r.href}><GlassButton variant="secondary" size="sm">{native ? L('View', 'عرض') : L('View · PDF', 'عرض · PDF')}</GlassButton></Link>
                     {native && renderNativeActions && renderNativeActions({ ...r, id: r.native_id })}
+                    {settleable && !afterCutover && <GlassButton variant="secondary" size="sm" onClick={() => setSettling(r)}
+                      aria-label={`${L(settleLabel[0], settleLabel[1])} — ${r.number || r.external_id}`}>{L(settleLabel[0], settleLabel[1])}</GlassButton>}
+                    {afterCutover && <GlassButton variant="secondary" size="sm" disabled
+                      title={L('Dated on or after the cutover: not part of the balances brought over, so it cannot be settled here.', 'مؤرخ في تاريخ التحويل أو بعده: ليس ضمن الأرصدة المنقولة، فلا يمكن تسويته هنا.')}>{L(settleLabel[0], settleLabel[1])}</GlassButton>}
                     {!native && canCorrect && <GlassButton variant="secondary" size="sm" onClick={() => setCorrecting({ row: r, field: 'party_name', value: '', reason: '' })}>{L('Correct', 'تصحيح')}</GlassButton>}
                   </div>
                 </GlassTd>
@@ -304,6 +528,8 @@ export default function DocumentRegisterList({ kind, reloadToken = 0, renderNati
           </div>
         </GlassModal>
       )}
+
+      {settling && <SettlementDialog row={settling} sale={sale} lang={lang} onClose={() => setSettling(null)} onChanged={refresh} />}
 
       <ListPagination page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={v => { setPageSize(v); setPage(1); }} label={L('documents', 'مستند')} />
     </GlassCard>

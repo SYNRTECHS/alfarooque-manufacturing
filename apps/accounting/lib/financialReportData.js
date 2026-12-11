@@ -18,18 +18,109 @@ async function readLocalFinancialRecords(sb, recordType) {
      short page signals the end, same stop condition used elsewhere in
      this codebase for paginated SmartERP reads. */
   const pageSize = 1000;
-  const records = [];
+  const rows = [];
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await sb.from('erp_financial_source_records')
-      .select('raw_payload')
+      .select('external_id, raw_payload')
       .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('record_type', recordType)
       .range(offset, offset + pageSize - 1);
     if (error) throw error;
-    records.push(...(data || []).map(row => row.raw_payload));
+    rows.push(...(data || []));
     if (!data || data.length < pageSize) break;
   }
+  /* Settlements recorded here against imported documents (v19) lower what is still open, exactly as the register
+     shows it. Only the copy handed to the reports changes: the stored SmartLife record is never written, and a document
+     nobody settled here is returned as the very object that was read. Totals and VAT are not touched. */
+  const settled = settlementsByExternalId(await readSourceSettlements(sb), recordType);
+  const records = rows.map(row => {
+    const hit = settled.get(String(row.external_id));
+    return hit ? netRawPayload(row.raw_payload, hit) : row.raw_payload;
+  });
   return { records };
 }
+
+/* ---- settlements of imported documents recorded here (supabase/acc-schema-v19-source-settlements.sql) ----
+   One truth for "what is still open": the register shows an imported document's balance as SmartLife's balance less
+   the live settlements recorded here, so receivables and payables on the dashboard and in the Reports hub must use
+   the same figure. acc_source_settlement_summary holds one row per imported document with live settlements.
+   A settlement is not revenue: only paid and balance move, never the document's total or VAT. */
+async function readSourceSettlements(sb) {
+  const pageSize = 1000;
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await sb.from('acc_source_settlement_summary')
+      .select('record_type, external_id, source_reference, party_name, record_date, total_amount, source_paid_amount, source_balance_amount, settled_amount')
+      .order('record_type', { ascending: true }).order('external_id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      /* Before v19 is applied the view does not exist and nothing can have been settled here. */
+      if (/acc_source_settlement_summary/.test(String(error.message || '')) && /does not exist|schema cache/i.test(String(error.message || ''))) return [];
+      throw error;
+    }
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return rows.filter(row => Number(row.settled_amount) !== 0);
+}
+
+function settlementsByExternalId(settlements, recordType) {
+  return new Map((settlements || []).filter(s => s.record_type === recordType).map(s => [String(s.external_id), s]));
+}
+
+/* A copy of one raw SmartLife record with paid and balance net of what was settled here, by the register's own
+   arithmetic: the stored SmartLife paid and balance (two decimals) plus / less the settlements. normalizeFinancialDocument
+   reads paid_amount / balance_amount first, so the copy needs no other change. */
+const nettedRecords = new WeakSet();
+function netRawPayload(record, summary) {
+  const settled = roundMoney(summary.settled_amount);
+  const copy = { ...record, paid_amount: roundMoney(roundMoney(summary.source_paid_amount) + settled),
+    balance_amount: roundMoney(roundMoney(summary.source_balance_amount) - settled), native_settled_amount: settled };
+  nettedRecords.add(copy);
+  return copy;
+}
+
+/* The dashboard reads imported rows itself (record_type, party_name, record_date, total_amount, paid_amount,
+   balance_amount, source_reference, currency) and hands them to beforeCutover(). Those rows carry no id, so a settled
+   document is found by everything the row does carry; two rows equal in all of it are interchangeable for every total.
+   A row that carries external_id is matched by it. Pure: returns the same array when nothing was settled. */
+const SEP = String.fromCharCode(1);
+const fixed2 = value => roundMoney(value).toFixed(2);
+const sourceRowSignature = (recordType, reference, date, party, total, paid, balance) =>
+  [recordType, reference ?? '', dateKey(date) ?? '', party ?? '', fixed2(total), fixed2(paid), fixed2(balance)].join(SEP);
+const isImportedSourceRow = row => !!row && typeof row === 'object' && row.source !== 'native' && !nettedRecords.has(row)
+  && (row.record_type === 'sales_invoice' || row.record_type === 'purchase_invoice') && row.balance_amount !== undefined;
+
+function applySourceSettlements(rows, settlements) {
+  if (!Array.isArray(rows) || !rows.length || !settlements || !settlements.length) return rows;
+  const byId = new Map(); const bySignature = new Map();
+  rows.forEach((row, index) => {
+    if (!isImportedSourceRow(row)) return;
+    if (row.external_id !== undefined && row.external_id !== null) { byId.set(row.record_type + SEP + row.external_id, index); return; }
+    const key = sourceRowSignature(row.record_type, row.source_reference, row.record_date, row.party_name, row.total_amount, row.paid_amount, row.balance_amount);
+    if (!bySignature.has(key)) bySignature.set(key, []);
+    bySignature.get(key).push(index);
+  });
+  if (!byId.size && !bySignature.size) return rows;
+  let out = rows;
+  for (const s of settlements) {
+    let index = byId.get(s.record_type + SEP + s.external_id);
+    if (index === undefined) {
+      const queue = bySignature.get(sourceRowSignature(s.record_type, s.source_reference, s.record_date, s.party_name, s.total_amount, s.source_paid_amount, s.source_balance_amount));
+      index = queue && queue.length ? queue.shift() : undefined;
+    }
+    if (index === undefined) continue;      // the document is outside the rows asked for (another period)
+    const row = rows[index]; const settled = roundMoney(s.settled_amount);
+    const copy = { ...row, paid_amount: roundMoney(Number(row.paid_amount) + settled), balance_amount: roundMoney(Number(row.balance_amount) - settled) };
+    nettedRecords.add(copy);
+    if (out === rows) out = rows.slice();
+    out[index] = copy;
+  }
+  return out;
+}
+
+/* The latest settlements read, for beforeCutover() (synchronous, called right after readCutoverDate() in the same
+   request). `failed` is set when they could not be read: imported rows are then refused rather than shown un-netted. */
+let latestSettlements = { rows: [], failed: null };
 
 /* Real Period-Balance activity for Trial Balance's two control-account
    roots (10201 "العملاء ( رئيسي )" / Customers, and 20301 "الدائنون
@@ -171,6 +262,10 @@ function buildVatReport(salesRecords, purchaseRecords, month = 'all', year = 'al
    A reversed native document contributes its original on its own date and a negative credit-note row on the reversal date. */
 async function readCutoverDate(sb) {
   const { data } = await sb.from('acc_settings').select('cutover_date').limit(1).maybeSingle();
+  /* Every screen that applies the cutover rule reads the date first, so this is also where the settlements of
+     imported documents are refreshed for beforeCutover(). A failed read never changes the date returned. */
+  try { latestSettlements = { rows: await readSourceSettlements(sb), failed: null }; }
+  catch (error) { latestSettlements = { rows: [], failed: error || new Error('settlements unavailable') }; }
   return dateKey(data?.cutover_date) || null;
 }
 
@@ -233,8 +328,12 @@ async function readAdjustmentNoteRows(sb, isInvoice, docs) {
 
 /* Imported rows filtered by the cutover rule; `dateOf` reads the record date from either a raw payload or a source row. */
 function beforeCutover(rows, cutoverDate, dateOf) {
-  if (!cutoverDate) return rows;
-  return rows.filter(row => { const d = dateKey(dateOf(row)); return !d || d < cutoverDate; });
+  const kept = cutoverDate ? rows.filter(row => { const d = dateKey(dateOf(row)); return !d || d < cutoverDate; }) : rows;
+  /* Imported source rows (the dashboard's) leave here net of the settlements recorded against them (v19). Raw records
+     from readLocalFinancialRecords() are already net and pass through untouched. */
+  if (!Array.isArray(kept) || !kept.some(isImportedSourceRow)) return kept;
+  if (latestSettlements.failed) throw new Error('Settlements of imported documents could not be read; balances were not computed.');
+  return applySourceSettlements(kept, latestSettlements.rows);
 }
 
 /* Native documents shaped like erp_financial_source_records rows, for screens that read that table (dashboard). */
@@ -249,4 +348,5 @@ function nativeAsSourceRows(nativeDocs, recordType) {
 module.exports = {
   first, roundMoney, dateKey, normalizeFinancialDocument, matchesPeriod, periodLabel, buildVatReport, readLocalFinancialRecords, computePeriodActivity,
   readCutoverDate, readNativeFinancialDocuments, beforeCutover, nativeAsSourceRows,
+  readSourceSettlements, applySourceSettlements,
 };

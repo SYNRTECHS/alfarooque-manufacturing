@@ -64,7 +64,7 @@ export async function GET(req) {
   try {
     allRecords = await fetchAllRows(() => {
       let q = sb.from('erp_financial_source_records')
-        .select('record_type, party_name, record_date, total_amount, paid_amount, balance_amount, source_reference, currency')
+        .select('record_type, external_id, party_name, record_date, total_amount, paid_amount, balance_amount, source_reference, currency')
         .in('record_type', ['sales_invoice', 'purchase_invoice']);
       if (from) q = q.gte('record_date', from).lt('record_date', to);
       return q;

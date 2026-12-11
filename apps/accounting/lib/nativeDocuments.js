@@ -66,6 +66,15 @@ const ERRORS = {
   PERIOD_CLOSED: [409, 'This date falls in a closed accounting period. Choose a date in an open period, or have an administrator reopen the period.'],
   HAS_ADJUSTMENT_NOTES: [409, 'This document has credit or debit notes, so it cannot be reversed as a whole. Issue a credit note for the remaining lines.'],
   IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for another document.'],
+  // Settling imported SmartLife documents after the cutover (supabase/acc-schema-v19-source-settlements.sql)
+  NO_CUTOVER_DATE: [409, 'No cutover date is set. Money against SmartLife documents can be recorded here only after the cutover date is set in Accounting setup.'],
+  SETTLEMENT_BEFORE_CUTOVER: [409, 'The date is before the cutover date. Until the cutover, payments belong in SmartLife.'],
+  SOURCE_NOT_BEFORE_CUTOVER: [409, 'This SmartLife document is dated on or after the cutover date, so it is not part of the balances brought over. It cannot be settled here.'],
+  SOURCE_ALREADY_SETTLED: [409, 'Nothing is open: SmartLife shows this document as settled.'],
+  NOTHING_OPEN: [409, 'Nothing is open: this document has been settled here in full.'],
+  EXCEEDS_OPEN: [409, 'The amount is larger than what is still open on this document.'],
+  OVER_SETTLED: [409, 'The balance in SmartLife changed and is now less than what was recorded here. Review the document and reverse a settlement recorded here before recording another.'],
+  NOT_SOURCE_SETTLEMENT: [404, 'That settlement does not belong to this document.'],
 };
 
 class DocumentError extends Error {
@@ -303,4 +312,5 @@ module.exports = {
   DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
   recordPayment, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
   issueAdjustmentNote, adjustmentNotes,
+  call,
 };

@@ -20,8 +20,48 @@ const WH = '00000000-0000-4000-8000-0000000000b1';
 const PRODUCT = '00000000-0000-4000-8000-0000000000c1';
 const KEYS = ['sales', 'output_vat', 'receivables', 'purchases', 'input_vat', 'payables', 'inventory', 'cash', 'bank'];
 
+/* v19 (settlements of imported documents) re-creates acc_reverse_payment (from v14), the register view (from v12) and
+   the statement view (from v16). A database in production has v19 on top of those, so every test database built here
+   gets it too: as soon as a test loads v14 or v16, v19 is applied after it (with stand-ins for what v19 reads and the
+   test did not load). The tests written for v05–v18 therefore run against the re-created objects, not the older ones.
+   A test that loads nothing beyond v05 keeps v05 as it is (v19 needs v12 and v14); set ACC_TEST_LATEST=1 to give those
+   databases the whole chain as well. ACC_TEST_NO_V19=1 switches the hook off (to compare with the older objects). */
+const V14 = 'acc-schema-v14-credits-refunds.sql';
+const V16 = 'acc-schema-v16-statements-attachments.sql';
+const V19 = 'acc-schema-v19-source-settlements.sql';
+const exists = async (db, name) => (await db.query('select to_regclass($1) is not null as ok', [`public.${name}`])).rows[0].ok;
+
+async function applySourceSettlements(db, exec) {
+  await exec(`
+    create table if not exists erp_financial_source_records (id uuid primary key default gen_random_uuid(), tenant_id text, source_system text,
+      record_type text, external_id text, source_reference text, party_name text, record_date date, due_date date, currency text,
+      subtotal numeric, vat_amount numeric, total_amount numeric, paid_amount numeric, balance_amount numeric, source_status text,
+      created_at timestamptz default now());
+    alter table erp_financial_source_records add column if not exists raw_payload jsonb not null default '{}'::jsonb;`);
+  if (!(await exists(db, 'acc_source_payment_history'))) {
+    /* v19's statement view reads v13's payment-history view. v13 also holds a reconciliation function over the ledger
+       copy, which these databases do not have: its body is not checked here, and nothing in these tests calls it. */
+    await exec('set check_function_bodies = off');
+    await exec(read('acc-schema-v13-source-payment-history.sql'));
+    await exec('reset check_function_bodies');
+  }
+  await exec(read(V19));
+}
+
+function withSourceSettlements(db) {
+  if (process.env.ACC_TEST_NO_V19 === '1') return db;
+  const exec = db.exec.bind(db);
+  const [v14, v16] = [read(V14), read(V16)];
+  db.exec = async sql => {
+    const result = await exec(sql);
+    if (sql === v14 || sql === v16) await applySourceSettlements(db, exec);
+    return result;
+  };
+  return db;
+}
+
 async function freshDb(options = {}) {
-  const db = new PGlite();
+  const db = withSourceSettlements(new PGlite());
   await db.exec(`
     create table platform_users (id uuid primary key default gen_random_uuid(), email text);
     create table inv_products (id uuid primary key default gen_random_uuid(), name text, qty_on_hand numeric not null default 0, updated_at timestamptz);
@@ -51,6 +91,10 @@ async function freshDb(options = {}) {
       const id = (await db.query('insert into acc_chart_of_accounts (account_code, name, account_type) values ($1, $2, $3) returning id', [`T${i}`, key, type])).rows[0].id;
       await db.query('insert into acc_posting_accounts (key, account_id) values ($1, $2)', [key, id]);
     }
+  }
+  if (process.env.ACC_TEST_LATEST === '1' && process.env.ACC_TEST_NO_V19 !== '1') {
+    await withAdjustmentNotes(db);
+    await db.exec(read(V14));
   }
   return db;
 }
@@ -88,6 +132,8 @@ async function withAdjustmentNotes(db) {
       created_at timestamptz default now());
     create table if not exists acc_source_corrections (id uuid primary key default gen_random_uuid(), tenant_id text, status text,
       record_type text, external_id text, field text, local_value text, source_value text);`);
+  /* Under ACC_TEST_LATEST=1 freshDb has already applied v12 and v19; v12's older register view cannot replace v19's. */
+  if (await exists(db, 'acc_source_settlement_summary')) return db;
   await db.exec(read('acc-schema-v12-adjustment-notes.sql'));
   return db;
 }
