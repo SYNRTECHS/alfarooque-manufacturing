@@ -1,46 +1,15 @@
 'use strict';
 
-const { getDb } = require('@/lib/db');
-const { json, requireSession, requireDelete , requireAction } = require('@/lib/http');
+/* Retired. This route used to read, edit and delete a row of acc_payments directly. A posted payment or settlement is
+   never edited or deleted: it is reversed (acc_reverse_payment) through its document's route, which posts the
+   reversal entry and keeps the audit trail. Every method answers 410 here, in the handler itself, so the answer does
+   not depend on middleware.js (see lib/retiredApi.js). */
 
-const EDITABLE = ['payment_date', 'amount', 'currency', 'bank_account_id', 'reference', 'party_name', 'invoice_id', 'bill_id', 'notes'];
+const { retired } = require('@/lib/retiredApi');
 
-export async function GET(req, { params }) {
-  const { response } = await requireAction(req, 'view');
-  if (response) return response;
+export const dynamic = 'force-dynamic';
 
-  const sb = getDb();
-  const { data, error } = await sb.from('acc_payments')
-    .select('*, acc_bank_accounts(name)')
-    .eq('id', params.id).maybeSingle();
-  if (error) return json({ error: 'Could not load payment.' }, 500);
-  if (!data) return json({ error: 'Payment not found.' }, 404);
-  return json({ payment: data });
-}
-
-export async function PATCH(req, { params }) {
-  const { response } = await requireAction(req, 'edit');
-  if (response) return response;
-
-  const body = await req.json().catch(() => ({}));
-  const patch = {};
-  EDITABLE.forEach(f => { if (body[f] !== undefined) patch[f] = body[f]; });
-  if (patch.amount !== undefined && Number(patch.amount) <= 0) return json({ error: 'Amount must be positive.' }, 400);
-  if (Object.keys(patch).length === 0) return json({ error: 'Nothing to update.' }, 400);
-
-  const sb = getDb();
-  const { data, error } = await sb.from('acc_payments').update(patch).eq('id', params.id).select().maybeSingle();
-  if (error) { console.error('[payments] update failed:', error.message); return json({ error: 'Could not update payment.' }, 500); }
-  if (!data) return json({ error: 'Payment not found.' }, 404);
-  return json({ payment: data });
-}
-
-export async function DELETE(req, { params }) {
-  const { response } = await requireDelete(req);
-  if (response) return response;
-
-  const sb = getDb();
-  const { error } = await sb.from('acc_payments').delete().eq('id', params.id);
-  if (error) return json({ error: 'Could not delete payment.' }, 500);
-  return json({ ok: true });
-}
+export const GET = retired;
+export const PATCH = retired;
+export const PUT = retired;
+export const DELETE = retired;

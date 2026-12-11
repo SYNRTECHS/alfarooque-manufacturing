@@ -66,6 +66,8 @@ function settleActionLabel(sale, open) {
 function SettlementDialog({ row, sale, lang, onClose, onChanged }) {
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const api = `/api/smartlife/${sale ? 'sales-invoices' : 'purchases'}/${encodeURIComponent(row.external_id)}/settlements`;
+  /* Each settlement's voucher page: …/settlements/<payment id>/voucher (components/PaymentVoucher.js). */
+  const voucherBase = `/smartlife/${sale ? 'sales-invoices' : 'purchases'}/${encodeURIComponent(row.external_id)}/settlements`;
   const [info, setInfo] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState({ amount: '', date: localToday(), account_key: 'bank', reference: '', note: '' });
@@ -210,10 +212,16 @@ function SettlementDialog({ row, sale, lang, onClose, onChanged }) {
                       <span>{s.account_key === 'cash' ? L('Cash', 'النقد') : L('Bank', 'البنك')}</span>
                       {s.reference && <span className="break-all">{s.reference}</span>}
                       <GlassBadge tone={s.reversed ? 'red' : 'emerald'}>{s.reversed ? L('Reversed', 'معكوس') : L('In force', 'سارٍ')}</GlassBadge>
-                      {!s.reversed && info.permissions?.reverse && reversing?.id !== s.id && (
-                        <GlassButton variant="secondary" className="ms-auto" disabled={busy} onClick={() => setReversing({ id: s.id, reason: '' })}
-                          aria-label={L(`Reverse ${s.number}`, `عكس ${s.number}`)}>{L('Reverse', 'عكس')}</GlassButton>
-                      )}
+                      {/* The receipt or payment voucher of this settlement (View is enough). A reversed one prints marked REVERSED. */}
+                      <span className="ms-auto flex flex-wrap items-center gap-2">
+                        <a href={`${voucherBase}/${encodeURIComponent(s.id)}/voucher`} target="_blank" rel="noopener noreferrer"
+                          className="rounded-lg border border-[color:var(--bd)] px-3 py-1.5 text-xs font-medium text-[color:var(--tx)] hover:bg-[color:var(--pr-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                          aria-label={L(`Print voucher ${s.number}`, `طباعة السند ${s.number}`)}>{L('Voucher', 'السند')}</a>
+                        {!s.reversed && info.permissions?.reverse && reversing?.id !== s.id && (
+                          <GlassButton variant="secondary" disabled={busy} onClick={() => setReversing({ id: s.id, reason: '' })}
+                            aria-label={L(`Reverse ${s.number}`, `عكس ${s.number}`)}>{L('Reverse', 'عكس')}</GlassButton>
+                        )}
+                      </span>
                     </div>
                     {s.note && <div className="mt-1 break-words text-xs text-[color:var(--tx-3)]">{s.note}</div>}
                     {s.reversed && s.reversal_reason && <div className="mt-1 break-words text-xs text-[color:var(--tx-3)]">{L('Reason: ', 'السبب: ')}{s.reversal_reason}</div>}

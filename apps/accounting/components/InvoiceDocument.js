@@ -71,7 +71,7 @@ function first(record, keys) {
   return null;
 }
 
-export default function InvoiceDocument({ invoice, lang, docType = 'sales' }) {
+export default function InvoiceDocument({ invoice, lang, docType = 'sales', children = null }) {
   const isAr = lang === 'ar';
   const isPurchase = docType === 'purchase';
   const t = L[isAr ? 'ar' : 'en'];
@@ -302,6 +302,9 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales' }) {
             </tbody>
           </table>
         </div>
+        {/* Anything the caller adds below the totals, inside the paginated body (the "Settled in Alfarooque Accounting"
+            block of a document settled here). Nothing is rendered when there is none, so such a document prints as before. */}
+        {children}
       </div>
       </td></tr></tbody>
       <tfoot aria-hidden="true"><tr><td><div className="idoc-footer-space" /></td></tr></tfoot>

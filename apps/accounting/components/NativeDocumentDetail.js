@@ -491,7 +491,17 @@ export default function NativeDocumentDetail({ kind }) {
                       <td className="py-2">{p.account_key === 'bank' ? L('Bank', 'البنك') : p.account_key === 'cash' ? L('Cash', 'النقد') : '—'}</td>
                       <td className="py-2 text-end" dir="ltr">{fmt(p.allocated ?? p.amount)}</td>
                       <td className="py-2">{p.reversed_at ? <GlassBadge tone="red">{L('Reversed', 'معكوس')}</GlassBadge> : <GlassBadge tone="emerald">{L('Applied', 'مطبّق')}</GlassBadge>}</td>
-                      <td className="py-2 text-end">{!p.reversed_at && (p.journal_entry_id || p.purpose === 'credit_applied') && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}</td>
+                      <td className="py-2 text-end">
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {/* Receipt or payment voucher of this row (View is enough). A credit moved between documents moves no money and has none. */}
+                          {p.purpose !== 'credit_applied' && (
+                            <a href={`/${kind === 'invoice' ? 'invoices' : 'bills'}/${encodeURIComponent(id)}/payments/${encodeURIComponent(p.id)}/voucher`} target="_blank" rel="noopener noreferrer"
+                              className="rounded-lg border border-[color:var(--bd)] px-3 py-1.5 text-xs font-medium text-[color:var(--tx)] hover:bg-[color:var(--pr-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                              aria-label={L(`Print voucher ${p.payment_number}`, `طباعة السند ${p.payment_number}`)}>{L('Voucher', 'السند')}</a>
+                          )}
+                          {!p.reversed_at && (p.journal_entry_id || p.purpose === 'credit_applied') && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
