@@ -11,7 +11,8 @@ const { amountInWords } = require('@/lib/amountInWords');
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
   if (!/^\d+$/.test(String(params.id))) return json({ error: 'Invalid receipt id.' }, 400);

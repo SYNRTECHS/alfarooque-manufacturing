@@ -6,7 +6,8 @@ const { json, requireDelete, requireAction } = require('@/lib/http');
 const EDITABLE = ['name', 'company', 'contact_person', 'phone', 'email', 'source', 'industry', 'city', 'status', 'score', 'notes', 'next_follow_up', 'assigned_to'];
 const VALID_STATUSES = ['New', 'Contacted', 'Qualified', 'Unqualified', 'Converted', 'Lost'];
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 
@@ -17,7 +18,8 @@ export async function GET(req, { params }) {
   return json({ lead: data });
 }
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'edit');
   if (response) return response;
 
@@ -100,7 +102,8 @@ export async function PATCH(req, { params }) {
   return json({ lead: data });
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response } = await requireDelete(req);
   if (response) return response;
 

@@ -6,7 +6,8 @@ const { json, requireSession, requireDelete , requireAction } = require('@/lib/h
 const EDITABLE = ['expense_date', 'description', 'category', 'amount', 'currency', 'tax_amount', 'vendor_name', 'receipt_url', 'project_id', 'bank_account_id', 'status', 'notes'];
 const VALID_STATUSES = ['Pending', 'Approved', 'Rejected', 'Paid'];
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 
@@ -19,7 +20,8 @@ export async function GET(req, { params }) {
   return json({ expense: data });
 }
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'edit');
   if (response) return response;
 
@@ -37,7 +39,8 @@ export async function PATCH(req, { params }) {
   return json({ expense: data });
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response } = await requireDelete(req);
   if (response) return response;
 

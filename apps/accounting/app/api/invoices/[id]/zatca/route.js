@@ -11,13 +11,15 @@ const { store, failResponse, actorOf, readBody } = require('@/lib/zatcaHttp');
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'export');
   if (response) return response;
   try { return json({ submissions: await store().historyForInvoice(params.id) }); } catch (e) { return failResponse(e, 'history'); }
 }
 
-export async function POST(req, { params }) {
+export async function POST(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'export');
   if (response) return response;
   const body = await readBody(req);

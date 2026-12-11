@@ -7,7 +7,8 @@ const EDITABLE = ['title', 'contact_id', 'value', 'currency', 'stage', 'status',
 const VALID_STATUSES = ['Open', 'Won', 'Lost', 'On Hold'];
 const STAGES = ['Prospecting', 'Qualification', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'];
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 
@@ -38,7 +39,8 @@ export async function GET(req, { params }) {
   return json({ deal: data, activities: activities || [], linkedQuotation, linkedProject });
 }
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'edit');
   if (response) return response;
 
@@ -55,7 +57,8 @@ export async function PATCH(req, { params }) {
   return json({ deal: data });
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response } = await requireDelete(req);
   if (response) return response;
 

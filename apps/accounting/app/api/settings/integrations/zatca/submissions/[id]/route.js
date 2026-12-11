@@ -15,13 +15,15 @@ const { store, failResponse, actorOf, readBody } = require('@/lib/zatcaHttp');
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireSession(req, { adminOnly: true });
   if (response) return response;
   try { return json(await store().submissionDetail(params.id)); } catch (e) { return failResponse(e, 'submission detail'); }
 }
 
-export async function POST(req, { params }) {
+export async function POST(req, props) {
+  const params = await props.params;
   const { response, session } = await requireSession(req, { adminOnly: true });
   if (response) return response;
   const body = await readBody(req);

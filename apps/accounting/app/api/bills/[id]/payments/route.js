@@ -6,7 +6,8 @@ const { recordPayment, errorResponse } = require('@/lib/nativeDocuments');
 
 /* Record a payment against a posted bill: { amount, payment_date, account_key: 'cash'|'bank', reference }.
    A retry with the same Idempotency-Key returns the first payment instead of paying twice. */
-export async function POST(req, { params }) {
+export async function POST(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'payment');
   if (response) return response;
   const body = await req.json().catch(() => ({}));

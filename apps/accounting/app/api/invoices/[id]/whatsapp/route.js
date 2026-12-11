@@ -6,7 +6,8 @@ const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
 const { sendInvoice, maskPhone, WhatsAppError } = require('@/lib/whatsapp');
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
   const { data, error } = await getDb().from('acc_whatsapp_messages')
@@ -16,7 +17,8 @@ export async function GET(req, { params }) {
   return json({ messages: (data || []).map(m => ({ ...m, recipient: maskPhone(m.recipient) })), available: true });
 }
 
-export async function POST(req, { params }) {
+export async function POST(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'export');
   if (response) return response;
   const body = await req.json().catch(() => ({}));

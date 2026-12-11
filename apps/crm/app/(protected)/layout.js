@@ -5,7 +5,7 @@ import Shell from '@/components/Shell';
 import { LanguageProvider } from '@/lib/i18n';
 
 async function getSession() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const appToken = cookieStore.get('af_crm_session')?.value;
   const ssoToken = cookieStore.get('af_sso_session')?.value;
   const token = appToken || ssoToken;

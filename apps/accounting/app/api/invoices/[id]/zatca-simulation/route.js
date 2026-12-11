@@ -13,7 +13,8 @@ const { INVOICE_COLUMNS, NOTE_COLUMNS, LINE_COLUMNS, sellerFromSettings, documen
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'export');
   if (response) return response;
   const search = new URL(req.url).searchParams;

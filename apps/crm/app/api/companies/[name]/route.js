@@ -3,7 +3,8 @@
 const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 

@@ -4,7 +4,8 @@ const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
 const { saveDraft, post, reverse, removeDraft, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicate, updateNotes, issueAdjustmentNote, adjustmentNotes } = require('@/lib/nativeDocuments');
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 
@@ -33,7 +34,8 @@ const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reve
 /* A credit note (return or reduction) needs Reverse; a debit note issues a new charge, so it needs Post. */
 const permissionFor = body => (body.action === 'refund' || body.action === 'apply_credit' ? 'payment' : body.action === 'adjustment_note' ? (body.note_type === 'debit' ? 'post' : 'reverse') : (ACTION_PERMISSION[body.action] || 'edit'));
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const body = await req.json().catch(() => ({}));
   const { response, session } = await requireAction(req, permissionFor(body));
   if (response) return response;
@@ -81,7 +83,8 @@ export async function PATCH(req, { params }) {
 }
 
 /* Only a draft can be deleted; a posted bill is reversed instead and keeps its number. */
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response, session } = await requireDelete(req);
   if (response) return response;
   try {

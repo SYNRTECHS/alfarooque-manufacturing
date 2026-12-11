@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, isValidElement } from 'react';
+import { useEffect, useMemo, useRef, useState, isValidElement, use } from 'react';
 import { useLiveData } from '@/lib/useLiveData';
 import { GlassBadge, GlassButton, GlassCard, GlassInput, GlassModal, GlassSelect, toast } from '@/components/glass';
 import { getAppUrl } from '@/lib/appLinks';
@@ -201,7 +201,8 @@ function invoiceView(record, resource = 'sales-invoices') {
   };
 }
 
-export default function SmartLifeResourcePage({ params }) {
+export default function SmartLifeResourcePage(props) {
+  const params = use(props.params);
   const { t, lang } = useLanguage();
   const resource = LABELS[params.resource] ? params.resource : 'sales-invoices';
   const supported = SUPPORTED.has(resource);
@@ -211,9 +212,9 @@ export default function SmartLifeResourcePage({ params }) {
      every other resource still uses. */
   const isInvoiceWorkspace = DOCUMENT_RESOURCES.has(resource);
   const partyLabel = resource === 'purchases' ? 'Supplier' : 'Customer';
-  const [search,setSearch] = useState(''); const [status,setStatus] = useState(''); const [selected,setSelected] = useState(null);
+  const [search,setSearch] = useState('');const [status,setStatus] = useState('');const [selected,setSelected] = useState(null);
   const [dateFilter,setDateFilter] = useState({ preset:'all', from:null, to:null });
-  const [customerFilter,setCustomerFilter] = useState(''); const [paymentStatusFilter,setPaymentStatusFilter] = useState(''); const [saleStatusFilter,setSaleStatusFilter] = useState('');
+  const [customerFilter,setCustomerFilter] = useState('');const [paymentStatusFilter,setPaymentStatusFilter] = useState('');const [saleStatusFilter,setSaleStatusFilter] = useState('');
   /* SmartLife-style per-resource column visibility + sort, persisted via the
      existing cookie-based pref helper (lib/prefs.js) — no new persistence
      mechanism. Sort defaults to ID / Z→A (highest SmartLife id first),
@@ -221,7 +222,7 @@ export default function SmartLifeResourcePage({ params }) {
      defaults to INVOICE_DEFAULT_COLUMNS (the existing view, unchanged) until
      the user opts more fields in via the Columns menu. */
   const [visibleColumns,setVisibleColumns] = useState(null);
-  const [sortBy,setSortBy] = useState('id'); const [sortDir,setSortDir] = useState('desc');
+  const [sortBy,setSortBy] = useState('id');const [sortDir,setSortDir] = useState('desc');
   const [colFilters,setColFilters] = useState({});
   const [columnsMenuOpen,setColumnsMenuOpen] = useState(false);
   /* Columns menu is fixed-positioned and viewport-aware — the table sits
@@ -288,7 +289,7 @@ export default function SmartLifeResourcePage({ params }) {
     });
   }
   function changeSort(field, dir) { setSortBy(field); setSortDir(dir); writePref(`af_sort_${resource}`, `${field}:${dir}`); }
-  const [categoryFilter,setCategoryFilter] = useState(''); const [unitFilter,setUnitFilter] = useState(''); const [typeFilter,setTypeFilter] = useState('');
+  const [categoryFilter,setCategoryFilter] = useState('');const [unitFilter,setUnitFilter] = useState('');const [typeFilter,setTypeFilter] = useState('');
   /* Trial Balance column-group toggles, matching SmartLife's own report
      interaction model (one checkbox per group: Beginning of period /
      Period balance / Current balance / Balance) instead of separate
@@ -342,12 +343,12 @@ export default function SmartLifeResourcePage({ params }) {
      so they are shown (to keep the report's visual structure recognizable
      against the real SmartLife report) but intentionally inert, never a
      working-looking fake filter. */
-  const CUSTOMER_ROOT_PREFIX = '10201'; const SUPPLIER_ROOT_PREFIX = '20301';
+  const CUSTOMER_ROOT_PREFIX = '10201';const SUPPLIER_ROOT_PREFIX = '20301';
   const [tbShowParents,setTbShowParents] = useState(false);
   const [tbShowCustomers,setTbShowCustomers] = useState(false);
   const [tbShowSuppliers,setTbShowSuppliers] = useState(false);
-  const [page,setPage] = useState(0); const [pageSize,setPageSize] = useState(25);
-  const [connectOpen,setConnectOpen] = useState(false); const [projectId,setProjectId] = useState(''); const [relationship,setRelationship] = useState(null); const [busy,setBusy] = useState(false);
+  const [page,setPage] = useState(0);const [pageSize,setPageSize] = useState(25);
+  const [connectOpen,setConnectOpen] = useState(false);const [projectId,setProjectId] = useState('');const [relationship,setRelationship] = useState(null);const [busy,setBusy] = useState(false);
   const [reportBusy,setReportBusy] = useState('');
   const [filterUniverse,setFilterUniverse] = useState([]);
   /* Trial Balance is not a distinct SmartERP endpoint — it is the exact
@@ -836,248 +837,250 @@ export default function SmartLifeResourcePage({ params }) {
     return <ProductBalancesView data={data} error={error} loading={loading} lastSync={lastSync} sync={sync} busy={busy} lang={lang} />;
   }
 
-  return <div className="space-y-4 print:text-black">
-    <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Synchronized snapshot':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
-    {syncNote && <GlassCard className="p-3 text-sm text-amber-800 dark:text-amber-300" role="alert">{syncNote}</GlassCard>}
-    {syncStatusLine && <p className={`px-1 text-xs ${(countMismatch || modulesAttention.length) ? 'text-amber-800 dark:text-amber-300' : 'text-[color:var(--tx-3)]'}`}>{syncStatusLine}</p>}
-    {/* Cross-module navigation lives in the Accounting sidebar (Shell.js) —
-        the old 19-button resource-tab strip duplicated it and ate the whole
-        first screen, so it's gone for every resource, not just this one. */}
-    {!supported && <GlassCard className="p-6"><h2 className="font-bold text-amber-800 dark:text-amber-300">{LABELS[resource]} data is not currently exposed by the SmartERP API</h2><p className="mt-2 text-sm text-[color:var(--tx-3)]">The SmartERP V3 specification provides no read endpoint for this module, and no data is fabricated here. It will activate through the same central connector — with no other change — as soon as SmartERP publishes an official read endpoint.</p></GlassCard>}
-    {supported && <GlassCard className="p-4">
-      {isInvoiceWorkspace ? (
-        <ListToolbar className="mb-4">
-          <GlassInput className="min-w-48 flex-1" placeholder={`Search ${resource==='purchases'?'purchase':'invoice'} no., ${partyLabel.toLowerCase()}, reference…`} value={search} onChange={e=>setSearch(e.target.value)}/>
-          <DateFilter value={dateFilter} onChange={setDateFilter} t={t} lang={lang}/>
-          <GlassInput className="min-w-40" placeholder={`${partyLabel}…`} value={customerFilter} onChange={e=>setCustomerFilter(e.target.value)}/>
-          <GlassSelect value={paymentStatusFilter} onChange={e=>setPaymentStatusFilter(e.target.value)}><option value="">All payment statuses</option>{paymentStatusValues.map(s=><option key={s}>{s}</option>)}</GlassSelect>
-          <GlassSelect value={saleStatusFilter} onChange={e=>setSaleStatusFilter(e.target.value)}><option value="">{resource==='purchases'?'All purchase statuses':'All statuses'}</option>{saleStatusValues.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</GlassSelect>
-          <GlassButton variant="secondary" size="sm" onClick={resetInvoiceFilters}>Reset</GlassButton>
-          <GlassButton variant="secondary" onClick={()=>runReport('print')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='print'?'Preparing…':'Print'}</GlassButton>
-          <GlassButton variant="secondary" onClick={()=>runReport('save')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='save'?'Generating…':'⤓ Download PDF'}</GlassButton>
-          <GlassButton variant="secondary" onClick={()=>runReport('excel')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='excel'?'Generating…':'⤓ Download Excel'}</GlassButton>
-        </ListToolbar>
-      ) : (<>
-        {resource==='trial-balance' && (
-          /* Visual structure only — matches the SmartLife report's top
-             control row (Fiscal Year / Period From-To / Branch-Warehouse /
-             Account Type / Cost Center) so the page is recognizable next to
-             the real SmartLife report. Fiscal Year/Period From/To are REAL
-             and functional (see the tbPeriodFrom/tbPeriodTo comment above) —
-             everything else in the second row stays disabled: the real
-             synced account_balances data has no branch link, no account-
-             type classification, and no cost-center link — confirmed across
-             four separate investigations of the full documented SmartERP
-             API surface, see the ENGINEERING NOTE above. A disabled,
-             clearly inert control is honest; a working-looking one with no
-             real effect would not be. */
-          <div className="mb-2 flex flex-wrap items-end gap-4 rounded-xl border border-[color:var(--bd)] p-3 text-sm">
-            <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-3)]">Fiscal Year
-              <GlassSelect value={tbFiscalYear} onChange={e=>{const y=e.target.value; setTbFiscalYear(y); if(y){setTbPeriodFrom(`${y}-01-01`);setTbPeriodTo(`${y}-12-31`);} else {setTbPeriodFrom('');setTbPeriodTo('');}}} className="w-24">
-                <option value="">All</option><option value="2025">2025</option><option value="2026">2026</option>
-              </GlassSelect>
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-3)]">Period From
-              <GlassInput type="date" value={tbPeriodFrom} onChange={e=>{setTbPeriodFrom(e.target.value);setTbFiscalYear('');}} className="w-36"/>
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-3)]">Period To
-              <GlassInput type="date" value={tbPeriodTo} onChange={e=>{setTbPeriodTo(e.target.value);setTbFiscalYear('');}} className="w-36"/>
-            </label>
-            <div className="flex flex-wrap items-end gap-4 opacity-60 cursor-not-allowed" title="Not available — SmartERP's account balances data has no branch, account-type, or cost-center dimension.">
-              <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-4)]">Branch / Warehouse<GlassSelect disabled value="" className="w-36"><option value="">All Warehouses</option></GlassSelect></label>
-              <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-4)]">Account Type<GlassSelect disabled value="" className="w-32"><option value="">All</option></GlassSelect></label>
-              <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-4)]">Cost Center<GlassSelect disabled value="" className="w-32"><option value=""></option></GlassSelect></label>
-              <span className="pb-1.5 text-[11px] italic text-[color:var(--tx-4)]">🔒 Not available from SmartLife</span>
+  return (
+    <div className="space-y-4 print:text-black">
+      <PageHeader title={`Accounting / ${isInvoiceWorkspace?LABELS[resource]:'SmartERP'}`} description={isInvoiceWorkspace?'SmartLife source · read only · AL FAROOQUE ERP workspace':'SmartLife source data · AL FAROOQUE ERP workflow relationships'} badge={<GlassBadge tone={lastAttemptFailed ? 'red' : data?.connected ? 'emerald':'amber'}>{lastAttemptFailed?'Sync failed — snapshot may be stale':/snapshot/i.test(data?.source||'')?'Synchronized snapshot':data?.connected?'Synchronized snapshot':data?.snapshot_available?'Synchronized snapshot':'Read source'}</GlassBadge>} meta={`Last successful sync ${lastSync}`} actions={<GlassButton onClick={sync} disabled={busy}>{busy?'Synchronizing…':'Refresh / Sync'}</GlassButton>} />
+      {syncNote && <GlassCard className="p-3 text-sm text-amber-800 dark:text-amber-300" role="alert">{syncNote}</GlassCard>}
+      {syncStatusLine && <p className={`px-1 text-xs ${(countMismatch || modulesAttention.length) ? 'text-amber-800 dark:text-amber-300' : 'text-[color:var(--tx-3)]'}`}>{syncStatusLine}</p>}
+      {/* Cross-module navigation lives in the Accounting sidebar (Shell.js) —
+          the old 19-button resource-tab strip duplicated it and ate the whole
+          first screen, so it's gone for every resource, not just this one. */}
+      {!supported && <GlassCard className="p-6"><h2 className="font-bold text-amber-800 dark:text-amber-300">{LABELS[resource]} data is not currently exposed by the SmartERP API</h2><p className="mt-2 text-sm text-[color:var(--tx-3)]">The SmartERP V3 specification provides no read endpoint for this module, and no data is fabricated here. It will activate through the same central connector — with no other change — as soon as SmartERP publishes an official read endpoint.</p></GlassCard>}
+      {supported && <GlassCard className="p-4">
+        {isInvoiceWorkspace ? (
+          <ListToolbar className="mb-4">
+            <GlassInput className="min-w-48 flex-1" placeholder={`Search ${resource==='purchases'?'purchase':'invoice'} no., ${partyLabel.toLowerCase()}, reference…`} value={search} onChange={e=>setSearch(e.target.value)}/>
+            <DateFilter value={dateFilter} onChange={setDateFilter} t={t} lang={lang}/>
+            <GlassInput className="min-w-40" placeholder={`${partyLabel}…`} value={customerFilter} onChange={e=>setCustomerFilter(e.target.value)}/>
+            <GlassSelect value={paymentStatusFilter} onChange={e=>setPaymentStatusFilter(e.target.value)}><option value="">All payment statuses</option>{paymentStatusValues.map(s=><option key={s}>{s}</option>)}</GlassSelect>
+            <GlassSelect value={saleStatusFilter} onChange={e=>setSaleStatusFilter(e.target.value)}><option value="">{resource==='purchases'?'All purchase statuses':'All statuses'}</option>{saleStatusValues.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</GlassSelect>
+            <GlassButton variant="secondary" size="sm" onClick={resetInvoiceFilters}>Reset</GlassButton>
+            <GlassButton variant="secondary" onClick={()=>runReport('print')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='print'?'Preparing…':'Print'}</GlassButton>
+            <GlassButton variant="secondary" onClick={()=>runReport('save')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='save'?'Generating…':'⤓ Download PDF'}</GlassButton>
+            <GlassButton variant="secondary" onClick={()=>runReport('excel')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='excel'?'Generating…':'⤓ Download Excel'}</GlassButton>
+          </ListToolbar>
+        ) : (<>
+          {resource==='trial-balance' && (
+            /* Visual structure only — matches the SmartLife report's top
+               control row (Fiscal Year / Period From-To / Branch-Warehouse /
+               Account Type / Cost Center) so the page is recognizable next to
+               the real SmartLife report. Fiscal Year/Period From/To are REAL
+               and functional (see the tbPeriodFrom/tbPeriodTo comment above) —
+               everything else in the second row stays disabled: the real
+               synced account_balances data has no branch link, no account-
+               type classification, and no cost-center link — confirmed across
+               four separate investigations of the full documented SmartERP
+               API surface, see the ENGINEERING NOTE above. A disabled,
+               clearly inert control is honest; a working-looking one with no
+               real effect would not be. */
+            <div className="mb-2 flex flex-wrap items-end gap-4 rounded-xl border border-[color:var(--bd)] p-3 text-sm">
+              <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-3)]">Fiscal Year
+                <GlassSelect value={tbFiscalYear} onChange={e=>{const y=e.target.value; setTbFiscalYear(y); if(y){setTbPeriodFrom(`${y}-01-01`);setTbPeriodTo(`${y}-12-31`);} else {setTbPeriodFrom('');setTbPeriodTo('');}}} className="w-24">
+                  <option value="">All</option><option value="2025">2025</option><option value="2026">2026</option>
+                </GlassSelect>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-3)]">Period From
+                <GlassInput type="date" value={tbPeriodFrom} onChange={e=>{setTbPeriodFrom(e.target.value);setTbFiscalYear('');}} className="w-36"/>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-3)]">Period To
+                <GlassInput type="date" value={tbPeriodTo} onChange={e=>{setTbPeriodTo(e.target.value);setTbFiscalYear('');}} className="w-36"/>
+              </label>
+              <div className="flex flex-wrap items-end gap-4 opacity-60 cursor-not-allowed" title="Not available — SmartERP's account balances data has no branch, account-type, or cost-center dimension.">
+                <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-4)]">Branch / Warehouse<GlassSelect disabled value="" className="w-36"><option value="">All Warehouses</option></GlassSelect></label>
+                <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-4)]">Account Type<GlassSelect disabled value="" className="w-32"><option value="">All</option></GlassSelect></label>
+                <label className="flex flex-col gap-1 text-[11px] uppercase tracking-wide text-[color:var(--tx-4)]">Cost Center<GlassSelect disabled value="" className="w-32"><option value=""></option></GlassSelect></label>
+                <span className="pb-1.5 text-[11px] italic text-[color:var(--tx-4)]">🔒 Not available from SmartLife</span>
+              </div>
             </div>
-          </div>
-        )}
-        <ListToolbar className="mb-4">
-          <GlassInput className="min-w-56 flex-1" placeholder={`Search ${LABELS[resource]}…`} value={search} onChange={e=>setSearch(e.target.value)}/>
-          {resource==='products' ? (<>
-            <GlassSelect value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">All categories</option>{categoryValues.map(c=><option key={c}>{c}</option>)}</GlassSelect>
-            <GlassSelect value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">All units</option>{unitValues.map(u=><option key={u}>{u}</option>)}</GlassSelect>
-            <GlassSelect value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="">All types</option>{typeValues.map(t=><option key={t}>{t}</option>)}</GlassSelect>
-            <GlassButton variant="secondary" size="sm" onClick={()=>{setSearch('');setCategoryFilter('');setUnitFilter('');setTypeFilter('');}}>Reset</GlassButton>
-          </>) : resource==='trial-balance' ? (<>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowParents} onChange={e=>setTbShowParents(e.target.checked)}/> Show parents accounts</label>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={!tbShowParents&&!tbShowCustomers&&!tbShowSuppliers} onChange={()=>{setTbShowParents(false);setTbShowCustomers(false);setTbShowSuppliers(false);}}/> All Accounts</label>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowCustomers} onChange={e=>setTbShowCustomers(e.target.checked)}/> Show customers</label>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowSuppliers} onChange={e=>setTbShowSuppliers(e.target.checked)}/> Show suppliers</label>
-            <span className="mx-1 h-4 border-s border-[color:var(--bd)]"/>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]" title="Column structure only — SmartLife's own opening-balance/journal data for this group is not exposed by the accessible API, so its cells show N/A"><input type="checkbox" checked={tbShowBeginning} onChange={e=>setTbShowBeginning(e.target.checked)}/> Beginning of period<span className="text-[color:var(--tx-4)]">ⓘ</span></label>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]" title="Column structure only — SmartLife's own period-movement/journal data for this group is not exposed by the accessible API, so its cells show N/A"><input type="checkbox" checked={tbShowPeriod} onChange={e=>setTbShowPeriod(e.target.checked)}/> Period balance<span className="text-[color:var(--tx-4)]">ⓘ</span></label>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowCurrent} onChange={e=>setTbShowCurrent(e.target.checked)}/> Current balance</label>
-            <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowBalance} onChange={e=>setTbShowBalance(e.target.checked)}/> Balance</label>
-            <GlassButton variant="secondary" size="sm" onClick={()=>{setSearch('');setTbShowParents(false);setTbShowCustomers(false);setTbShowSuppliers(false);setTbFiscalYear('');setTbPeriodFrom('');setTbPeriodTo('');}}>Reset</GlassButton>
-          </>) : (!['customers','suppliers','warehouses'].includes(resource) && <GlassSelect value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{statusValues.map(s=><option key={s}>{s}</option>)}</GlassSelect>)}
-          <GlassButton variant="secondary" onClick={()=>runReport('print')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='print'?'Preparing…':'Print'}</GlassButton>
-          <GlassButton variant="secondary" onClick={()=>runReport('save')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='save'?'Generating…':'⤓ Download PDF'}</GlassButton>
-          <GlassButton variant="secondary" onClick={()=>runReport('excel')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='excel'?'Generating…':'⤓ Download Excel'}</GlassButton>
-        </ListToolbar>
-      </>)}
-      {(error||data?.connected===false)&&(()=>{
-        const tone = data?.permission_required ? 'amber' : (data?.endpoint_unavailable ? 'amber' : 'red');
-        const title = data?.permission_required ? 'Permission required'
-          : data?.endpoint_unavailable ? 'Endpoint not available'
-          : data?.connection_error ? 'Connection error'
-          : 'SmartERP error';
-        const body = data?.permission_required
-          ? `SmartERP has authenticated this account but has not granted it access to ${LABELS[resource]}. Grant this module's permission to the API user in SmartERP — no change is needed here once that's done.`
-          : data?.endpoint_unavailable
-          ? `SmartERP returned an unexpected (non-JSON) response for ${LABELS[resource]} — this usually means the endpoint path doesn't exist at the connected API version.`
-          : data?.connection_error
-          ? 'Could not reach SmartERP over the network. It may be temporarily down or unreachable from this server.'
-          : (data?.error||error);
-        return <div className={`rounded-xl border p-4 ${tone==='amber' ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'}`}><div className="font-semibold">{title}</div><div className="mt-1 text-sm">{body}</div>{data?.snapshot_available&&<div className="mt-2 text-sm font-semibold">Showing the latest synchronized local snapshot from {lastSync}; it is not being presented as live data.</div>}</div>;
-      })()}
-      {loading&&<div className="py-8 text-center text-[color:var(--tx-3)]">Loading latest SmartERP data…</div>}
-      {!loading&&data?.connected&&!filtered.length&&<div className="py-8 text-center text-[color:var(--tx-3)]">No SmartERP records matched this view.</div>}
-      {!loading&&data?.connected&&!!filtered.length&&<div className="mb-2 text-xs text-[color:var(--tx-3)]">Showing {page * pageSize + 1}–{Math.min(page * pageSize + filtered.length,totalRecords)} of {totalRecords}{usingCompleteFilterSet?' matched records':Number(data.total)>records.length?' SmartERP records':' records'}</div>}
-      {/* Summary must reflect the COMPLETE (optionally search-filtered)
-         790-account dataset, never just the current 25/50/100/500 visible
-         page — reuses filterUniverse (background-fetched for trial-balance
-         same as isInvoiceWorkspace resources) filtered with the exact same
-         search predicate the table itself uses, so page size never changes
-         these totals. */}
-      {resource==='trial-balance'&&!loading&&!!filtered.length&&(()=>{
-        if(!filterUniverse.length) return <div className="mb-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx-3)] print:hidden">Loading complete totals…</div>;
-        const summarySource=filterUniverse.filter(matchesActiveFilters);
-        const debit=summarySource.reduce((acc,r)=>acc+Math.max(0,Number(r?.balance)||0),0);
-        const credit=summarySource.reduce((acc,r)=>acc+Math.max(0,-(Number(r?.balance)||0)),0);
-        return <div className="mb-3 grid grid-cols-2 gap-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm sm:grid-cols-2 print:hidden">
-          <Metric label="Total Debit" value={money(debit)}/>
-          <Metric label="Total Credit" value={money(credit)}/>
-        </div>;
-      })()}
-      {/* Summary must reflect the COMPLETE filtered dataset, never just the
-         current 25/50/100/500 visible page — reuses filterUniverse (already
-         background-fetched for isInvoiceWorkspace regardless of filters, so
-         no extra request here) filtered with the exact same
-         matchesActiveFilters() predicate the complete-dataset export uses,
-         guaranteeing the summary, the export, and "Showing X of N" all agree
-         on one definition of "the current dataset". Gated on
-         filterUniverse.length so it never briefly shows a page-only total
-         while the complete set is still loading. */}
-      {isInvoiceWorkspace&&!loading&&!!filtered.length&&(()=>{
-        if(!filterUniverse.length) return <div className="mb-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx-3)] print:hidden">Loading complete totals…</div>;
-        const summarySource=filterUniverse.filter(matchesActiveFilters);
-        const rows=summarySource.map(r=>invoiceView(r,resource)); const currency=rows[0]?.currency||filtered[0]?.currency||'SAR';
-        const sum=key=>rows.reduce((acc,v)=>acc+(Number(v[key])||0),0);
-        return <div className="mb-3 grid grid-cols-2 gap-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm sm:grid-cols-4 print:hidden">
-          <Metric label="Subtotal" value={money(sum('subtotal'),currency)}/>
-          <Metric label="VAT" value={money(sum('vat'),currency)}/>
-          <Metric label="Total" value={money(sum('total'),currency)}/>
-          <Metric label="Paid / Balance" value={`${money(sum('paid'),currency)} / ${money(sum('balance'),currency)}`}/>
-        </div>;
-      })()}
-      {!!filtered.length&&<div className="overflow-auto"><table className="w-full text-sm"><thead>
-        {/* Grouped header row, same left-to-right order as SmartLife's own
-           report (Beginning of period / Period balance / Current balance /
-           Balance) and the same interaction: each group's header appears
-           only while its toggle is on. Beginning/Period render with real
-           column structure even though their cells show "N/A" (see cell())
-           — the group being visually present but data-less is what "keep
-           unsupported values clearly unavailable" means here, not hiding
-           the group entirely. */}
-        {resource==='trial-balance'&&(()=>{
-          const groups=[
-            tbShowBeginning&&{label:'Beginning of Period',span:2},
-            tbShowPeriod&&{label:'Period Balance',span:2},
-            tbShowCurrent&&{label:'Current Balance',span:2},
-          ].filter(Boolean);
-          if(!groups.length&&!tbShowBalance) return null;
-          return <tr className="border-b border-[color:var(--bd)]">
-            <th colSpan={2}/>
-            {groups.map(g=><th key={g.label} colSpan={g.span} className="p-2 text-center text-xs uppercase text-[color:var(--tx-3)] border-s border-[color:var(--bd)]">{g.label}</th>)}
-            {tbShowBalance&&<th className="border-s border-[color:var(--bd)]"/>}
-            <th className="print:hidden"/>
-          </tr>;
+          )}
+          <ListToolbar className="mb-4">
+            <GlassInput className="min-w-56 flex-1" placeholder={`Search ${LABELS[resource]}…`} value={search} onChange={e=>setSearch(e.target.value)}/>
+            {resource==='products' ? (<>
+              <GlassSelect value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">All categories</option>{categoryValues.map(c=><option key={c}>{c}</option>)}</GlassSelect>
+              <GlassSelect value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">All units</option>{unitValues.map(u=><option key={u}>{u}</option>)}</GlassSelect>
+              <GlassSelect value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="">All types</option>{typeValues.map(t=><option key={t}>{t}</option>)}</GlassSelect>
+              <GlassButton variant="secondary" size="sm" onClick={()=>{setSearch('');setCategoryFilter('');setUnitFilter('');setTypeFilter('');}}>Reset</GlassButton>
+            </>) : resource==='trial-balance' ? (<>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowParents} onChange={e=>setTbShowParents(e.target.checked)}/> Show parents accounts</label>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={!tbShowParents&&!tbShowCustomers&&!tbShowSuppliers} onChange={()=>{setTbShowParents(false);setTbShowCustomers(false);setTbShowSuppliers(false);}}/> All Accounts</label>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowCustomers} onChange={e=>setTbShowCustomers(e.target.checked)}/> Show customers</label>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowSuppliers} onChange={e=>setTbShowSuppliers(e.target.checked)}/> Show suppliers</label>
+              <span className="mx-1 h-4 border-s border-[color:var(--bd)]"/>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]" title="Column structure only — SmartLife's own opening-balance/journal data for this group is not exposed by the accessible API, so its cells show N/A"><input type="checkbox" checked={tbShowBeginning} onChange={e=>setTbShowBeginning(e.target.checked)}/> Beginning of period<span className="text-[color:var(--tx-4)]">ⓘ</span></label>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]" title="Column structure only — SmartLife's own period-movement/journal data for this group is not exposed by the accessible API, so its cells show N/A"><input type="checkbox" checked={tbShowPeriod} onChange={e=>setTbShowPeriod(e.target.checked)}/> Period balance<span className="text-[color:var(--tx-4)]">ⓘ</span></label>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowCurrent} onChange={e=>setTbShowCurrent(e.target.checked)}/> Current balance</label>
+              <label className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]"><input type="checkbox" checked={tbShowBalance} onChange={e=>setTbShowBalance(e.target.checked)}/> Balance</label>
+              <GlassButton variant="secondary" size="sm" onClick={()=>{setSearch('');setTbShowParents(false);setTbShowCustomers(false);setTbShowSuppliers(false);setTbFiscalYear('');setTbPeriodFrom('');setTbPeriodTo('');}}>Reset</GlassButton>
+            </>) : (!['customers','suppliers','warehouses'].includes(resource) && <GlassSelect value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{statusValues.map(s=><option key={s}>{s}</option>)}</GlassSelect>)}
+            <GlassButton variant="secondary" onClick={()=>runReport('print')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='print'?'Preparing…':'Print'}</GlassButton>
+            <GlassButton variant="secondary" onClick={()=>runReport('save')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='save'?'Generating…':'⤓ Download PDF'}</GlassButton>
+            <GlassButton variant="secondary" onClick={()=>runReport('excel')} disabled={!filtered.length||!!reportBusy}>{reportBusy==='excel'?'Generating…':'⤓ Download Excel'}</GlassButton>
+          </ListToolbar>
+        </>)}
+        {(error||data?.connected===false)&&(()=>{
+          const tone = data?.permission_required ? 'amber' : (data?.endpoint_unavailable ? 'amber' : 'red');
+          const title = data?.permission_required ? 'Permission required'
+            : data?.endpoint_unavailable ? 'Endpoint not available'
+            : data?.connection_error ? 'Connection error'
+            : 'SmartERP error';
+          const body = data?.permission_required
+            ? `SmartERP has authenticated this account but has not granted it access to ${LABELS[resource]}. Grant this module's permission to the API user in SmartERP — no change is needed here once that's done.`
+            : data?.endpoint_unavailable
+            ? `SmartERP returned an unexpected (non-JSON) response for ${LABELS[resource]} — this usually means the endpoint path doesn't exist at the connected API version.`
+            : data?.connection_error
+            ? 'Could not reach SmartERP over the network. It may be temporarily down or unreachable from this server.'
+            : (data?.error||error);
+          return <div className={`rounded-xl border p-4 ${tone==='amber' ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'}`}><div className="font-semibold">{title}</div><div className="mt-1 text-sm">{body}</div>{data?.snapshot_available&&<div className="mt-2 text-sm font-semibold">Showing the latest synchronized local snapshot from {lastSync}; it is not being presented as live data.</div>}</div>;
         })()}
-        <tr className="border-b border-[color:var(--bd)]">{columns.map(c=><th key={c} className={`p-3 text-xs uppercase text-[color:var(--tx-3)] ${resource==='trial-balance'&&c!=='account_number'&&c!=='account_name'?'text-end':'text-start'}`}>{c==='customer'?partyLabel:(COLUMN_LABELS[c] || c.replaceAll('_',' '))}</th>)}<th className="print:hidden">Actions</th></tr>
-        {/* SmartLife-style per-column filter row — substring match against
-           the same formatted value cell() renders (see colFiltersMatch
-           above), or an exact dropdown for the two enum-like status
-           columns, reusing the real distinct values already computed for
-           the toolbar's status filters. */}
-        {isInvoiceWorkspace && <tr className="border-b border-[color:var(--bd)] print:hidden">{columns.map(c => {
-          const fieldType = INVOICE_FIELD_TYPE[c] || 'text';
-          if (fieldType === 'select') {
-            const options = c === 'paymentStatus' ? paymentStatusValues : saleStatusValues.map(s => resource === 'purchases' ? s.id : s.title);
-            const labelFor = c === 'saleStatus' && resource === 'purchases' ? (v => saleStatusValues.find(s => s.id === v)?.title || v) : (v => v);
-            return <th key={c} className="p-1.5"><GlassSelect value={colFilters[c] || ''} onChange={e => setColFilters(prev => ({ ...prev, [c]: e.target.value }))} className="w-full text-xs"><option value="">All</option>{options.map(v => <option key={v} value={v}>{labelFor(v)}</option>)}</GlassSelect></th>;
-          }
-          return <th key={c} className="p-1.5"><GlassInput value={colFilters[c] || ''} onChange={e => setColFilters(prev => ({ ...prev, [c]: e.target.value }))} placeholder={`Filter ${(COLUMN_LABELS[c] || c).toLowerCase()}…`} className="w-full text-xs"/></th>;
-        })}<th className="print:hidden"/></tr>}
-        </thead><tbody>{filtered.map((record,index)=>{
-          const isParent=resource==='trial-balance'&&trialBalanceParentNumbers&&trialBalanceParentNumbers.has(String(record?.account_number||''));
-          const depth=resource==='trial-balance'&&trialBalanceDepth?(trialBalanceDepth.get(String(record?.account_number||''))||0):0;
-          const naColumns=new Set(['beginning_debit','beginning_credit','period_debit','period_credit']);
-          return <tr key={externalId(record)||index} className={`border-b border-[color:var(--bd)] ${isParent?'bg-[color:var(--pr-soft)] font-semibold':''}`}>{columns.map(c=><td key={c} className={`max-w-64 truncate p-3 ${resource==='trial-balance'&&c!=='account_number'&&c!=='account_name'?'text-end tabular-nums':''} ${resource==='trial-balance'&&naColumns.has(c)?'italic text-[color:var(--tx-4)]':''}`} title={resource==='trial-balance'&&naColumns.has(c)?'Not available from SmartLife — no dated ledger/journal source is exposed by the accessible API':undefined} style={resource==='trial-balance'&&c==='account_name'?{paddingInlineStart:`${12+depth*20}px`}:undefined}>{cell(record,c)}</td>)}<td className="p-3 print:hidden"><div className="flex gap-1"><GlassButton variant="secondary" size="sm" onClick={()=>setSelected(record)}>View</GlassButton>{DOCUMENT_RESOURCES.has(resource)&&<a href={`${printBase}/${externalId(record)}/print`} target="_blank" rel="noreferrer"><GlassButton variant="secondary" size="sm">PDF</GlassButton></a>}{DOCUMENT_RESOURCES.has(resource)&&<GlassButton size="sm" onClick={()=>{setSelected(record);setProjectId('');setConnectOpen(true);}}>Connect Project</GlassButton>}</div></td></tr>;
-        })}</tbody></table></div>}
-      {/* SmartLife-style bottom-left controls: Columns visibility selector +
-         sort field/direction. Reproduces the same two controls shown at the
-         bottom-left of the real SmartLife list (blue columns icon, sort
-         dropdown, A→Z / Z→A buttons) — genuinely functional, not decorative:
-         sortBy/sortDir drive the real global sort above (sortedRecords),
-         and toggleColumn() actually adds/removes the column from `columns`. */}
-      {isInvoiceWorkspace && !!filtered.length && <div className="mb-2 flex flex-wrap items-center gap-3 print:hidden relative">
-        <div className="relative inline-block" ref={columnsBtnRef}>
-          <GlassButton variant="secondary" size="sm" onClick={toggleColumnsMenu} title="Choose visible columns">☰ Columns</GlassButton>
-          {columnsMenuOpen && <>
-            <div className="fixed inset-0 z-40" onClick={()=>setColumnsMenuOpen(false)}/>
-            <div
-              className="fixed z-50 w-64 overflow-auto rounded-xl border border-[color:var(--bd)] bg-[color:var(--bg-2)] p-2 shadow-lg"
-              style={columnsMenuPos ? { left: columnsMenuPos.left, top: columnsMenuPos.top, bottom: columnsMenuPos.bottom, maxHeight: columnsMenuPos.maxHeight } : { display: 'none' }}
-            >
-              <div className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-[color:var(--tx-3)]">Columns</div>
-              {INVOICE_ALL_COLUMNS[resource].map(c => <label key={c} className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-[color:var(--pr-soft)]">
-                <input type="checkbox" checked={(visibleColumns || INVOICE_DEFAULT_COLUMNS[resource]).includes(c)} onChange={()=>toggleColumn(c)}/>
-                {c === 'customer' ? partyLabel : (COLUMN_LABELS[c] || c)}
-              </label>)}
-            </div>
-          </>}
-        </div>
-        <span className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]">Sort by
-          <GlassSelect value={sortBy} onChange={e=>changeSort(e.target.value, sortDir)} className="w-40">
-            {INVOICE_ALL_COLUMNS[resource].filter(c => INVOICE_FIELD_TYPE[c]).map(c => <option key={c} value={c}>{c === 'customer' ? partyLabel : (COLUMN_LABELS[c] || c)}</option>)}
-          </GlassSelect>
-          <GlassButton variant={sortDir==='asc'?'primary':'secondary'} size="sm" onClick={()=>changeSort(sortBy,'asc')} title="Sort ascending">A → Z</GlassButton>
-          <GlassButton variant={sortDir==='desc'?'primary':'secondary'} size="sm" onClick={()=>changeSort(sortBy,'desc')} title="Sort descending">Z → A</GlassButton>
-        </span>
-      </div>}
-      {resource!=='financial-reports'&&resource!=='product-balances'&&totalRecords>0&&<div className="mt-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="text-xs text-[color:var(--tx-3)] flex items-center gap-3 flex-wrap">
-          <span>Showing {Math.min(page*pageSize+1,totalRecords)}–{Math.min((page+1)*pageSize,totalRecords)} of {totalRecords} {usingCompleteFilterSet?'matched':'source'} records</span>
-          <span className="flex items-center gap-1.5">Rows per page:
-            <GlassSelect value={String(pageSize)} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);}} className="w-20">
-              <option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="500">500</option>
+        {loading&&<div className="py-8 text-center text-[color:var(--tx-3)]">Loading latest SmartERP data…</div>}
+        {!loading&&data?.connected&&!filtered.length&&<div className="py-8 text-center text-[color:var(--tx-3)]">No SmartERP records matched this view.</div>}
+        {!loading&&data?.connected&&!!filtered.length&&<div className="mb-2 text-xs text-[color:var(--tx-3)]">Showing {page * pageSize + 1}–{Math.min(page * pageSize + filtered.length,totalRecords)} of {totalRecords}{usingCompleteFilterSet?' matched records':Number(data.total)>records.length?' SmartERP records':' records'}</div>}
+        {/* Summary must reflect the COMPLETE (optionally search-filtered)
+           790-account dataset, never just the current 25/50/100/500 visible
+           page — reuses filterUniverse (background-fetched for trial-balance
+           same as isInvoiceWorkspace resources) filtered with the exact same
+           search predicate the table itself uses, so page size never changes
+           these totals. */}
+        {resource==='trial-balance'&&!loading&&!!filtered.length&&(()=>{
+          if(!filterUniverse.length) return <div className="mb-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx-3)] print:hidden">Loading complete totals…</div>;
+          const summarySource=filterUniverse.filter(matchesActiveFilters);
+          const debit=summarySource.reduce((acc,r)=>acc+Math.max(0,Number(r?.balance)||0),0);
+          const credit=summarySource.reduce((acc,r)=>acc+Math.max(0,-(Number(r?.balance)||0)),0);
+          return <div className="mb-3 grid grid-cols-2 gap-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm sm:grid-cols-2 print:hidden">
+            <Metric label="Total Debit" value={money(debit)}/>
+            <Metric label="Total Credit" value={money(credit)}/>
+          </div>;
+        })()}
+        {/* Summary must reflect the COMPLETE filtered dataset, never just the
+           current 25/50/100/500 visible page — reuses filterUniverse (already
+           background-fetched for isInvoiceWorkspace regardless of filters, so
+           no extra request here) filtered with the exact same
+           matchesActiveFilters() predicate the complete-dataset export uses,
+           guaranteeing the summary, the export, and "Showing X of N" all agree
+           on one definition of "the current dataset". Gated on
+           filterUniverse.length so it never briefly shows a page-only total
+           while the complete set is still loading. */}
+        {isInvoiceWorkspace&&!loading&&!!filtered.length&&(()=>{
+          if(!filterUniverse.length) return <div className="mb-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm text-[color:var(--tx-3)] print:hidden">Loading complete totals…</div>;
+          const summarySource=filterUniverse.filter(matchesActiveFilters);
+          const rows=summarySource.map(r=>invoiceView(r,resource)); const currency=rows[0]?.currency||filtered[0]?.currency||'SAR';
+          const sum=key=>rows.reduce((acc,v)=>acc+(Number(v[key])||0),0);
+          return <div className="mb-3 grid grid-cols-2 gap-3 rounded-xl border border-[color:var(--bd)] p-3 text-sm sm:grid-cols-4 print:hidden">
+            <Metric label="Subtotal" value={money(sum('subtotal'),currency)}/>
+            <Metric label="VAT" value={money(sum('vat'),currency)}/>
+            <Metric label="Total" value={money(sum('total'),currency)}/>
+            <Metric label="Paid / Balance" value={`${money(sum('paid'),currency)} / ${money(sum('balance'),currency)}`}/>
+          </div>;
+        })()}
+        {!!filtered.length&&<div className="overflow-auto"><table className="w-full text-sm"><thead>
+          {/* Grouped header row, same left-to-right order as SmartLife's own
+             report (Beginning of period / Period balance / Current balance /
+             Balance) and the same interaction: each group's header appears
+             only while its toggle is on. Beginning/Period render with real
+             column structure even though their cells show "N/A" (see cell())
+             — the group being visually present but data-less is what "keep
+             unsupported values clearly unavailable" means here, not hiding
+             the group entirely. */}
+          {resource==='trial-balance'&&(()=>{
+            const groups=[
+              tbShowBeginning&&{label:'Beginning of Period',span:2},
+              tbShowPeriod&&{label:'Period Balance',span:2},
+              tbShowCurrent&&{label:'Current Balance',span:2},
+            ].filter(Boolean);
+            if(!groups.length&&!tbShowBalance) return null;
+            return <tr className="border-b border-[color:var(--bd)]">
+              <th colSpan={2}/>
+              {groups.map(g=><th key={g.label} colSpan={g.span} className="p-2 text-center text-xs uppercase text-[color:var(--tx-3)] border-s border-[color:var(--bd)]">{g.label}</th>)}
+              {tbShowBalance&&<th className="border-s border-[color:var(--bd)]"/>}
+              <th className="print:hidden"/>
+            </tr>;
+          })()}
+          <tr className="border-b border-[color:var(--bd)]">{columns.map(c=><th key={c} className={`p-3 text-xs uppercase text-[color:var(--tx-3)] ${resource==='trial-balance'&&c!=='account_number'&&c!=='account_name'?'text-end':'text-start'}`}>{c==='customer'?partyLabel:(COLUMN_LABELS[c] || c.replaceAll('_',' '))}</th>)}<th className="print:hidden">Actions</th></tr>
+          {/* SmartLife-style per-column filter row — substring match against
+             the same formatted value cell() renders (see colFiltersMatch
+             above), or an exact dropdown for the two enum-like status
+             columns, reusing the real distinct values already computed for
+             the toolbar's status filters. */}
+          {isInvoiceWorkspace && <tr className="border-b border-[color:var(--bd)] print:hidden">{columns.map(c => {
+            const fieldType = INVOICE_FIELD_TYPE[c] || 'text';
+            if (fieldType === 'select') {
+              const options = c === 'paymentStatus' ? paymentStatusValues : saleStatusValues.map(s => resource === 'purchases' ? s.id : s.title);
+              const labelFor = c === 'saleStatus' && resource === 'purchases' ? (v => saleStatusValues.find(s => s.id === v)?.title || v) : (v => v);
+              return <th key={c} className="p-1.5"><GlassSelect value={colFilters[c] || ''} onChange={e => setColFilters(prev => ({ ...prev, [c]: e.target.value }))} className="w-full text-xs"><option value="">All</option>{options.map(v => <option key={v} value={v}>{labelFor(v)}</option>)}</GlassSelect></th>;
+            }
+            return <th key={c} className="p-1.5"><GlassInput value={colFilters[c] || ''} onChange={e => setColFilters(prev => ({ ...prev, [c]: e.target.value }))} placeholder={`Filter ${(COLUMN_LABELS[c] || c).toLowerCase()}…`} className="w-full text-xs"/></th>;
+          })}<th className="print:hidden"/></tr>}
+          </thead><tbody>{filtered.map((record,index)=>{
+            const isParent=resource==='trial-balance'&&trialBalanceParentNumbers&&trialBalanceParentNumbers.has(String(record?.account_number||''));
+            const depth=resource==='trial-balance'&&trialBalanceDepth?(trialBalanceDepth.get(String(record?.account_number||''))||0):0;
+            const naColumns=new Set(['beginning_debit','beginning_credit','period_debit','period_credit']);
+            return <tr key={externalId(record)||index} className={`border-b border-[color:var(--bd)] ${isParent?'bg-[color:var(--pr-soft)] font-semibold':''}`}>{columns.map(c=><td key={c} className={`max-w-64 truncate p-3 ${resource==='trial-balance'&&c!=='account_number'&&c!=='account_name'?'text-end tabular-nums':''} ${resource==='trial-balance'&&naColumns.has(c)?'italic text-[color:var(--tx-4)]':''}`} title={resource==='trial-balance'&&naColumns.has(c)?'Not available from SmartLife — no dated ledger/journal source is exposed by the accessible API':undefined} style={resource==='trial-balance'&&c==='account_name'?{paddingInlineStart:`${12+depth*20}px`}:undefined}>{cell(record,c)}</td>)}<td className="p-3 print:hidden"><div className="flex gap-1"><GlassButton variant="secondary" size="sm" onClick={()=>setSelected(record)}>View</GlassButton>{DOCUMENT_RESOURCES.has(resource)&&<a href={`${printBase}/${externalId(record)}/print`} target="_blank" rel="noreferrer"><GlassButton variant="secondary" size="sm">PDF</GlassButton></a>}{DOCUMENT_RESOURCES.has(resource)&&<GlassButton size="sm" onClick={()=>{setSelected(record);setProjectId('');setConnectOpen(true);}}>Connect Project</GlassButton>}</div></td></tr>;
+          })}</tbody></table></div>}
+        {/* SmartLife-style bottom-left controls: Columns visibility selector +
+           sort field/direction. Reproduces the same two controls shown at the
+           bottom-left of the real SmartLife list (blue columns icon, sort
+           dropdown, A→Z / Z→A buttons) — genuinely functional, not decorative:
+           sortBy/sortDir drive the real global sort above (sortedRecords),
+           and toggleColumn() actually adds/removes the column from `columns`. */}
+        {isInvoiceWorkspace && !!filtered.length && <div className="mb-2 flex flex-wrap items-center gap-3 print:hidden relative">
+          <div className="relative inline-block" ref={columnsBtnRef}>
+            <GlassButton variant="secondary" size="sm" onClick={toggleColumnsMenu} title="Choose visible columns">☰ Columns</GlassButton>
+            {columnsMenuOpen && <>
+              <div className="fixed inset-0 z-40" onClick={()=>setColumnsMenuOpen(false)}/>
+              <div
+                className="fixed z-50 w-64 overflow-auto rounded-xl border border-[color:var(--bd)] bg-[color:var(--bg-2)] p-2 shadow-lg"
+                style={columnsMenuPos ? { left: columnsMenuPos.left, top: columnsMenuPos.top, bottom: columnsMenuPos.bottom, maxHeight: columnsMenuPos.maxHeight } : { display: 'none' }}
+              >
+                <div className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-[color:var(--tx-3)]">Columns</div>
+                {INVOICE_ALL_COLUMNS[resource].map(c => <label key={c} className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-[color:var(--pr-soft)]">
+                  <input type="checkbox" checked={(visibleColumns || INVOICE_DEFAULT_COLUMNS[resource]).includes(c)} onChange={()=>toggleColumn(c)}/>
+                  {c === 'customer' ? partyLabel : (COLUMN_LABELS[c] || c)}
+                </label>)}
+              </div>
+            </>}
+          </div>
+          <span className="flex items-center gap-1.5 text-xs text-[color:var(--tx-3)]">Sort by
+            <GlassSelect value={sortBy} onChange={e=>changeSort(e.target.value, sortDir)} className="w-40">
+              {INVOICE_ALL_COLUMNS[resource].filter(c => INVOICE_FIELD_TYPE[c]).map(c => <option key={c} value={c}>{c === 'customer' ? partyLabel : (COLUMN_LABELS[c] || c)}</option>)}
             </GlassSelect>
+            <GlassButton variant={sortDir==='asc'?'primary':'secondary'} size="sm" onClick={()=>changeSort(sortBy,'asc')} title="Sort ascending">A → Z</GlassButton>
+            <GlassButton variant={sortDir==='desc'?'primary':'secondary'} size="sm" onClick={()=>changeSort(sortBy,'desc')} title="Sort descending">Z → A</GlassButton>
           </span>
-        </div>
-        <div className="flex gap-2">
-          <GlassButton variant="secondary" size="sm" disabled={page===0} onClick={()=>setPage(0)}>First</GlassButton>
-          <GlassButton variant="secondary" size="sm" disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}>Previous</GlassButton>
-          <span className="px-2 text-xs self-center text-[color:var(--tx-3)]">Page {page+1} of {totalPages}</span>
-          <GlassButton variant="secondary" size="sm" disabled={page+1>=totalPages} onClick={()=>setPage(value=>Math.min(totalPages-1,value+1))}>Next</GlassButton>
-          <GlassButton variant="secondary" size="sm" disabled={page+1>=totalPages} onClick={()=>setPage(totalPages-1)}>Last</GlassButton>
-        </div>
-      </div>}
-    </GlassCard>}
-    {selected&&<GlassModal title={selected&&(resource==='products'||resource==='customers'||resource==='suppliers'||resource==='warehouses')?display(first(selected,['name','company']))+` — ${LABELS[resource]}`:`${LABELS[resource]} record`} onClose={()=>setSelected(null)} wide footer={<div className="flex justify-end gap-2">{DOCUMENT_RESOURCES.has(resource)?<a href={`${printBase}/${externalId(selected)}/print`} target="_blank" rel="noreferrer"><GlassButton variant="secondary">Open {resource==='purchases'?'Purchase':'Invoice'} Document · Print / PDF</GlassButton></a>:<GlassButton variant="secondary" onClick={()=>runSingleRecordReport(selected)} disabled={!!reportBusy}>{reportBusy?'Preparing…':'Print / Download PDF'}</GlassButton>}<GlassButton variant="secondary" onClick={()=>setSelected(null)}>Close</GlassButton></div>}>
-      {selectedInvoice&&<><div className="mb-5 flex items-start justify-between border-b border-cyan-600 pb-4"><div><div className="text-lg font-black text-cyan-700">AL FAROOQUE WOOD WORKS FACTORY</div><div className="text-xs text-[color:var(--tx-3)]">AL FAROOQUE ERP · Accounting</div></div><div className="text-end"><div className="text-xl font-black">{resource==='purchases'?'PURCHASE INVOICE':'SALES INVOICE'}</div><div className="text-xs">SmartLife source · read only</div></div></div><div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-[color:var(--bd)] p-4 sm:grid-cols-4"><Metric label="Invoice" value={selectedInvoice.invoice_number}/><Metric label={resource==='purchases'?'Supplier':'Customer'} value={selectedInvoice.customer}/><Metric label="Grand total" value={money(selectedInvoice.total,selectedInvoice.currency)}/><Metric label="Paid / Balance" value={`${money(selectedInvoice.paid,selectedInvoice.currency)} / ${money(selectedInvoice.balance,selectedInvoice.currency)}`}/><Metric label="Payment Status" value={selectedInvoice.status}/>{resource==='purchases'&&<Metric label="Purchase Status" value={selectedInvoice.saleStatus}/>}<Metric label="SmartLife ID" value={selectedInvoice.external_id}/><Metric label="Project" value={relationship?.connection?.project_id?'Connected':'Not connected'}/><Metric label="Local payments" value={relationship?.payments?.length||0}/></div>{resource==='sales-invoices'&&<div className="mb-4 flex justify-end rounded-xl border border-[color:var(--bd)] bg-white p-3"><ZatcaQr invoiceId={selectedInvoice.external_id} size={132}/></div>}{relationship?.connection?.project_id&&<div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm"><span>Connected project: </span><a className="font-semibold text-cyan-500 hover:underline" href={`${getAppUrl('projects')}/projects/${relationship.connection.project_id}`}>{relationship.projects?.find(p=>p.id===relationship.connection.project_id)?.project_name||relationship.connection.project_id}</a></div>}{Array.isArray(selected.items)&&selected.items.length>0&&<div className="mb-4"><h3 className="mb-2 font-semibold">Invoice items · SmartERP source ({selected.items.length})</h3><div className="overflow-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[color:var(--bd)]"><th className="p-2 text-start text-xs uppercase text-[color:var(--tx-3)]">Code</th><th className="p-2 text-start text-xs uppercase text-[color:var(--tx-3)]">Product</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Qty</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Unit price</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Discount</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Tax %</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Total</th></tr></thead><tbody>{selected.items.map((item,index)=><tr key={`${item.product_id||index}-${index}`} className="border-b border-[color:var(--bd)]"><td className="p-2">{display(item.product_code)}</td><td className="p-2">{display(item.product_name)}</td><td className="p-2 text-end">{display(item.unit_quantity??item.quantity)}</td><td className="p-2 text-end">{money(item.unit_price,selectedInvoice.currency)}</td><td className="p-2 text-end">{money(item.discount,selectedInvoice.currency)}</td><td className="p-2 text-end">{display(item.tax)}</td><td className="p-2 text-end">{money(item.total,selectedInvoice.currency)}</td></tr>)}</tbody></table></div><div className="mt-2 grid gap-2 text-sm sm:grid-cols-4"><Metric label="Net total" value={money(first(selected,['total'])||0,selectedInvoice.currency)}/><Metric label="Total discount" value={money(first(selected,['total_discount'])||0,selectedInvoice.currency)}/><Metric label="Total tax (VAT)" value={money(first(selected,['total_tax'])||0,selectedInvoice.currency)}/><Metric label="Shipping" value={money(first(selected,['total_shipping'])||0,selectedInvoice.currency)}/></div></div>}
-      {!!relationship?.payments?.length&&<div className="mb-4"><h3 className="mb-2 font-semibold">ERP payment history</h3><div className="overflow-auto"><table className="w-full text-sm"><thead><tr><th className="p-2 text-start">Date</th><th className="p-2 text-start">Amount</th><th className="p-2 text-start">Method</th><th className="p-2 text-start">Reference</th></tr></thead><tbody>{relationship.payments.map(payment=><tr key={payment.id} className="border-t border-[color:var(--bd)]"><td className="p-2">{payment.payment_date}</td><td className="p-2">{money(payment.amount,selectedInvoice.currency)}</td><td className="p-2">{payment.payment_method||'—'}</td><td className="p-2">{payment.reference||'—'}</td></tr>)}</tbody></table></div></div>}</>}
-      {['products','customers','suppliers','warehouses'].includes(resource) ? (
-        <dl className="grid gap-3 md:grid-cols-2">{columns.map(c=><div key={c} className="border-b border-[color:var(--bd)] pb-2"><dt className="text-xs uppercase text-[color:var(--tx-3)]">{COLUMN_LABELS[c]||c.replaceAll('_',' ')}</dt><dd className="mt-1 break-words">{cell(selected,c)}</dd></div>)}</dl>
-      ) : !selectedInvoice && (
-        /* True fallback for simple master-data resources (categories, units,
-           brands, tax, etc.) with only a handful of real fields — a raw
-           key/value list is acceptable here since these are not
-           SmartLife's rich transactional records. */
-        <dl className="grid gap-3 md:grid-cols-2">{Object.entries(selected).filter(([k])=>typeof selected[k]!=='object').map(([key,value])=><div key={key} className="border-b border-[color:var(--bd)] pb-2"><dt className="text-xs uppercase text-[color:var(--tx-3)]">{key.replaceAll('_',' ')}</dt><dd className="mt-1 break-words">{display(value)}</dd></div>)}</dl>
-      )}
-    </GlassModal>}
-    {connectOpen&&selected&&<GlassModal title={`Connect ${resource==='purchases'?'Purchase':'Sales'} Invoice to Project`} onClose={()=>setConnectOpen(false)} footer={<div className="flex justify-end gap-2"><GlassButton variant="secondary" onClick={()=>setConnectOpen(false)}>Cancel</GlassButton><GlassButton onClick={connectProject} disabled={!projectId||busy}>{busy?'Connecting…':'Connect'}</GlassButton></div>}><div className="space-y-4"><div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-sm">This stores only an AL FAROOQUE ERP relationship. The original SmartLife record remains unchanged.</div><GlassSelect value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Select project…</option>{(relationship?.projects||[]).map(p=><option key={p.id} value={p.id}>{p.project_name} · {p.customer_name||'No customer'}</option>)}</GlassSelect></div></GlassModal>}
-  </div>;
+        </div>}
+        {resource!=='financial-reports'&&resource!=='product-balances'&&totalRecords>0&&<div className="mt-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div className="text-xs text-[color:var(--tx-3)] flex items-center gap-3 flex-wrap">
+            <span>Showing {Math.min(page*pageSize+1,totalRecords)}–{Math.min((page+1)*pageSize,totalRecords)} of {totalRecords} {usingCompleteFilterSet?'matched':'source'} records</span>
+            <span className="flex items-center gap-1.5">Rows per page:
+              <GlassSelect value={String(pageSize)} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);}} className="w-20">
+                <option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="500">500</option>
+              </GlassSelect>
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <GlassButton variant="secondary" size="sm" disabled={page===0} onClick={()=>setPage(0)}>First</GlassButton>
+            <GlassButton variant="secondary" size="sm" disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}>Previous</GlassButton>
+            <span className="px-2 text-xs self-center text-[color:var(--tx-3)]">Page {page+1} of {totalPages}</span>
+            <GlassButton variant="secondary" size="sm" disabled={page+1>=totalPages} onClick={()=>setPage(value=>Math.min(totalPages-1,value+1))}>Next</GlassButton>
+            <GlassButton variant="secondary" size="sm" disabled={page+1>=totalPages} onClick={()=>setPage(totalPages-1)}>Last</GlassButton>
+          </div>
+        </div>}
+      </GlassCard>}
+      {selected&&<GlassModal title={selected&&(resource==='products'||resource==='customers'||resource==='suppliers'||resource==='warehouses')?display(first(selected,['name','company']))+` — ${LABELS[resource]}`:`${LABELS[resource]} record`} onClose={()=>setSelected(null)} wide footer={<div className="flex justify-end gap-2">{DOCUMENT_RESOURCES.has(resource)?<a href={`${printBase}/${externalId(selected)}/print`} target="_blank" rel="noreferrer"><GlassButton variant="secondary">Open {resource==='purchases'?'Purchase':'Invoice'} Document · Print / PDF</GlassButton></a>:<GlassButton variant="secondary" onClick={()=>runSingleRecordReport(selected)} disabled={!!reportBusy}>{reportBusy?'Preparing…':'Print / Download PDF'}</GlassButton>}<GlassButton variant="secondary" onClick={()=>setSelected(null)}>Close</GlassButton></div>}>
+        {selectedInvoice&&<><div className="mb-5 flex items-start justify-between border-b border-cyan-600 pb-4"><div><div className="text-lg font-black text-cyan-700">AL FAROOQUE WOOD WORKS FACTORY</div><div className="text-xs text-[color:var(--tx-3)]">AL FAROOQUE ERP · Accounting</div></div><div className="text-end"><div className="text-xl font-black">{resource==='purchases'?'PURCHASE INVOICE':'SALES INVOICE'}</div><div className="text-xs">SmartLife source · read only</div></div></div><div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-[color:var(--bd)] p-4 sm:grid-cols-4"><Metric label="Invoice" value={selectedInvoice.invoice_number}/><Metric label={resource==='purchases'?'Supplier':'Customer'} value={selectedInvoice.customer}/><Metric label="Grand total" value={money(selectedInvoice.total,selectedInvoice.currency)}/><Metric label="Paid / Balance" value={`${money(selectedInvoice.paid,selectedInvoice.currency)} / ${money(selectedInvoice.balance,selectedInvoice.currency)}`}/><Metric label="Payment Status" value={selectedInvoice.status}/>{resource==='purchases'&&<Metric label="Purchase Status" value={selectedInvoice.saleStatus}/>}<Metric label="SmartLife ID" value={selectedInvoice.external_id}/><Metric label="Project" value={relationship?.connection?.project_id?'Connected':'Not connected'}/><Metric label="Local payments" value={relationship?.payments?.length||0}/></div>{resource==='sales-invoices'&&<div className="mb-4 flex justify-end rounded-xl border border-[color:var(--bd)] bg-white p-3"><ZatcaQr invoiceId={selectedInvoice.external_id} size={132}/></div>}{relationship?.connection?.project_id&&<div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm"><span>Connected project: </span><a className="font-semibold text-cyan-500 hover:underline" href={`${getAppUrl('projects')}/projects/${relationship.connection.project_id}`}>{relationship.projects?.find(p=>p.id===relationship.connection.project_id)?.project_name||relationship.connection.project_id}</a></div>}{Array.isArray(selected.items)&&selected.items.length>0&&<div className="mb-4"><h3 className="mb-2 font-semibold">Invoice items · SmartERP source ({selected.items.length})</h3><div className="overflow-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[color:var(--bd)]"><th className="p-2 text-start text-xs uppercase text-[color:var(--tx-3)]">Code</th><th className="p-2 text-start text-xs uppercase text-[color:var(--tx-3)]">Product</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Qty</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Unit price</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Discount</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Tax %</th><th className="p-2 text-end text-xs uppercase text-[color:var(--tx-3)]">Total</th></tr></thead><tbody>{selected.items.map((item,index)=><tr key={`${item.product_id||index}-${index}`} className="border-b border-[color:var(--bd)]"><td className="p-2">{display(item.product_code)}</td><td className="p-2">{display(item.product_name)}</td><td className="p-2 text-end">{display(item.unit_quantity??item.quantity)}</td><td className="p-2 text-end">{money(item.unit_price,selectedInvoice.currency)}</td><td className="p-2 text-end">{money(item.discount,selectedInvoice.currency)}</td><td className="p-2 text-end">{display(item.tax)}</td><td className="p-2 text-end">{money(item.total,selectedInvoice.currency)}</td></tr>)}</tbody></table></div><div className="mt-2 grid gap-2 text-sm sm:grid-cols-4"><Metric label="Net total" value={money(first(selected,['total'])||0,selectedInvoice.currency)}/><Metric label="Total discount" value={money(first(selected,['total_discount'])||0,selectedInvoice.currency)}/><Metric label="Total tax (VAT)" value={money(first(selected,['total_tax'])||0,selectedInvoice.currency)}/><Metric label="Shipping" value={money(first(selected,['total_shipping'])||0,selectedInvoice.currency)}/></div></div>}
+        {!!relationship?.payments?.length&&<div className="mb-4"><h3 className="mb-2 font-semibold">ERP payment history</h3><div className="overflow-auto"><table className="w-full text-sm"><thead><tr><th className="p-2 text-start">Date</th><th className="p-2 text-start">Amount</th><th className="p-2 text-start">Method</th><th className="p-2 text-start">Reference</th></tr></thead><tbody>{relationship.payments.map(payment=><tr key={payment.id} className="border-t border-[color:var(--bd)]"><td className="p-2">{payment.payment_date}</td><td className="p-2">{money(payment.amount,selectedInvoice.currency)}</td><td className="p-2">{payment.payment_method||'—'}</td><td className="p-2">{payment.reference||'—'}</td></tr>)}</tbody></table></div></div>}</>}
+        {['products','customers','suppliers','warehouses'].includes(resource) ? (
+          <dl className="grid gap-3 md:grid-cols-2">{columns.map(c=><div key={c} className="border-b border-[color:var(--bd)] pb-2"><dt className="text-xs uppercase text-[color:var(--tx-3)]">{COLUMN_LABELS[c]||c.replaceAll('_',' ')}</dt><dd className="mt-1 break-words">{cell(selected,c)}</dd></div>)}</dl>
+        ) : !selectedInvoice && (
+          /* True fallback for simple master-data resources (categories, units,
+             brands, tax, etc.) with only a handful of real fields — a raw
+             key/value list is acceptable here since these are not
+             SmartLife's rich transactional records. */
+          <dl className="grid gap-3 md:grid-cols-2">{Object.entries(selected).filter(([k])=>typeof selected[k]!=='object').map(([key,value])=><div key={key} className="border-b border-[color:var(--bd)] pb-2"><dt className="text-xs uppercase text-[color:var(--tx-3)]">{key.replaceAll('_',' ')}</dt><dd className="mt-1 break-words">{display(value)}</dd></div>)}</dl>
+        )}
+      </GlassModal>}
+      {connectOpen&&selected&&<GlassModal title={`Connect ${resource==='purchases'?'Purchase':'Sales'} Invoice to Project`} onClose={()=>setConnectOpen(false)} footer={<div className="flex justify-end gap-2"><GlassButton variant="secondary" onClick={()=>setConnectOpen(false)}>Cancel</GlassButton><GlassButton onClick={connectProject} disabled={!projectId||busy}>{busy?'Connecting…':'Connect'}</GlassButton></div>}><div className="space-y-4"><div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-sm">This stores only an AL FAROOQUE ERP relationship. The original SmartLife record remains unchanged.</div><GlassSelect value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Select project…</option>{(relationship?.projects||[]).map(p=><option key={p.id} value={p.id}>{p.project_name} · {p.customer_name||'No customer'}</option>)}</GlassSelect></div></GlassModal>}
+    </div>
+  );
 }
 
 function Metric({label,value}) { return <div><div className="text-xs text-[color:var(--tx-4)]">{label}</div><div className="mt-1 font-semibold">{isValidElement(value) ? value : display(value)}</div></div>; }

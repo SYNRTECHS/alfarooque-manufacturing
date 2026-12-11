@@ -20,7 +20,8 @@ const { json, requireSession, requireDelete , requireAction } = require('@/lib/h
 const VALID_STATUSES = ['Pending', 'Under Review', 'Approved', 'Rejected', 'On Hold', 'Purchased', 'Delivered',
   'Cancelled', 'Payment Pending', 'Payment Approved', 'Payment Completed', 'Ordered', 'Completed'];
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
   const sb = getDb();
@@ -56,7 +57,8 @@ export async function GET(req, { params }) {
   });
 }
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'edit');
   if (response) return response;
   const body = await req.json().catch(() => ({}));
@@ -90,7 +92,8 @@ export async function PATCH(req, { params }) {
   return json({ purchaseRequest: row });
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response } = await requireDelete(req);
   if (response) return response;
   const sb = getDb();

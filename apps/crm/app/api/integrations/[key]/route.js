@@ -4,7 +4,8 @@ const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
 const { getIntegration, hasSmartErpEnvironment, auditIntegration } = require('../../../../../shared/integrationPlatform');
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'edit');
   if (response) return response;
   const sb = getDb();

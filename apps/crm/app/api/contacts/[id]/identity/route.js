@@ -3,7 +3,8 @@
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
 
-export async function POST(req, { params }) {
+export async function POST(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'add');
   if (response) return response;
   const sb = getDb();

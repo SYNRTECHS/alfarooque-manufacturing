@@ -10,7 +10,8 @@ const clean = value => String(value || '').trim().toLowerCase();
 const phone = value => String(value || '').replace(/\D/g, '');
 const amount = value => Number(value || 0) || 0;
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 
@@ -131,7 +132,8 @@ export async function GET(req, { params }) {
   return json({ contact: data, deals: deals.data || [], activities: activities.data || [], customer360: { identity, mappings, timeline: timeline.data || [], quotations: quotations.data || [], projects: projects.data || [], salesOrders: salesOrders.data || [], smartErp } });
 }
 
-export async function PATCH(req, { params }) {
+export async function PATCH(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'edit');
   if (response) return response;
 
@@ -147,7 +149,8 @@ export async function PATCH(req, { params }) {
   return json({ contact: data });
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response } = await requireDelete(req);
   if (response) return response;
 

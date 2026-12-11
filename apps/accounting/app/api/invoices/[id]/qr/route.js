@@ -10,7 +10,8 @@ const { resolveInvoiceSeller } = require('@/lib/invoiceCompany');
    QR code for this invoice, built from company settings (acc_settings)
    + the invoice's own total/VAT. Rendered server-side so the Node
    Buffer-based TLV encoder never needs to ship to the browser bundle. */
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
 

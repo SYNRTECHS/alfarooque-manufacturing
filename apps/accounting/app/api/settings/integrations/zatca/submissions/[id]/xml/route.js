@@ -8,7 +8,8 @@ const { store, failResponse } = require('@/lib/zatcaHttp');
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req, { params }) {
+export async function GET(req, props) {
+  const params = await props.params;
   const { response } = await requireSession(req, { adminOnly: true });
   if (response) return response;
   const kind = new URL(req.url).searchParams.get('kind') === 'cleared' ? 'cleared' : 'signed';

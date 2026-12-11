@@ -11,7 +11,8 @@ const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
 const { normalizeSmartErpFinancialRecord } = require('../../../../../../shared/financialRecords');
 
-export async function POST(req, { params }) {
+export async function POST(req, props) {
+  const params = await props.params;
   const { response, session } = await requireAction(req, 'add');
   if (response) return response;
   const body = await req.json().catch(() => ({}));
@@ -70,7 +71,8 @@ export async function POST(req, { params }) {
   return json({ ok: true, connection });
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(req, props) {
+  const params = await props.params;
   const { response } = await requireSession(req, { adminOnly: true });
   if (response) return response;
   const url = new URL(req.url);
