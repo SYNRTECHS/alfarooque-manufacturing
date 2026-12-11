@@ -85,3 +85,19 @@ Files are layered and must all be included in this order:
 ## Contact Form
 
 The contact form in `pages/contact.html` currently simulates submission (1400ms delay + success state). To wire up a real backend, replace the `setTimeout` block in `main.js` (`/* ═══ CONTACT FORM ═══ */` section) with a `fetch()` call to EmailJS, Formspree, or a custom API endpoint.
+
+## ERP applications and the ERP master skill
+
+This file describes the public site at the repository root. The repository also holds six ERP applications under
+`apps/` (accounting, crm, cars, inventory, projects, quotation) and shared code in `apps/shared`; their rules are
+in `CLAUDE.md`.
+
+For any task that touches the ERP applications, their shared code, the Supabase schema (`supabase/*.sql`), their
+integrations or their deployment, read the project skill at `.claude/skills/erp-check-manufacturing/SKILL.md`
+before editing and apply the sections that match the task: always "Target selection before any edit" and section 1
+(scope and safety); then the section for the area being changed (accounting, inventory, security, integrations,
+performance, browser QA). Run its full audit and final report only for ERP checks, audits and release-readiness
+reviews, not for minor changes. Agents that do not load skills automatically should open that file directly.
+
+Commits, pushes, deployments, migrations and production writes need the owner's explicit authorization for that
+action. SmartLife is read-only.

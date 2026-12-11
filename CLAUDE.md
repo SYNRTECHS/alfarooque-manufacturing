@@ -218,3 +218,24 @@ When trade-offs are unavoidable, prioritize in this order:
 **Correctness → Security → Real Data (§13) → Root-Cause Fixes (not workarounds) → Production Verification → UI Quality → Maintainability → Token Efficiency.**
 
 Never optimize for finishing the conversation quickly. Optimize for leaving the repository and its production applications genuinely working — verified against real behavior, not just against a compiled build or a prior session's claim.
+
+## 25. ERP Master Skill
+
+The project skill **`erp-check-manufacturing`** lives at `.claude/skills/erp-check-manufacturing/SKILL.md` and is
+checked into this repository. Consult it for every applicable task on the ERP ecosystem: new features and updates,
+bug fixes, UI changes, accounting changes, cross-application integrations, database migrations, security fixes,
+performance optimization, production deployment and troubleshooting.
+
+- **Scope it to the task.** Read and apply only the sections the change touches. A one-file bug fix needs "Target
+  selection before any edit" and the section for its area (for example section 6 for accounting, section 8 for
+  permissions); it does not need the full audit. Run the complete audit, coverage matrix and final report
+  (sections 12 and 13) only when the task is an ERP check, an audit or a release-readiness review.
+- **Always apply, whatever the task size:** "Target selection before any edit" (right checkout, right app, right
+  Vercel project, the one shared Supabase project is live) and section 1 (execution scope and safety).
+- **SmartLife work** (synchronization, preservation, reconciliation, cutover) always applies "SmartLife preservation
+  and independent cutover" and section 5. SmartLife stays read-only.
+- The skill does not replace this file. Where the two differ, the stricter rule applies; an explicit instruction
+  from the owner in the current task outranks both. The skill's own rule stands: commits, pushes, deployments,
+  migrations and production writes need explicit authorization for that action.
+- Other skills keep working as before. The user-level `universal-task-router` still selects specialist skills per
+  task; for work in this repository it should select `erp-check-manufacturing` alongside any specialist it picks.
