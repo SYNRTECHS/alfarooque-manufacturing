@@ -28,6 +28,16 @@ export default function OverviewTab({ lang, onOpen }) {
             : L(`Not imported. ${count(item.accounts)} accounts exist here; SmartLife has ${count(item.source_accounts)}.`, `لم يُستورد. يوجد هنا ${count(item.accounts)} حساباً؛ وفي SmartLife ${count(item.source_accounts)}.`),
           item.imported && item.not_in_chart > 0 ? L(`${count(item.not_in_chart)} SmartLife accounts are not here yet. Import again.`, `${count(item.not_in_chart)} حساباً في SmartLife غير موجودة هنا بعد. أعد الاستيراد.`) : null,
           item.without_type > 0 ? L(`${count(item.without_type)} accounts have no type. A type is never guessed; set it in the chart.`, `${count(item.without_type)} حساباً بلا نوع. النوع لا يُخمَّن؛ حدّده في الدليل.`) : null,
+          item.without_type > 0 && item.suggested_certain !== undefined
+            ? L(`Suggestions waiting for your decision: ${count(item.suggested_certain)} certain, ${count(item.suggested_review)} to review; ${count(item.no_evidence)} accounts have no evidence. None is applied until you accept it.`,
+              `اقتراحات بانتظار قرارك: ${count(item.suggested_certain)} مؤكدة، ${count(item.suggested_review)} للمراجعة؛ و${count(item.no_evidence)} حساباً بلا دليل. لا يُطبَّق أي اقتراح حتى تقبله.`) : null,
+        ] };
+      case 'decisions': return {
+        title: L('Open decisions', 'القرارات المفتوحة'), tab: 'decisions',
+        lines: [
+          item.count ? L(`${count(item.count)} business decision(s) are still open: ${item.open.map(decisionLabel).join(', ')}.`, `${count(item.count)} قرار ما زال مفتوحاً: ${item.open.map(decisionLabel).join('، ')}.`)
+            : L('No business decision is open.', 'لا يوجد قرار مفتوح.'),
+          item.count ? L('Each is listed with its evidence on the Decisions tab. The software takes none of them.', 'كل قرار معروض مع دليله في تبويب القرارات. البرنامج لا يتخذ أياً منها.') : null,
         ] };
       case 'posting_accounts': return {
         title: L('Posting accounts', 'حسابات الترحيل'), tab: 'posting',
@@ -49,7 +59,11 @@ export default function OverviewTab({ lang, onOpen }) {
         ] };
       case 'cutover': return {
         title: L('Cutover date', 'تاريخ الانتقال'), tab: 'opening',
-        lines: [item.cutover_date ? L(`Books are kept here from ${item.cutover_date}.`, `تُمسك الدفاتر هنا اعتباراً من ${item.cutover_date}.`) : L('Not set.', 'غير محدد.')] };
+        lines: [
+          item.cutover_date ? L(`Books are kept here from ${item.cutover_date}.`, `تُمسك الدفاتر هنا اعتباراً من ${item.cutover_date}.`) : L('Not set.', 'غير محدد.'),
+          item.problem === 'source_year_not_opened' ? L('SmartLife has no year-opening entry for that fiscal year, so no opening balance can be taken for this date.', 'لا يوجد في SmartLife قيد افتتاحي لتلك السنة المالية، فلا يمكن أخذ أرصدة افتتاحية لهذا التاريخ.') : null,
+          item.problem === 'after_last_entry' ? L('This date is later than the SmartLife ledger copy reaches, so its balances may be incomplete.', 'هذا التاريخ أبعد مما تصل إليه نسخة دفتر SmartLife، فقد تكون أرصدته ناقصة.') : null,
+        ] };
       case 'opening_balance': return {
         title: L('Opening balances', 'الأرصدة الافتتاحية'), tab: 'opening',
         lines: [
@@ -68,6 +82,10 @@ export default function OverviewTab({ lang, onOpen }) {
     }
   }
 
+  const decisionLabel = key => ({
+    account_types: L('account types', 'أنواع الحسابات'), posting_accounts: L('posting accounts', 'حسابات الترحيل'), cutover: L('cutover date', 'تاريخ الانتقال'),
+    rounding: L('rounding account', 'حساب فرق التقريب'), drafts: L('SmartLife draft entries', 'القيود المسودة في SmartLife'),
+  }[key] || key);
   const blockerText = b => ({
     POSTING_ACCOUNTS_MISSING: L(`These posting accounts are not mapped: ${keys(b.keys)}. A document cannot be posted without them.`, `حسابات الترحيل التالية غير مربوطة: ${keys(b.keys)}. لا يمكن ترحيل مستند بدونها.`),
     POSTING_ACCOUNTS_UNFIT: L(`These posting accounts point to an account that is inactive, a heading or of the wrong type: ${keys(b.keys)}.`, `حسابات الترحيل التالية مربوطة بحساب غير نشط أو رئيسي أو من نوع غير مناسب: ${keys(b.keys)}.`),
@@ -84,6 +102,9 @@ export default function OverviewTab({ lang, onOpen }) {
     NATIVE_ENTRIES_BEFORE_CUTOVER: L(`${count(g.count)} entries posted here are dated before the cutover date.`, `${count(g.count)} قيداً مرحّلاً هنا بتاريخ يسبق تاريخ الانتقال.`),
     UNSANCTIONED_ENTRIES: L(`${count(g.count)} posted entries were not created by a posting function.`, `${count(g.count)} قيداً مرحّلاً لم يُنشأ عبر وظائف الترحيل.`),
     NO_PERIODS: L('No fiscal periods exist, so no month can be closed.', 'لا توجد فترات مالية، فلا يمكن إقفال أي شهر.'),
+    CUTOVER_SOURCE_YEAR_NOT_OPENED: L(`The cutover date ${day(g.cutover_date)} is in a fiscal year SmartLife never opened, so no opening balance can be taken for it.`, `تاريخ الانتقال ${day(g.cutover_date)} يقع في سنة مالية لم يفتحها SmartLife، فلا يمكن أخذ أرصدة افتتاحية له.`),
+    CUTOVER_AFTER_LAST_SOURCE_ENTRY: L(`The cutover date ${day(g.cutover_date)} is later than the SmartLife ledger copy reaches (${day(g.last_entry_date)}).`, `تاريخ الانتقال ${day(g.cutover_date)} أبعد مما تصل إليه نسخة دفتر SmartLife (${day(g.last_entry_date)}).`),
+    ROUNDING_ACCOUNT_NOT_CHOSEN: L(`No account is recorded for the opening balance's rounding residual (for ${day(g.date)}: ${g.residual} once rounded to two decimals, ${g.difference} as stored).`, `لم يُسجَّل حساب لباقي تقريب الأرصدة الافتتاحية (لتاريخ ${day(g.date)}: ${g.residual} بعد التقريب إلى خانتين، ${g.difference} كما هو مخزَّن).`),
     SOURCE_UNPOSTED_ENTRIES: L(`SmartLife holds ${count(g.count)} unposted (draft) entries. They are left out of every balance; post or delete them there before the cutover.`, `في SmartLife ${count(g.count)} قيداً غير مرحّل (مسودة). لا تدخل في أي رصيد؛ رحّلها أو احذفها هناك قبل الانتقال.`),
   }[g.code] || g.code);
 
@@ -92,6 +113,10 @@ export default function OverviewTab({ lang, onOpen }) {
       {data && (
         <div className="space-y-4">
           {error && <Notice tone="error">{L('Could not refresh. Showing the last loaded state.', 'تعذّر التحديث. يُعرض آخر ما تم تحميله.')}</Notice>}
+          {data.decisions_unavailable && (
+            <Notice tone="warn">{L('The open decisions cannot be read: the database does not have the setup-suggestions migration (v21) yet. The list below is therefore incomplete and must not be read as "nothing open".',
+              'تعذّرت قراءة القرارات المفتوحة: قاعدة البيانات لا تحتوي بعد على ترحيل اقتراحات الإعداد (v21). القائمة أدناه غير مكتملة ولا تعني أنه «لا يوجد ما هو مفتوح».')}</Notice>
+          )}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {data.checklist.map(item => {
               const d = describe(item);

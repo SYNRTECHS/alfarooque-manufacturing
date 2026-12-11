@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassSelect, GlassField, GlassModal, GlassTh, GlassTd, toast } from '@/components/glass';
 import { api, useLoad, LoadState, Notice, Stat, TableWrap, Pager, count, errorText, typeLabel, accountName, TYPE_LABEL } from './shared';
+import TypeSuggestions from './TypeSuggestions';
 
 const PAGE_SIZE = 50;
 
@@ -108,6 +109,8 @@ export default function ChartTab({ lang }) {
               <Stat label={L('Inactive', 'غير نشطة')} value={count(summary.inactive)} />
             </div>
           </GlassCard>
+
+          {accounts.length > 0 && <TypeSuggestions lang={lang} onChanged={reload} />}
 
           <GlassCard pad>
             {accounts.length === 0 ? (

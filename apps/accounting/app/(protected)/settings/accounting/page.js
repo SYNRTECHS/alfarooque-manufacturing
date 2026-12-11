@@ -11,6 +11,7 @@ import { GlassButton, GlassTabs } from '@/components/glass';
 import PageHeader from '@/components/PageHeader';
 import { useLanguage } from '@/lib/i18n';
 import OverviewTab from '@/components/accounting-setup/OverviewTab';
+import DecisionsTab from '@/components/accounting-setup/DecisionsTab';
 import ChartTab from '@/components/accounting-setup/ChartTab';
 import PostingTab from '@/components/accounting-setup/PostingTab';
 import TaxCodesTab from '@/components/accounting-setup/TaxCodesTab';
@@ -26,6 +27,7 @@ export default function AccountingSetupPage() {
 
   const tabs = [
     { value: 'overview', label: L('Overview', 'نظرة عامة') },
+    { value: 'decisions', label: L('Decisions', 'القرارات') },
     { value: 'chart', label: L('Chart of accounts', 'دليل الحسابات') },
     { value: 'posting', label: L('Posting accounts', 'حسابات الترحيل') },
     { value: 'tax', label: L('Tax codes', 'رموز الضريبة') },
@@ -49,6 +51,7 @@ export default function AccountingSetupPage() {
       </div>
       <section role="tabpanel" aria-label={current.label}>
         {tab === 'overview' && <OverviewTab lang={lang} onOpen={setTab} />}
+        {tab === 'decisions' && <DecisionsTab lang={lang} onOpen={setTab} />}
         {tab === 'chart' && <ChartTab lang={lang} />}
         {tab === 'posting' && <PostingTab lang={lang} />}
         {tab === 'tax' && <TaxCodesTab lang={lang} />}

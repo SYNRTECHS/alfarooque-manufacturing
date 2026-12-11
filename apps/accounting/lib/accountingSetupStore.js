@@ -5,6 +5,7 @@
    only calls them and shapes what the screens read. The rules it shares with the screens live in lib/accountingSetup.js. */
 
 const setup = require('./accountingSetup');
+const advice = require('./accountingSetupAdvice');
 
 const PAGE = 1000;
 
@@ -37,8 +38,16 @@ function today() {
   return new Date(Date.now() + (Number.isFinite(offset) ? offset : 3) * 3600 * 1000).toISOString().slice(0, 10);
 }
 
+/* The overview, with the open decisions folded in. Where migration v21 is not applied yet the decisions cannot be
+   read; the overview then says so (decisions_unavailable) instead of failing or showing them as settled. */
 async function status(sb) {
-  return setup.buildOverview(await rpc(sb, 'acc_setup_status'), setup.NATIVE_REQUIRED_KEYS);
+  const base = await rpc(sb, 'acc_setup_status');
+  const { data, error } = await sb.rpc('acc_setup_decisions', {});
+  if (error) {
+    if (!/PGRST202|42883|could not find the function|does not exist/i.test(`${error.code || ''} ${error.message || ''}`)) throw fromDb(error);
+    return { ...setup.buildOverview(base, setup.NATIVE_REQUIRED_KEYS), decisions_unavailable: true };
+  }
+  return { ...setup.buildOverview(base, setup.NATIVE_REQUIRED_KEYS, advice.buildDecisions(data)), decisions_unavailable: false };
 }
 
 /* ---- chart of accounts ---- */
@@ -134,8 +143,11 @@ function setPeriodClosed(sb, body, actor, closed) {
 /* ---- cutover ---- */
 async function cutover(sb) {
   const s = await rpc(sb, 'acc_setup_status');
+  /* The rounding account the accountant recorded (v21). Where that column does not exist yet nothing is recorded. */
+  const recorded = await sb.from('acc_settings').select('opening_rounding_account_id').limit(1).maybeSingle();
   return { cutover_date: s.cutover_date || null, fiscal_year_start: s.fiscal_year_start || '01-01', opening_balance: s.opening_balance || null,
-    native: s.native, source: s.source, today: today() };
+    native: s.native, source: s.source, today: today(),
+    opening_rounding_account_id: (!recorded.error && recorded.data && recorded.data.opening_rounding_account_id) || null };
 }
 
 function setCutover(sb, body, actor) {
@@ -188,7 +200,50 @@ async function trialBalance(sb, from, to) {
   return rpc(sb, 'acc_native_trial_balance', { p_from: dateFrom, p_to: dateTo });
 }
 
+/* ---- account-type suggestions (v21). Reading never changes anything; a type is written only by the two calls a
+   person makes: applyTypes (the accounts and types they confirmed) and acceptCertain (one heading). ---- */
+async function typeSuggestions(sb) {
+  const data = await rpc(sb, 'acc_account_type_suggestions');
+  return { ...data, progress: advice.typeProgress(data.summary), account_types: setup.ACCOUNT_TYPES };
+}
+
+const applyTypes = (sb, body, actor) => rpc(sb, 'acc_apply_account_types', { p_items: advice.cleanTypeItems(body && body.items), p_actor: actor, p_batch: null });
+
+function acceptCertain(sb, body, actor) {
+  if (!body || !setup.isUuid(body.heading_id)) throw new setup.SetupError(404, 'ACCOUNT_NOT_FOUND', setup.ERRORS.ACCOUNT_NOT_FOUND[1]);
+  return rpc(sb, 'acc_accept_certain_types', { p_heading: body.heading_id, p_actor: actor });
+}
+
+const loadSourceMeta = (sb, body, actor) => rpc(sb, 'acc_load_source_chart_meta', { p_rows: advice.cleanSourceMetaRows(body && body.rows), p_actor: actor });
+
+/* ---- posting-account evidence (v21) ---- */
+async function postingRecommendations(sb) {
+  const data = await rpc(sb, 'acc_posting_account_recommendations');
+  const defs = new Map(setup.POSTING_KEYS.map(def => [def.key, def]));
+  return { ...data, keys: (data.keys || []).map(row => ({ ...row, types: (defs.get(row.key) || {}).types || [], required_for_posting: setup.NATIVE_REQUIRED_KEYS.includes(row.key) })) };
+}
+
+function headingAccounts(sb, headingId) {
+  if (!setup.isUuid(headingId)) throw new setup.SetupError(404, 'ACCOUNT_NOT_FOUND', setup.ERRORS.ACCOUNT_NOT_FOUND[1]);
+  return rpc(sb, 'acc_posting_heading_accounts', { p_heading: headingId });
+}
+
+const createAccount = (sb, body, actor) => rpc(sb, 'acc_create_account', { p_payload: advice.cleanNewAccount(body), p_actor: actor });
+
+/* ---- open decisions (v21) ---- */
+async function decisions(sb, date) {
+  const cutoverDate = advice.cleanCutoverQuery(date);
+  return advice.buildDecisions(await rpc(sb, 'acc_setup_decisions', { p_cutover: cutoverDate }));
+}
+
+function setRoundingAccount(sb, body, actor) {
+  const id = body ? body.account_id : undefined;
+  if (id !== null && !setup.isUuid(id)) throw new setup.SetupError(400, 'ACCOUNT_NOT_FOUND', 'Choose an account.');
+  return rpc(sb, 'acc_set_opening_rounding_account', { p_account: id, p_actor: actor });
+}
+
 module.exports = {
   SetupError: setup.SetupError, status, chart, importChart, updateAccount, postingAccounts, setPostingAccount, taxCodes, saveTaxCode,
   periods, createYear, setPeriodClosed, cutover, setCutover, openingPreview, postOpening, reverseOpening, confirmationText, trialBalance, today,
+  typeSuggestions, applyTypes, acceptCertain, loadSourceMeta, postingRecommendations, headingAccounts, createAccount, decisions, setRoundingAccount,
 };

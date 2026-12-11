@@ -1,15 +1,20 @@
 'use client';
 
-/* Posting accounts: the nine keys native documents post through, and the account each one uses. */
+/* Posting accounts: the nine keys native documents post through, and the account each one uses. Under each key the
+   evidence from SmartLife's own documents is shown (PostingEvidence); an account is mapped only by a button here. */
 
 import { useState } from 'react';
 import { GlassCard, GlassBadge, GlassButton, toast } from '@/components/glass';
 import { api, useLoad, LoadState, Notice, AccountPicker, errorText, typeLabel, accountName } from './shared';
+import PostingEvidence from './PostingEvidence';
 
 export default function PostingTab({ lang }) {
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const mapping = useLoad('/posting-accounts');
   const chart = useLoad('/chart');
+  const evidence = useLoad('/recommendations');
+  const [mappingId, setMappingId] = useState(null);   // account being mapped from the evidence list
+  const [mapError, setMapError] = useState(null);     // { key, error }
   const [open, setOpen] = useState(null);      // key being changed
   const [choice, setChoice] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,10 +31,23 @@ export default function PostingTab({ lang }) {
       mapping.setData(done);
       toast(L('Posting account saved', 'تم حفظ حساب الترحيل'), 'success');
       setOpen(null); setChoice('');
-      chart.reload();
+      chart.reload(); evidence.reload();
     } catch (e) { setSaveError(e); }
     finally { setSaving(false); }
   }
+
+  /* The same explicit step as Save below, started from a row of the evidence. */
+  async function mapFromEvidence(def, account) {
+    setMappingId(account.id); setMapError(null);
+    try {
+      const done = await api('/posting-accounts', { method: 'POST', body: { key: def.key, account_id: account.id } });
+      mapping.setData(done);
+      toast(L('Posting account saved', 'تم حفظ حساب الترحيل'), 'success');
+      chart.reload(); evidence.reload();
+    } catch (e) { setMapError({ key: def.key, error: e }); }
+    finally { setMappingId(null); }
+  }
+  const recFor = key => ((evidence.data && evidence.data.keys) || []).find(k => k.key === key) || null;
 
   const data = mapping.data;
   return (
@@ -84,6 +102,15 @@ export default function PostingTab({ lang }) {
                     </div>
                   </div>
                 )}
+                {mapError && mapError.key === def.key && <div className="mt-3"><Notice tone="error">{errorText(mapError.error, lang)}</Notice></div>}
+                {evidence.loading && !evidence.data && <p role="status" className="mt-3 border-t border-[color:var(--bd)] pt-3 text-xs text-[color:var(--tx-3)]">{L('Loading the evidence…', 'جارٍ تحميل الدليل…')}</p>}
+                {evidence.error && !evidence.data && (
+                  <div className="mt-3"><Notice tone="error" action={<GlassButton size="sm" variant="secondary" onClick={evidence.reload}>{L('Retry', 'إعادة المحاولة')}</GlassButton>}>
+                    {L('The evidence could not be loaded. You can still choose an account above. ', 'تعذّر تحميل الدليل. ما زال بإمكانك اختيار حساب أعلاه. ')}{errorText(evidence.error, lang)}
+                  </Notice></div>
+                )}
+                {evidence.data && <PostingEvidence lang={lang} rec={recFor(def.key)} balanceDate={evidence.data.balance_date} mapping={mappingId}
+                  onMap={account => mapFromEvidence(def, account)} onCreated={() => { chart.reload(); evidence.reload(); }} />}
               </GlassCard>
             );
           })}

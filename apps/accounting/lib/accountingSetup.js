@@ -72,6 +72,13 @@ const ERRORS = {
   UNSANCTIONED_ENTRIES: [409, 'There are journal entries on or after the cutover date that were not created by a posting function. Review them first.'],
   STALE_PREVIEW: [409, 'The balances changed since this preview was shown. Review the new preview and confirm again.'],
   UNBALANCED_JOURNAL: [409, 'The entry does not balance, so nothing was posted.'],
+  /* v21 (setup suggestions) */
+  ACCOUNT_ALREADY_TYPED: [409, 'One of these accounts already has a type. Reload the list; a type that is set is changed in the chart of accounts.'],
+  SOURCE_META_INVALID: [400, 'The file is not SmartLife\'s chart of accounts: every row needs an account number and one of SmartLife\'s six sections.'],
+  SOURCE_META_DUPLICATE: [400, 'An account number appears more than once in the file.'],
+  ACCOUNT_CODE_INVALID: [400, 'Enter an account number: letters, digits, dots and dashes, 40 characters at most.'],
+  ACCOUNT_CODE_EXISTS: [409, 'An account with that number already exists.'],
+  PARENT_NOT_FOUND: [404, 'The heading no longer exists.'],
 };
 
 class SetupError extends Error {
@@ -169,8 +176,10 @@ function cleanTaxCode(body, { editing } = {}) {
 
 /* The overview: one line per thing that has to be in place, with its real state, and what stops native posting today.
    `status` is acc_setup_status(); `requiredKeys` are the posting keys native posting needs (lib/nativeDocuments.js).
-   state: done | todo | warn. Texts are chosen by the page from `key`; numbers come from the database. */
-function buildOverview(status, requiredKeys) {
+   state: done | todo | warn. Texts are chosen by the page from `key`; numbers come from the database.
+   `decisions` (optional) is lib/accountingSetupAdvice.js buildDecisions(): when given, a cutover date that is set but
+   cannot be used is no longer shown as in place, and the open decisions get their own line and their own gaps. */
+function buildOverview(status, requiredKeys, decisions) {
   const s = status || {};
   const chart = s.chart || {}, source = s.source || {}, periods = s.periods || {}, native = s.native || {}, switches = s.switches || {};
   const mapped = Array.isArray(s.posting_accounts) ? s.posting_accounts : [];
@@ -218,8 +227,27 @@ function buildOverview(status, requiredKeys) {
   if (!periods.total) cutoverGaps.push({ code: 'NO_PERIODS' });
   if (source.unposted > 0) cutoverGaps.push({ code: 'SOURCE_UNPOSTED_ENTRIES', count: source.unposted });
 
+  if (decisions) {
+    const open = Array.isArray(decisions.open) ? decisions.open : [];
+    const find = key => open.find(d => d.key === key);
+    const cutoverOpen = find('cutover'), roundingOpen = find('rounding'), typesOpen = find('account_types');
+    /* A cutover date that is set but that the old ERP cannot supply balances for is not "in place". */
+    if (cutoverOpen && cutoverOpen.state !== 'not_set') {
+      const item = checklist.find(c => c.key === 'cutover');
+      item.state = 'warn'; item.problem = cutoverOpen.state;
+      cutoverGaps.push({ code: cutoverOpen.state === 'source_year_not_opened' ? 'CUTOVER_SOURCE_YEAR_NOT_OPENED' : 'CUTOVER_AFTER_LAST_SOURCE_ENTRY',
+        cutover_date: cutoverOpen.configured_date, last_entry_date: cutoverOpen.last_entry_date });
+    }
+    if (roundingOpen) cutoverGaps.push({ code: 'ROUNDING_ACCOUNT_NOT_CHOSEN', residual: roundingOpen.residual_rounded, difference: roundingOpen.difference_as_stored, date: roundingOpen.evaluated_date });
+    if (typesOpen) {
+      const item = checklist.find(c => c.key === 'chart');
+      item.suggested_certain = typesOpen.certain; item.suggested_review = typesOpen.review; item.no_evidence = typesOpen.no_evidence;
+    }
+    checklist.splice(1, 0, { key: 'decisions', state: open.length ? 'todo' : 'done', open: open.map(d => d.key), count: open.length });
+  }
+
   return {
-    checklist, posting_blockers: postingBlockers, cutover_gaps: cutoverGaps,
+    checklist, posting_blockers: postingBlockers, cutover_gaps: cutoverGaps, open_decisions: decisions ? decisions.open_keys : null,
     chart, posting_accounts: { mapped: mapped.length, total: POSTING_KEY_NAMES.length, rows: mapped, missing },
     tax_codes: s.tax_codes || { total: 0, active: 0 }, periods, cutover_date: s.cutover_date || null, fiscal_year_start: s.fiscal_year_start || null,
     opening_balance: opening, opening_reversals: s.opening_reversals || 0, switches: { native_invoice_issuing_enabled: !!switches.native_invoice_issuing_enabled, native_bill_posting_enabled: !!switches.native_bill_posting_enabled },

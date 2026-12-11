@@ -3,7 +3,7 @@
 /* Cutover date and opening balances. The preview is read from the SmartLife ledger copy by the database; nothing is
    posted until the administrator types the confirmation sentence. One journal entry is posted, once. */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassTextarea, GlassSelect, GlassField, GlassModal, GlassTh, GlassTd, toast } from '@/components/glass';
 import { api, useLoad, LoadState, Notice, Stat, TableWrap, Pager, AccountPicker, money, exact, count, day, moment, errorText, typeLabel, accountName } from './shared';
 
@@ -28,6 +28,10 @@ export default function OpeningTab({ lang }) {
 
   const c = cutover.data;
   const p = preview.data;
+  /* The account the accountant recorded on the Decisions tab is offered first; it can still be changed here, and
+     nothing is posted until the confirmation below is typed. */
+  const recorded = (c && c.opening_rounding_account_id) || '';
+  useEffect(() => { if (recorded) setRounding(current => current || recorded); }, [recorded]);
   const refreshAll = () => Promise.all([cutover.reload(), preview.reload()]);
 
   async function saveCutover() {
@@ -245,6 +249,9 @@ export default function OpeningTab({ lang }) {
                       <div className="mt-3">
                         {chart.loading && !chart.data ? <span role="status">{L('Loading accounts…', 'جارٍ تحميل الحسابات…')}</span>
                           : <AccountPicker id="rounding-account" accounts={postable} value={rounding} onChange={setRounding} lang={lang} label={L('Account that takes the difference', 'الحساب الذي يتحمل الفرق')} />}
+                        {recorded && rounding === recorded && (
+                          <p className="mt-2 text-xs text-[color:var(--tx-3)]">{L('This is the account recorded on the Decisions tab. You can still choose another here.', 'هذا هو الحساب المسجَّل في تبويب القرارات. يمكنك اختيار غيره هنا.')}</p>
+                        )}
                       </div>
                     </Notice>
                   )}

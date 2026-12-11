@@ -72,6 +72,12 @@ const ERROR_AR = {
   STALE_PREVIEW: 'تغيّرت الأرصدة منذ عرض هذه المعاينة. راجع المعاينة الجديدة ثم أكّد مرة أخرى.',
   CONFIRMATION_REQUIRED: 'اكتب عبارة التأكيد كما هي معروضة.',
   UNBALANCED_JOURNAL: 'القيد غير متوازن، فلم يُرحَّل شيء.',
+  ACCOUNT_ALREADY_TYPED: 'أحد هذه الحسابات له نوع بالفعل. أعد تحميل القائمة؛ النوع المحدَّد يُغيَّر من دليل الحسابات.',
+  SOURCE_META_INVALID: 'الملف ليس دليل حسابات SmartLife: كل صف يحتاج رقم حساب وأحد أقسام SmartLife الستة.',
+  SOURCE_META_DUPLICATE: 'رقم حساب مكرر في الملف.',
+  ACCOUNT_CODE_INVALID: 'أدخل رقم الحساب: حروف وأرقام ونقاط وشرطات، 40 خانة كحد أقصى.',
+  ACCOUNT_CODE_EXISTS: 'يوجد حساب بهذا الرقم.',
+  PARENT_NOT_FOUND: 'الحساب الرئيسي لم يعد موجوداً.',
   SETUP_FAILED: 'تعذّر إتمام الطلب. لم يتغيّر شيء.',
   NO_CONFIG: 'اتصال قاعدة البيانات غير مهيأ.',
 };
@@ -177,6 +183,14 @@ export function Pager({ page, pages, onPage, lang, total }) {
 export const TYPE_LABEL = {
   Asset: ['Asset', 'أصول'], Liability: ['Liability', 'التزامات'], Equity: ['Equity', 'حقوق ملكية'], Revenue: ['Revenue', 'إيرادات'], Expense: ['Expense', 'مصروفات'],
 };
+export const KEY_LABEL = {
+  sales: ['Sales', 'المبيعات'], output_vat: ['Output VAT', 'ضريبة المخرجات'], receivables: ['Receivables', 'الذمم المدينة'], purchases: ['Purchases', 'المشتريات'],
+  input_vat: ['Input VAT', 'ضريبة المدخلات'], payables: ['Payables', 'الذمم الدائنة'], inventory: ['Inventory', 'المخزون'], cash: ['Cash', 'الصندوق'], bank: ['Bank', 'البنك'],
+};
+export const keyLabel = (key, lang) => (KEY_LABEL[key] ? KEY_LABEL[key][lang === 'ar' ? 1 : 0] : key);
+/* SmartLife's six sections, worded for the reader. The value itself is SmartLife's own text and is never translated back. */
+const SECTION_AR = { assets: 'الأصول', liabilities: 'الالتزامات', 'cost of goods sold': 'تكلفة البضاعة المباعة', 'net sales': 'صافي المبيعات', expenses: 'المصروفات', income: 'الإيرادات' };
+export const sectionLabel = (section, lang) => (!section ? '' : lang === 'ar' ? (SECTION_AR[String(section).trim().toLowerCase()] || section) : section);
 export const typeLabel = (type, lang) => (type && TYPE_LABEL[type] ? TYPE_LABEL[type][lang === 'ar' ? 1 : 0] : (lang === 'ar' ? 'غير محدد' : 'Not set'));
 export const accountName = (account, lang) => (account ? ((lang === 'ar' && account.name_ar) || account.name || '') : '');
 
