@@ -1,1 +1,119 @@
+# CI for the Accounting and CRM apps and the shared code they use.
+#
+# Verifies only: it never deploys. Production deployments are made per app to its own Vercel project
+# (af-accounting, af-crm) from a clean export of a pushed commit, as described in
+# .claude/skills/erp-check-manufacturing/SKILL.md, so this workflow cannot collide with them.
+#
+# No secrets are used. Database tests run on PGlite inside the test process; the tests that need a real
+# PostgreSQL server skip themselves unless ZATCA_PG_* is set, which it never is here. Nothing can reach the
+# production Supabase project from this workflow.
+#
+# Installation mirrors each app's vercel.json installCommand: the repository root first, then the app.
 
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/accounting/**'
+      - 'apps/crm/**'
+      - 'apps/shared/**'
+      - 'supabase/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/accounting/**'
+      - 'apps/crm/**'
+      - 'apps/shared/**'
+      - 'supabase/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  NODE_VERSION: '24'
+
+jobs:
+  accounting:
+    name: Accounting and shared code — tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/accounting/package-lock.json
+      - name: Install (repository root, then the app)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix apps/accounting
+      - name: Tests (Accounting and apps/shared)
+        working-directory: apps/accounting
+        run: node --test --test-concurrency=4 lib/*.test.js ../shared/*.test.js
+      - name: Production build
+        working-directory: apps/accounting
+        run: npx next build
+
+  crm:
+    name: CRM — production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/crm/package-lock.json
+      - name: Install (repository root, then the app)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix apps/crm
+      - name: Production build
+        working-directory: apps/crm
+        run: npx next build
+
+  dependency-audit:
+    name: Dependency audit (production dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [accounting, crm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Full report in the job summary
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          {
+            echo "### npm audit --omit=dev: apps/${{ matrix.app }}"
+            echo '```'
+            npm audit --omit=dev || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail on critical advisories
+        working-directory: apps/${{ matrix.app }}
+        run: npm audit --omit=dev --audit-level=critical
