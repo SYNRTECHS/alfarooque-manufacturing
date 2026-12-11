@@ -1,0 +1,398 @@
+'use strict';
+
+/* Financial reports of the books: ONE table definition per report, read by the screen, the Excel export and the
+   PDF / print sheet, so the three can never show different columns, rows or totals. Pure: takes what lib/bookReports.js
+   built and a language, returns
+     { title, period, basis, notes[], warnings[], columns[], rows[], sections[]? }
+   A row may carry _kind ('heading' | 'total' | 'check' | 'note'), _indent and _drill (what opens behind the figure:
+   { type: 'ledger', account } | { type: 'entry', src, key } | { type: 'cash', account } | { type: 'cost-center', number }
+   | { type: 'party', party } | { type: 'href', href }). Money columns hold numbers; formatting is the reader's job. */
+
+const { scopeNotes, basisLabel, entryKindLabel } = require('./bookReports');
+
+const TYPE_AR = { Asset: 'أصول', Liability: 'التزامات', Equity: 'حقوق ملكية', Revenue: 'إيرادات', Expense: 'مصروفات' };
+const M = { money: true, numeric: true };
+const L = lang => (en, ar) => (lang === 'ar' ? ar : en);
+const nameOf = (row, lang) => (lang === 'ar' && (row.name_ar || row.account_name_ar)) || row.name || row.account_name || '';
+const period = (from, to) => (from && to ? `${from} → ${to}` : from || to || '');
+
+const REPORTS = {
+  'trial-balance': { en: 'Trial balance', ar: 'ميزان المراجعة', bases: ['native', 'combined'], range: true },
+  ledger: { en: 'General ledger', ar: 'دفتر الأستاذ العام', bases: ['native', 'combined'], range: true, account: true },
+  statements: { en: 'Income statement and financial position', ar: 'قائمة الدخل والمركز المالي', bases: ['native', 'combined'], range: true },
+  'cash-flow': { en: 'Cash flow statement', ar: 'قائمة التدفقات النقدية', bases: ['native', 'combined'], range: true },
+  'aging-receivables': { en: 'Receivables aging', ar: 'أعمار الذمم المدينة', bases: [], asOf: true },
+  'aging-payables': { en: 'Payables aging', ar: 'أعمار الذمم الدائنة', bases: [], asOf: true },
+  'vat-check': { en: 'VAT against the ledger', ar: 'مطابقة الضريبة مع الدفتر', bases: [], range: true },
+  'cost-centers': { en: 'Cost centres', ar: 'مراكز التكلفة', bases: [], range: true },
+  inventory: { en: 'Inventory value', ar: 'قيمة المخزون', bases: [], asOf: true },
+};
+const reportTitle = (key, lang) => (REPORTS[key] ? REPORTS[key][lang === 'ar' ? 'ar' : 'en'] : key);
+
+function head(key, data, lang, periodText) {
+  return { key, title: reportTitle(key, lang), period: periodText, basis: basisLabel(data.scope, lang), notes: scopeNotes(data.scope, lang), warnings: [] };
+}
+
+/* ---------------------------------------------------------------- trial balance */
+function trialBalanceTable(tb, lang) {
+  const t = L(lang);
+  const out = head('trial-balance', tb, lang, period(tb.date_from, tb.date_to));
+  out.columns = [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'name', label: t('Name', 'الاسم'), width: 42, wide: true },
+    { key: 'type', label: t('Type', 'النوع'), width: 13 },
+    { key: 'opening_debit', label: t('Opening debit', 'افتتاحي مدين'), width: 17, ...M }, { key: 'opening_credit', label: t('Opening credit', 'افتتاحي دائن'), width: 17, ...M },
+    { key: 'debit', label: t('Debit', 'مدين'), width: 17, ...M }, { key: 'credit', label: t('Credit', 'دائن'), width: 17, ...M },
+    { key: 'closing_debit', label: t('Closing debit', 'ختامي مدين'), width: 17, ...M }, { key: 'closing_credit', label: t('Closing credit', 'ختامي دائن'), width: 17, ...M },
+  ];
+  const money = ['opening_debit', 'opening_credit', 'debit', 'credit', 'closing_debit', 'closing_credit'];
+  out.rows = (tb.rows || []).filter(r => money.some(k => r[k] !== 0)).map(r => {
+    const own = r.own_opening !== 0 || r.own_debit !== 0 || r.own_credit !== 0;
+    return {
+      code: String(r.account_code), name: nameOf(r, lang), type: r.account_type ? (lang === 'ar' ? TYPE_AR[r.account_type] : r.account_type) : (r.in_chart === false ? t('not in the chart', 'ليس في الدليل') : ''),
+      ...Object.fromEntries(money.map(k => [k, r[k]])),
+      _indent: Math.min(r.level || 0, 8), _kind: own ? undefined : 'heading',
+      _drill: own ? { type: 'ledger', account: String(r.account_code) } : undefined,
+    };
+  });
+  out.rows.push({ code: '', name: t('Total (each account once)', 'الإجمالي (كل حساب مرة واحدة)'), type: '', ...Object.fromEntries(money.map(k => [k, tb.totals[k]])), _kind: 'total' });
+  out.checks = [
+    { label: t('Opening debit = opening credit', 'الافتتاحي: مدين = دائن'), ok: tb.differences.opening === 0, value: tb.differences.opening },
+    { label: t('Movement debit = movement credit', 'الحركة: مدين = دائن'), ok: tb.differences.movement === 0, value: tb.differences.movement },
+    { label: t('Closing debit = closing credit', 'الختامي: مدين = دائن'), ok: tb.differences.closing === 0, value: tb.differences.closing },
+  ];
+  if (tb.not_in_chart) out.warnings.push(t(`${tb.not_in_chart} imported account number(s) with figures are not in the chart of accounts kept here; they are listed with the name the imported ledger gives them and have no type.`,
+    `${tb.not_in_chart} رقم حساب مستورد له أرصدة غير موجود في دليل الحسابات هنا؛ يظهر بالاسم الوارد في الدفتر المستورد وبلا نوع.`));
+  out.empty = tb.totals.accounts_with_figures === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- general ledger */
+function ledgerTable(gl, lang) {
+  const t = L(lang);
+  const a = gl.account || {};
+  const out = head('ledger', gl, lang, period(gl.date_from, gl.date_to));
+  out.title = `${reportTitle('ledger', lang)} — ${a.account_code || ''} ${nameOf(a, lang)}`.trim();
+  out.columns = [
+    { key: 'date', label: t('Date', 'التاريخ'), width: 12 }, { key: 'entry_no', label: t('Entry', 'القيد'), width: 16 },
+    { key: 'kind', label: t('Type', 'النوع'), width: 22 }, { key: 'reference', label: t('Reference', 'المرجع'), width: 14 },
+    { key: 'description', label: t('Description', 'البيان'), width: 40, wide: true },
+    { key: 'debit', label: t('Debit', 'مدين'), width: 16, ...M }, { key: 'credit', label: t('Credit', 'دائن'), width: 16, ...M },
+    { key: 'balance', label: t('Balance', 'الرصيد'), width: 17, ...M },
+  ];
+  out.rows = [
+    { date: gl.date_from, entry_no: '', kind: '', reference: '', description: t('Opening balance', 'الرصيد الافتتاحي'), debit: null, credit: null, balance: gl.opening, _kind: 'total' },
+    ...gl.lines.map(l => ({
+      date: l.entry_date, entry_no: l.entry_no || '', kind: entryKindLabel(l.entry_kind, lang), reference: l.reference || '', description: l.description || '',
+      debit: l.debit || null, credit: l.credit || null, balance: l.balance, _drill: { type: 'entry', src: l.src, key: l.entry_key },
+    })),
+    { date: gl.date_to, entry_no: '', kind: '', reference: '', description: t('Closing balance', 'الرصيد الختامي'), debit: gl.totals.debit, credit: gl.totals.credit, balance: gl.totals.closing, _kind: 'total' },
+  ];
+  if (a.in_chart === false) out.warnings.push(t('This account number is in the imported ledger but not in the chart of accounts kept here.', 'رقم الحساب هذا موجود في الدفتر المستورد وليس في دليل الحسابات هنا.'));
+  out.empty = gl.lines.length === 0 && gl.opening === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- statements */
+function statementsTable(s, lang) {
+  const t = L(lang);
+  const out = head('statements', s, lang, period(s.date_from, s.date_to));
+  out.columns = [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'line', label: t('Line', 'البند'), width: 52, wide: true },
+    { key: 'amount', label: t('Amount (SAR)', 'المبلغ (ريال)'), width: 20, ...M },
+  ];
+  const lines = list => list.map(l => ({ code: l.account_code, line: nameOf(l, lang), amount: l.amount, _indent: 1, _drill: { type: 'ledger', account: String(l.account_code) } }));
+  const headRow = text => ({ code: '', line: text, amount: null, _kind: 'heading' });
+  const total = (text, amount) => ({ code: '', line: text, amount, _kind: 'total' });
+  const p = s.position; const i = s.income;
+  out.rows = [
+    headRow(`${t('Income statement', 'قائمة الدخل')} — ${period(s.date_from, s.date_to)}`),
+    headRow(t('Revenue', 'الإيرادات')), ...lines(i.revenue), total(t('Total revenue', 'إجمالي الإيرادات'), i.total_revenue),
+    headRow(t('Expenses', 'المصروفات')), ...lines(i.expenses), total(t('Total expenses', 'إجمالي المصروفات'), i.total_expenses),
+    total(t('Result for the period (revenue − expenses)', 'نتيجة الفترة (الإيرادات − المصروفات)'), i.result),
+    headRow(`${t('Financial position', 'المركز المالي')} — ${s.date_to}`),
+    headRow(t('Assets', 'الأصول')), ...lines(p.assets), total(t('Total assets', 'إجمالي الأصول'), p.total_assets),
+    headRow(t('Liabilities', 'الالتزامات')), ...lines(p.liabilities), total(t('Total liabilities', 'إجمالي الالتزامات'), p.total_liabilities),
+    headRow(t('Equity (accounts as posted, retained earnings included)', 'حقوق الملكية (الحسابات كما هي مرحّلة، ومنها الأرباح المبقاة)')), ...lines(p.equity),
+    total(t('Total equity accounts', 'إجمالي حسابات حقوق الملكية'), p.total_equity),
+    headRow(t('Result not yet closed to equity', 'نتيجة لم تُقفل بعد في حقوق الملكية')),
+  ];
+  if (s.treatment) {
+    out.rows.push(
+      { code: '', line: t(`Result of earlier fiscal years still in the revenue and expense accounts (before ${s.treatment.fiscal_year_start})`, `نتيجة سنوات مالية سابقة ما زالت في حسابات الإيرادات والمصروفات (قبل ${s.treatment.fiscal_year_start})`), amount: s.treatment.prior_years_result_not_closed, _indent: 1 },
+      { code: '', line: t(`Result of the current fiscal year, ${s.treatment.fiscal_year_start} → ${s.date_to}`, `نتيجة السنة المالية الحالية، ${s.treatment.fiscal_year_start} → ${s.date_to}`), amount: s.treatment.current_year_result, _indent: 1 });
+  }
+  out.rows.push(
+    { code: '', line: t(`of which brought forward into the period (before ${s.date_from})`, `منها مرحّل إلى الفترة (قبل ${s.date_from})`), amount: p.result_brought_forward, _indent: 2 },
+    { code: '', line: t('of which result for the period', 'منها نتيجة الفترة'), amount: p.period_result, _indent: 2 },
+    total(t('Result not yet closed to equity', 'نتيجة لم تُقفل بعد في حقوق الملكية'), p.result_not_closed),
+    total(t('Liabilities + equity + result not yet closed', 'الالتزامات + حقوق الملكية + النتيجة غير المقفلة'), p.total_liabilities_and_equity));
+  if (!s.complete) {
+    out.rows.push(headRow(t('Accounts without a type (in neither statement)', 'حسابات بلا نوع (ليست في أي من القائمتين)')),
+      ...s.untyped.accounts.map(l => ({ code: l.account_code, line: nameOf(l, lang), amount: l.amount, _indent: 1, _drill: { type: 'ledger', account: String(l.account_code) } })),
+      total(t('Net balance of accounts without a type', 'صافي أرصدة الحسابات بلا نوع'), s.untyped.net_balance));
+  }
+  out.rows.push({ code: '', line: t('Check: assets + untyped − liabilities − equity − result not yet closed', 'التحقق: الأصول + غير المصنّف − الالتزامات − حقوق الملكية − النتيجة غير المقفلة'), amount: s.difference, _kind: 'check' });
+  out.checks = [
+    { label: t('Assets = liabilities + equity (with the result not yet closed)', 'الأصول = الالتزامات + حقوق الملكية (مع النتيجة غير المقفلة)'), ok: s.balanced && s.complete, value: s.difference,
+      note: !s.complete ? t('holds only together with the accounts without a type', 'يتحقق فقط مع الحسابات بلا نوع') : undefined },
+    { label: t('Trial balance balanced', 'ميزان المراجعة متوازن'), ok: s.trial_balance_balanced },
+  ];
+  if (s.treatment) out.checks.push({ label: t('Earlier years + current year = result not yet closed', 'السنوات السابقة + السنة الحالية = النتيجة غير المقفلة'), ok: s.treatment.agrees, value: s.treatment.difference });
+  if (!s.complete) {
+    out.warnings.push(t(`The statements are incomplete: ${s.untyped_count} account(s) with figures have no type (net balance ${s.untyped.net_balance.toFixed(2)}), so they are in neither statement. Nothing is guessed: set their type in Settings → Accounting setup → Chart of accounts.`,
+      `القوائم غير مكتملة: ${s.untyped_count} حساباً لها أرصدة بلا نوع (صافي الرصيد ${s.untyped.net_balance.toFixed(2)})، فلا تظهر في أي من القائمتين. لا يُخمَّن شيء: حدّد نوعها من الإعدادات ← إعداد المحاسبة ← دليل الحسابات.`));
+  }
+  if (s.untyped_in_chart) out.notes.push(t(`${s.untyped_in_chart} postable account(s) of the chart have no type yet (with or without figures).`, `${s.untyped_in_chart} حساباً قابلاً للترحيل في الدليل بلا نوع حتى الآن (بأرصدة أو بدونها).`));
+  out.notes.push(t('Neither ledger posts a closing entry, so the result stays in the revenue and expense accounts and is shown beside equity instead of inside it. SmartLife carries a closed year into equity through its next year-opening entry.',
+    'لا يوجد قيد إقفال في أي من الدفترين، فتبقى النتيجة في حسابات الإيرادات والمصروفات وتُعرض بجانب حقوق الملكية لا ضمنها. SmartLife يرحّل السنة المقفلة إلى حقوق الملكية عبر القيد الافتتاحي للسنة التالية.'));
+  out.empty = s.accounts_with_figures === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- cash flow */
+const EVIDENCE = {
+  opening_balance_entry: ['opening-balance entry', 'قيد الأرصدة الافتتاحية'],
+  'posting_role:receivables': ['posting role: receivables', 'دور الترحيل: الذمم المدينة'], 'posting_role:payables': ['posting role: payables', 'دور الترحيل: الذمم الدائنة'],
+  'posting_role:sales': ['posting role: sales', 'دور الترحيل: المبيعات'], 'posting_role:purchases': ['posting role: purchases', 'دور الترحيل: المشتريات'],
+  'posting_role:inventory': ['posting role: inventory', 'دور الترحيل: المخزون'], 'posting_role:output_vat': ['posting role: output VAT', 'دور الترحيل: ضريبة المخرجات'],
+  'posting_role:input_vat': ['posting role: input VAT', 'دور الترحيل: ضريبة المدخلات'],
+  'account_type:Revenue': ['account type: revenue', 'نوع الحساب: إيرادات'], 'account_type:Expense': ['account type: expense', 'نوع الحساب: مصروفات'],
+  'account_type:Equity': ['account type: equity', 'نوع الحساب: حقوق ملكية'],
+  not_in_chart: ['account not in the chart kept here', 'الحساب ليس في الدليل هنا'], no_account_type: ['account has no type', 'الحساب بلا نوع'],
+  asset_or_liability_without_role: ['asset or liability account without a posting role', 'حساب أصول أو التزامات بلا دور ترحيل'],
+};
+const SECTION_LABEL = {
+  operating: ['Operating activities', 'الأنشطة التشغيلية'], financing: ['Financing activities', 'الأنشطة التمويلية'],
+  unclassified: ['Not classified (no evidence of the activity)', 'غير مصنّف (لا دليل على نوع النشاط)'],
+  opening_journal: ['Opening balance (not a flow of the period)', 'الأرصدة الافتتاحية (ليست تدفقاً للفترة)'],
+};
+function cashFlowTable(cf, lang) {
+  const t = L(lang); const ix = lang === 'ar' ? 1 : 0;
+  const out = head('cash-flow', cf, lang, period(cf.date_from, cf.date_to));
+  out.columns = [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'line', label: t('Line', 'البند'), width: 48, wide: true },
+    { key: 'evidence', label: t('Classified by', 'أساس التصنيف'), width: 34 }, { key: 'entries', label: t('Entries', 'القيود'), width: 9, numeric: true },
+    { key: 'amount', label: t('Cash in / (out)', 'نقد وارد / (صادر)'), width: 20, ...M },
+  ];
+  out.notes.push(t('Direct method: every line is the other side of an entry that moved a cash or bank account. Cash and bank accounts are the accounts mapped to the Cash and Bank posting roles'
+    + (cf.cash_root ? `, and every account numbered under ${cf.cash_root}.` : '. An account that holds cash but is not mapped is treated as any other account.'),
+    'الطريقة المباشرة: كل بند هو الطرف الآخر لقيد حرّك حساب نقد أو بنك. حسابات النقد والبنوك هي الحسابات المربوطة بدوري الترحيل «النقد» و«البنك»'
+    + (cf.cash_root ? `، وكل حساب رقمه تحت ${cf.cash_root}.` : '. الحساب الذي يحمل نقداً وليس مربوطاً يُعامل كأي حساب آخر.')));
+  if (!cf.available) {
+    out.columns = [{ key: 'line', label: t('Cash flow statement', 'قائمة التدفقات النقدية'), width: 80, wide: true }];
+    out.rows = [];
+    out.unavailable = t('Not available: no account is mapped to the Cash or Bank posting role, so there is no evidence of which accounts are cash. Map them in Settings → Accounting setup → Posting accounts.',
+      'غير متاحة: لا يوجد حساب مربوط بدور الترحيل «النقد» أو «البنك»، فلا دليل على أي الحسابات نقد. اربطها من الإعدادات ← إعداد المحاسبة ← حسابات الترحيل.');
+    return out;
+  }
+  const rows = [{ code: '', line: t(`Opening cash, ${cf.date_from}`, `النقد أول الفترة، ${cf.date_from}`), evidence: '', entries: null, amount: cf.opening_cash, _kind: 'total' }];
+  for (const section of ['operating', 'financing', 'unclassified', 'opening_journal']) {
+    const cats = cf.categories.filter(c => c.section === section);
+    if (!cats.length) continue;
+    rows.push({ code: '', line: SECTION_LABEL[section][ix], evidence: '', entries: null, amount: null, _kind: 'heading' });
+    for (const c of cats) {
+      if (section === 'operating' || section === 'financing') rows.push({ code: '', line: c.label[ix], evidence: '', entries: null, amount: c.total, _indent: 1, _kind: 'subtotal' });
+      for (const f of c.lines) {
+        const why = EVIDENCE[f.evidence || f.reason] || ['', ''];
+        rows.push({ code: f.account_code, line: `${nameOf(f, lang)}${f.src === 'imported' ? t(' (SmartLife)', ' (SmartLife)') : ''}`, evidence: why[ix], entries: f.entries,
+          amount: f.amount, _indent: 2, _drill: { type: 'cash', account: String(f.account_code) } });
+      }
+    }
+    rows.push({ code: '', line: `${t('Total', 'إجمالي')} — ${SECTION_LABEL[section][ix]}`, evidence: '', entries: null, amount: cf.sections[section], _kind: 'total' });
+  }
+  rows.push(
+    { code: '', line: t('Net movement of cash (all lines above)', 'صافي حركة النقد (كل البنود أعلاه)'), evidence: '', entries: null, amount: cf.net_movement, _kind: 'total' },
+    { code: '', line: t(`Closing cash, ${cf.date_to}`, `النقد آخر الفترة، ${cf.date_to}`), evidence: '', entries: null, amount: cf.closing_cash, _kind: 'total' },
+    { code: '', line: t('Check: opening cash + net movement − closing cash', 'التحقق: النقد أول الفترة + صافي الحركة − النقد آخر الفترة'), evidence: '', entries: null, amount: cf.difference, _kind: 'check' },
+    { code: '', line: t('Cash and bank accounts', 'حسابات النقد والبنوك'), evidence: '', entries: null, amount: null, _kind: 'heading' },
+    ...cf.cash_accounts.map(a => ({ code: a.account_code, line: `${nameOf(a, lang)} — ${t('opening', 'افتتاحي')} ${a.opening.toFixed(2)}`, evidence: a.roles ? `${t('posting role', 'دور الترحيل')}: ${a.roles}` : t(`under ${cf.cash_root}`, `تحت ${cf.cash_root}`),
+      entries: null, amount: a.closing, _indent: 1, _drill: { type: 'ledger', account: String(a.account_code) } })));
+  out.rows = rows;
+  out.checks = [{ label: t('Opening cash + net movement = closing cash', 'النقد أول الفترة + صافي الحركة = النقد آخر الفترة'), ok: cf.identity_holds, value: cf.difference }];
+  if (cf.unclassified_count) out.warnings.push(t(`${cf.unclassified_count} line(s) are not classified: their account has no posting role and its type does not say which activity the cash belongs to. They are shown as they are, not forced into a category.`,
+    `${cf.unclassified_count} بند غير مصنّف: حسابه بلا دور ترحيل ونوعه لا يحدّد النشاط الذي يخصّه النقد. يُعرض كما هو ولا يُجبر على فئة.`));
+  if (cf.cash_only_entries.entries) out.notes.push(t(`${cf.cash_only_entries.entries} entry(ies) move cash only between cash and bank accounts (turnover ${cf.cash_only_entries.turnover.toFixed(2)}); they change no total.`,
+    `${cf.cash_only_entries.entries} قيداً يحرّك النقد بين حسابات النقد والبنوك فقط (حركة ${cf.cash_only_entries.turnover.toFixed(2)})؛ لا تغيّر أي إجمالي.`));
+  out.empty = cf.categories.length === 0 && cf.opening_cash === 0 && cf.closing_cash === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- aging */
+const BUCKET_LABEL = {
+  not_due: ['Not yet due', 'غير مستحق'], d0_30: ['0–30 days', '0–30 يوماً'], d1_30: ['1–30 days', '1–30 يوماً'], d31_60: ['31–60 days', '31–60 يوماً'],
+  d61_90: ['61–90 days', '61–90 يوماً'], d90_plus: ['Over 90 days', 'أكثر من 90 يوماً'], no_date: ['No due date', 'بلا تاريخ استحقاق'],
+};
+function agingTable(ag, lang) {
+  const t = L(lang); const ix = lang === 'ar' ? 1 : 0;
+  const sale = ag.side === 'sale';
+  const key = sale ? 'aging-receivables' : 'aging-payables';
+  const out = { key, title: reportTitle(key, lang), period: `${t('As of', 'كما في')} ${ag.as_of}`, basis: '', notes: [], warnings: [] };
+  const bucketLabel = b => (b === 'no_date' && ag.age_by === 'document' ? t('No document date', 'بلا تاريخ مستند') : BUCKET_LABEL[b][ix]);
+  out.columns = [
+    { key: 'party', label: sale ? t('Customer', 'العميل') : t('Supplier', 'المورّد'), width: 40, wide: true },
+    { key: 'documents', label: t('Documents', 'المستندات'), width: 11, numeric: true },
+    ...ag.buckets.map(b => ({ key: b, label: bucketLabel(b), width: 16, ...M })),
+    { key: 'gross', label: t('Open (gross)', 'المفتوح (إجمالي)'), width: 17, ...M },
+    { key: 'credits', label: t('Credits', 'أرصدة دائنة'), width: 16, ...M }, { key: 'net', label: t('Net', 'الصافي'), width: 17, ...M },
+  ];
+  out.rows = ag.parties.map(p => ({ ...p, party: p.party || t('(no name)', '(بلا اسم)'), _drill: { type: 'party', party: p.party } }));
+  out.rows.push({ party: t('Total', 'الإجمالي'), documents: ag.documents.length, ...Object.fromEntries(ag.buckets.map(b => [b, ag.totals[b]])),
+    gross: ag.totals.gross, credits: ag.totals.credits, net: ag.totals.net, _kind: 'total' });
+  out.sections = [{
+    key: 'documents', title: t('Open documents', 'المستندات المفتوحة'),
+    columns: [
+      { key: 'party', label: sale ? t('Customer', 'العميل') : t('Supplier', 'المورّد'), width: 36, wide: true }, { key: 'number', label: t('Document', 'المستند'), width: 18 },
+      { key: 'source', label: t('Source', 'المصدر'), width: 12 }, { key: 'doc_date', label: t('Date', 'التاريخ'), width: 12 }, { key: 'due_date', label: t('Due', 'الاستحقاق'), width: 12 },
+      { key: 'days', label: t('Days', 'الأيام'), width: 8, numeric: true }, { key: 'bucket', label: t('Age', 'العمر'), width: 16 },
+      { key: 'total_amount', label: t('Total', 'الإجمالي'), width: 16, ...M }, { key: 'paid_amount', label: t('Paid', 'المدفوع'), width: 16, ...M },
+      { key: 'balance', label: t('Open', 'المفتوح'), width: 16, ...M },
+    ],
+    rows: ag.documents.map(d => ({ party: d.party || '', party_key: d.party || '', number: d.number || '', source: d.source === 'native' ? t('Native', 'محلي') : 'SmartLife',
+      doc_date: d.doc_date || '', due_date: d.due_date || '', days: d.days, bucket: d.bucket === 'credit' ? t('Credit', 'رصيد دائن') : bucketLabel(d.bucket),
+      total_amount: Number(d.total_amount), paid_amount: Number(d.paid_amount), balance: d.balance, _drill: { type: 'href', href: d.href } })),
+  }];
+  out.notes.push(t('Documents that count in totals (imported before the cutover date, native from it), net of payments, credit notes and the settlements recorded here. Balances are as they stand now: the as-of date sets each document\'s age and leaves out documents dated after it; it does not undo later payments.',
+    'المستندات المحتسبة في الإجماليات (المستوردة قبل تاريخ الانتقال والمحلية من تاريخه)، بعد المدفوعات والإشعارات الدائنة والتسويات المسجّلة هنا. الأرصدة كما هي الآن: تاريخ «كما في» يحدّد عمر كل مستند ويستبعد ما بعده، ولا يلغي مدفوعات لاحقة.'));
+  out.notes.push(ag.age_by === 'document' ? t('Age is counted from the document date.', 'العمر محسوب من تاريخ المستند.') : t('Age is counted from the due date.', 'العمر محسوب من تاريخ الاستحقاق.'));
+  out.notes.push(t('A credit (a return or an overpayment not yet refunded or applied) is shown in its own column and is never netted into an age bucket.', 'الرصيد الدائن (مرتجع أو دفعة زائدة لم تُرد أو تُطبَّق) يظهر في عمود خاص ولا يُخصم من أي فئة عمرية.'));
+  if (ag.age_by === 'due' && ag.documents_without_due_date) {
+    out.warnings.push(t(`${ag.documents_without_due_date} open document(s) have no due date, so their age by due date is not available; they are in the "No due date" column. Imported SmartLife documents carry no due date. Choose "Age by document date" to age them from their date.`,
+      `${ag.documents_without_due_date} مستنداً مفتوحاً بلا تاريخ استحقاق، فعمرها حسب الاستحقاق غير متاح؛ تظهر في عمود «بلا تاريخ استحقاق». مستندات SmartLife المستوردة لا تحمل تاريخ استحقاق. اختر «العمر حسب تاريخ المستند» لاحتساب عمرها من تاريخها.`));
+  }
+  out.empty = ag.documents.length === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- VAT check */
+function vatCheckTable(v, lang) {
+  const t = L(lang);
+  const out = { key: 'vat-check', title: reportTitle('vat-check', lang), period: period(v.date_from, v.date_to), basis: t('Basis: books kept here only', 'الأساس: الدفاتر الممسوكة هنا فقط'), notes: [], warnings: [] };
+  out.columns = [
+    { key: 'line', label: t('Line', 'البند'), width: 46, wide: true }, { key: 'documents', label: t('Native documents', 'المستندات المحلية'), width: 20, ...M },
+    { key: 'ledger', label: t('Native ledger', 'الدفتر المحلي'), width: 20, ...M }, { key: 'difference', label: t('Difference', 'الفرق'), width: 16, ...M },
+  ];
+  if (!v.available) {
+    out.rows = [];
+    out.unavailable = t('Not available: no cutover date is set, so native documents count in no total and there is no native VAT to prove.', 'غير متاح: لم يُحدَّد تاريخ انتقال، فلا تُحتسب المستندات المحلية في أي إجمالي ولا توجد ضريبة محلية للمطابقة.');
+    return out;
+  }
+  const acct = a => (a ? `${a.account_code} ${nameOf(a, lang)}` : t('not mapped', 'غير مربوط'));
+  out.rows = [
+    { line: `${t('Output VAT (sales)', 'ضريبة المخرجات (المبيعات)')} — ${acct(v.output_account)}`, documents: v.output.documents, ledger: v.output.ledger, difference: v.output.difference,
+      _drill: v.output_account ? { type: 'ledger', account: String(v.output_account.account_code) } : undefined },
+    { line: `${t('Input VAT (purchases)', 'ضريبة المدخلات (المشتريات)')} — ${acct(v.input_account)}`, documents: v.input.documents, ledger: v.input.ledger, difference: v.input.difference,
+      _drill: v.input_account ? { type: 'ledger', account: String(v.input_account.account_code) } : undefined },
+    { line: t('Net VAT (output − input)', 'صافي الضريبة (المخرجات − المدخلات)'), documents: v.net.documents, ledger: v.net.ledger, difference: v.net.difference, _kind: 'total' },
+  ];
+  out.checks = [{ label: t('VAT of the native documents = movement of the VAT accounts', 'ضريبة المستندات المحلية = حركة حسابات الضريبة'), ok: v.agrees, value: v.net.difference }];
+  out.notes.push(t(`Native documents dated ${v.counted_from} → ${v.date_to} (the cutover date is ${v.cutover_date}): posted invoices and bills, their reversals on the reversal date, and their credit and debit notes. Ledger: movement of the VAT accounts in entries of the same dates; the opening-balance entry is not a movement.`,
+    `المستندات المحلية بتاريخ ${v.counted_from} → ${v.date_to} (تاريخ الانتقال ${v.cutover_date}): الفواتير المرحّلة وعكسها في تاريخ العكس وإشعاراتها الدائنة والمدينة. الدفتر: حركة حسابات الضريبة في قيود التواريخ نفسها؛ قيد الأرصدة الافتتاحية ليس حركة.`));
+  if (v.same_account) out.notes.push(t('Output and input VAT share one account, so each side is taken from the entries the sales / purchase documents posted and the account is compared net.', 'ضريبة المخرجات والمدخلات على حساب واحد، فيؤخذ كل طرف من قيود مستندات المبيعات / المشتريات ويُقارن الحساب بالصافي.'));
+  if (v.other_entries.count) out.warnings.push(t(`${v.other_entries.count} other entry(ies) (not posted by an invoice, bill or note) moved the VAT accounts by ${v.other_entries.net_credit.toFixed(2)} net credit. Open the account's ledger to see them.`,
+    `${v.other_entries.count} قيداً آخر (ليس من فاتورة أو إشعار) حرّك حسابات الضريبة بصافي دائن ${v.other_entries.net_credit.toFixed(2)}. افتح دفتر الحساب لعرضها.`));
+  out.empty = v.output.rows === 0 && v.input.rows === 0 && v.other_entries.count === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- cost centres */
+function costCentersTable(cc, lang) {
+  const t = L(lang);
+  const out = { key: 'cost-centers', title: reportTitle('cost-centers', lang), period: period(cc.date_from, cc.date_to), basis: t('Basis: imported SmartLife ledger only', 'الأساس: دفتر SmartLife المستورد فقط'), notes: [], warnings: [] };
+  out.columns = [
+    { key: 'number', label: t('Cost centre', 'مركز التكلفة'), width: 16 }, { key: 'name', label: t('Name', 'الاسم'), width: 40, wide: true },
+    { key: 'lines', label: t('Lines', 'السطور'), width: 10, numeric: true },
+    { key: 'debit', label: t('Debit', 'مدين'), width: 18, ...M }, { key: 'credit', label: t('Credit', 'دائن'), width: 18, ...M }, { key: 'net', label: t('Net (debit − credit)', 'الصافي (مدين − دائن)'), width: 20, ...M },
+  ];
+  out.rows = cc.rows.map(r => ({ number: r.number || '—', name: r.unassigned ? t('Lines without a cost centre', 'سطور بلا مركز تكلفة') : (r.name || ''), lines: r.lines, debit: r.debit, credit: r.credit, net: r.net,
+    _kind: r.unassigned ? 'note' : undefined, _drill: { type: 'cost-center', number: r.number || '' } }));
+  out.rows.push({ number: '', name: t('Total movement of the period', 'إجمالي حركة الفترة'), lines: cc.totals.lines, debit: cc.totals.debit, credit: cc.totals.credit, net: Math.round((cc.totals.debit - cc.totals.credit) * 10000) / 10000, _kind: 'total' });
+  out.notes.push(cc.imported_to
+    ? t(`Imported SmartLife lines dated ${cc.date_from} → ${cc.imported_to}, year-opening entries left out.`, `سطور SmartLife المستوردة بتاريخ ${cc.date_from} → ${cc.imported_to}، بدون القيود الافتتاحية للسنوات.`)
+    : t('The period starts on or after the cutover date: no imported line is in it.', 'الفترة تبدأ في تاريخ الانتقال أو بعده: لا يوجد فيها سطر مستورد.'));
+  out.warnings.push(t(`Native entries: not available by cost centre. The ledger kept here does not record a cost centre on a journal line${cc.native.lines_in_period ? ` (${cc.native.lines_in_period} native line(s) in this period are therefore not in this report)` : ''}.`,
+    `القيود المحلية: غير متاحة حسب مركز التكلفة. الدفتر الممسوك هنا لا يسجّل مركز تكلفة على سطر القيد${cc.native.lines_in_period ? ` (${cc.native.lines_in_period} سطراً محلياً في هذه الفترة غير مشمول لذلك)` : ''}.`));
+  out.empty = cc.rows.length === 0;
+  return out;
+}
+
+/* ---------------------------------------------------------------- inventory */
+const MISSING = {
+  NO_INVENTORY_ACCOUNT: ['No account is mapped to the Inventory posting role, so the ledger\'s stock balance cannot be identified.', 'لا يوجد حساب مربوط بدور الترحيل «المخزون»، فلا يمكن تحديد رصيد المخزون في الدفتر.'],
+  INVENTORY_TABLES_MISSING: ['The Inventory application\'s stock table is not in this database.', 'جدول مخزون تطبيق المخزون غير موجود في قاعدة البيانات هذه.'],
+  NO_STOCK_ROWS: ['The Inventory application holds no stock quantity.', 'تطبيق المخزون لا يحمل أي كمية مخزون.'],
+  STOCK_ROWS_WITHOUT_COST: ['Some stock rows have a quantity but no average cost, so quantity × cost understates the stock.', 'بعض صفوف المخزون لها كمية بلا متوسط تكلفة، فحاصل الكمية × التكلفة أقل من المخزون.'],
+  NEGATIVE_STOCK: ['Some stock rows have a negative quantity.', 'بعض صفوف المخزون كميتها سالبة.'],
+  SOURCE_PRODUCT_BALANCES_NOT_CAPTURED: ['SmartLife\'s own product balances (quantities and values) were not captured in this database.', 'أرصدة الأصناف في SmartLife (الكميات والقيم) لم تُحفظ في قاعدة البيانات هذه.'],
+  NO_PERPETUAL_INVENTORY_POSTING: ['Postings made here do not move the inventory account: a purchase bill debits Purchases and a stock movement changes quantities only. After the cutover the ledger balance stays at the opening figure until a stock adjustment is posted.',
+    'الترحيل هنا لا يحرّك حساب المخزون: فاتورة المشتريات تُحمَّل على المشتريات وحركة المخزون تغيّر الكميات فقط. بعد الانتقال يبقى رصيد الدفتر عند الرقم الافتتاحي حتى تُرحَّل تسوية مخزون.'],
+  STOCK_IS_CURRENT_ONLY: ['The Inventory application keeps current quantities only; its figure is as of now, not as of the date chosen.', 'تطبيق المخزون يحتفظ بالكميات الحالية فقط؛ رقمه كما هو الآن لا كما في التاريخ المختار.'],
+};
+function inventoryTable(inv, lang) {
+  const t = L(lang); const ix = lang === 'ar' ? 1 : 0;
+  const out = { key: 'inventory', title: reportTitle('inventory', lang), period: `${t('As of', 'كما في')} ${inv.as_of}`, basis: '', notes: [], warnings: [] };
+  out.columns = [
+    { key: 'line', label: t('Figure', 'الرقم'), width: 60, wide: true }, { key: 'date', label: t('Date', 'التاريخ'), width: 14 },
+    { key: 'amount', label: t('Amount (SAR)', 'المبلغ (ريال)'), width: 20, ...M }, { key: 'status', label: t('Status', 'الحالة'), width: 34 },
+  ];
+  const na = reason => ({ amount: null, status: `${t('Not available', 'غير متاح')}: ${reason}` });
+  const acct = inv.account ? `${inv.account.account_code} ${nameOf(inv.account, lang)}` : '';
+  const drill = inv.account ? { type: 'ledger', account: String(inv.account.account_code) } : undefined;
+  const rows = [];
+  const ledger = (label, fig, date, basis) => {
+    if (!inv.account) return rows.push({ line: label, date, ...na(t('no account is mapped to the Inventory posting role', 'لا حساب مربوط بدور «المخزون»')) });
+    if (!fig || fig.available === false) return rows.push({ line: label, date, ...na(t('the ledger cannot be read for that date', 'تعذّرت قراءة الدفتر لذلك التاريخ')) });
+    rows.push({ line: `${label} — ${acct}`, date, amount: fig.own, status: t('Ledger balance', 'رصيد الدفتر'), _drill: drill ? { ...drill, basis } : undefined });
+    if (fig.with_accounts_below !== fig.own) rows.push({ line: t('…with the accounts numbered below it', '…مع الحسابات المرقّمة تحته'), date, amount: fig.with_accounts_below, status: t('Ledger balance', 'رصيد الدفتر'), _indent: 1 });
+    return null;
+  };
+  if (inv.cutover_date) ledger(t('SmartLife ledger, last day before the cutover', 'دفتر SmartLife، آخر يوم قبل الانتقال'), inv.ledger_before_cutover, inv.ledger_before_cutover ? inv.ledger_before_cutover.date : '', 'combined');
+  ledger(t('Combined basis', 'الأساس المجمّع'), inv.ledger_combined, inv.as_of, 'combined');
+  ledger(t('Books kept here', 'الدفاتر الممسوكة هنا'), inv.ledger_native, inv.as_of, 'native');
+  const s = inv.stock_now || {};
+  if (!s.available) rows.push({ line: t('Inventory application: quantity × average cost', 'تطبيق المخزون: الكمية × متوسط التكلفة'), date: '', ...na(MISSING.INVENTORY_TABLES_MISSING[ix]) });
+  else if (!Number(s.rows_with_stock)) rows.push({ line: t('Inventory application: quantity × average cost', 'تطبيق المخزون: الكمية × متوسط التكلفة'), date: '', ...na(MISSING.NO_STOCK_ROWS[ix]) });
+  else rows.push({ line: t(`Inventory application: quantity × average cost (${s.rows_with_stock} stock row(s), ${s.rows_without_cost} without cost, ${s.rows_negative} negative)`,
+    `تطبيق المخزون: الكمية × متوسط التكلفة (${s.rows_with_stock} صف مخزون، ${s.rows_without_cost} بلا تكلفة، ${s.rows_negative} سالب)`),
+    date: s.last_updated ? String(s.last_updated).slice(0, 10) : '', amount: s.value,
+    status: s.reliable ? t('As recorded now; not reconciled to the ledger', 'كما هو مسجّل الآن؛ غير مطابق مع الدفتر') : t('Incomplete: see what is missing', 'غير مكتمل: انظر النواقص') });
+  const src = inv.source_product_balances || {};
+  rows.push({ line: t('SmartLife product balances (stock quantities and values)', 'أرصدة الأصناف في SmartLife (كميات وقيم المخزون)'), date: src.synced_at ? String(src.synced_at).slice(0, 10) : '',
+    ...(Number(src.records) ? { amount: null, status: t(`${src.records} record(s) captured; not valued here`, `${src.records} سجلاً محفوظاً؛ غير مقيَّم هنا`) } : na(MISSING.SOURCE_PRODUCT_BALANCES_NOT_CAPTURED[ix])) });
+  out.rows = rows;
+  out.unavailableNote = t('A stock valuation that agrees with the books is not available from the data present. The figures above are what the database holds, each with its source and date; none is computed to fill the gap.',
+    'تقييم مخزون مطابق للدفاتر غير متاح من البيانات الموجودة. الأرقام أعلاه هي ما تحمله قاعدة البيانات، كل رقم بمصدره وتاريخه؛ لا يُحسب أي رقم لسدّ النقص.');
+  out.warnings.push(out.unavailableNote);
+  out.missing = inv.missing.map(code => (MISSING[code] || [code, code])[ix]);
+  out.empty = false;
+  return out;
+}
+
+/* ---------------------------------------------------------------- drill-down lists */
+function entryLinesTable(lines, lang, { title, signed } = {}) {
+  const t = L(lang);
+  const columns = [
+    { key: 'date', label: t('Date', 'التاريخ'), width: 12 }, { key: 'entry_no', label: t('Entry', 'القيد'), width: 16 }, { key: 'kind', label: t('Type', 'النوع'), width: 22 },
+    ...(signed ? [] : [{ key: 'account', label: t('Account', 'الحساب'), width: 30, wide: true }]),
+    { key: 'description', label: t('Description', 'البيان'), width: 40, wide: true },
+    ...(signed ? [{ key: 'amount', label: t('Cash in / (out)', 'نقد وارد / (صادر)'), width: 18, ...M }]
+      : [{ key: 'debit', label: t('Debit', 'مدين'), width: 16, ...M }, { key: 'credit', label: t('Credit', 'دائن'), width: 16, ...M }]),
+  ];
+  const rows = (lines || []).map(l => ({
+    date: l.entry_date, entry_no: l.entry_no || '', kind: entryKindLabel(l.entry_kind, lang), account: [l.account_code, l.account_name].filter(Boolean).join(' '),
+    description: l.description || '', amount: Number(l.amount), debit: Number(l.debit) || null, credit: Number(l.credit) || null,
+    _drill: { type: 'entry', src: l.src, key: l.entry_key },
+  }));
+  return { title: title || '', columns, rows };
+}
+
+const TABLES = {
+  'trial-balance': trialBalanceTable, ledger: ledgerTable, statements: statementsTable, 'cash-flow': cashFlowTable,
+  'aging-receivables': agingTable, 'aging-payables': agingTable, 'vat-check': vatCheckTable, 'cost-centers': costCentersTable, inventory: inventoryTable,
+};
+function reportTable(key, data, lang = 'en') {
+  const build = TABLES[key];
+  if (!build) throw new Error(`Unknown report: ${key}`);
+  return build(data, lang === 'ar' ? 'ar' : 'en');
+}
+
+module.exports = { REPORTS, reportTitle, reportTable, entryLinesTable, BUCKET_LABEL };

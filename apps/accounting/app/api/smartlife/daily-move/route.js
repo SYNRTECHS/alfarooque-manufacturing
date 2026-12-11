@@ -9,6 +9,7 @@ const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
 const { getDailyMove, getLedgerBranches } = require('@/lib/smartlifeTransactionAdapter');
 const { parseReportQuery, reportErrorResponse } = require('@/lib/reportQuery');
+const { nativeLedgerReport } = require('@/lib/nativeLedgerReports');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -16,6 +17,9 @@ export async function GET(req) {
   const sb = getDb();
   const parsed = parseReportQuery(req);
   if (parsed.error) return json({ error: parsed.error }, 400);
+  /* ?basis=native: the journal of the books kept here, in the same row shape (lib/nativeLedgerReports.js). */
+  const native = await nativeLedgerReport(req, sb, 'daily-move', parsed.query);
+  if (native) return native;
   try {
     const [result, branches] = await Promise.all([
       getDailyMove(sb, parsed.query),

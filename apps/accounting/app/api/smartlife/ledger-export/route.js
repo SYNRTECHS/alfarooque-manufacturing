@@ -12,6 +12,8 @@ const { LEDGER_REPORTS, totalsFor } = require('@/lib/ledgerReportDefs');
 const { parseReportQuery, reportErrorResponse } = require('@/lib/reportQuery');
 const { getDailyMove, getReceipts, getCashReceipts, getLedgerBranches } = require('@/lib/smartlifeTransactionAdapter');
 const { buildLedgerWorkbook } = require('@/lib/reportExcel');
+const { isNativeBasis, loadNativeLedgerReport, nativeReportDef, NATIVE_SOURCE_LABEL } = require('@/lib/nativeLedgerReports');
+const { ReportError } = require('@/lib/bookReportsStore');
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +38,22 @@ export async function GET(req) {
   if (parsed.error) return json({ error: parsed.error }, 400);
 
   const sb = getDb();
+  /* ?basis=native: the same workbook from the books kept here, with the native columns and its own source line. */
+  if (isNativeBasis(req)) {
+    try {
+      const result = await loadNativeLedgerReport(sb, reportKey, parsed.query);
+      const def = nativeReportDef(reportKey);
+      const buffer = await buildLedgerWorkbook({ report: def, rows: result.records || [], totals: totalsFor(def, result.totals), filters: parsed.query,
+        companyName: 'ALFAROOQUE WOOD WORKS FACTORY', branchLabel: 'Not recorded on native entries', sourceLabel: NATIVE_SOURCE_LABEL });
+      const stamp = [parsed.query.from, parsed.query.to].filter(Boolean).join('_') || 'all-dates';
+      return new Response(buffer, { status: 200, headers: {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': `attachment; filename="${reportKey}-native-${stamp}.xlsx"`, 'Cache-Control': 'no-store' } });
+    } catch (error) {
+      if (error instanceof ReportError) return json({ error: error.message, code: error.code }, error.status);
+      return reportErrorResponse(json, error);
+    }
+  }
   try {
     const result = await loader(sb, parsed.query);
     let branchLabel = 'All branches';

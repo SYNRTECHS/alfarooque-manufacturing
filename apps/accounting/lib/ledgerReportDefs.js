@@ -57,6 +57,46 @@ const CASH_RECEIPT_COLUMNS = RECEIPT_COLUMNS.map(col => {
   return col;
 });
 
+/* ── Native basis ────────────────────────────────────────────────────────
+   The same three listings fed from the books kept in this app (?basis=native,
+   lib/nativeLedgerReports.js). Every key is a field lib/bookReports.js
+   produces from real native journal lines and vouchers. The native ledger
+   records no time of day, cost centre or branch on an entry, so those
+   columns are left out instead of being shown empty. */
+const NATIVE_DAILY_MOVE_COLUMNS = DAILY_MOVE_COLUMNS.filter(col => !['time', 'cost_center', 'branch_name'].includes(col.key));
+
+const NATIVE_VOUCHER_COLUMNS = [
+  { key: 'receipt_number', label: 'Voucher #', width: 16 },
+  { key: 'date', label: 'Date', width: 12 },
+  { key: 'party', label: 'Party', width: 30, wide: true },
+  { key: 'documents_text', label: 'Documents settled', width: 24, wide: true },
+  { key: 'debit_account_number', label: 'Debit A/C #', width: 16 },
+  { key: 'debit_account', label: 'Debit Account', width: 28, wide: true },
+  { key: 'credit_account_number', label: 'Credit A/C #', width: 16 },
+  { key: 'credit_account', label: 'Credit Account', width: 28, wide: true },
+  { key: 'method', label: 'Cash / Bank', width: 11 },
+  { key: 'reference', label: 'Reference', width: 14 },
+  { key: 'journal_number', label: 'Journal #', width: 15 },
+  { key: 'amount', label: 'Amount', width: 14, ...MONEY },
+  { key: 'currency', label: 'Currency', width: 9 },
+  { key: 'status', label: 'Status', width: 11 },
+];
+
+const NATIVE_VOUCHER_TOTALS = [
+  { label: 'Vouchers', key: 'rows', count: true },
+  { label: 'Total Amount', key: 'amount' },
+  { label: 'Reversed (not in the total)', key: 'reversed_rows', count: true },
+  { label: 'Reversed Amount', key: 'reversed_amount' },
+];
+
+const NATIVE_VOUCHER_SORTS = [
+  { key: 'entry', label: 'Voucher #' },
+  { key: 'reference', label: 'Reference' },
+  { key: 'date', label: 'Date' },
+  { key: 'account_name', label: 'Debit Account' },
+  { key: 'amount', label: 'Amount' },
+];
+
 /* Sort options offered in the UI. `key` is what the API accepts (see
    reportQuery.js SORT_FIELDS + the adapter's SORT_KEYS). */
 const COMMON_SORTS = [
@@ -87,6 +127,12 @@ const LEDGER_REPORTS = {
       { label: 'Total Credit', key: 'credit' },
       { label: 'Net (Debit − Credit)', key: 'net' },
     ],
+    native: {
+      title: 'Daily Move — books kept here',
+      description: 'Journal entries posted in this app, the opening-balance entry included',
+      columns: NATIVE_DAILY_MOVE_COLUMNS,
+      entryColumn: 'document_number',
+    },
   },
   receipts: {
     key: 'receipts',
@@ -106,6 +152,17 @@ const LEDGER_REPORTS = {
       { label: 'Receipts', key: 'rows', count: true },
       { label: 'Total Amount', key: 'amount' },
     ],
+    /* SmartLife's 'receipt' entries credit the cash accounts: they are payment
+       vouchers. Their native counterpart is the vouchers that pay money out. */
+    native: {
+      title: 'Receipts — payment vouchers recorded here (money paid out)',
+      description: 'Vouchers recorded in this app that pay money out, with the documents they settle',
+      columns: NATIVE_VOUCHER_COLUMNS,
+      sorts: NATIVE_VOUCHER_SORTS,
+      totals: NATIVE_VOUCHER_TOTALS,
+      documentColumn: null,
+      entryColumn: 'journal_number',
+    },
   },
   'cash-receipts': {
     key: 'cash-receipts',
@@ -124,6 +181,17 @@ const LEDGER_REPORTS = {
       { label: 'Cash Receipts', key: 'rows', count: true },
       { label: 'Total Amount', key: 'amount' },
     ],
+    /* SmartLife's 'catch_receipt' entries debit the cash accounts: money
+       received. Their native counterpart is the vouchers that receive money. */
+    native: {
+      title: 'Cash Receipts — receipt vouchers recorded here (money received)',
+      description: 'Vouchers recorded in this app that receive money, with the documents they settle',
+      columns: NATIVE_VOUCHER_COLUMNS,
+      sorts: NATIVE_VOUCHER_SORTS,
+      totals: NATIVE_VOUCHER_TOTALS,
+      documentColumn: null,
+      entryColumn: 'journal_number',
+    },
   },
 };
 

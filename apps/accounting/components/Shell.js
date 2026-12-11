@@ -88,6 +88,7 @@ const NAV_GROUPS = [
      given a fake href. */
   { group: 'Financial Reports', groupAr: 'التقارير المالية', collapsible: true, items: [
     { href: '/smartlife/financial-reports', label: 'Financial Reports', labelAr: 'التقارير المالية', icon: 'chart' },
+    { href: '/reports/books', label: 'Books Reports', labelAr: 'تقارير الدفاتر', icon: 'ledger' },
     { href: '/reports', label: 'Optional Reports', labelAr: 'تقارير اختيارية', icon: 'chart' },
     { href: '/smartlife/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
     { href: '/smartlife/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },

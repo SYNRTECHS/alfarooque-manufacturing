@@ -19,7 +19,7 @@
 
 const TYPES = ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'];
 const n = v => Number(v) || 0;
-const r4 = v => Math.round(v * 10000) / 10000;
+const r4 = v => Math.round(v * 10000) / 10000 + 0;   // + 0: a zero result is 0, never -0
 
 function financialStatements(trialBalance) {
   const rows = (trialBalance && trialBalance.rows) || [];

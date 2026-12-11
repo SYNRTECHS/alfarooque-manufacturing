@@ -8,6 +8,7 @@ const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
 const { getCashReceipts, getLedgerBranches } = require('@/lib/smartlifeTransactionAdapter');
 const { parseReportQuery, reportErrorResponse } = require('@/lib/reportQuery');
+const { nativeLedgerReport } = require('@/lib/nativeLedgerReports');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -15,6 +16,9 @@ export async function GET(req) {
   const sb = getDb();
   const parsed = parseReportQuery(req);
   if (parsed.error) return json({ error: parsed.error }, 400);
+  /* ?basis=native: receipt vouchers recorded here (money received), the native counterpart of SmartLife's 'catch_receipt' entries. */
+  const native = await nativeLedgerReport(req, sb, 'cash-receipts', parsed.query);
+  if (native) return native;
   try {
     const [result, branches] = await Promise.all([
       getCashReceipts(sb, parsed.query),
