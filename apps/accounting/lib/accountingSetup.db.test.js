@@ -88,7 +88,8 @@ const tb = (db, from, to) => rpc(db, 'acc_native_trial_balance($1::date, $2::dat
 test('v18 applies twice and changes acc_post_journal by exactly one statement', { skip }, async () => {
   const db = await db0();
   await db.exec(read(V18));
-  const body = sql => /create or replace function acc_post_journal\(p_date[\s\S]*?end \$\$;/.exec(sql)[0];
+  /* Line endings normalized: a Windows checkout (core.autocrlf) has CRLF in the .sql files. */
+  const body = sql => /create or replace function acc_post_journal\(p_date[\s\S]*?end \$\$;/.exec(sql.replace(/\r\n/g, '\n'))[0];
   const before = body(read('acc-schema-v05-native-documents.sql'));
   const after = body(read(V18));
   const added = '  perform acc_assert_period_open(p_date);\n';
