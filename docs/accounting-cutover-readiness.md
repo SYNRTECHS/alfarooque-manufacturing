@@ -1,8 +1,73 @@
 # Accounting: cutover readiness (2026-12-10)
 
-Scope: `apps/accounting` and its SmartLife dependency in `apps/crm` / `apps/shared`. Everything below was done
-locally and on the isolated test stack (PostgreSQL 17 on 127.0.0.1:5433, database `af_accounting_test`, app on
-localhost:3150). Nothing was pushed, deployed, or written to SmartLife or to the shared Supabase project.
+Scope: `apps/accounting` and its SmartLife dependency in `apps/crm` / `apps/shared`. Sections 1 to 7 describe
+what was built and how it was checked on the isolated test stack (PostgreSQL 17 on 127.0.0.1:5433, database
+`af_accounting_test`, app on localhost:3150). Section 0 records what was released to production on 2026-12-11;
+where a later heading still says "held", section 0 is the current state. SmartLife was only ever read.
+
+## 0. Release record, 2026-12-11
+
+Authorized by the owner on 2026-12-11. Financial cutover and ZATCA production issuance stay off.
+
+**Code.** `main` pushed to `origin` (github.com/SYNRTECHS/alfarooque-manufacturing). Vercel has no Git
+integration for these projects, so both apps were deployed from a clean export of the pushed commit:
+`af-crm` and `af-accounting`, each aliased to its production domain and built without warnings about
+unresolved imports.
+
+**Backup before any change.** Schema `af_backup_20261211` inside the production database (not exposed through
+the API) holds copies of the ledger copy, the imported documents, account balances and their history, the
+integration status tables and the tax codes; a second copy is on the release PC under
+`data/prod-backup-20261211/`, outside Git. Row counts of both equal the live tables at the time. No full
+`pg_dump` was possible: the database password is not available on the release PC.
+
+**Migrations.** Production had none of v05 and later. Applied once, in order: v05, v06, v07, v08, v09, v10, v11,
+v12, v13, v14, v15, v16, v17, v18, `erp-schema-v02`, then v20. Each file's committed text was staged in the
+database, checked by md5 and executed as one statement, so a failure would have left nothing behind. Before
+applying, the hashes of every `acc_` and `erp_` table, constraint and index in production equalled those of
+the structure mirror used for the rehearsal; after applying, the hashes of all 64 functions, 53 tables, 3 views,
+221 constraints, 159 indexes and the trigger equalled the rehearsal's. All Accounting tables were empty
+beforehand; imported documents and the ledger copy were not touched by the migrations.
+
+**v20 (found during the release).** On Supabase a new function in `public` is executable by the public API
+roles unless revoked. Three helpers (`acc_invoice_doc`, `acc_bill_doc`, `acc_compute_line`) were; no row was
+readable through them because every table has row level security without policies. v20 revokes public access
+from every `acc_` and `erp_` function and must be re-run after any migration that adds one. Verified: none is
+callable by `anon` or `authenticated`, all 64 by the service role, none is SECURITY DEFINER, all views are
+`security_invoker`, no Accounting table is without row level security.
+
+**Ledger repair.** One full re-walk of SmartLife's journal with the fixed synchronization, run from the release
+PC (ids 1 to 11,900, 35 minutes, read only on SmartLife's side): 11,133 entries written, the 9 entries deleted
+in SmartLife removed, nothing skipped. Production now holds 11,133 entries and 31,883 lines, debit equal to
+credit at 65,115,813.68, no unbalanced entry, receivables 114,765.95 and payables 50,461.38 on the control
+accounts for 2026. Compared line by line with the ledger rebuilt earlier from the capture: identical except for
+12 entries that differ only in decimals beyond the fourth place or in the side of a zero-value line. The trial
+balance by account is identical for 2024 and 2026 and has no account whose turnover differs for 2025.
+
+**Drafts.** SmartLife's entry read does not say whether an entry is a draft, so the re-walk stores no posting
+state. The 12 drafts were read from SmartLife's own journal list on 2026-12-11 (the same 12 as in the capture:
+1572, 2125, 2667, 3116, 3150, 3320, 3549, 4520, 4540, 5848, 7275, 9426; 168,298.35 in total) and marked
+`unposted` in the copy, which keeps them out of every balance. The synchronization keeps a stored posting
+state when a later read reports none. A draft posted or created in SmartLife after 2026-12-11 is not detected
+automatically: the list has to be read again before SmartLife access ends.
+
+**The "0.0002" difference is not a source error.** At SmartLife's full precision (the re-walk stores up to 13
+decimals; 1,202 lines have more than four) entries 7394, 11334, 11342 and 11349 balance, no entry is out of
+balance and the whole ledger's debit minus credit is 0.000007. The earlier figure came from line values
+delivered rounded to four decimals. No adjustment entry is needed for it. What remains is a presentation
+choice: when 837 balances are rounded to halalas for the opening journal, the residual of that rounding (below
+one halala in total at 2026-12-11) needs an account named by the accountant.
+
+**Schedules.** `af-crm`: `smartlife-sync`, every 30 minutes. `af-accounting`: `zatca-queue`, every 30
+minutes. Each project has its own random `CRON_SECRET` (sensitive, production only); the routes answer 401
+without it. Both schedules were run once on demand in production: the ZATCA queue succeeded in 2 seconds with
+nothing to send; the SmartLife run started with trigger `scheduled`.
+
+**Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
+no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
+`production_enabled` false and no certificate.
+
+**Not verified.** Signed-in screens on the live site: the release had no session and does not sign in with the
+owner's password or one-time code.
 
 SmartLife's subscription ends on **2026-12-19** (its Subscription Details screen, captured 2026-12-09). The
 read-only connector does not expose licence data, so that screen is the only evidence of the date.
@@ -101,7 +166,7 @@ entries only; the opening of a year is that year's opening entries; movement is 
 nothing from earlier years is added. With the rebuilt copy all 4,181 imported vouchers match their ledger entry
 and the customer and supplier control totals equal SmartLife's (114,765.95 and 50,461.38).
 
-Production repair, in order, none of it done: back up the two ledger tables; apply `erp-schema-v02`; deploy
+Production repair as planned on 2026-12-10 (carried out on 2026-12-11, see section 0): back up the two ledger tables; apply `erp-schema-v02`; deploy
 `apps/crm` and `apps/accounting`; run one full re-walk from a machine with the CRM production environment
 (about 11,700 read-only requests; not inside a Vercel function); flag the 12 drafts; verify the trial balance;
 repeat the walk as late as possible before 2026-12-19. After that date nothing can be re-read.
@@ -178,8 +243,9 @@ Decisions the accountant has to make, which the software does not:
    chart and are refused; a postable account under each is needed.
 3. The cutover date. 2027-01-01 needs SmartLife's year-end close first (no 2027 opening entry exists); a
    mid-year cutover carries profit-and-loss accounts at their year-to-date balances.
-4. The opening at 2026-12-11 is out of balance by 0.0002: SmartLife entries 7394, 11334, 11342 and 11349 have
-   unequal sides. Correct them in SmartLife, or name the account that takes a difference below 0.01.
+4. The account that takes the rounding residual of the opening journal (below one halala in total). The
+   "0.0002" reported on 2026-12-10 was a four-decimal rounding artefact of the capture, not unequal entries: at
+   full precision entries 7394, 11334, 11342 and 11349 balance (section 0).
 5. The 12 draft entries in SmartLife: post or delete them there before cutover.
 
 Not carried by the opening journal: per-customer and per-supplier open invoices, cost-centre splits, stock
@@ -225,7 +291,7 @@ four decimals, with the cause. Against the 2,883 production documents: 2,844 agr
 (22 by exactly half a halala, 16 by more, the largest 0.39); one purchase (1388) carries a header discount of
 1.05 that is not in its lines; none is unexplained. Values are SmartLife's and are not corrected.
 
-## 7. Release conditions (all held)
+## 7. Release conditions (migrations and deployment done on 2026-12-11; cutover and ZATCA issuing held)
 
 Migrations for the shared project, applied once and in this order: v05, v06, v07, v08, v09, v10, v11, v12
 (amended), v13, v14, v15, v16, v17, v18, then `erp-schema-v02`. Later migrations re-create functions and views
