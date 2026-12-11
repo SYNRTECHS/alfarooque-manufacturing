@@ -57,6 +57,12 @@ delivered rounded to four decimals. No adjustment entry is needed for it. What r
 choice: when 837 balances are rounded to halalas for the opening journal, the residual of that rounding (below
 one halala in total at 2026-12-11) needs an account named by the accountant.
 
+**Payment history.** The captured payment history was imported into production with the same import the Data import
+screen runs: 2,913 payments and 4,181 vouchers (1,026 receipts, 3,155 payments), none rejected, no journal posted
+and no total changed. Reconciliation in production: all 4,181 vouchers have their ledger entry with the same
+amount; all 540 sales agree with their history; 2,351 of 2,354 purchases agree and 3 differ (purchases 1286, 1725
+and 1603, as on the isolated copy). The capture ends on 2026-12-10; later payments need the re-export in section 8.
+
 **Schedules.** `af-crm`: `smartlife-sync`, every 30 minutes. `af-accounting`: `zatca-queue`, every 30
 minutes. Each project has its own random `CRON_SECRET` (sensitive, production only); the routes answer 401
 without it. Both schedules were run once on demand in production: the ZATCA queue succeeded in 2 seconds with
@@ -299,10 +305,47 @@ that earlier ones define (payments, reversal, the register, `acc_post_journal`),
 never be re-run on its own afterwards: it would put the older definition back.
 
 Decisions only the owner can make: cutover date and opening balances; posting-account mapping; enabling native
-posting and issuing; ZATCA onboarding (Fatoora portal OTP); the production schedule and `CRON_SECRET` for the CRM
-refresh; rebuilding the stored ledger from SmartLife before 2026-12-19.
+posting and issuing; ZATCA onboarding (Fatoora portal OTP). The schedule, `CRON_SECRET` and the ledger rebuild
+were done on 2026-12-11 (section 0).
 
 Dependency findings (`npm audit --omit=dev` in `apps/accounting`, 2026-12-10): 29 (2 critical, 18 high).
 The critical ones are `next` 14.2.15 and `jspdf` 2.5.2. The advisory database lists every 14.x and 15.x release of
 Next.js as affected; the fix it names is a major upgrade (16.5.1), and for jsPDF 4.2.1 with jspdf-autotable 5.
 Neither was applied in this pass: both are major upgrades that need their own tested change.
+
+## 8. Transition around 2026-12-19 (plan, nothing here is activated)
+
+SmartLife access ends on 2026-12-19. After that day nothing can be read from it again, so two things have a
+deadline and the rest does not.
+
+**Before access ends (data, no decision needed).**
+1. The scheduled synchronization keeps the documents and the ledger copy current every 30 minutes and re-reads
+   the whole ledger about every two and a half days. Leave it running until the last day.
+2. On the last working day in SmartLife, after staff stop entering: run the synchronization once more, read
+   SmartLife's journal list for drafts again (the entry read does not report them), re-export the payments
+   report and the two voucher lists and import them in Settings -> Data import (a repeated import updates
+   changed rows and adds new ones; it never duplicates), and compare the trial balance with SmartLife's.
+3. Attachments stored in SmartLife cannot be exported in bulk. Any file that must be kept has to be downloaded
+   by hand and attached to its document here before access ends.
+
+**From the day after (business continuity, decisions needed).** A cutover on 2027-01-01 would leave the days
+from 2026-12-20 to 2026-12-31 without a system, and SmartLife's 2026 year-end close, which a 2027 opening would
+need, will never exist. The workable options are:
+
+- **A. Cut over on the first day without SmartLife** (the day after the last synchronized day). The opening
+  journal carries every account at its balance on the last SmartLife day, profit-and-loss accounts included at
+  their year-to-date amounts, so the native books finish 2026 themselves and the 2026 year-end close is done
+  here. No day is uncovered. This is what the setup's opening-balance preview computes for any date.
+- **B. Extend SmartLife** to the end of the year and cut over on 2027-01-01 with SmartLife's own closing. No
+  mid-year carry of profit-and-loss balances, at the cost of the extension, and the same preparation is needed
+  by then.
+
+Either way these must be finished before staff can work here: account types and the nine posting accounts
+(section 5b), the rounding account, the cutover date itself, and ZATCA onboarding. Tax invoices cannot be
+issued from this system until onboarding with the owner's OTP is complete and production issuing is switched
+on; purchases, payments, receipts, statements and reports do not depend on it. If onboarding is not complete
+by the last SmartLife day, option A covers everything except issuing tax invoices, and that gap can only be
+closed by onboarding or by option B.
+
+The switch to native posting is two settings and a date, all off today; nothing in the software sets them.
+
