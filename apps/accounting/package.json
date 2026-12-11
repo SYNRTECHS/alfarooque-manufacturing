@@ -22,11 +22,11 @@
     "jsonwebtoken": "9.0.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "next": "14.2.35",
+    "next": "15.5.29",
     "puppeteer-core": "^23.11.1",
     "qrcode": "^1.5.4",
-    "react": "^18",
-    "react-dom": "^18",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "recharts": "^2.12.7"
   },
   "devDependencies": {
