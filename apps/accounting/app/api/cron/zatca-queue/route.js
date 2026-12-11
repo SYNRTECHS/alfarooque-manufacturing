@@ -5,7 +5,9 @@
    It is the same call as "Send due documents" on Settings → Integrations → ZATCA, so every guard of the store applies:
    nothing is sent without a certificate, a rejection is never retried, and production stays refused unless it was
    deliberately switched on. Production scheduling is NOT configured here: the schedule entry is added to vercel.json
-   only at release. */
+   only at release.
+   The answer also carries the expiry state of the device certificates (days left, state), so whoever reads the
+   scheduler's output sees a certificate that is about to expire. Dates come from the certificates themselves. */
 
 const crypto = require('crypto');
 const { json } = require('@/lib/http');
@@ -29,6 +31,7 @@ export async function GET(req) {
     const s = store();
     const result = await s.processDue({ limit: 25 });
     const deadlines = await s.deadlines();
-    return json({ ...result, deadlines });
+    const certificates = await s.certificateMonitor();
+    return json({ ...result, deadlines, certificates });
   } catch (error) { return failResponse(error, 'cron queue'); }
 }

@@ -68,6 +68,15 @@ minutes. Each project has its own random `CRON_SECRET` (sensitive, production on
 without it. Both schedules were run once on demand in production: the ZATCA queue succeeded in 2 seconds with
 nothing to send; the SmartLife run started with trigger `scheduled`.
 
+**Second release, same day.** v19 (settling imported documents), v21 (setup suggestions) and v20 again (grant sweep) were
+rehearsed on the reference database in that order and applied the same way; production equals the rehearsal on
+all object hashes (78 functions, 54 tables, 4 views, 224 constraints, 161 indexes, 1 trigger), no function is
+callable by the public API roles, the register reads 2,894 documents with nothing settled. Accounting was
+redeployed from the pushed commit; the settlement and setup routes answer on the live domain (401 without a
+session). The first unattended day of the schedule: 23 scheduled synchronizations succeeded between 00:38 and
+12:10 UTC, one was cut off mid-run and closed by the next run, no duplicate entry or document, the 12 drafts
+still marked, ledger debit equal to credit.
+
 **Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
 no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
 `production_enabled` false and no certificate.

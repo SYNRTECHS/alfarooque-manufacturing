@@ -55,12 +55,12 @@ function invoiceRequestBody({ invoiceHash, uuid, signedXml }) {
 function createZatcaApi({ fetch: fetchImpl } = {}) {
   if (typeof fetchImpl !== 'function') throw new ZatcaApiError('NO_FETCH', 'createZatcaApi needs a fetch implementation.');
 
-  async function call(target, path, { headers, body }) {
+  async function call(target, path, { headers, body, method = 'POST' }) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), target.timeoutMs || DEFAULT_TIMEOUT_MS);
     try {
       const res = await fetchImpl(`${target.baseUrl}${path}`, {
-        method: 'POST', redirect: 'manual', cache: 'no-store', signal: controller.signal,
+        method, redirect: 'manual', cache: 'no-store', signal: controller.signal,
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Version': 'V2', 'Accept-Language': 'en', ...headers },
         body: JSON.stringify(body),
       });
@@ -81,6 +81,9 @@ function createZatcaApi({ fetch: fetchImpl } = {}) {
     complianceInvoice: (target, { token, secret, ...doc }) => call(target, '/compliance/invoices', { headers: { Authorization: basicAuth(token, secret) }, body: invoiceRequestBody(doc) }),
     /* Compliance request id -> production CSID of this environment. */
     productionCsid: (target, { token, secret, complianceRequestId }) => call(target, '/production/csids', { headers: { Authorization: basicAuth(token, secret) }, body: { compliance_request_id: String(complianceRequestId) } }),
+    /* Renewal: a new CSR and a fresh one-time password, authenticated with the CSID that is being replaced -> a new
+       production CSID { requestID, binarySecurityToken, secret }. (PATCH, per ZATCA's developer-portal documentation.) */
+    renewProductionCsid: (target, { token, secret, csrBase64, otp }) => call(target, '/production/csids', { method: 'PATCH', headers: { Authorization: basicAuth(token, secret), OTP: String(otp) }, body: { csr: csrBase64 } }),
     /* Simplified document, reported within 24 hours of issue. */
     reportInvoice: (target, { token, secret, ...doc }) => call(target, '/invoices/reporting/single', { headers: { Authorization: basicAuth(token, secret), 'Clearance-Status': '0' }, body: invoiceRequestBody(doc) }),
     /* Standard document, cleared before it is shared with the buyer; the answer carries the stamped XML. */
@@ -109,13 +112,21 @@ function storableResponse(body) {
   return rest;
 }
 
+/* A failure that says nothing about the document: no answer at all, or the gateway itself being unavailable or busy.
+   Only these are sent again automatically. Everything else that is not a verdict (401, 403, 404, 409, 3xx …) needs a
+   person to look first. */
+const TRANSPORT_STATUSES = Object.freeze([408, 429]);
+const isTransportFailure = res => !res || !!res.networkError || !res.status || res.status >= 500 || TRANSPORT_STATUSES.includes(res.status);
+
 /* Maps the answer of a reporting / clearance / compliance call to a submission outcome.
-     200 accepted · 202 accepted with warnings · 400 rejected (final, never retried)
-     401, other 4xx, 3xx, 5xx, a non-JSON answer, no answer or a timeout -> failed (retried with back-off) */
+     200 accepted · 202 accepted with warnings · 400 rejected (final, never sent again as it is)
+     everything else -> failed. `retry` says the same signed document may be sent again; `automatic` says the
+     scheduler may do so by itself (a transport failure: no answer, a timeout, 5xx, 408, 429). 401, other 4xx and 3xx
+     are held for a person: automatic is false. */
 function classifySubmissionResponse(mode, res) {
   if (!res || res.networkError || !res.status) {
     const timeout = res && res.networkError === 'timeout';
-    return { status: 'failed', retry: true, httpStatus: null, error: timeout ? 'No answer from ZATCA before the time limit.' : 'ZATCA could not be reached.', response: null, clearedXml: null };
+    return { status: 'failed', retry: true, automatic: true, httpStatus: null, error: timeout ? 'No answer from ZATCA before the time limit.' : 'ZATCA could not be reached.', response: null, clearedXml: null };
   }
   const summary = validationSummary(res.body);
   const response = storableResponse(res.body);
@@ -129,15 +140,28 @@ function classifySubmissionResponse(mode, res) {
       else error = 'ZATCA accepted the document but returned no cleared XML.';
     }
     const warned = res.status === 202 || summary.status === 'WARNING' || summary.warnings.length > 0;
-    return { status: warned ? 'accepted_with_warnings' : 'accepted', retry: false, httpStatus: res.status, error, response, clearedXml };
+    return { status: warned ? 'accepted_with_warnings' : 'accepted', retry: false, automatic: false, httpStatus: res.status, error, response, clearedXml };
   }
   if (res.status === 400) {
-    return { status: 'rejected', retry: false, httpStatus: 400, error: `ZATCA rejected the document${codes ? `: ${codes}` : '.'}`, response, clearedXml: null };
+    return { status: 'rejected', retry: false, automatic: false, httpStatus: 400, error: `ZATCA rejected the document${codes ? `: ${codes}` : '.'}`, response, clearedXml: null };
   }
   const reason = res.status === 401 ? 'ZATCA refused the CSID credentials (401).'
     : res.status >= 500 ? `ZATCA answered with a server error (${res.status}).`
       : `ZATCA answered ${res.status}${codes ? `: ${codes}` : '.'}`;
-  return { status: 'failed', retry: true, httpStatus: res.status, error: reason, response, clearedXml: null };
+  return { status: 'failed', retry: true, automatic: isTransportFailure(res), httpStatus: res.status, error: reason, response, clearedXml: null };
+}
+
+/* What the authority said about the document, exactly as answered: clearanceStatus or reportingStatus. */
+function authorityStatus(body) {
+  if (!body || typeof body !== 'object') return null;
+  const value = body.clearanceStatus ?? body.reportingStatus ?? null;
+  return value === null || value === undefined ? null : String(value).slice(0, 40);
+}
+
+/* The validation findings as one list for storage and display: [{ type: error|warning|info, code, category, message }]. */
+function validationMessages(body) {
+  const summary = validationSummary(body);
+  return [...summary.errors.map(m => ({ type: 'error', ...m })), ...summary.warnings.map(m => ({ type: 'warning', ...m })), ...summary.info.map(m => ({ type: 'info', ...m }))];
 }
 
 /* A short, safe description of a refused onboarding call (never includes a token, secret or the OTP). */
@@ -152,5 +176,5 @@ function describeRefusal(res) {
 module.exports = {
   BASE_URLS, ENVIRONMENTS, LOOPBACK_URL, DEFAULT_TIMEOUT_MS, STUB_TIMEOUT_MS, ZatcaApiError,
   resolveBaseUrl, createZatcaApi, invoiceRequestBody, basicAuth,
-  validationSummary, storableResponse, classifySubmissionResponse, describeRefusal,
+  validationSummary, validationMessages, authorityStatus, storableResponse, classifySubmissionResponse, describeRefusal, isTransportFailure, TRANSPORT_STATUSES,
 };

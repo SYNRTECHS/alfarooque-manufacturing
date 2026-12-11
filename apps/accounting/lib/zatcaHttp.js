@@ -13,7 +13,7 @@ const store = () => zatcaStoreFor(getDb());
 function failResponse(error, tag) {
   if (error instanceof ZatcaStoreError) {
     const body = { error: error.message, code: error.code };
-    for (const key of ['fields', 'missing', 'rules', 'reasons', 'field']) if (error[key] !== undefined) body[key] = error[key];
+    for (const key of ['fields', 'missing', 'rules', 'reasons', 'field', 'guidance']) if (error[key] !== undefined) body[key] = error[key];
     return json(body, error.status);
   }
   if (error && error.code === 'NO_CONFIG') return json({ error: 'The database is not configured.', code: 'NO_CONFIG' }, 503);

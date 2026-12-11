@@ -102,8 +102,11 @@ async function renderUrlToPdfBuffer(pageUrl, { cookieHeader } = {}) {
     await page.waitForSelector('.idoc', { timeout: 15000 });
     /* The sales-invoice QR is fetched from the authenticated server endpoint
        after mount. Wait for its definitive ready/unavailable state before
-       collecting images so the PDF never captures a loading placeholder. */
-    if (new URL(pageUrl).pathname.includes('/sales-invoices/')) {
+       collecting images so the PDF never captures a loading placeholder.
+       A voucher page under a sales invoice (…/settlements/<id>/voucher) has no QR
+       and would wait here until the time-out, so it is left out. */
+    const pagePath = new URL(pageUrl).pathname;
+    if (pagePath.includes('/sales-invoices/') && !pagePath.includes('/settlements/')) {
       await page.waitForSelector('[data-zatca-status="ready"], [data-zatca-status="unavailable"]', { timeout: 30000 });
     }
     await page.evaluate(async () => {

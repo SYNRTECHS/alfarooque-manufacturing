@@ -25,6 +25,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import InvoiceDocument from '@/components/InvoiceDocument';
+import SettledHereBlock from '@/components/SettledHereBlock';
+import { useSettledHere } from '@/lib/useSettledHere';
 
 const SHEET_W = 794;
 const pdfBlobCache = new Map();
@@ -51,6 +53,10 @@ export default function InvoicePrintPage() {
   const wrapRef = useRef(null);
   const [scale, setScale] = useState(1);
   const [natH, setNatH] = useState(0);
+  /* Settlements recorded here for this imported document (lib/useSettledHere.js). The document is drawn only when
+     this answer is in, so the print and the server-made PDF always carry the same block as the screen. A document
+     nobody settled here gets no block and prints exactly as before. */
+  const settled = useSettledHere('sales-invoices', id);
 
   useEffect(() => {
     try {
@@ -99,7 +105,7 @@ export default function InvoicePrintPage() {
       ro.observe(sheetRef.current);
     }
     return () => { clearTimeout(t1); window.removeEventListener('resize', recalc); if (ro) ro.disconnect(); };
-  }, [invoice, lang]);
+  }, [invoice, lang, settled.status]);
 
   async function downloadPdf() {
     setDownloading(true);
@@ -144,7 +150,7 @@ export default function InvoicePrintPage() {
       </div>
     );
   }
-  if (!invoice) return <div style={{ padding: 40, fontFamily: 'sans-serif', color: '#888' }}>{lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</div>;
+  if (!invoice || settled.status === 'loading') return <div style={{ padding: 40, fontFamily: 'sans-serif', color: '#888' }}>{lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</div>;
 
   return (
     <div className="print-stage" style={{ background: '#e9e6e0', minHeight: '100vh', padding: '24px 0' }}>
@@ -183,7 +189,11 @@ export default function InvoicePrintPage() {
           boxShadow: '0 8px 40px rgba(0,0,0,.18)', borderRadius: 4,
           transform: `scale(${scale})`, transformOrigin: 'top center',
         }}>
-          <InvoiceDocument invoice={invoice} lang={lang} />
+          <InvoiceDocument invoice={invoice} lang={lang}>
+            {(settled.status === 'ready' || settled.status === 'failed') && (
+              <SettledHereBlock block={settled.block} failed={settled.status === 'failed'} onRetry={settled.reload} lang={lang} />
+            )}
+          </InvoiceDocument>
         </div>
       </div>
     </div>
