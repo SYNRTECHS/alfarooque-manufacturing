@@ -77,6 +77,28 @@ session). The first unattended day of the schedule: 23 scheduled synchronization
 12:10 UTC, one was cut off mid-run and closed by the next run, no duplicate entry or document, the 12 drafts
 still marked, ledger debit equal to credit.
 
+**Third release, same day.** v22 (ZATCA lifecycle) and v23 (read-only reporting functions), each followed by v20,
+rehearsed on the reference database and applied the same way; production equals the rehearsal (100 functions,
+56 tables, 5 views, 240 constraints, 170 indexes, 6 triggers), nothing callable by the public API roles. Released
+with them: the ZATCA status panel, rejection and re-issue, certificate renewal and expiry monitoring (118 of 118
+ZATCA tests including 7 with real concurrent PostgreSQL sessions, 90 of 90 app checks, official SDK 238-R3.4.9
+passing all six document types); receipt and payment vouchers with the settled-here block (61 of 61 checks); the
+Books Reports screen (trial balance, ledger, statements, cash flow on native and combined bases, aging, VAT check,
+cost centres, inventory value, with drill-down); Next.js 14.2.35 and jsPDF 4.2.1 / jspdf-autotable 5.0.9 in both
+apps (report PDFs compared before and after: no differences in pages, text, positions, fonts, images or shapes).
+The remaining Next.js advisories need a move to 15.5.29, done as a separate tested change.
+
+**Ledger reconciliation, final.** Production compared with SmartLife's own trial balances, account by account,
+opening and movement separately, posted entries only: 2024 837 of 837, 2025 837 of 837, 2026 837 of 837 (headings
+compared as the sum of their accounts). Six rows first looked different only because their values sit exactly on
+half a halala; the values are identical to within 0.000000000001. The earlier "2025 hash difference" came from the
+four-decimal capture used for the rebuilt reference: account 5010501 is 127,627.084 in SmartLife's trial balance,
+127,627.084035 in production and 127,627.0855 in the capture. Production is the faithful copy. The 12 entries that
+differed from the reference differ only beyond the fourth decimal or in the side of a zero-value line. The 12 drafts
+are a separate matter: SmartLife's entry read does not report draft status; they were confirmed as unposted from
+SmartLife's own journal list (ids 1572, 2125, 2667, 3116, 3150, 3320, 3549, 4520, 4540, 5848, 7275, 9426) and are
+kept out of every balance.
+
 **Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
 no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
 `production_enabled` false and no certificate.
