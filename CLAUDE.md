@@ -235,7 +235,10 @@ performance optimization, production deployment and troubleshooting.
 - **SmartLife work** (synchronization, preservation, reconciliation, cutover) always applies "SmartLife preservation
   and independent cutover" and section 5. SmartLife stays read-only.
 - The skill does not replace this file. Where the two differ, the stricter rule applies; an explicit instruction
-  from the owner in the current task outranks both. The skill's own rule stands: commits, pushes, deployments,
-  migrations and production writes need explicit authorization for that action.
+  from the owner in the current task outranks both. Commits, pushes, deployments, migrations and production writes
+  need the owner's authorization. The owner has given standing authorization for the routine operations listed in
+  the skill's section "Autonomous execution and permission management" (2026-12-14), and that section also lists
+  what must still be asked. Apply it to ERP development, troubleshooting, updates, integrations, backups and
+  deployments.
 - Other skills keep working as before. The user-level `universal-task-router` still selects specialist skills per
   task; for work in this repository it should select `erp-check-manufacturing` alongside any specialist it picks.

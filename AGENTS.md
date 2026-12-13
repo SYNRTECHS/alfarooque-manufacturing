@@ -99,5 +99,8 @@ before editing and apply the sections that match the task: always "Target select
 performance, browser QA). Run its full audit and final report only for ERP checks, audits and release-readiness
 reviews, not for minor changes. Agents that do not load skills automatically should open that file directly.
 
-Commits, pushes, deployments, migrations and production writes need the owner's explicit authorization for that
-action. SmartLife is read-only.
+Commits, pushes, deployments, migrations and production writes need the owner's authorization. The owner has given
+standing authorization for the routine operations listed in the skill's section "Autonomous execution and
+permission management" (2026-12-14), and that section also lists what must still be asked (destructive or
+irreversible operations, credentials, payments, accounting judgements, cutover and ZATCA production). SmartLife is
+read-only.

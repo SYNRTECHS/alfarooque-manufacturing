@@ -506,8 +506,8 @@ read in a Claude session, refuses any dataset whose pages, row count or amount t
 figures, merges into a new dated capture (never deletes; rows SmartLife stops returning are listed, not removed),
 imports through the Settings import (unchanged rows untouched, changed rows keep their previous version), and logs
 each run with SHA-256 lines. Tested on 2026-12-10..13: all three datasets complete, no change since the last
-import. A twice-daily scheduled run (08:00 and 20:00, until 2026-12-19) needs the owner's approval in the
-Claude app; until then the same two steps run by hand.
+import. The twice-daily scheduled run (08:00 and 20:00 Saudi time) now runs until SmartLife refuses access;
+see section 10.
 
 **Attachments preserved.** SmartLife's read-only API returns no files, but its own screens serve them to a
 signed-in user. Using the owner's signed-in browser session and only the links SmartLife itself shows:
@@ -586,9 +586,42 @@ payments and 4,225 vouchers; the vouchers equal SmartLife's own voucher screens 
 receipt vouchers for 2025-2026). The 40 vouchers (ids 4252 to 4294) were keyed after the 10 December capture but
 dated September to November, which a recent-days window misses; the task therefore always reads the whole year.
 Their journal entries were already in the cloud ledger copy. SmartLife no longer returns payments 3705, 3731,
-3741 and 3798 (deleted there); Accounting keeps them for the accountant. SmartLife's voucher report sometimes
+3741 and 3798; Accounting keeps them (see "Four payments SmartLife no longer returns" below). SmartLife's voucher report sometimes
 returns the time of the query as `created_at`; that field is not part of the import's change test, and
 `preserve.js` ignores it as well. The yesterday figure of 4,189 vouchers was a miscount; 4,185 was correct then.
+
+**Verified backup status, 2026-12-14 02:30 Saudi time.**
+| Year | Payments | Payment vouchers | Receipt vouchers | Result |
+|---|---|---|---|---|
+| 2023, 2024 | 0 | 0 | 0 | SmartLife holds nothing before 2025-01-01 |
+| 2025 | 1,436 (2,423,140.4579) | 1,165 (1,148,275.73) | 409 (1,651,061.39) | Every page read; counts and totals equal SmartLife's; no change against the stored copy |
+| 2026 to 12-14 | 1,483 (3,021,261.3553) | 2,015 (3,925,661.7506) | 636 (4,430,379.1252) | Every page read; counts and totals equal SmartLife's; imported |
+
+Accounting holds 2,923 payments (SmartLife returns 2,919; the 4 extra are listed below) and 4,225 vouchers (equal
+to SmartLife's 3,180 + 1,045). A repeated run imported nothing, so repeated runs are safe. Integrity: all 45
+entries of `data/smartlife-capture/MANIFEST-SHA256.txt` and all 18 archived capture copies under
+`Documents/AlFarooque-SmartLife-Archive/captures/` match their SHA-256 values. The newest captures parse, their ids
+are unique, and their row counts and amount sums equal the values stored in the files (payments 2,923 /
+5,457,000.8132; payment vouchers 3,180 / 5,073,937.4806; receipt vouchers 1,045 / 6,081,440.5152).
+
+`preserve.js` now also reads report pages that were too large for the session transcript (the session stores them
+in separate tool-result files, which the first version did not read and so reported every dataset incomplete). It
+uses only calls with exactly the window and no other filter, checks that each page reports that window and offset,
+never mixes pages read under different SmartLife totals, refuses duplicate ids, finishes an import that an earlier
+run left unfinished, and allows one run at a time (lock file in the archive; a second run stops with "LOCKED" and
+changes nothing). The previous version is kept beside it as `preserve.js.bak-20261214`. The scheduled task (cron
+`0 8,20 * * *` in the PC's time zone, Arabia Standard Time) runs it after every read and reports any failure status.
+
+**Four payments SmartLife no longer returns** (read from SmartLife on 2026-12-14; nothing was deleted anywhere):
+| Payment | Was | Now in SmartLife | Effect in Accounting |
+|---|---|---|---|
+| 3798 | Receipt 2,761, voucher 607, sale 0516, 2026-11-24 | Re-entered as payment 3845: same voucher, sale and amount, dated 2026-12-01 (voucher re-keyed 2026-12-13) | Both 3798 and 3845 stored: 2,761 counted twice for sale 0516 |
+| 3705 | Receipt 50, voucher 593, sale 0512, 2026-10-30 | Re-entered as payment 3840: same voucher, sale and amount, dated 2026-11-01 (voucher re-keyed 2026-12-12) | Both 3705 and 3840 stored: 50 counted twice for sale 0512 |
+| 3731 | Receipt 8,388 against sale 0505, "paid from earlier voucher #536", 2026-10-15 | Voucher 536 re-keyed on 2026-12-12 as a stand-alone receipt of 8,642.27 (2026-10-15 16:40) with no payment allocation; sale 0505 still shows payment 3567 (8,642, voucher 535) | 3731 kept; the allocation no longer exists in SmartLife |
+| 3741 | Supplier payment 1,400 for purchase 2248 (AYAT), 2026-11-14 | Voucher 1890 re-keyed on 2026-12-12 as 1,400.58 (1,400 supplier, 0.50 bank fee, 0.08 VAT) with no payment allocation to purchase 2248 | 3741 kept; purchase 2248 may now show unpaid in SmartLife |
+
+Accountant decision needed: mark 3798 and 3705 as superseded by 3845 and 3840, and decide whether sale 0505 and
+purchase 2248 are paid as SmartLife now shows them. Nothing is changed until then.
 
 **Attachments archive.** All 1,768 files restore from the 11 verified zips with matching SHA-256 (1,599 PDF, each
 with its end-of-file marker, and 169 JPEG). Extract to a short folder path: Windows refuses paths over 260

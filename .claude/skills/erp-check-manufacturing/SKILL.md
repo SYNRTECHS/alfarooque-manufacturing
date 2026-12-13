@@ -75,6 +75,32 @@ While source access remains time-limited, prioritize preservation over cosmetic 
 7. In isolation deny SmartLife network access and simulate expiry, timeouts, 401/403/429/5xx. Test login, all apps, posting, stock, historical reports, VAT, PDF and exports from native data without external waits. Verify Financial Position, Income, Cash Flow, Daily Move, Receipts and Cash Receipts independently. Never replace missing data with zeros. Only retire connectors with approval and retain archives.
 8. Report backup, restore, reconciliation, independence and release readiness separately. Block cutover on material unknowns, unexplained differences or failed recovery. Instructions alone do not activate backup jobs.
 
+**Verified state, 2026-12-14** (details: `docs/accounting-cutover-readiness.md`, section 10). SmartLife holds payments and vouchers from 2025-01-01 only (2023 and 2024 are empty). Both years were read in full: their counts and amount totals equal SmartLife's, and they are preserved and imported (2,923 payments, 4,225 vouchers). Payments and vouchers come from the Claude Desktop scheduled task `smartlife-payments-preservation` (08:00 and 20:00 Saudi time, until SmartLife refuses access). It runs `Documents/AlFarooque-SmartLife-Archive/tools/preserve.js`, which reads oversized results from tool-result files. It refuses incomplete, mixed-state or duplicate pages, keeps revisions, finishes unfinished imports and allows one run at a time. Open item for the accountant: payments 3798 and 3705 were re-entered in SmartLife as 3845 and 3840, so both versions are stored. Payments 3731 and 3741 lost their invoice allocation when their vouchers were re-keyed. Never delete them; mark them only after the accountant decides.
+
+## Autonomous execution and permission management (owner's standing authorization, 2026-12-14)
+
+The owner has authorized the following routine operations for ERP development, troubleshooting, updates, integrations, backup and deployment work in this repository. Do them without asking again:
+- Read and search project files. Read authorized SmartLife reports through MCP (every page) and the saved tool-result files of those reads.
+- Check record counts and financial totals, and compare historical records.
+- Run `Documents/AlFarooque-SmartLife-Archive/tools/preserve.js`, create and verify backups, and import validated SmartLife records incrementally.
+- Run tests and production builds, fix software errors, and update project files, documentation and skills.
+- Commit and push to the existing repository and its default branch. Deploy verified changes to the existing Vercel projects.
+- Apply previously authorized, non-destructive, additive migrations. Update the existing scheduled task `smartlife-payments-preservation`.
+
+Ask the owner only for:
+- destructive production database operations, or deleting original financial records or backups;
+- mandatory platform sign-in or OTP, and changes to account ownership or credentials;
+- new paid subscriptions or expenses;
+- uncertain accounting classifications or financial adjustments;
+- final cutover activation, ZATCA production onboarding or live fiscal issuance;
+- other genuinely sensitive or irreversible operations.
+
+When one item waits for the owner, finish all independent work first, then ask once. Never write to SmartLife.
+
+Permissions: grant only narrow persistent rules, and keep machine-specific paths in `.claude/settings.local.json`, which Git ignores. Current rules cover `preserve.js` and the read-only SmartLife report tools (`payments_report`, `list_receipts_bonds`, `list_catch_receipts_bonds`, `get_bond`, `get_sale`, `get_purchase`). Prefer stable, trusted scripts over long one-off commands, and group related routine steps. Never disable security protections or hooks, never bypass mandatory approvals and never add broad wildcard rules. The user-level `ask` rule for `git push` is a deliberate guard and stays; one prompt per push is expected.
+
+Efficiency: do not ask whether to continue, do not re-confirm authorized operations, do not present plans instead of acting, and do not repeat passing tests without a relevant change. Give one concise final report: work done, verification evidence, and only the owner actions that are really needed.
+
 ## Mission
 Verify the entire ERP behaves as one coherent system, with correct authorized data flows, reliable workflows, responsive navigation and measurable performance. Discover, reproduce and resolve defects when authorized; never equate a successful build with a working ERP.
 
