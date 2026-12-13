@@ -99,6 +99,21 @@ are a separate matter: SmartLife's entry read does not report draft status; they
 SmartLife's own journal list (ids 1572, 2125, 2667, 3116, 3150, 3320, 3549, 4520, 4540, 5848, 7275, 9426) and are
 kept out of every balance.
 
+**Release of 2026-12-13: Next.js 15 and CI.** Accounting and CRM moved from Next.js 14.2.35 to 15.5.29 with React 19.3.1
+(official async-request-API codemod, file tracing pinned to the repository root because both apps import
+../shared, non-breaking transitive security fixes). Verified before release: 491 Accounting and shared tests with
+none failing; production builds of both apps; 28 of 28 HTTP checks on the built servers (sign-in pages, 15
+protected routes refuse without a session, retired write routes 410, schedulers refuse missing or wrong
+secrets, the middleware-bypass header has no effect); 18 of 18 signed-in checks on the isolated database
+(OTP sign-in, registers, books reports and Excel, setup, ZATCA settings, invoice routes with async parameters,
+imported-sale settlements, a server-rendered PDF through puppeteer, read-only clerk refused). npm audit after:
+no critical advisory in either app and none of Next.js's own; still reported: PostCSS bundled inside Next.js
+(build-time, fix only in Next.js 16), and in Accounting the puppeteer-core download/proxy chain (not used: Chromium
+is launched from an explicit path) and exceljs/unzipper (not used: workbooks are only written). These need
+puppeteer-core 26 with a matching serverless Chromium, a separate change proven on Vercel. The empty
+.github/workflows/main.yml that failed every push since July was replaced by real CI (tests, both builds, audit);
+run 49085649397 on 7e1a3e7 passed every job.
+
 **Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
 no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
 `production_enabled` false and no certificate.
