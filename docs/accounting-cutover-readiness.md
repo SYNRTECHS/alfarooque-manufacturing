@@ -1,4 +1,4 @@
-# Accounting: cutover readiness (2026-12-10)
+# Accounting: cutover readiness (2026-12-10, updated 2026-12-13)
 
 Scope: `apps/accounting` and its SmartLife dependency in `apps/crm` / `apps/shared`. Sections 1 to 7 describe
 what was built and how it was checked on the isolated test stack (PostgreSQL 17 on 127.0.0.1:5433, database
@@ -168,8 +168,8 @@ are kept beside them. Accounting effects of edits to older records reach product
 Archive: data/smartlife-archive/smartlife-capture-20261213.zip with a SHA-256 manifest of 23 files, and a second copy in
 the owner's Documents folder (AlFarooque-SmartLife-Archive); restoring the copy reproduced every file byte for byte.
 Neither location is in Git. Attachments: purchase invoices do carry them (purchase 2323 has one; sale 0517 none),
-but the read access returns only a count and no file; there is no export path. They must be downloaded from
-SmartLife's own screens before 2026-12-19.
+but the read access returns only a count and no file. They were downloaded from SmartLife's own screens on
+2026-12-13 (section 9).
 
 **Account classification: 264 and 399 are different measures (2026-12-13).** Production holds no native chart
 yet (acc_chart_of_accounts has 0 rows) and no SmartLife chart metadata (0 rows), so every account is untyped.
@@ -215,9 +215,8 @@ not protected on another machine or a fresh clone; keep a private backup of it.
 
 Not found in SmartLife (queried, zero rows): customer deposits (advances), transfer vouchers, expense vouchers.
 
-**Attachments.** The read access exposes only a count of attachments per document and no file. Original files
-cannot be exported through it. Accounting now stores attachments of its own (see section 6); historical files
-have to be added by hand, or requested from the SmartLife vendor as an archive before the subscription ends.
+**Attachments.** The read access exposes only a count of attachments per document and no file. The files were
+taken from SmartLife's own document screens through the owner's signed-in session on 2026-12-13 (section 9).
 
 ## 2. Payment history import (commit cb8639f, migration v13, held)
 
@@ -443,8 +442,8 @@ deadline and the rest does not.
    SmartLife's journal list for drafts again (the entry read does not report them), re-export the payments
    report and the two voucher lists and import them in Settings -> Data import (a repeated import updates
    changed rows and adds new ones; it never duplicates), and compare the trial balance with SmartLife's.
-3. Attachments stored in SmartLife cannot be exported in bulk. Any file that must be kept has to be downloaded
-   by hand and attached to its document here before access ends.
+3. Attachments: the 2026-12-13 harvest holds every file SmartLife served (section 9). On the last day, harvest
+   again for documents created after 2026-12-13, and download anything on the section 9 manual list by hand.
 
 **From the day after (business continuity, decisions needed).** A cutover on 2027-01-01 would leave the days
 from 2026-12-20 to 2026-12-31 without a system, and SmartLife's 2026 year-end close, which a 2027 opening would
@@ -467,3 +466,93 @@ closed by onboarding or by option B.
 
 The switch to native posting is two settings and a date, all off today; nothing in the software sets them.
 
+
+## 9. Cutover preparation, 2026-12-13
+
+**Chart of accounts in production (commit 698f36d deployed as dpl_ACSayAXbFr2TtAd4tYFNPgmjReEL).** Before the
+import: source file complete (837 accounts, 837 distinct codes and SmartLife ids, no missing parent), production
+chart empty, a recoverable copy of the six affected tables taken twice (schema `af_backup_20261213`, closed to the
+API roles, and NDJSON files in `data/prod-backup-20261213-chart/`, outside Git), and a preview in which all 837
+codes, names and SmartLife ids matched with no duplicate. Duplicates are refused by the database itself
+(unique account code, unique SmartLife account number). Import, by the company administrator: 837 created, 819
+parents set, 74 headings marked, nothing renamed. Types: the 573 that SmartLife states were accepted heading by
+heading; the 264 remaining accounts are all in SmartLife's "Liabilities" tree (2-series) and wait for the
+accountant.
+
+The 264 are not all liabilities. Settings -> Accounting setup -> Chart shows a treatment hint on each and lets the
+accountant decide one account or one whole heading at a time (with a confirmation that names the accounts and
+records every overruled SmartLife suggestion in the setup audit):
+- Contra-assets filed under liabilities: accumulated depreciation (heading 20201, 6 accounts, 1,846,329.65
+  credit), doubtful-debt provision 20202003, slow-moving-stock provision 20202004.
+- Equity: capital, reserves and retained earnings; the owners' current accounts under 20102001 (10 accounts,
+  including the internal factory, workshop and Market 7 accounts) need the accountant's view.
+- Related parties 20102005 (5 accounts), management accounts 20102004 and the temporary account 20102006
+  (balance -128,825.17) have no default.
+- Liabilities: suppliers 20301 (202 accounts), VAT 20303/20305, zakat 20306/20202001, accrued expenses 20304,
+  loans 20203, end-of-service provision.
+- 20308001 to 20308005 are named "cancelled" with zero balance; heading 20202 mixes provisions.
+Contra accounts that already carry a SmartLife type keep it: purchase returns 302, earned discount 303, sales
+returns 402, discount granted 403. Posting-account recommendations stay blocked until the types exist.
+
+**Company identity.** `acc_settings` now holds the company name (Arabic) and VAT number 312048700900003 from
+SmartLife's system settings, fiscal year 01-01 to 12-31, SAR and VAT 15 %. SmartLife's branch address is a
+placeholder ("Address, City") and its commercial registration is "0", so the national address and CR must come
+from the owner. Native posting switches stay off; cutover date, periods and opening balance are empty.
+
+**Payment history kept current.** The 2026-12-13 export added 4 payments (2,917 in total), 4 payment vouchers and
+one changed receipt voucher (bond 4194, previous version kept); 4,189 vouchers in total. A preservation script
+outside the repository (`Documents/AlFarooque-SmartLife-Archive/tools/preserve.js`) takes SmartLife report pages
+read in a Claude session, refuses any dataset whose pages, row count or amount total do not match SmartLife's own
+figures, merges into a new dated capture (never deletes; rows SmartLife stops returning are listed, not removed),
+imports through the Settings import (unchanged rows untouched, changed rows keep their previous version), and logs
+each run with SHA-256 lines. Tested on 2026-12-10..13: all three datasets complete, no change since the last
+import. A twice-daily scheduled run (08:00 and 20:00, until 2026-12-19) needs the owner's approval in the
+Claude app; until then the same two steps run by hand.
+
+**Attachments preserved.** SmartLife's read-only API returns no files, but its own screens serve them to a
+signed-in user. Using the owner's signed-in browser session and only the links SmartLife itself shows:
+purchases (`/welcome/showFiles/<id>/purchases` and the documentary-cycle list `/purchases/purchase_files/<id>`,
+which adds purchase-order files), sales (`/welcome/showFiles/<id>/sales`), payment and receipt vouchers
+(`/accounting/viewAttachments/bonds/<id>`) and journal entries (`/accounting/viewAttachments/dailymove/<id>`).
+Vouchers and journals with attachments were found from SmartLife's own lists, which carry an attachment count per
+row (47 vouchers in 2025-2026, 6 journals among all 11,182). Result: 1,768 files (848 MB; 1,599 PDF, 169 JPEG) from 1,754 documents: 1,714 purchase files (1,709 invoice attachments and 5 purchase-order files of the documentary cycle), 1 sales file, 48 voucher files and 5 journal files, in 11 zips. Purchase and sales ids 1 to 2,980 were all read; the count equals the inventory taken before the harvest (1,715 purchase and sales files). 1,729 files carry the SmartLife document reference, date and party (`MANIFEST-REFERENCES.csv`); 39 belong to SmartLife purchase ids that are not among the synchronized documents and keep their id only. Every file was checked against the
+SHA-256 in its batch manifest before it was filed in `Documents/AlFarooque-SmartLife-Archive/attachments/`
+(`files/<module>/<document id>/`, the verified zips, `MANIFEST.csv` and `MANIFEST.json`); a mirror is kept in
+`data/smartlife-archive/attachments/`. Neither is in Git. The harvest ran in checkpointed batches of about 80 MB
+(progress saved in the browser after each verified download), so a sleeping tab loses at most one batch.
+Manual list: one file only. Journal entry 2612 (the approved machinery and equipment valuation report, August 2023): SmartLife's own attachment link returns 404, so the file is missing on SmartLife's server and must come from the owner's or valuer's copy. Nothing else failed.
+
+**Inventory URL.** The production Inventory app is `inventory.alfarooque.com`. `store.alfarooque.com` is not bound
+and does not resolve. The app switcher in all six apps derives `inventory.<base domain>` and no Vercel project
+overrides it; `ERP_DEPLOYMENT.md`, `apps/ERP_STRUCTURE.md`, the Inventory package description and CLAUDE.md were
+corrected.
+
+**ZATCA.** Production configuration: sandbox environment active, production issuing off, no device, certificate
+or submission. The official SDK 238-R3.4.9 (Java 11) re-run on 2026-12-13 passed all six document types (standard and simplified invoice, credit and debit note) on XSD, EN 16931, KSA rules, QR, signature and previous-invoice hash; the two negative controls (amount changed after signing, wrong previous hash) were rejected as expected. Remaining taxpayer steps, in order: (1) owner supplies the national address
+(street, 4-digit building number, district, city, 5-digit postal code) and the CR number; (2) Settings ->
+Integrations -> ZATCA: enter the device fields (common name, EGS solution name, model, serial, organization unit,
+invoice type, industry category) and generate the key and CSR; (3) owner signs in to FATOORA (simulation
+portal first), generates an OTP and enters it to obtain the compliance CSID; (4) run the compliance checks
+(standard and simplified invoice, credit and debit note); (5) only after the cutover is approved: production CSID
+and switching production issuing on. Historical SmartLife invoices are never submitted.
+
+**Cutover checklist (nothing activated).**
+1. Final SmartLife capture on the last working day: ledger sync, drafts re-read, payment and voucher export and
+   import, attachment harvest for documents created after 2026-12-13, trial balance comparison.
+2. Trial balance: native opening preview equals SmartLife's per account for the chosen date.
+3. Opening balances: one journal at the cutover date, after every account has a type and the rounding account is
+   set.
+4. Customer (311) and supplier (200) balances: compare SmartLife's balance reports with the opening journal; the
+   ledger and document views differ today (receivables 114,765.68 by ledger against 150,183.25 by documents,
+   payables 50,030.45 against 235,833.88, ledger as of 2026-12-12) and the 7 reconciliation exceptions need the
+   accountant.
+5. Cash and bank: each cash box and bank account against statements on the cutover date.
+6. Inventory valuation: SmartLife's stock valuation on the cutover date against accounts under 10206; quantities
+   and cost layers are not carried by the opening journal.
+7. Outstanding invoices and unallocated receipts/payments: list from the imported documents; settle against the
+   opening balances after cutover.
+8. Account classifications (264) and the nine posting mappings: accountant.
+9. Financial periods: create 2026 (and 2027) periods; close everything before the cutover date.
+10. Document numbering: set the first native invoice and bill numbers after SmartLife's last.
+11. VAT: 15 % tax codes mapped to VAT accounts 20303/20305; ZATCA onboarding as above.
+12. Decide option A or B (section 8), then switch native posting on.
