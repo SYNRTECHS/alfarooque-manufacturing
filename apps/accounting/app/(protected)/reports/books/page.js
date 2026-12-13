@@ -205,7 +205,19 @@ export default function BooksReportsPage() {
           {(table.warnings || []).map((w, i) => <p key={`w${i}`} className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{w}</p>)}
           {(table.checks || []).length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2">
-              {table.checks.map((c, i) => <GlassBadge key={i} variant={c.ok ? 'emerald' : 'red'}>{c.label}{c.ok ? '' : ` · ${L('difference', 'فرق')} ${fmt(c.value)}`}</GlassBadge>)}
+              {table.checks.map((c, i) => {
+                /* The checks are exact. A difference below half a halala cannot be shown in SAR and comes from the
+                   imported ledger's precision (SmartLife keeps up to 13 decimals): shown as a notice, not a failure. */
+                const subHalala = !c.ok && Math.abs(Number(c.value) || 0) < 0.005;
+                return (
+                  <GlassBadge key={i} tone={c.ok ? 'emerald' : subHalala ? 'amber' : 'red'}>
+                    {c.label}
+                    {c.ok ? '' : subHalala
+                      ? ` · ${L('differs by', 'فرق')} ${Number(c.value)} ${L('(below one halala, from the decimals kept by SmartLife)', '(أقل من هللة، من الكسور العشرية في SmartLife)')}`
+                      : ` · ${L('difference', 'فرق')} ${fmt(c.value)}`}
+                  </GlassBadge>
+                );
+              })}
             </div>
           )}
           {table.empty
