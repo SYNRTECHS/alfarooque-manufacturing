@@ -500,7 +500,7 @@ placeholder ("Address, City") and its commercial registration is "0", so the nat
 from the owner. Native posting switches stay off; cutover date, periods and opening balance are empty.
 
 **Payment history kept current.** The 2026-12-13 export added 4 payments (2,917 in total), 4 payment vouchers and
-one changed receipt voucher (bond 4194, previous version kept); 4,189 vouchers in total. A preservation script
+one changed receipt voucher (bond 4194, previous version kept); 4,185 vouchers in total (corrected in section 10). A preservation script
 outside the repository (`Documents/AlFarooque-SmartLife-Archive/tools/preserve.js`) takes SmartLife report pages
 read in a Claude session, refuses any dataset whose pages, row count or amount total do not match SmartLife's own
 figures, merges into a new dated capture (never deletes; rows SmartLife stops returning are listed, not removed),
@@ -556,3 +556,55 @@ and switching production issuing on. Historical SmartLife invoices are never sub
 10. Document numbering: set the first native invoice and bill numbers after SmartLife's last.
 11. VAT: 15 % tax codes mapped to VAT accounts 20303/20305; ZATCA onboarding as above.
 12. Decide option A or B (section 8), then switch native posting on.
+
+## 10. SmartLife preservation until access ends (2026-12-14)
+
+**What runs where.**
+| Data | Captured by | Needs the laptop? |
+|---|---|---|
+| Sales and purchase invoices with their line items (2,900 documents, 6,032 lines with tax, discount and unit), customers, suppliers, products, chart and balances | CRM schedule `smartlife-sync` on Vercel, every 30 minutes, SmartLife V3 API | No |
+| Full ledger, including the journal entry of every payment and receipt voucher (11,192 entries, 32,053 lines) | Same schedule | No |
+| Payment records with their invoice allocation, payment and receipt voucher records (party, method, notes) | Scheduled task `smartlife-payments-preservation` in Claude Desktop, 08:00 and 20:00, SmartLife MCP, then `tools/preserve.js` | Yes |
+| Attachments | `tools/harvest-topup.js` in the owner's signed-in SmartLife tab, then `tools/verify-batches.py` | Yes |
+
+The line items were thought to need a separate backfill (`erp_source_document_details` is empty); they do not:
+SmartLife's list read already carries them and the cloud sync refreshes them.
+
+**Why the last two cannot run in the cloud.** SmartLife's V3 API, whose read endpoints are listed verbatim from
+its specification in `apps/shared/integrationPlatform.js`, has no payment or voucher list and no file download. The
+MCP connector that does read payments and vouchers is authorized to the owner's Claude account, which Vercel cannot
+use; a Claude cloud routine could reach it only if the Supabase service-role key were placed in a cloud
+environment, which was not done. Attachments are served only to a signed-in browser session. No paid service was
+added. Requirements of the desktop task: the Claude app open, the PC awake and online, tool approvals granted once
+(task page -> Run now), the SmartLife MCP connector connected. A run missed while the app is closed runs at the
+next launch. The task stops by itself when SmartLife refuses access, not on a fixed date.
+
+**First full run, 2026-12-13 23:10 UTC.** All pages of the 2026 window were read (payments 1,483 rows, payment
+vouchers 2,015, receipt vouchers 636; counts and amount totals equal to SmartLife's own). Imported: 6 payments and
+40 vouchers, 47 vouchers updated with the previous version kept (48 revisions in total). Production now holds 2,923
+payments and 4,225 vouchers; the vouchers equal SmartLife's own voucher screens id for id (3,180 payment and 1,045
+receipt vouchers for 2025-2026). The 40 vouchers (ids 4252 to 4294) were keyed after the 10 December capture but
+dated September to November, which a recent-days window misses; the task therefore always reads the whole year.
+Their journal entries were already in the cloud ledger copy. SmartLife no longer returns payments 3705, 3731,
+3741 and 3798 (deleted there); Accounting keeps them for the accountant. SmartLife's voucher report sometimes
+returns the time of the query as `created_at`; that field is not part of the import's change test, and
+`preserve.js` ignores it as well. The yesterday figure of 4,189 vouchers was a miscount; 4,185 was correct then.
+
+**Attachments archive.** All 1,768 files restore from the 11 verified zips with matching SHA-256 (1,599 PDF, each
+with its end-of-file marker, and 169 JPEG). Extract to a short folder path: Windows refuses paths over 260
+characters and some Arabic file names are long. A top-up harvest on 2026-12-14 (purchase ids 2406-2430, sales
+546-570, all vouchers and journals with attachments) found no new file; its 53 re-read files were recognized by
+checksum and not duplicated. Journal 2612 (approved machinery and equipment valuation report, August 2023): SmartLife's
+API lists no file for that entry, its attachment link returns 404 and no other path serves it, so the file is not on
+SmartLife's server; it must come from the owner's or the valuer's copy, or from SmartLife support.
+
+**Backups.** Off-database copy of every SmartLife-derived and setup table on 2026-12-14 in
+`data/prod-backup-20261214-preservation/` (16 tables, NDJSON with MD5 per table; tool `tools/backup-tables.js` in the
+archive). Archive and mirrors: `Documents/AlFarooque-SmartLife-Archive` (owner account only) and
+`data/smartlife-archive/` (excluded from Git through `.git/info/exclude`, like `data/smartlife-capture/` and
+`data/prod-backup-*`).
+
+**Final day (planned for 2026-12-18 18:00).** Read both years of payments and vouchers and run `preserve.js`;
+attachment top-up with the next batch number; `backup-tables.js` into `data/prod-backup-<date>-final` and a copy
+under `captures/final-<date>/` with SHA-256 lines; mirror check; confirm the last cloud sync succeeded within the
+hour and compare stored counts with SmartLife's totals.
