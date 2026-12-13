@@ -30,6 +30,10 @@ function findBrowserExecutable() {
   return null;
 }
 
+/* puppeteer-core 26 and @sparticuz/chromium 158 are ES modules: loaded with import(), which Next.js keeps as a run-time
+   import of the external package (serverExternalPackages in next.config.js). */
+const loadPuppeteer = async () => { const m = await import('puppeteer-core'); return m.default || m; };
+
 let sharedBrowserPromise = null;
 async function getSharedBrowser(launchOptions) {
   if (sharedBrowserPromise) {
@@ -41,7 +45,7 @@ async function getSharedBrowser(launchOptions) {
     }
     sharedBrowserPromise = null;
   }
-  const puppeteer = require('puppeteer-core');
+  const puppeteer = await loadPuppeteer();
   sharedBrowserPromise = puppeteer.launch(launchOptions);
   return sharedBrowserPromise;
 }
@@ -58,22 +62,26 @@ async function renderUrlToPdfBuffer(pageUrl, { cookieHeader } = {}) {
   if (localExecutable) {
     launchOptions = {
       executablePath: localExecutable,
-      headless: 'new',
+      headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--force-color-profile=srgb'],
     };
   } else {
     process.env.AWS_LAMBDA_JS_RUNTIME ??= 'nodejs20.x';
     let chromium;
     try {
-      chromium = require('@sparticuz/chromium');
+      const mod = await import('@sparticuz/chromium');
+      chromium = mod.default || mod;
     } catch (_) {
       throw new Error('No local Chrome/Edge install found, and @sparticuz/chromium is not installed for serverless fallback.');
     }
+    const puppeteer = await loadPuppeteer();
+    /* As documented by @sparticuz/chromium for puppeteer-core 24+: the shell build of headless Chrome, with
+       Puppeteer's default arguments merged with the package's. The page viewport is set per page below. */
     launchOptions = {
       executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
-      args: [...chromium.args, '--force-color-profile=srgb'],
-      defaultViewport: chromium.defaultViewport,
+      headless: 'shell',
+      args: [...(await puppeteer.defaultArgs({ args: chromium.args, headless: 'shell' })), '--force-color-profile=srgb'],
+      defaultViewport: null,
     };
   }
 
