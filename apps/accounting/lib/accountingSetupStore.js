@@ -204,10 +204,10 @@ async function trialBalance(sb, from, to) {
    person makes: applyTypes (the accounts and types they confirmed) and acceptCertain (one heading). ---- */
 async function typeSuggestions(sb) {
   const data = await rpc(sb, 'acc_account_type_suggestions');
-  return { ...data, progress: advice.typeProgress(data.summary), account_types: setup.ACCOUNT_TYPES };
+  return { ...data, rows: advice.annotateTreatments(data.rows), progress: advice.typeProgress(data.summary), account_types: setup.ACCOUNT_TYPES };
 }
 
-const applyTypes = (sb, body, actor) => rpc(sb, 'acc_apply_account_types', { p_items: advice.cleanTypeItems(body && body.items), p_actor: actor, p_batch: null });
+const applyTypes = (sb, body, actor) => rpc(sb, 'acc_apply_account_types', { p_items: advice.cleanTypeItems(body && body.items), p_actor: actor, p_batch: advice.cleanBatchLabel(body && body.batch) });
 
 function acceptCertain(sb, body, actor) {
   if (!body || !setup.isUuid(body.heading_id)) throw new setup.SetupError(404, 'ACCOUNT_NOT_FOUND', setup.ERRORS.ACCOUNT_NOT_FOUND[1]);

@@ -31,6 +31,50 @@ export function basisText(row, lang) {
   }
 }
 
+/* The special treatment an account's name points to (lib/accountingSetupAdvice.js TREATMENTS), in words. Advice for the
+   person deciding: it sets nothing, and where the chart cannot tell, it says what to find out instead of naming a type. */
+export function treatmentText(t, lang) {
+  if (!t) return null;
+  const L = (en, ar) => (lang === 'ar' ? ar : en);
+  const from = t.inherited ? L(` (from heading ${t.from})`, ` (من العنوان ${t.from})`) : '';
+  const texts = {
+    accumulated_depreciation: L('Accumulated depreciation: usually a contra-asset (type Asset, credit balance) shown against fixed assets, not a liability.', 'مجمع إهلاك: يُعامل عادةً كحساب مقابل للأصول (النوع أصول، رصيد دائن) يُطرح من الأصول الثابتة، لا كالتزام.'),
+    doubtful_debts: L('Provision for doubtful debts: usually a contra-asset (type Asset, credit balance) that reduces receivables.', 'مخصص ديون مشكوك في تحصيلها: يُعامل عادةً كحساب مقابل للأصول (النوع أصول، رصيد دائن) يُخفّض الذمم المدينة.'),
+    slow_moving_stock: L('Provision for slow-moving stock: usually a contra-asset (type Asset, credit balance) that reduces inventory.', 'مخصص بضاعة راكدة: يُعامل عادةً كحساب مقابل للأصول (النوع أصول، رصيد دائن) يُخفّض المخزون.'),
+    vat_payable: L('VAT owed to ZATCA: a liability.', 'ضريبة القيمة المضافة المستحقة للهيئة: التزام.'),
+    zakat_payable: L('Zakat owed or provided for: a liability.', 'الزكاة المستحقة أو المخصصة: التزام.'),
+    end_of_service: L('End-of-service benefits owed to staff: a liability.', 'مكافأة نهاية الخدمة المستحقة للموظفين: التزام.'),
+    mixed_provisions: L('This heading mixes provisions: some are liabilities (zakat, end of service), some reduce assets (doubtful debts, slow-moving stock). Decide each account.', 'هذا العنوان يجمع مخصصات مختلفة: بعضها التزامات (الزكاة، نهاية الخدمة) وبعضها يُخفّض الأصول (الديون المشكوك فيها، البضاعة الراكدة). قرّر لكل حساب.'),
+    loans: L('Loans payable: a liability.', 'قروض مستحقة السداد: التزام.'),
+    accrued_expenses: L('Accrued expenses: a liability.', 'مصاريف مستحقة: التزام.'),
+    cancelled: L('SmartLife names this account "cancelled". Check that its balance is zero; its type then has no effect on any statement.', 'يسمّي SmartLife هذا الحساب «ملغي». تحقّق أن رصيده صفر؛ عندها لا يؤثر نوعه في أي قائمة.'),
+    trade_payables: L('Supplier (trade payable) account: a liability.', 'حساب مورد (ذمم دائنة): التزام.'),
+    other_credit_balances: L('Other credit balances: usually a liability.', 'أرصدة دائنة أخرى: عادةً التزام.'),
+    related_parties: L('Related party: equity only if it is the owners\' funding; a balance owed to or by a sister company is a liability or an asset. Decide from the agreements.', 'طرف ذو علاقة: حقوق ملكية فقط إن كان تمويلاً من الملاك؛ أما الرصيد المستحق لمنشأة شقيقة أو عليها فهو التزام أو أصل. قرّر حسب الاتفاقيات.'),
+    temporary_accounts: L('Temporary account: clear its balance to the right accounts before cutover; its type only matters if a balance remains.', 'حساب مؤقت: صفِّ رصيده إلى الحسابات الصحيحة قبل التحويل؛ لا يهم نوعه إلا إذا بقي رصيد.'),
+    capital: L('Capital: equity.', 'رأس المال: حقوق ملكية.'),
+    reserves_and_earnings: L('Reserves, retained earnings or yearly results: equity.', 'احتياطيات أو أرباح مبقاة أو نتائج سنوية: حقوق ملكية.'),
+    owner_accounts: L('Owner, partner or internal account filed under equity. Owners\' current accounts are usually equity; a business unit or a third party listed here may not be. Decide each one.', 'حساب مالك أو شريك أو حساب داخلي مُدرج تحت حقوق الملكية. الحسابات الجارية للملاك عادةً حقوق ملكية؛ أما وحدة عمل أو طرف آخر مُدرج هنا فقد لا يكون كذلك. قرّر لكل حساب.'),
+    equity_heading: L('Owners\' equity heading: equity.', 'عنوان حقوق الملكية: حقوق ملكية.'),
+  };
+  return (texts[t.code] || '') + from;
+}
+
+/* Review rows under one heading: the heading itself (when it has no type) and every account below it in this answer. */
+function headingSections(groupRows) {
+  const byId = new Map(groupRows.map(r => [r.account_id, r]));
+  const kids = new Map();
+  for (const r of groupRows) if (r.parent_id && byId.has(r.parent_id)) kids.set(r.parent_id, [...(kids.get(r.parent_id) || []), r]);
+  const below = id => (kids.get(id) || []).flatMap(k => [k, ...below(k.account_id)]);
+  return groupRows.filter(r => !r.is_postable && (kids.get(r.account_id) || []).some(k => k.is_postable))
+    .map(h => {
+      const members = [h, ...below(h.account_id)];
+      const hints = [...new Set(members.map(m => (m.treatment && m.treatment.suggest) || ''))];
+      const proposal = hints.length === 1 && hints[0] ? hints[0] : null;
+      return { heading: h, members, proposal, mixed: hints.length > 1 || hints.every(x => !x) };
+    });
+}
+
 export default function TypeSuggestions({ lang, onChanged }) {
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const { data, error, loading, reload, setData } = useLoad('/suggestions');
@@ -39,6 +83,8 @@ export default function TypeSuggestions({ lang, onChanged }) {
   const [chosen, setChosen] = useState({});          // account id → type picked in the row
   const [busy, setBusy] = useState(null);            // what is being saved
   const [confirmGroup, setConfirmGroup] = useState(null);
+  const [headingPick, setHeadingPick] = useState({});   // heading id → type chosen for every account under it
+  const [confirmHeading, setConfirmHeading] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [fileError, setFileError] = useState(null);
   const fileInput = useRef(null);
@@ -65,6 +111,17 @@ export default function TypeSuggestions({ lang, onChanged }) {
     toast(L(`${count(result.applied)} types accepted under ${group.account_code}. Left for review: ${count(result.left_for_review)}.`,
       `قُبل ${count(result.applied)} نوعاً تحت ${group.account_code}. بقي للمراجعة: ${count(result.left_for_review)}.`), 'success');
   });
+
+  const applyHeading = section => {
+    const type = headingPick[section.heading.account_id] || section.proposal;
+    if (!type) return;
+    send({ action: 'accept', batch: `heading:${section.heading.account_code}`, items: section.members.map(m => ({ account_id: m.account_id, account_type: type })) },
+      `heading-${section.heading.account_id}`, result => {
+        setConfirmHeading(null);
+        toast(L(`${count(result.applied)} accounts under ${section.heading.account_code} set to ${typeLabel(type, lang)}.`,
+          `حُدّد نوع ${count(result.applied)} حساباً تحت ${section.heading.account_code}: ${typeLabel(type, lang)}.`), 'success');
+      });
+  };
 
   async function loadFile(event) {
     const file = event.target.files && event.target.files[0];
@@ -181,6 +238,55 @@ export default function TypeSuggestions({ lang, onChanged }) {
                             `تحديد النوع المقترح للحسابات الـ ${count(group.certain)} تحت ${group.account_code} التي اقتراحها مؤكد؟ الحسابات المعلَّمة للمراجعة تبقى كما هي. ولكل حساب سجل تدقيق خاص به.`)}
                         </Notice></div>
                       )}
+                      {isOpen && group.review > 0 && (() => {
+                        const sections = headingSections(data.rows.filter(r => r.root_id === group.root_id));
+                        if (!sections.length) return null;
+                        return (
+                          <div className="mt-3 space-y-2">
+                            <p className="text-xs text-[color:var(--tx-3)]">{L('Decide by heading: one type for the heading and every account below it. Each account still gets its own audit record. The type shown first is the usual treatment for these accounts; nothing is set until you apply it.',
+                              'القرار حسب العنوان: نوع واحد للعنوان ولكل حساب تحته. ولكل حساب سجل تدقيق خاص به. النوع المعروض أولاً هو المعاملة المعتادة لهذه الحسابات؛ ولا يُحدَّد شيء حتى تطبّقه.')}</p>
+                            {sections.map(sec => {
+                              const id = sec.heading.account_id;
+                              const pick = headingPick[id] !== undefined ? headingPick[id] : (sec.proposal || '');
+                              const hint = treatmentText(sec.heading.treatment || (sec.members.find(m => m.treatment) || {}).treatment, lang);
+                              return (
+                                <div key={id} className="rounded-lg border border-[color:var(--bd-2)] p-3">
+                                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0 sm:flex-1">
+                                      <p className="text-sm font-medium text-[color:var(--tx)]"><span dir="ltr" className="tabular-nums">{sec.heading.account_code}</span> — {accountName(sec.heading, lang)}
+                                        <span className="ms-2"><GlassBadge tone="neutral">{L(`${count(sec.members.length)} accounts`, `${count(sec.members.length)} حساباً`)}</GlassBadge></span>
+                                        {sec.members.some(m => m.treatment && m.treatment.contra) && <span className="ms-1"><GlassBadge tone="amber">{L('Contra-asset', 'حساب مقابل للأصول')}</GlassBadge></span>}
+                                      </p>
+                                      {hint && <p className="mt-1 text-xs text-[color:var(--tx-3)]">{hint}</p>}
+                                      {sec.mixed && <p className="mt-1 text-xs text-[color:var(--tx-4)]">{L('The accounts under this heading do not share one usual treatment: decide them one by one below, or choose a type for all if you are sure.', 'الحسابات تحت هذا العنوان لا تشترك في معاملة واحدة معتادة: قرّرها واحداً واحداً أدناه، أو اختر نوعاً للجميع إن كنت متأكداً.')}</p>}
+                                    </div>
+                                    <span className="flex min-w-[220px] flex-wrap items-center gap-2">
+                                      <GlassSelect value={pick} onChange={e => { setHeadingPick(p => ({ ...p, [id]: e.target.value })); setConfirmHeading(null); }}
+                                        aria-label={L(`Type for every account under ${sec.heading.account_code}`, `نوع كل حساب تحت ${sec.heading.account_code}`)}>
+                                        <option value="">{L('Choose…', 'اختر…')}</option>
+                                        {Object.keys(TYPE_LABEL).map(t => <option key={t} value={t}>{typeLabel(t, lang)}</option>)}
+                                      </GlassSelect>
+                                      <GlassButton size="sm" disabled={!pick || !!busy} onClick={() => { setHeadingPick(p => ({ ...p, [id]: pick })); setConfirmHeading(id); setActionError(null); }}>
+                                        {L(`Apply to ${count(sec.members.length)}`, `تطبيق على ${count(sec.members.length)}`)}
+                                      </GlassButton>
+                                    </span>
+                                  </div>
+                                  {confirmHeading === id && pick && (
+                                    <div className="mt-2"><Notice tone="warn" action={
+                                      <span className="flex flex-wrap gap-2">
+                                        <GlassButton size="sm" loading={busy === `heading-${id}`} disabled={!!busy} onClick={() => applyHeading({ ...sec, proposal: pick })}>{L('Apply', 'تطبيق')}</GlassButton>
+                                        <GlassButton size="sm" variant="secondary" disabled={!!busy} onClick={() => setConfirmHeading(null)}>{L('Cancel', 'إلغاء')}</GlassButton>
+                                      </span>}>
+                                      {L(`Set ${typeLabel(pick, lang)} on ${sec.heading.account_code} and the ${count(sec.members.length - 1)} accounts below it? SmartLife suggested ${typeLabel(sec.heading.suggested_type, lang)}; a different choice is recorded as overruling it.`,
+                                        `تحديد النوع «${typeLabel(pick, lang)}» للحساب ${sec.heading.account_code} والحسابات الـ ${count(sec.members.length - 1)} تحته؟ اقترح SmartLife «${typeLabel(sec.heading.suggested_type, lang)}»؛ ويُسجَّل الاختيار المختلف كمخالفة للاقتراح.`)}
+                                    </Notice></div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                       {isOpen && (
                         <div className="mt-3">
                           <TableWrap caption={L(`Accounts without a type under ${group.account_code}`, `الحسابات بلا نوع تحت ${group.account_code}`)}>
@@ -207,7 +313,20 @@ export default function TypeSuggestions({ lang, onChanged }) {
                                         <span className="mt-1 block text-xs text-[color:var(--tx-4)]">{L('or: ', 'أو: ')}{row.alternatives.map(t => typeLabel(t, lang)).join(L(', ', '، '))}</span>
                                       )}
                                     </GlassTd>
-                                    <GlassTd className="!whitespace-normal min-w-[240px] text-xs text-[color:var(--tx-3)]">{basisText(row, lang)}</GlassTd>
+                                    <GlassTd className="!whitespace-normal min-w-[240px] text-xs text-[color:var(--tx-3)]">
+                                      {basisText(row, lang)}
+                                      {row.treatment && (
+                                        <span className="mt-1 block text-[color:var(--tx-2)]">
+                                          {row.treatment.contra && <span className="me-1"><GlassBadge tone="amber">{L('Contra-asset', 'حساب مقابل للأصول')}</GlassBadge></span>}
+                                          {treatmentText(row.treatment, lang)}
+                                          {row.treatment.suggest && row.treatment.suggest !== pick && (
+                                            <button type="button" className="ms-1 underline underline-offset-2" onClick={() => setChosen(c => ({ ...c, [row.account_id]: row.treatment.suggest }))}>
+                                              {L(`Choose ${typeLabel(row.treatment.suggest, lang)}`, `اختر ${typeLabel(row.treatment.suggest, lang)}`)}
+                                            </button>
+                                          )}
+                                        </span>
+                                      )}
+                                    </GlassTd>
                                     <GlassTd>
                                       <span className="flex min-w-[190px] flex-wrap items-center gap-2">
                                         <GlassSelect value={pick} onChange={e => setChosen(c => ({ ...c, [row.account_id]: e.target.value }))}

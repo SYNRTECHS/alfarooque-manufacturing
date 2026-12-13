@@ -167,10 +167,75 @@ function typeProgress(summary) {
     typed_pct: accounts ? Math.floor((typed / accounts) * 100) : 0 };
 }
 
+/* Special account treatments. SmartLife files every account under one of six sections and has no equity or contra
+   section, so its section alone cannot tell the accountant that an accumulated-depreciation account sits against fixed
+   assets or that a provision for doubtful debts reduces receivables. These rules read the account's own name, then
+   the names of the headings above it (nearest first, only for the rules marked inherit), in Arabic or English as
+   SmartLife holds them, and name the treatment an accountant usually gives such an account.
+   A hint is advice for the person deciding. It never sets a type. Where the right type depends on facts the chart
+   cannot show (owner and partner accounts, related parties, temporary accounts, a heading that mixes provisions),
+   it suggests no type at all. */
+const TREATMENTS = [
+  { code: 'accumulated_depreciation', suggest: 'Asset', contra: true, inherit: true, re: /(مجمع|مخصص)\s*(ال)?(اهلاك|إهلاك|استهلاك)|accumulated\s+depreciation/i },
+  { code: 'doubtful_debts', suggest: 'Asset', contra: true, re: /مشكوك|doubtful|bad\s+debt/i },
+  { code: 'slow_moving_stock', suggest: 'Asset', contra: true, re: /(بضاعة|بضاعه|مخزون)\s*راكد|slow[\s-]*moving|obsolete/i },
+  { code: 'vat_payable', suggest: 'Liability', inherit: true, re: /القيمة\s*المضافة|\bvat\b/i },
+  { code: 'zakat_payable', suggest: 'Liability', re: /زكاة|الزكاة|zakat/i },
+  { code: 'end_of_service', suggest: 'Liability', re: /نهاية\s*الخدمة|end\s+of\s+service/i },
+  { code: 'mixed_provisions', suggest: null, headingOnly: true, re: /مخصصات|provisions/i },
+  { code: 'loans', suggest: 'Liability', re: /قروض|قرض|\bloans?\b/i },
+  { code: 'accrued_expenses', suggest: 'Liability', inherit: true, re: /مستحق|accrued/i },
+  { code: 'cancelled', suggest: null, postableOnly: true, re: /^\s*(ملغي|ملغى|cancell?ed)\s*$/i },
+  { code: 'trade_payables', suggest: 'Liability', inherit: true, re: /الدائنون|دائنون|creditors|موردين|suppliers/i },
+  { code: 'other_credit_balances', suggest: 'Liability', re: /ارصدة\s*دائنة|أرصدة\s*دائنة|other\s+credit\s+balances/i },
+  { code: 'related_parties', suggest: null, inherit: true, re: /ذو[يى]?\s*علاقة|ذات\s*علاقة|related\s+part|شقيقة|sister\s+compan/i },
+  { code: 'temporary_accounts', suggest: null, re: /مؤقت|temporary|suspense|clearing/i },
+  { code: 'capital', suggest: 'Equity', re: /رأس\s*المال|راس\s*المال|\bcapital\b/i },
+  { code: 'reserves_and_earnings', suggest: 'Equity', re: /احتياط|ارباح|أرباح|خسائر|retained|reserve|earnings/i },
+  { code: 'owner_accounts', suggest: null, postableOnly: true, inherit: true, re: /حقوق\s*الملكية|حسابات\s*الادارة|حسابات\s*الإدارة|owner'?s?\s+equity|partners?'?\s+current/i },
+  { code: 'equity_heading', suggest: 'Equity', headingOnly: true, re: /حقوق\s*الملكية|owner'?s?\s+equity/i },
+];
+
+const namesOf = row => [row && row.name, row && row.name_ar].map(text).filter(Boolean);
+const ruleFits = (rule, row, own) => (own ? !(rule.headingOnly && row.is_postable) && !(rule.postableOnly && !row.is_postable) : rule.inherit && !(rule.postableOnly && !row.is_postable));
+
+/* The treatment for one account, from its own name or (inherit rules only) a heading above it. rowsById holds the
+   other rows of the same answer (headings without a type are among them); a heading that already has a type is
+   not, which is right: its type already speaks for it. */
+function treatmentFor(row, rowsById) {
+  const chain = [];
+  const seen = new Set();
+  for (let at = row; at && !seen.has(at.account_id); at = rowsById.get(at.parent_id)) { seen.add(at.account_id); chain.push(at); }
+  for (let i = 0; i < chain.length; i++) {
+    const own = i === 0;
+    for (const rule of TREATMENTS) {
+      if (!ruleFits(rule, row, own)) continue;
+      if (namesOf(chain[i]).some(n => rule.re.test(n))) return { code: rule.code, suggest: rule.suggest, contra: !!rule.contra, from: chain[i].account_code, inherited: !own };
+    }
+  }
+  return null;
+}
+
+/* Every row of an account-type answer with its treatment hint (null when no rule applies). */
+function annotateTreatments(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const byId = new Map(list.map(r => [r.account_id, r]));
+  return list.map(r => ({ ...r, treatment: treatmentFor(r, byId) }));
+}
+
+/* A label the accountant's group decision is filed under in the audit ('heading:20201'), or none. */
+const cleanBatchLabel = value => {
+  const v = text(value);
+  if (!v) return null;
+  if (!/^heading:[0-9A-Za-z.-]{1,40}$/.test(v)) throw bad('INVALID_PATCH', 'That group label is not valid.');
+  return v;
+};
+
 const cleanCutoverQuery = value => {
   if (value === undefined || value === null || value === '') return null;
   if (!isIsoDate(value)) throw bad('INVALID_DATE', 'That date is not valid.');
   return value;
 };
 
-module.exports = { SOURCE_ACCESS_ENDS, SOURCE_SECTIONS, cleanSourceMetaRows, cleanTypeItems, cleanNewAccount, cutoverOptions, buildDecisions, typeProgress, cleanCutoverQuery };
+module.exports = { SOURCE_ACCESS_ENDS, SOURCE_SECTIONS, cleanSourceMetaRows, cleanTypeItems, cleanNewAccount, cutoverOptions, buildDecisions, typeProgress, cleanCutoverQuery,
+  TREATMENTS, treatmentFor, annotateTreatments, cleanBatchLabel };

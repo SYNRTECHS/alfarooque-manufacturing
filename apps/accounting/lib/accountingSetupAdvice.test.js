@@ -247,3 +247,37 @@ test('store: the overview folds the decisions in, and says so plainly when v21 i
   const broken = fakeDb({ acc_setup_status: { data: STATUS, error: null }, acc_setup_decisions: { data: null, error: { code: 'XX000', message: 'boom at acc_secret_table' } } });
   await assert.rejects(async () => store.status(broken), e => e.code === 'SETUP_FAILED' && !/acc_secret_table/.test(e.message), 'any other failure is a failure, with no internal name in the message');
 });
+
+test('treatment hints come from the account name or an inheriting heading, and never invent a type where the chart cannot tell', () => {
+  const row = (id, code, name, parent, postable = true) => ({ account_id: id, account_code: code, name, name_ar: name, parent_id: parent, is_postable: postable });
+  const rows = advice.annotateTreatments([
+    row('h1', '901', 'مخصص اهلاك ممتلكات ومعدات (رئيسي)', null, false),
+    row('a1', '90101', 'Vehicles', 'h1'),                                   // inherits from its heading
+    row('a2', '902', 'مخصص ديون مشكوك في تحصيلها', null),
+    row('h2', '903', 'الدائنون المحليون', null, false),
+    row('a3', '90301', 'Some Supplier Trading Co.', 'h2'),                   // a supplier named only by its company name
+    row('h3', '904', 'حقوق الملكية', null, false),
+    row('a4', '90401', 'A partner', 'h3'),                                    // owner account: no type suggested
+    row('a5', '905', 'مصلحة الزكاة والضريبة - ضريبة القيمة المضافة المستحقة', null), // VAT, although the name also says zakat
+    row('a6', '906', 'ملغي', 'h2'),                                           // cancelled wins over the supplier heading
+    row('a7', '907', 'Plain account', null),
+  ]);
+  const t = Object.fromEntries(rows.map(r => [r.account_code, r.treatment && [r.treatment.code, r.treatment.suggest, r.treatment.contra, r.treatment.from]]));
+  assert.deepEqual(t['901'], ['accumulated_depreciation', 'Asset', true, '901']);
+  assert.deepEqual(t['90101'], ['accumulated_depreciation', 'Asset', true, '901']);
+  assert.deepEqual(t['902'], ['doubtful_debts', 'Asset', true, '902']);
+  assert.deepEqual(t['90301'], ['trade_payables', 'Liability', false, '903']);
+  assert.deepEqual(t['904'], ['equity_heading', 'Equity', false, '904']);
+  assert.deepEqual(t['90401'], ['owner_accounts', null, false, '904']);
+  assert.deepEqual(t['905'], ['vat_payable', 'Liability', false, '905']);
+  assert.deepEqual(t['906'], ['cancelled', null, false, '906']);
+  assert.equal(t['907'], null);
+  assert.equal(rows.find(r => r.account_code === '90101').treatment.inherited, true);
+});
+
+test('a group decision label is optional and only takes the heading form', () => {
+  assert.equal(advice.cleanBatchLabel(undefined), null);
+  assert.equal(advice.cleanBatchLabel('heading:20201'), 'heading:20201');
+  throwsCode(() => advice.cleanBatchLabel('heading:20201; drop'), 'INVALID_PATCH');
+  throwsCode(() => advice.cleanBatchLabel('anything'), 'INVALID_PATCH');
+});
