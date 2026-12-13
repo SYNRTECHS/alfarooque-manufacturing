@@ -13,11 +13,11 @@ This repository is the **AL FAROOQUE Manufacturing** digital ecosystem — not a
 | QuotePro | `apps/quotation` | `qt_` | `quotation.alfarooque.com` | 3030 |
 | Projects | `apps/projects` | `pm_` | `projects.alfarooque.com` | 3020 |
 | Car Inventory | `apps/cars` | `car_` | `cars.alfarooque.com` | 3010 |
-| Inventory & Warehouse | `apps/inventory` | `inv_` | **`store.alfarooque.com`** | 3040 |
+| Inventory & Warehouse | `apps/inventory` | `inv_` | **`inventory.alfarooque.com`** | 3040 |
 | Accounting | `apps/accounting` | `acc_` | `accounting.alfarooque.com` | 3050 |
 | CRM | `apps/crm` | `crm_` | `crm.alfarooque.com` | 3060 |
 
-**Domain note (verified against the repo, do not assume otherwise):** the Inventory app's production subdomain is documented in `apps/ERP_STRUCTURE.md` as **`store.alfarooque.com`**, not `inventory.alfarooque.com`. If a task references `inventory.alfarooque.com`, treat that as unverified until you check the actual Vercel domain binding for that project — do not silently correct the user's wording either way; surface the discrepancy.
+**Domain note (confirmed by the owner on 2026-12-13):** the Inventory app's production subdomain is **`inventory.alfarooque.com`** (bound in Vercel, answers with a redirect to /login). `store.alfarooque.com` is not bound and does not resolve in DNS; older documents that name it were corrected. The app switcher (`lib/appLinks.js`) derives `inventory.<base domain>` and no Vercel project overrides it with `NEXT_PUBLIC_INVENTORY_APP_URL`.
 
 Each ERP app is deployed as a **separate Vercel project** bound directly to its own subdomain (no path-based rewrites) — confirmed via each app's own `vercel.json` (`"framework": "nextjs"`) and `apps/DEPLOYMENT.md`. All apps + the root site share **one Supabase project**, isolated by table prefix.
 
@@ -146,7 +146,7 @@ This repo already has the right precedent, established in `apps/DEPLOYMENT.md`: 
 - `inv_products`/`inv_materials.qty_on_hand` is a **denormalized total** kept in sync by `apps/inventory/lib/stockSync.js` after every mutation (adjustments, receipts, issues, transfers, reservation fulfillment) — if you touch any stock-mutating route, confirm it still calls the sync, or you will reintroduce the "stock never updates" class of bug documented in `ERP_ERRORS.md`.
 - Render professional "Not available"/"Not configured" states instead of `undefined`/`null`/`NaN`/broken labels when a value is genuinely missing.
 - Never leave a page stuck on "Loading…" forever after an API failure — always resolve to either real data or an explicit error/empty state.
-- The Inventory app's real production subdomain is `store.alfarooque.com` per `apps/ERP_STRUCTURE.md` (see §1) — verify before assuming `inventory.alfarooque.com` is correct.
+- The Inventory app's production subdomain is `inventory.alfarooque.com` (see §1); `store.alfarooque.com` is not bound.
 
 ## 16. UI/UX
 

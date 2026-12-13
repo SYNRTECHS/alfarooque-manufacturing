@@ -2,7 +2,7 @@
   "name": "af-inventory",
   "version": "1.0.0",
   "private": true,
-  "description": "AL FAROOQUE — Inventory & Warehouse Management System (deployed independently at store.alfarooque.com)",
+  "description": "AL FAROOQUE — Inventory & Warehouse Management System (deployed independently at inventory.alfarooque.com)",
   "scripts": {
     "dev": "next dev -p 3040",
     "build": "next build",

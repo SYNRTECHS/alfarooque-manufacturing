@@ -22,7 +22,7 @@ down another.
 | **QuotePro** (`apps/quotation`) | `quotation.alfarooque.com` | 3030 | `qt_` | ✅ Built |
 | **Projects** (`apps/projects`) | `projects.alfarooque.com` | 3020 | `pm_` | ✅ Built |
 | **Car Inventory** (`apps/cars`) | `cars.alfarooque.com` | 3010 | `car_` | ✅ Built |
-| **Inventory & Warehouse** (`apps/inventory`) | `store.alfarooque.com` | 3040 | `inv_` | ✅ Built |
+| **Inventory & Warehouse** (`apps/inventory`) | `inventory.alfarooque.com` | 3040 | `inv_` | ✅ Built |
 | **Accounting** (`apps/accounting`) | `accounting.alfarooque.com` | 3050 | `acc_` | ✅ Built |
 | **CRM** (`apps/crm`) | `crm.alfarooque.com` | 3060 | `crm_` | ✅ Built |
 | **Public website + e-commerce** (repo root) | `alfarooque.com` | 3000 | `products`, `orders`, `profiles`, … | ✅ Built |

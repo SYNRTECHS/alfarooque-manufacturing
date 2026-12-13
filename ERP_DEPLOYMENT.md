@@ -121,7 +121,7 @@ Every app has a `.env.example` at `apps/<app>/.env.example` listing exactly what
 NEXT_PUBLIC_QUOTATION_APP_URL=https://quotation.alfarooque.com
 NEXT_PUBLIC_PROJECTS_APP_URL=https://projects.alfarooque.com
 NEXT_PUBLIC_CARS_APP_URL=https://cars.alfarooque.com
-NEXT_PUBLIC_INVENTORY_APP_URL=https://store.alfarooque.com
+NEXT_PUBLIC_INVENTORY_APP_URL=https://inventory.alfarooque.com
 NEXT_PUBLIC_ACCOUNTING_APP_URL=https://accounting.alfarooque.com
 NEXT_PUBLIC_CRM_APP_URL=https://crm.alfarooque.com
 ```
@@ -166,7 +166,7 @@ For each, in the Vercel dashboard → **Add New → Project → Import** the `ah
 | Node Version | 24.x (match the other 4 projects) | 24.x | 24.x |
 | Environment Variables | Shared set (Section 2) + `NEXT_PUBLIC_COMPANY_*` + `RESEND_API_KEY`/`EMAIL_FROM`/`EMAIL_TO` (per `apps/inventory/.env.example`) | Shared set only (per `apps/accounting/.env.example` — no extras) | Shared set only (per `apps/crm/.env.example` — no extras) |
 | Preview Domain (auto-assigned) | `af-inventory-*.vercel.app` | `af-accounting-*.vercel.app` | `af-crm-*.vercel.app` |
-| Production Domain (to bind, Section 4) | `store.alfarooque.com` | `accounting.alfarooque.com` | `crm.alfarooque.com` |
+| Production Domain (to bind, Section 4) | `inventory.alfarooque.com` | `accounting.alfarooque.com` | `crm.alfarooque.com` |
 
 After creating each project: paste in the env vars from Section 2, then trigger the first deploy (push to the branch, or click Deploy). These three are **not created** — creation itself is a Vercel Dashboard action and is left for you to perform.
 
@@ -189,8 +189,8 @@ Confirmed bound (via 3.1): `alfarooque.com` / `www` → Main Website, `quotation
 Business Card's subdomain is not yet decided/documented anywhere in this repo — confirm the intended host (e.g. `card.alfarooque.com`) once you've verified the `mohammed-card` project's bound domain in the Dashboard (3.1).
 
 **Verification steps** (per record, after adding):
-1. `dig CNAME store.alfarooque.com` (or `accounting.` / `crm.`) — confirm it resolves to the Vercel target, not NXDOMAIN.
-2. Visit `https://store.alfarooque.com` (etc.) in a browser — confirm it loads the correct app and not a Vercel "Domain not found" error.
+1. `dig CNAME inventory.alfarooque.com` (or `accounting.` / `crm.`) — confirm it resolves to the Vercel target, not NXDOMAIN.
+2. Visit `https://inventory.alfarooque.com` (etc.) in a browser — confirm it loads the correct app and not a Vercel "Domain not found" error.
 3. In Vercel → that project → Domains, confirm the domain shows a green "Valid Configuration" checkmark, not "Invalid Configuration."
 
 **Expected propagation**: 5 minutes to a few hours depending on the registrar's TTL and DNS caching upstream; Squarespace-managed DNS typically resolves within 15–30 minutes.
