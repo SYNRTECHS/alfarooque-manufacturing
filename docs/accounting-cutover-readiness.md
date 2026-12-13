@@ -114,6 +114,17 @@ puppeteer-core 26 with a matching serverless Chromium, a separate change proven 
 .github/workflows/main.yml that failed every push since July was replaced by real CI (tests, both builds, audit);
 run 49085649397 on 7e1a3e7 passed every job.
 
+**Verification after the Next.js 15 release (2026-12-13), all read-only.** Deployed: Accounting
+dpl_24NjKCnkkJ9zyfC7FqnoaGPp4oRY, CRM dpl_ERKZYpUWNLgEBMGvtkCWjp8jfbBv; CI run 49085649397 green. ZATCA on the
+upgraded code: 118 of 118 tests including the 7 with real concurrent PostgreSQL sessions; official SDK 238-R3.4.9
+passes all six document types; production issuance off (sandbox, production_enabled false). SmartLife: two days of
+scheduled runs every 30 minutes with no browser (failures recovered on the next run); new source records captured
+(ledger 11,182 entries to id 11,726; 2,357 purchases, 541 sales); no duplicate entry or document; ledger debit =
+credit; every entry and document in the 2026-12-11 backup is still present except the 9 entries SmartLife deleted;
+no native transaction exists yet, so none could be overwritten (native rows are never written by the sync). The
+temporary release table public._af_release_staging stays (the owner declined dropping it); it is readable only
+with the service role. Not verified: signed-in screens on the live domains, which need the owner to sign in.
+
 **Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
 no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
 `production_enabled` false and no certificate.
