@@ -602,7 +602,17 @@ to SmartLife's 3,180 + 1,045). A repeated run imported nothing, so repeated runs
 entries of `data/smartlife-capture/MANIFEST-SHA256.txt` and all 18 archived capture copies under
 `Documents/AlFarooque-SmartLife-Archive/captures/` match their SHA-256 values. The newest captures parse, their ids
 are unique, and their row counts and amount sums equal the values stored in the files (payments 2,923 /
-5,457,000.8132; payment vouchers 3,180 / 5,073,937.4806; receipt vouchers 1,045 / 6,081,440.5152).
+5,457,000.8132; payment vouchers 3,180 / 5,073,937.4806; receipt vouchers 1,045 / 6,081,440.5152). Attachments:
+all 1,768 files under `attachments/files/` were re-hashed and match the SHA-256 in `MANIFEST.json` (0 bad, 0
+missing). Revisions: 48 previous versions kept in `acc_source_row_revisions`. Cloud sync: the latest scheduled run
+(2026-12-13 23:42 UTC) succeeded with 8,783 records and 0 failed; 11,192 journal entries stored.
+
+**Scheduled tasks (Claude Desktop, this PC).** `smartlife-payments-preservation` at 08:00 and 20:00, and the one-time
+`smartlife-final-preservation` on 2026-12-18 18:00 Saudi time (15:00 UTC). Both run the corrected `preserve.js`,
+retry a locked or failed import once, and read the production status with `tools/status.js` (read-only SELECTs:
+latest sync run, stored counts, highest document ids), so neither needs a database connector. The final task also
+backs up the 16 tables, verifies and mirrors the archive, and skips the attachment top-up with a clear message when
+the owner's SmartLife browser session is not signed in.
 
 `preserve.js` now also reads report pages that were too large for the session transcript (the session stores them
 in separate tool-result files, which the first version did not read and so reported every dataset incomplete). It
