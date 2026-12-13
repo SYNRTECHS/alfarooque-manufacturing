@@ -10,5 +10,11 @@ const nextConfig = {
      names an optional AWS SDK that webpack cannot resolve; puppeteer-core and the serverless Chromium are ES modules
      loaded with import(). Vercel still traces their files into the functions. */
   serverExternalPackages: ['exceljs', 'puppeteer-core', '@sparticuz/chromium'],
+  /* @sparticuz/chromium (an ES module since v133) loads its compressed browser from bin/ at run time, which file
+     tracing cannot see; without this the PDF functions on Vercel fail with "The input directory .../bin does not
+     exist". Only the routes that render PDFs get the files. */
+  outputFileTracingIncludes: {
+    '/api/**/pdf': ['./node_modules/@sparticuz/chromium/bin/**/*'],
+  },
 };
 module.exports = nextConfig;
