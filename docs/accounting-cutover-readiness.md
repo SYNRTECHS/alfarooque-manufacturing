@@ -136,6 +136,56 @@ Two defects found and fixed live: the Books Reports check badges ignored their c
 /api/notifications route although its header polls it every 20 seconds (the bell was always empty; it now shows 28 unread).
 Deployed: Accounting dpl_ENzWFpGr2AmJia9LCwVrEWWyBRaN, CRM dpl_HBvSSNW4BJ7QQudUkZQoL9nB3xU5; CI run 49096437782 green.
 
+**Dependency security release (2026-12-13).** Accounting: puppeteer-core 23.11.1 to 26.1.0 with @sparticuz/chromium
+131.0.1 to 158.0.1 (both ES modules now, loaded with import(); serverless launch with headless 'shell' and Puppeteer's
+default arguments); exceljs 4.4.0 (latest) kept, with npm overrides raising its unzipper to 0.12.5 and uuid to 11.1.1;
+exceljs, puppeteer-core and @sparticuz/chromium are server external packages. Accounting and CRM: Next.js's bundled
+PostCSS raised from 8.4.31 to 8.5.35 through an override (same major version, so no Next.js 16 upgrade was needed).
+npm audit --omit=dev after: no high or critical finding in either app; still reported, all moderate or low and not
+reachable: Accounting's archiver chain inside exceljs (its fixed release is ES-module only and exceljs requires it; the
+app never uses exceljs's streaming writer) and @supabase/auth-js (low, in both apps; Supabase Auth is not used).
+Commits d8b1d43, 0b55b22, d5deac5. Tests: 491 Accounting and shared, none failing; both production builds.
+
+The first deployment (dpl_FvLqTPLFLd3TXMXDnm7jc79e8V9L) failed every server PDF on Vercel: the package now loads its
+compressed browser from node_modules/@sparticuz/chromium/bin at run time and file tracing did not ship that folder
+("The input directory ... /bin does not exist"). Production was rolled back to dpl_ENzWFpGr2AmJia9LCwVrEWWyBRaN within
+minutes (Excel and every other page were unaffected). Fix 0b55b22: outputFileTracingIncludes adds the bin folder to
+the seven routes under /api/**/pdf, checked in the build output. Live since dpl_BPxWKURY8v2sf4Pb4yEGL3Gi9Ydw
+(promoted; after a rollback Vercel stops assigning the domain to new production deployments until one is promoted).
+CRM: dpl_FwYCuJyLgG7vyZ3YK36YGfGSYhJm.
+
+Verified signed in on accounting.alfarooque.com after the fix, all rendered by Chromium 158 on Vercel: sale 0517
+(English and Arabic), purchase 2323, payment voucher 1996 and receipt voucher 608 (each in English and Arabic,
+424-451 KB, 9-17 s for a cold start); trial-balance Excel (English) and statements Excel (Arabic); the Arabic receipt
+voucher page reads right to left with Arabic and English labels as before.
+
+**SmartLife export before access ends (2026-12-13, read-only).** The capture of 2026-12-10 was brought up to date
+for 2026-12-01 to 2026-12-13 from the same SmartLife reports: payments 2,917 (4 new), payment vouchers 3,159 (4 new),
+receipt vouchers 1,026 (receipt voucher 607 was edited in SmartLife on 2026-12-13: its date moved from 24 November to
+1 December). Each delta's row count and amount equal SmartLife's own totals for the range (21,460.0101; 65,554.0001;
+8,475.00). The earlier files are kept unchanged; the merged files carry the date 20261213 and the exact source pages
+are kept beside them. Accounting effects of edits to older records reach production through the 30-minute ledger sync.
+Archive: data/smartlife-archive/smartlife-capture-20261213.zip with a SHA-256 manifest of 23 files, and a second copy in
+the owner's Documents folder (AlFarooque-SmartLife-Archive); restoring the copy reproduced every file byte for byte.
+Neither location is in Git. Attachments: purchase invoices do carry them (purchase 2323 has one; sale 0517 none),
+but the read access returns only a count and no file; there is no export path. They must be downloaded from
+SmartLife's own screens before 2026-12-19.
+
+**Account classification: 264 and 399 are different measures (2026-12-13).** Production holds no native chart
+yet (acc_chart_of_accounts has 0 rows) and no SmartLife chart metadata (0 rows), so every account is untyped.
+399 is the number of SmartLife accounts with entries in the 2026 period of the statements (164 with a balance);
+the statements list them as untyped because nothing is imported, not because 399 are doubtful. 264 is the result of
+the suggestion rules over the whole chart of 837 accounts once the chart and SmartLife's metadata are loaded,
+reproduced today on a throwaway copy of the rehearsal database from the captured chart: 573 certain (SmartLife states
+the type: 466 Asset, 89 Expense, 18 Revenue) and 264 to review, none without evidence. All 264 are SmartLife's
+2-series, which SmartLife files under one section, "Liabilities", covering liabilities and owners' equity alike: 246
+posting accounts and 18 headings under three tops, 201 Owner's Equity (22 accounts), 202 Non-Current Liabilities (10)
+and 203 Current Liabilities (214). Of the 399 active accounts, 160 are among the 264 and 239 among the 573. Points the
+accountant must decide rather than accept: 20201 Accumulated Depreciation (5 accounts) sits under liabilities in
+SmartLife although it is normally a deduction from assets; 20102005 related parties (4) sits under equity. Worklist
+of all 837 accounts with suggestion, section and SmartLife balance: data/smartlife-archive/account-type-worklist-20261213.csv
+(outside Git). Nothing was imported or typed in production.
+
 **Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
 no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
 `production_enabled` false and no certificate.
