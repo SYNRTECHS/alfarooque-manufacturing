@@ -125,6 +125,17 @@ no native transaction exists yet, so none could be overwritten (native rows are 
 temporary release table public._af_release_staging stays (the owner declined dropping it); it is readable only
 with the service role. Not verified: signed-in screens on the live domains, which need the owner to sign in.
 
+**Signed-in production check (2026-12-13, owner signed in, read-only).** Accounting and CRM on Next.js 15 work signed
+in: dashboard (receivables net 150,183.25, payables net 235,833.88, equal to the register); sales and purchase registers
+(541 / 2,357); combined trial balance (opening and movement balance exactly, closing -0.0001 from SmartLife's decimals);
+statements marked incomplete (399 accounts without a type) instead of guessed; aging totals equal to the register; cash
+flow states that no cash account is mapped yet; trial-balance Excel; a customer statement (74 lines, closing equal to the
+register) and its Excel; an imported sale's PDF rendered on Vercel by Chromium; settlement correctly blocked until a cutover
+date exists; setup, decisions, suggestions, payment history and ZATCA settings (sandbox); no horizontal overflow at 375 px.
+Two defects found and fixed live: the Books Reports check badges ignored their colour (wrong prop name), and CRM had no
+/api/notifications route although its header polls it every 20 seconds (the bell was always empty; it now shows 28 unread).
+Deployed: Accounting dpl_ENzWFpGr2AmJia9LCwVrEWWyBRaN, CRM dpl_HBvSSNW4BJ7QQudUkZQoL9nB3xU5; CI run 49096437782 green.
+
 **Still off in production.** `native_invoice_issuing_enabled` and `native_bill_posting_enabled` are false,
 no cutover date is set, the chart is not imported, no posting account is mapped; ZATCA is in `sandbox` with
 `production_enabled` false and no certificate.
