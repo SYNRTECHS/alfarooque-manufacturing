@@ -53,6 +53,25 @@
   .toc td { border-bottom:1px dotted #b7c2d2; padding:1.4mm 1mm; font-size:10.6pt; background:none !important; }
   .toc td:last-child { text-align:right; color:var(--navy2); font-weight:600; width:14mm; }
   .toc td:first-child { width:9mm; color:var(--navy2); font-weight:700; }
+
+  .mod { border:1px solid var(--line); border-left:1.2mm solid var(--navy); border-radius:1.5mm; padding:2mm 3mm 1.2mm; margin:0 0 2.4mm; background:#fff; }
+  .mod h3 { margin:0 0 1.2mm; font-size:10.6pt; color:var(--navy); }
+  .mod h3 .tag { margin-left:1.5mm; vertical-align:1px; }
+  .mod dl { margin:0; display:grid; grid-template-columns:27mm 1fr; column-gap:2.5mm; row-gap:.5mm; font-size:9.2pt; line-height:1.34; }
+  .mod dt { color:var(--navy2); font-weight:600; }
+  .mod dd { margin:0; }
+  .dia { border:1px solid var(--line); background:#f7f9fc; border-radius:1.5mm; padding:3mm; margin:2mm 0 3mm; }
+  .drow { display:flex; align-items:stretch; }
+  .dbox { flex:1; border-radius:1.5mm; padding:1.8mm 2.2mm; font-size:8.7pt; line-height:1.3; border:1px solid #b9c6d8; background:#fff; }
+  .dbox b { display:block; font-size:9.2pt; color:var(--navy); margin-bottom:.4mm; }
+  .dbox.src { background:#eef1f5; border-style:dashed; }
+  .dbox.db { background:#e8effb; border-color:#8fb0ea; }
+  .dbox.app { background:#fff; border-top:1.2mm solid var(--navy); }
+  .dbox.rep { background:#e5f5ec; border-color:#9fd3b6; }
+  .dbox.man { background:#fff8ea; border-color:#e2bd72; }
+  .dbox.ghost, .darr.ghost { visibility:hidden; }
+  .darr { width:17mm; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--navy2); font-size:13pt; text-align:center; }
+  .darr small { font-size:6.8pt; color:var(--muted); line-height:1.15; }
 </style>
 </head>
 <body>
@@ -67,26 +86,27 @@
   <div class="meta">
     Application: <b>accounting.alfarooque.com</b><br>
     For: Accounting team<br>
-    Edition: December 2026 (introduction stage)
+    Edition 2: 14 December 2026 (introduction stage)
   </div>
   <div class="foot">Internal document. Screens in this guide are taken from the live application; amounts, names and numbers are masked on purpose.</div>
 </section>
+
 
 <!-- 2 contents -->
 <section class="page">
   <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>accounting.alfarooque.com</span></div>
   <h1>Contents</h1>
   <table class="toc">
-    <tr><td>1</td><td>Software introduction</td><td>3</td></tr>
-    <tr><td>2</td><td>Getting started: access, login, roles, navigation</td><td>4</td></tr>
-    <tr><td>3</td><td>Accounting modules</td><td>6</td></tr>
-    <tr><td>4</td><td>Daily accounting workflow</td><td>8</td></tr>
-    <tr><td>5</td><td>Financial reports</td><td>9</td></tr>
-    <tr><td>6</td><td>SmartLife historical data</td><td>10</td></tr>
-    <tr><td>7</td><td>Security and data protection</td><td>11</td></tr>
-    <tr><td>8</td><td>Accounting team responsibilities</td><td>11</td></tr>
-    <tr><td>9</td><td>Quick-start reference</td><td>12</td></tr>
-    <tr><td>10</td><td>Current readiness and limitations</td><td>13</td></tr>
+    <tr><td>1</td><td>Software introduction and the AL FAROOQUE ERP family</td><td>3</td></tr>
+    <tr><td>2</td><td>Getting started: access, login, roles, navigation</td><td>5</td></tr>
+    <tr><td>3</td><td>Module-by-module guide</td><td>7</td></tr>
+    <tr><td>4</td><td>Accounting workflow and data integration</td><td>11</td></tr>
+    <tr><td>5</td><td>Accounting guidance and reports</td><td>13</td></tr>
+    <tr><td>6</td><td>SmartLife migration and historical data</td><td>17</td></tr>
+    <tr><td>7</td><td>Security and data protection</td><td>19</td></tr>
+    <tr><td>8</td><td>Accounting team responsibilities</td><td>19</td></tr>
+    <tr><td>9</td><td>Daily accounting checklist and quick reference</td><td>20</td></tr>
+    <tr><td>10</td><td>Current readiness and limitations</td><td>21</td></tr>
   </table>
 
   <h2>Read this first</h2>
@@ -113,8 +133,9 @@
     <tr><td>Cutover date</td><td>The approved date from which the books are kept in Alfarooque Accounting instead of SmartLife. Not set yet.</td></tr>
     <tr><td>Draft</td><td>A document saved but not posted. A draft has no effect on balances or reports.</td></tr>
   </table>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 2 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 2 of 21</span></div>
 </section>
+
 
 <!-- 3 introduction -->
 <section class="page">
@@ -172,8 +193,49 @@
     <li>Reports use the same headings you know: trial balance, income statement, financial position, cash flow.</li>
     <li>Until management announces the cutover, follow the current instruction on where official transactions are recorded.</li>
   </ul>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 3 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 3 of 21</span></div>
 </section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>1 &middot; Software introduction</span></div>
+  <h2 style="margin-top:5mm">The AL FAROOQUE ERP family and what each application is for</h2>
+  <p>Alfarooque Accounting is one of six connected applications. They share one sign-in and one company database, so a customer, a product or a document has one identity everywhere.</p>
+  <table>
+    <tr><th style="width:34mm">Application</th><th style="width:52mm">Address</th><th>Purpose</th></tr>
+    <tr><td><b>Accounting</b></td><td>accounting.alfarooque.com</td><td>Accounts, ledger, invoices, payments, vouchers, statements, financial and VAT reports. The subject of this guide.</td></tr>
+    <tr><td><b>QuotePro</b></td><td>quotation.alfarooque.com</td><td>Quotations and costing for customers. Quotations are prepared there, not in Accounting.</td></tr>
+    <tr><td><b>Projects</b></td><td>projects.alfarooque.com</td><td>Project management for manufacturing jobs.</td></tr>
+    <tr><td><b>Inventory</b></td><td>inventory.alfarooque.com</td><td>Warehouse and stock: receipts, issues, transfers and stock levels.</td></tr>
+    <tr><td><b>Cars</b></td><td>cars.alfarooque.com</td><td>Company vehicles register.</td></tr>
+    <tr><td><b>CRM</b></td><td>crm.alfarooque.com</td><td>Customer relationship records. It also runs the automatic copy of SmartLife data every 30 minutes.</td></tr>
+    <tr><td><b>Company website</b></td><td>www.alfarooque.com</td><td>Public website and online orders.</td></tr>
+  </table>
+  <p>The buttons at the top right of every Accounting screen (QuotePro, Projects, Cars, Inventory, CRM) open the other applications. You see only the applications your account is approved for.</p>
+
+  <h2>How the pieces connect</h2>
+  <div class="dia">
+    <div class="drow">
+      <div class="dbox src"><b>SmartLife</b>Previous accounting system. Read only.</div>
+      <div class="darr">&#8594;<small>automatic copy<br>every 30 min</small></div>
+      <div class="dbox db"><b>Company database</b>One shared database for all six applications. Imported SmartLife records are kept separate from our own new records.</div>
+      <div class="darr">&#8594;<small>screens read<br>from here</small></div>
+      <div class="dbox app"><b>Alfarooque Accounting</b>Lists, statements and reports you open in the browser.</div>
+    </div>
+    <div class="drow" style="margin-top:2.5mm">
+      <div class="dbox ghost"></div><div class="darr ghost"></div>
+      <div class="dbox app" style="flex:1.9"><b>QuotePro &middot; Projects &middot; Inventory &middot; Cars &middot; CRM</b>Use the same database and the same sign-in.</div>
+      <div class="darr ghost"></div><div class="dbox ghost"></div>
+    </div>
+  </div>
+  <div class="box">
+    <b class="t">What "automatic" means here</b>
+    You do not import or type the SmartLife history. The copy runs by itself in the cloud, also when nobody is signed in. Each screen shows the time of the last successful copy.
+  </div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 4 of 21</span></div>
+</section>
+
 
 <!-- 4 getting started -->
 <section class="page">
@@ -218,8 +280,9 @@
 
   <h2>Signing out</h2>
   <p>Press <b>Logout</b> at the top right when you finish, especially on a shared computer. The same sign-in also opens the other AL FAROOQUE applications shown at the top (QuotePro, Projects, Cars, Inventory, CRM) if you have access to them.</p>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 4 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 5 of 21</span></div>
 </section>
+
 
 <!-- 5 dashboard & navigation -->
 <section class="page">
@@ -257,67 +320,320 @@
     <b>Search box</b> to find a number or a name &nbsp;&middot;&nbsp; <b>filters</b> for status, dates, branch and sort order &nbsp;&middot;&nbsp;
     <b>Print / Download PDF / Download Excel</b> to take the list out. A click on a row or on <b>View</b> opens the record.
   </div>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 5 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 6 of 21</span></div>
 </section>
 
-<!-- 6 modules I -->
+
+
 <section class="page">
-  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>3 &middot; Accounting modules</span></div>
-  <h1><span class="num">3</span>Accounting modules</h1>
-  <p class="lead">Every module below exists in the live application. The status column says how far you can rely on it today.</p>
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>3 &middot; Module-by-module guide</span></div>
+  <h1><span class="num">3</span>Module-by-module guide</h1>
+  <p>Each module is described the same way. <span class="tag ok">Ready</span> works today. <span class="tag warn">Review first</span> works with a stated limit. <span class="tag no">Not yet</span> is switched off or not open. "Enter" says what you type; most modules are read-only at this stage.</p>
 
-  <h2>Core accounting</h2>
-  <table>
-    <tr><th style="width:44mm">Module</th><th>Purpose and basic use</th><th style="width:31mm">Status</th></tr>
-    <tr><td><b>Chart of Accounts</b><br><span class="ar">دليل الحسابات</span></td><td>The full account tree copied from SmartLife. Search by number or name, filter by status, press <b>View</b> for an account. Print, PDF, Excel.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Account Balances</b><br><span class="ar">أرصدة الحسابات</span></td><td>The current balance of each account, as last synchronized.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Daily Move</b><br><span class="ar">اليومية العامة</span></td><td>Every journal line: date, entry number, reference, type, account, description, cost centre, debit, credit and running balance. Filter by period and branch; sort; PDF, Excel, Print. This is where you read journal entries and the general ledger movement.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Receipts</b><br><span class="ar">سندات القبض</span></td><td>Receipt documents from the ledger with debit and credit accounts, description and amount.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Cash Receipts</b><br><span class="ar">سندات القبض النقدي</span></td><td>The receipts that went into a cash account.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Cost Centers</b><br><span class="ar">مراكز التكلفة</span></td><td>The list of cost centres from SmartLife.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Journal entries in our own books</b></td><td>Entering new journal entries directly in Alfarooque Accounting. The screen is not open to users yet.</td><td><span class="tag no">Not yet</span></td></tr>
-  </table>
+  <div class="mod"><h3>Dashboard <span class="ar">الرئيسية</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>A quick picture of sales, purchases, receivables, payables and profit.</dd>
+    <dt>Find it</dt><dd>First item in the menu; it opens after sign-in.</dd>
+    <dt>How to use</dt><dd>Choose month and year at the top right, press Refresh. Click "Open income statement" for detail.</dd>
+    <dt>You enter</dt><dd>Nothing. It only reads.</dd>
+    <dt>Data comes from</dt><dd>Sales and purchase invoices (top cards) and account balances from the ledger (profit block).</dd>
+    <dt>Effect on reports</dt><dd>None. It is a summary of the same data the reports use.</dd></dl></div>
 
-  <figure style="width:86%;margin-left:auto;margin-right:auto"><img src="guide-img/coa.jpg" alt="Chart of Accounts"><figcaption>Chart of Accounts. The green label "Synchronized snapshot" and the line below it show when the data was last copied from SmartLife.</figcaption></figure>
+  <div class="mod"><h3>Chart of Accounts <span class="ar">دليل الحسابات</span> and Account Balances <span class="ar">أرصدة الحسابات</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>The list of all accounts with their numbers, and the current balance of each.</dd>
+    <dt>Find it</dt><dd>Accounting System &rarr; Chart of Accounts / Account Balances.</dd>
+    <dt>How to use</dt><dd>Search by number or name, filter by status, press View. Print, PDF or Excel.</dd>
+    <dt>You enter</dt><dd>Nothing. Accounts were copied from SmartLife (837 accounts).</dd>
+    <dt>Used by</dt><dd>Every other module: each journal line, voucher and report refers to these accounts.</dd>
+    <dt>Effect on reports</dt><dd>The account's type decides where it appears in the Income Statement and Financial Position.</dd></dl></div>
 
-  <div class="box">
-    <b class="t">Large lists take a moment</b>
-    Daily Move for a whole year holds tens of thousands of lines and can take about 25 seconds to appear. Wait for "Loading" to finish, or choose a shorter period first.
+  <div class="mod"><h3>Journal entries and General Ledger: Daily Move <span class="ar">اليومية العامة</span> <span class="tag ok">Ready</span> to read</h3>
+    <dl><dt>Used for</dt><dd>Reading every journal entry line by line. This is the general journal and the general ledger movement in one screen.</dd>
+    <dt>Find it</dt><dd>Accounting System &rarr; Daily Move.</dd>
+    <dt>How to use</dt><dd>Choose the period and branch, sort by entry number or account, read debit, credit and running balance. PDF, Excel, Print.</dd>
+    <dt>You enter</dt><dd>Nothing today. Entering new journal entries in our own books is <b>not open yet</b>.</dd>
+    <dt>Data comes from</dt><dd>The full SmartLife ledger (11,192 entries), refreshed automatically.</dd>
+    <dt>Effect on reports</dt><dd>These lines are the base of the Trial Balance and all financial statements.</dd></dl></div>
+
+  <div class="mod"><h3>Receipts <span class="ar">سندات القبض</span>, Cash Receipts <span class="ar">سندات القبض النقدي</span> and Cost Centers <span class="ar">مراكز التكلفة</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>Receipt documents as they were posted in the ledger, with the debit and credit accounts; and the cost centre list.</dd>
+    <dt>Find it</dt><dd>Accounting System &rarr; Receipts / Cash Receipts / Cost Centers.</dd>
+    <dt>How to use</dt><dd>Choose the period, click the blue receipt number to open and print the receipt.</dd>
+    <dt>You enter</dt><dd>Nothing. Read-only.</dd>
+    <dt>Used by</dt><dd>Cash and bank accounts, customer accounts, the Trial Balance.</dd>
+    <dt>Effect on reports</dt><dd>Already included in balances; nothing changes when you view them.</dd></dl></div>
+  <figure style="width:50%;margin-left:auto;margin-right:auto"><img src="guide-img/coa.jpg" alt="Chart of Accounts"><figcaption>Screen: Accounting System &rarr; Chart of Accounts. The green label shows that the data is a synchronized copy.</figcaption></figure>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 7 of 21</span></div>
+</section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>3 &middot; Module-by-module guide</span></div>
+  <h2 style="margin-top:5mm">Sales side: customers, invoices, receivables</h2>
+
+  <div class="mod"><h3>Customers <span class="ar">العملاء</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>The customer list with contact details.</dd>
+    <dt>Find it</dt><dd>Sales &rarr; Customers.</dd>
+    <dt>How to use</dt><dd>Search by name, press View.</dd>
+    <dt>You enter</dt><dd>Nothing. The list is copied from SmartLife.</dd>
+    <dt>Used by</dt><dd>Sales Invoices, Payments, Customer Statements.</dd>
+    <dt>Effect on reports</dt><dd>Each customer has a receivable account in the ledger.</dd></dl></div>
+
+  <div class="mod"><h3>Sales Invoices <span class="ar">فواتير المبيعات</span> <span class="tag ok">Ready</span> to view &nbsp; <span class="tag no">New invoices: drafts only</span></h3>
+    <dl><dt>Used for</dt><dd>All sales invoices with their lines, VAT, payments and the printable invoice.</dd>
+    <dt>Find it</dt><dd>Sales &rarr; Sales Invoices.</dd>
+    <dt>How to use</dt><dd>Search by number or customer; filter by status, source and date; open an invoice; Print or Download PDF.</dd>
+    <dt>You enter</dt><dd>For a new invoice: customer, date, due date, lines (description, quantity, price, discount, tax). It is saved as a <b>draft</b>. Posting is switched off.</dd>
+    <dt>Data goes to</dt><dd>A draft goes nowhere: it does not reach the ledger, the customer balance or VAT.</dd>
+    <dt>Effect on reports</dt><dd>Imported SmartLife invoices are counted in the Dashboard, VAT Report and statements. Our own drafts are not counted.</dd></dl></div>
+
+  <div class="mod"><h3>Accounts Receivable: Customer Statements <span class="ar">كشوف حسابات العملاء</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>What each customer owes: invoices, returns, credit and debit notes, payments and refunds with a running balance.</dd>
+    <dt>Find it</dt><dd>Sales &rarr; Customer Statements.</dd>
+    <dt>How to use</dt><dd>Choose the customer and the period; print or export the statement.</dd>
+    <dt>You enter</dt><dd>Nothing.</dd>
+    <dt>Data comes from</dt><dd>Sales invoices and the payment history of that customer.</dd>
+    <dt>Effect on reports</dt><dd>The total of all customers appears as "Receivables" on the Dashboard. Compare it with the receivable accounts in the Trial Balance.</dd></dl></div>
+
+  <div class="mod"><h3>Quotations <span class="tag ok">Ready</span> in QuotePro</h3>
+    <dl><dt>Used for</dt><dd>Price offers and costing before a sale.</dd>
+    <dt>Find it</dt><dd>The <b>QuotePro</b> button at the top of the screen (quotation.alfarooque.com). There is no quotation screen inside Accounting.</dd>
+    <dt>Link to Accounting</dt><dd>A quotation has no accounting effect. An accepted quotation does not create an invoice automatically; the invoice is a separate document.</dd></dl></div>
+
+  <div class="box warnb"><b class="t">Imported and our own documents look different on purpose</b>
+  In the invoice lists the <b>Source</b> column shows whether a document came from SmartLife or was created here ("Alfarooque"). The filter "Counted or not" shows which documents are included in totals.</div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 8 of 21</span></div>
+</section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>3 &middot; Module-by-module guide</span></div>
+  <h2 style="margin-top:5mm">Purchases side: suppliers, invoices, payables, expenses</h2>
+
+  <div class="mod"><h3>Suppliers <span class="ar">الموردون</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>The supplier list.</dd>
+    <dt>Find it</dt><dd>Purchasing &rarr; Suppliers.</dd>
+    <dt>You enter</dt><dd>Nothing. Copied from SmartLife.</dd>
+    <dt>Used by</dt><dd>Purchase Invoices, Payments, Supplier Statements.</dd></dl></div>
+
+  <div class="mod"><h3>Purchase Invoices <span class="ar">فواتير المشتريات</span> <span class="tag ok">Ready</span> to view &nbsp; <span class="tag no">New invoices: drafts only</span></h3>
+    <dl><dt>Used for</dt><dd>All supplier invoices with lines, VAT and payments.</dd>
+    <dt>Find it</dt><dd>Purchasing &rarr; Purchase Invoices.</dd>
+    <dt>How to use</dt><dd>Search by number or supplier, filter, open, print.</dd>
+    <dt>You enter</dt><dd>For a new invoice: supplier, date, lines, tax. Saved as a <b>draft</b>; posting is switched off.</dd>
+    <dt>Effect on reports</dt><dd>Imported invoices are counted in purchases, input VAT and supplier balances. Drafts are not.</dd></dl></div>
+
+  <div class="mod"><h3>Accounts Payable: Supplier Statements <span class="ar">كشوف حسابات الموردين</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>What we owe each supplier, with a running balance.</dd>
+    <dt>Find it</dt><dd>Purchasing &rarr; Supplier Statements.</dd>
+    <dt>How to use</dt><dd>Choose the supplier and period; print or export.</dd>
+    <dt>Data comes from</dt><dd>Purchase invoices and the payments made to that supplier.</dd>
+    <dt>Effect on reports</dt><dd>The total appears as "Payables" on the Dashboard. Compare with the payable accounts in the Trial Balance.</dd></dl></div>
+
+  <div class="mod"><h3>Purchase Requests <span class="ar">طلبات الشراء</span> <span class="tag ok">Ready</span></h3>
+    <dl><dt>Used for</dt><dd>Our internal list of materials requested or planned.</dd>
+    <dt>Find it</dt><dd>Purchasing &rarr; Purchase Requests &rarr; "+ New".</dd>
+    <dt>You enter</dt><dd>Material or description, quantity, unit, supplier (optional).</dd>
+    <dt>Data goes to</dt><dd>It stays in this list. It is not SmartLife data and not a purchase invoice.</dd>
+    <dt>Effect on reports</dt><dd>None. A request has no accounting effect.</dd></dl></div>
+
+  <div class="mod"><h3>Expenses <span class="tag no">No separate screen</span></h3>
+    <dl><dt>Today</dt><dd>There is no expense entry screen. Past expenses are seen in two places: supplier invoices (Purchase Invoices) and the expense accounts in Daily Move and the Trial Balance.</dd>
+    <dt>How to review</dt><dd>Open the Trial Balance, find the expense account, then open Daily Move sorted by account to read its entries.</dd></dl></div>
+
+  <div class="mod"><h3>Inventory integration <span class="tag ok">Ready</span> to view</h3>
+    <dl><dt>Used for</dt><dd>Looking up products, categories, units, warehouses and product balances copied from SmartLife.</dd>
+    <dt>Find it</dt><dd>The Inventory group in the menu. Stock work itself is done in the separate Inventory application.</dd>
+    <dt>Link to Accounting</dt><dd>Stock value is an account in the ledger. A stock movement in the Inventory application does <b>not</b> post a journal entry in Accounting automatically.</dd></dl></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 9 of 21</span></div>
+</section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>3 &middot; Module-by-module guide</span></div>
+  <h2 style="margin-top:5mm">Payments, vouchers, cash and bank, VAT, attachments, settings</h2>
+
+  <div class="mod"><h3>Payments <span class="ar">المدفوعات</span>, payment vouchers <span class="ar">سندات الصرف</span> and receipt vouchers <span class="ar">سندات القبض</span> <span class="tag ok">Ready</span> to view</h3>
+    <dl><dt>Used for</dt><dd>The complete payment history: each payment against an invoice, and each voucher.</dd>
+    <dt>Find it</dt><dd>Sales &rarr; Payments. Tab <b>Payment rows</b> for payments per invoice; tab <b>Vouchers</b> for payment and receipt vouchers.</dd>
+    <dt>How to use</dt><dd>Search by party, reference or voucher number; filter by type (Received / Paid out), document link and dates; press Apply.</dd>
+    <dt>You enter</dt><dd>Nothing. Read-only. Recording a new receipt or payment, or creating a new voucher, is <b>not done here yet</b>.</dd>
+    <dt>Linked to</dt><dd>The Document column opens the invoice the payment settled. The same money appears in Receipts and in the cash or bank account in Daily Move.</dd>
+    <dt>Effect on reports</dt><dd>Payments reduce the customer or supplier balance in the statements. 2,923 payments and 4,225 vouchers are stored.</dd></dl></div>
+  <figure style="width:38%;margin-left:auto;margin-right:auto"><img src="guide-img/payments.jpg" alt="Payments"><figcaption>Screen: Sales &rarr; Payments. "Received" and "Paid out" show the direction of the money.</figcaption></figure>
+
+  <div class="mod"><h3>Bank and cash accounts <span class="tag ok">Ready</span> to view</h3>
+    <dl><dt>Today</dt><dd>Cash boxes and bank accounts are accounts in the Chart of Accounts. There is no separate bank screen.</dd>
+    <dt>How to review</dt><dd>Account Balances for the balance; Daily Move sorted by account for the movements; Cash Receipts for cash received.</dd></dl></div>
+
+  <div class="mod"><h3>VAT Report <span class="ar">تقرير ضريبة القيمة المضافة</span> <span class="tag warn">Review first</span></h3>
+    <dl><dt>Used for</dt><dd>Output VAT from sales and input VAT from purchases, with the net VAT for the period.</dd>
+    <dt>Find it</dt><dd>Accounting System &rarr; VAT Report. It needs about 8 seconds to load.</dd>
+    <dt>How to use</dt><dd>Choose month and year or a date range; read the five totals; Print or Download PDF.</dd>
+    <dt>Data comes from</dt><dd>The imported sales and purchase invoices (about 2,900 documents).</dd>
+    <dt>Limit</dt><dd>Use it to review and compare. The Chief Accountant confirms the figures before any VAT return.</dd></dl></div>
+
+  <div class="mod"><h3>Attachments <span class="tag warn">Archive only</span></h3>
+    <dl><dt>Today</dt><dd>The 1,768 files attached in SmartLife are kept in a verified company archive, filed by document. They cannot be opened from the application screens.</dd>
+    <dt>How to get one</dt><dd>Ask the system administrator and give the invoice, voucher or journal number.</dd></dl></div>
+
+  <div class="mod"><h3>Settings and user management <span class="tag ok">Ready</span> (administrators)</h3>
+    <dl><dt>Users</dt><dd>Add a user, approve access to Accounting, choose the role.</dd>
+    <dt>Users &amp; Permissions</dt><dd>Give one user a different level for one module. Every change is recorded in the audit log.</dd>
+    <dt>Accounting Setup</dt><dd>The accountant's preparation for the cutover: account types, posting accounts, tax codes, periods, opening balances.</dd>
+    <dt>Integrations / Data Import</dt><dd>ZATCA settings (test environment) and import of SmartLife payment history.</dd></dl></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 10 of 21</span></div>
+</section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>4 &middot; Accounting workflow and data integration</span></div>
+  <h1><span class="num">4</span>Accounting workflow and data integration</h1>
+
+  <h2>Today: from SmartLife to your reports (all automatic)</h2>
+  <div class="dia">
+    <div class="drow">
+      <div class="dbox src"><b>SmartLife documents</b>Sales and purchase invoices, customers, suppliers, products</div>
+      <div class="darr">&#8594;<small>every 30 min</small></div>
+      <div class="dbox app"><b>Sales &amp; Purchase Invoices</b>Customers, Suppliers</div>
+      <div class="darr">&#8594;</div>
+      <div class="dbox rep"><b>Statements, VAT Report</b>Dashboard totals</div>
+    </div>
+    <div class="drow" style="margin-top:2.5mm">
+      <div class="dbox src"><b>SmartLife ledger</b>Journal entries, account balances</div>
+      <div class="darr">&#8594;<small>every 30 min</small></div>
+      <div class="dbox app"><b>Daily Move, Receipts</b>Chart of Accounts, Balances</div>
+      <div class="darr">&#8594;</div>
+      <div class="dbox rep"><b>Trial Balance</b>Income Statement, Financial Position, Cash Flow</div>
+    </div>
+    <div class="drow" style="margin-top:2.5mm">
+      <div class="dbox src"><b>SmartLife payments and vouchers</b></div>
+      <div class="darr">&#8594;<small>08:00 and 20:00</small></div>
+      <div class="dbox app"><b>Payments</b>Payment rows, Vouchers</div>
+      <div class="darr">&#8594;</div>
+      <div class="dbox rep"><b>Customer and Supplier Statements</b></div>
+    </div>
   </div>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 6 of 13</span></div>
+
+  <h2>Which report uses which data</h2>
+  <table>
+    <tr><th style="width:44mm">Connection</th><th>How it works in the software today</th><th style="width:27mm">Type</th></tr>
+    <tr><td><b>Sales &rarr; Accounting</b></td><td>Each imported sales invoice has its journal entry in the ledger. The invoice list and Daily Move show the two sides of the same sale.</td><td>Automatic copy</td></tr>
+    <tr><td><b>Purchases &rarr; Accounting</b></td><td>The same for supplier invoices: invoice in Purchase Invoices, entry in Daily Move.</td><td>Automatic copy</td></tr>
+    <tr><td><b>Customers &rarr; Receivables</b></td><td>Customer Statement = that customer's invoices less payments. The receivable accounts in the Trial Balance carry the same amounts from the ledger.</td><td>Automatic</td></tr>
+    <tr><td><b>Suppliers &rarr; Payables</b></td><td>Supplier Statement = invoices less payments; payable accounts in the Trial Balance.</td><td>Automatic</td></tr>
+    <tr><td><b>Payments &harr; vouchers</b></td><td>A payment row is linked to its invoice and to its voucher number. A voucher keyed by hand can pay several invoices.</td><td>Automatic link</td></tr>
+    <tr><td><b>Cash and bank</b></td><td>Every voucher has a journal entry that debits or credits a cash or bank account. Read it in Daily Move.</td><td>Automatic copy</td></tr>
+    <tr><td><b>Journal &rarr; General Ledger</b></td><td>Daily Move lists the lines; Account Balances and the Trial Balance add them up per account.</td><td>Automatic</td></tr>
+    <tr><td><b>Inventory &rarr; Accounting</b></td><td>Product lists and balances are shown for reference. Stock movements do not create journal entries in Accounting.</td><td>Reference only</td></tr>
+    <tr><td><b>VAT &rarr; reporting</b></td><td>The VAT Report adds the VAT of the imported sales and purchase invoices for the period.</td><td>Automatic</td></tr>
+  </table>
+  <div class="box warnb"><b class="t">Two views of receivables and payables</b>
+  The statements are built from documents and payments; the Trial Balance is built from the ledger. Today the two views do not give the same totals. The difference is known and is with the Chief Accountant. Report further differences you find, with the customer or supplier name and the amount.</div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 11 of 21</span></div>
 </section>
 
-<!-- 7 modules II -->
+
+
 <section class="page">
-  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>3 &middot; Accounting modules</span></div>
-  <h2 style="margin-top:5mm">Sales, purchasing and payments</h2>
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>4 &middot; Accounting workflow and data integration</span></div>
+  <h2 style="margin-top:5mm">After the cutover: how one transaction will move <span class="tag no">Not active yet</span></h2>
+  <p>This is built and tested, but switched off. It is shown so that you know what to expect. Nothing on this page should be done in production today.</p>
+
+  <div class="dia">
+    <div class="drow">
+      <div class="dbox man"><b>1. Enter</b>You create the sales invoice: customer, lines, tax. It is a draft.</div>
+      <div class="darr">&#8594;<small>manual</small></div>
+      <div class="dbox man"><b>2. Post</b>An authorised user presses Post. The number is issued.</div>
+      <div class="darr">&#8594;<small>automatic</small></div>
+      <div class="dbox app"><b>3. Journal entry</b>Debit customer; credit sales and output VAT.</div>
+      <div class="darr">&#8594;<small>automatic</small></div>
+      <div class="dbox rep"><b>4. Reports</b>Ledger, Trial Balance, statements, VAT.</div>
+    </div>
+  </div>
   <table>
-    <tr><th style="width:44mm">Module</th><th>Purpose and basic use</th><th style="width:31mm">Status</th></tr>
-    <tr><td><b>Sales Invoices</b><br><span class="ar">فواتير المبيعات</span></td><td>All sales invoices copied from SmartLife, with their line items. Search by number or customer; filter by status, source and date. Open an invoice to see lines, payments and the printable document.</td><td><span class="tag ok">Ready</span> to view</td></tr>
-    <tr><td><b>Purchase Invoices</b><br><span class="ar">فواتير المشتريات</span></td><td>The same for supplier invoices.</td><td><span class="tag ok">Ready</span> to view</td></tr>
-    <tr><td><b>New invoice</b> (sales or purchase)</td><td>The "+ New" button saves a <b>draft only</b>. Posting is switched off, so a draft does not change any balance.</td><td><span class="tag no">Not yet</span></td></tr>
-    <tr><td><b>Payments</b><br><span class="ar">المدفوعات</span></td><td>SmartLife payment history, read-only. Two tabs: <b>Payment rows</b> (each payment against an invoice) and <b>Vouchers</b> (payment vouchers <span class="ar">سندات الصرف</span> and receipt vouchers <span class="ar">سندات القبض</span>). Search by party, reference or voucher number; filter by type, document link and dates.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Customers / Suppliers</b><br><span class="ar">العملاء / الموردون</span></td><td>The customer and supplier lists from SmartLife.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Customer / Supplier Statements</b><br><span class="ar">كشوف الحسابات</span></td><td>Choose a customer or supplier to see invoices, returns, credit and debit notes, payments and refunds with a running balance.</td><td><span class="tag ok">Ready</span></td></tr>
-    <tr><td><b>Purchase Requests</b><br><span class="ar">طلبات الشراء</span></td><td>Our own internal list of requested materials. It is separate from SmartLife and from purchase invoices.</td><td><span class="tag ok">Ready</span></td></tr>
+    <tr><th style="width:38mm">Transaction</th><th>You do (manual)</th><th>The software does (automatic)</th></tr>
+    <tr><td><b>Sales invoice</b></td><td>Enter and post the invoice.</td><td>Debit the customer's receivable; credit sales; credit output VAT. Customer statement and VAT update.</td></tr>
+    <tr><td><b>Customer receipt</b></td><td>Record the payment on the invoice: date, amount, cash or bank.</td><td>Debit cash or bank; credit the customer. A receipt voucher can be printed. The invoice becomes Paid or Partially Paid.</td></tr>
+    <tr><td><b>Purchase invoice</b></td><td>Enter and post the supplier invoice.</td><td>Debit purchases or expense and input VAT; credit the supplier's payable.</td></tr>
+    <tr><td><b>Supplier payment</b></td><td>Record the payment on the bill.</td><td>Debit the supplier; credit cash or bank. A payment voucher can be printed.</td></tr>
+    <tr><td><b>Credit or debit note</b></td><td>Create it from the original document and post it.</td><td>Reverses the right part of the sale or purchase and its VAT.</td></tr>
+    <tr><td><b>Journal entry</b></td><td>Enter balanced debit and credit lines, then post.</td><td>Lines go to the General Ledger and the Trial Balance.</td></tr>
   </table>
 
-  <figure style="width:44%;margin-left:auto;margin-right:auto"><img src="guide-img/payments.jpg" alt="Payments"><figcaption>Payments. "Received" and "Paid out" show the direction. The Document column links to the invoice the payment belongs to.</figcaption></figure>
-
-  <h2>Inventory lists and setup screens</h2>
-  <table>
-    <tr><th style="width:44mm">Module</th><th>Purpose</th><th style="width:31mm">Status</th></tr>
-    <tr><td><b>Inventory, Product Balances, Products, Categories, Brands, Units, Warehouses, Tax</b></td><td>Reference lists copied from SmartLife, for looking up items and quantities. Stock work is done in the separate Inventory application.</td><td><span class="tag ok">Ready</span> to view</td></tr>
-    <tr><td><b>Accounting Setup</b> (administrators)</td><td>Where the accountant prepares the cutover: account types, posting accounts, tax codes, periods, opening balances and the proving trial balance.</td><td><span class="tag warn">In progress</span></td></tr>
-    <tr><td><b>Data Import</b> (administrators)</td><td>Imports SmartLife payment history files. Used by the administrator only.</td><td><span class="tag ok">Ready</span></td></tr>
-  </table>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 7 of 13</span></div>
+  <h2>Historical records and new records will sit side by side</h2>
+  <div class="dia">
+    <div class="drow">
+      <div class="dbox src"><b>Before the cutover date</b>Imported SmartLife records. Read-only for ever.</div>
+      <div class="darr">+</div>
+      <div class="dbox app"><b>From the cutover date</b>Documents entered and posted in Alfarooque Accounting.</div>
+      <div class="darr">&#8594;</div>
+      <div class="dbox rep"><b>One set of reports</b>Totals use the imported records before the date and our own from it, so nothing is counted twice.</div>
+    </div>
+  </div>
+  <div class="box"><b class="t">What must be agreed first</b>
+  An opening-balance entry on the cutover date carries SmartLife's closing balances into our own books. Account types, posting accounts, periods and the date are decided by the Chief Accountant and approved by management. E-invoices to customers also need the ZATCA onboarding.</div>
+  <div class="box nob"><b class="t">Until then</b>The Post button stays switched off. A draft you save has no effect on any balance or report.</div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 12 of 21</span></div>
 </section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>5 &middot; Accounting guidance and reports</span></div>
+  <h1><span class="num">5</span>Accounting guidance and reports</h1>
+
+  <h2>Debit and credit: the rule the software follows</h2>
+  <div class="cols">
+    <table style="margin-top:0">
+      <tr><th>Account type</th><th>Increases with</th><th>Normal balance</th></tr>
+      <tr><td>Assets (cash, bank, receivables, stock, fixed assets)</td><td>Debit</td><td>Debit</td></tr>
+      <tr><td>Expenses and purchases</td><td>Debit</td><td>Debit</td></tr>
+      <tr><td>Liabilities (payables, VAT due, loans)</td><td>Credit</td><td>Credit</td></tr>
+      <tr><td>Equity</td><td>Credit</td><td>Credit</td></tr>
+      <tr><td>Revenue (sales, other income)</td><td>Credit</td><td>Credit</td></tr>
+    </table>
+    <div>
+      <div class="box" style="margin-top:0"><b class="t">Every entry balances</b>Total debit of an entry equals its total credit. In Daily Move the "Net (debit &minus; credit)" card for a period must be zero.</div>
+      <p><b>Example, cash sale with VAT:</b> debit Cash 115; credit Sales 100; credit Output VAT 15.</p>
+      <p><b>Example, supplier invoice:</b> debit Purchases 100; debit Input VAT 15; credit Supplier 115.</p>
+    </div>
+  </div>
+
+  <h2>Daily work at this stage, task by task</h2>
+  <table>
+    <tr><th style="width:44mm">Task</th><th>What to do in Alfarooque Accounting today</th></tr>
+    <tr><td><b>Recording daily transactions</b></td><td>Not in this software yet. Follow the current instruction from the Chief Accountant on where transactions are recorded. Here you verify them after the automatic copy.</td></tr>
+    <tr><td><b>Creating invoices</b></td><td>Only drafts can be saved. Use drafts for practice; they have no accounting effect and can be deleted.</td></tr>
+    <tr><td><b>Customer receipts</b></td><td>Review in Sales &rarr; Payments (type "Received") and in Accounting System &rarr; Receipts.</td></tr>
+    <tr><td><b>Supplier payments</b></td><td>Review in Sales &rarr; Payments (type "Paid out") and in the Vouchers tab.</td></tr>
+    <tr><td><b>Payment and receipt vouchers</b></td><td>Find, open and print existing vouchers. New vouchers are not created here yet.</td></tr>
+    <tr><td><b>Journal entries</b></td><td>Read them in Daily Move. New entries are not entered here yet.</td></tr>
+    <tr><td><b>Outstanding payments</b></td><td>Invoice lists: filter by status (for example unpaid or partially paid). Statements: the running balance per customer or supplier.</td></tr>
+  </table>
+
+  <h2>How to verify a transaction and spot a discrepancy</h2>
+  <div class="flow">
+    <div class="step"><b>1. Document</b>Find the invoice or voucher by number. Compare party, date, amount and VAT with the paper.</div>
+    <div class="arrow">&#8594;</div>
+    <div class="step"><b>2. Payment</b>Open its payments. Does paid plus balance equal the invoice total?</div>
+    <div class="arrow">&#8594;</div>
+    <div class="step"><b>3. Ledger</b>Find the entry in Daily Move by reference. Are the accounts right and does it balance?</div>
+    <div class="arrow">&#8594;</div>
+    <div class="step"><b>4. Statement</b>Does the customer or supplier statement show it once, on the right date?</div>
+  </div>
+  <p>Signs of a discrepancy: an amount that differs from the paper; a payment with no document link; the same payment twice; a customer balance that differs between the statement and the ledger account; a period where debit and credit totals differ. Write down the number and report it. Do not correct it.</p>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 13 of 21</span></div>
+</section>
+
 
 <!-- 8 daily workflow -->
 <section class="page">
-  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>4 &middot; Daily accounting workflow</span></div>
-  <h1><span class="num">4</span>Daily accounting workflow</h1>
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>5 &middot; Accounting guidance and reports</span></div>
+  <h2 style="margin-top:5mm">The daily verification routine</h2>
 
   <div class="flow">
     <div class="step"><b>1. Sign in</b>Check the "last successful sync" time on the screen. It should be recent.</div>
@@ -356,13 +672,14 @@
 
   <h2>Reviewing and verifying entries</h2>
   <p>Open <b>Daily Move</b>, choose the period, and check that total debit equals total credit (the "Net" card shows the difference). Open the entry number to read all lines of one entry.</p>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 8 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 14 of 21</span></div>
 </section>
+
 
 <!-- 9 reports -->
 <section class="page">
-  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>5 &middot; Financial reports</span></div>
-  <h1><span class="num">5</span>Financial reports</h1>
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>5 &middot; Accounting guidance and reports</span></div>
+  <h2 style="margin-top:5mm">Financial reports: what is available and ready</h2>
   <p>All reports below show <b>SmartLife data as last synchronized</b>. They are for review and comparison at this stage.</p>
   <table>
     <tr><th style="width:42mm">Report</th><th>What it shows and where</th><th style="width:27mm">Status</th></tr>
@@ -371,7 +688,7 @@
     <tr><td><b>Financial Position</b><br><span class="ar">المركز المالي</span></td><td>Assets, liabilities and equity from account balances. Current snapshot only: a past date or a single branch cannot be chosen yet.</td><td><span class="tag warn">Review first</span></td></tr>
     <tr><td><b>Income Statement</b><br><span class="ar">قائمة الدخل</span></td><td>Sales, cost of sales, expenses and income. Current snapshot only; no comparison with the previous year yet.</td><td><span class="tag warn">Review first</span></td></tr>
     <tr><td><b>Cash Flow Statement</b><br><span class="ar">قائمة التدفقات النقدية</span></td><td>Operating, investing and financing activities from synchronized data. Figures must be reviewed by the accountant before use.</td><td><span class="tag warn">Review first</span></td></tr>
-    <tr><td><b>VAT Report</b><br><span class="ar">تقرير ضريبة القيمة المضافة</span></td><td>The screen opens but currently shows "Data unavailable" with zero totals. Do not use it for VAT returns.</td><td><span class="tag no">Not yet</span></td></tr>
+    <tr><td><b>VAT Report</b><br><span class="ar">تقرير ضريبة القيمة المضافة</span></td><td>Accounting System &rarr; VAT Report. Sales, sales VAT, purchases, purchase VAT and net VAT for a month, a year or a date range, with one line per document. Takes about 8 seconds to load. Confirm with the Chief Accountant before a VAT return.</td><td><span class="tag warn">Review first</span></td></tr>
     <tr><td><b>Customer and Supplier Statements</b></td><td>Sales &rarr; Customer Statements; Purchasing &rarr; Supplier Statements. Running balance per party.</td><td><span class="tag ok">Ready</span></td></tr>
     <tr><td><b>Account Balances, Cost Centers</b></td><td>Balance per account and the cost centre list.</td><td><span class="tag ok">Ready</span></td></tr>
     <tr><td><b>Books Reports</b><br><span class="ar">تقارير الدفاتر</span></td><td>Reports of the books kept in Alfarooque Accounting itself: trial balance, general ledger, income statement and financial position, cash flow, receivables and payables aging, VAT against the ledger, cost centres, inventory value. They are empty until books are kept here.</td><td><span class="tag no">After cutover</span></td></tr>
@@ -384,13 +701,51 @@
     <b class="t">Before you give a report to anyone outside the accounting team</b>
     Check the "last successful sync" time, state that the figures come from SmartLife data, and have the Chief Accountant confirm them. Official statements and VAT returns are not issued from this software yet.
   </div>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 9 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 15 of 21</span></div>
+</section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>5 &middot; Accounting guidance and reports</span></div>
+  <h2 style="margin-top:5mm">Reconciliation</h2>
+  <table>
+    <tr><th style="width:40mm">What to reconcile</th><th>Compare this screen</th><th>With</th></tr>
+    <tr><td><b>Bank accounts</b></td><td>The bank account in Account Balances and its lines in Daily Move for the month.</td><td>The bank statement. List items in one and not in the other.</td></tr>
+    <tr><td><b>Cash boxes</b></td><td>The cash account balance; Cash Receipts for the month.</td><td>The physical cash count sheet.</td></tr>
+    <tr><td><b>Customers</b></td><td>Customer Statement closing balance.</td><td>The customer's receivable account in the Trial Balance, and the customer's own confirmation where available.</td></tr>
+    <tr><td><b>Suppliers</b></td><td>Supplier Statement closing balance.</td><td>The supplier's payable account, and the supplier's statement.</td></tr>
+    <tr><td><b>VAT</b></td><td>VAT Report totals for the period.</td><td>The VAT accounts in the Trial Balance for the same period.</td></tr>
+    <tr><td><b>Whole ledger</b></td><td>Trial Balance: total debit equals total credit.</td><td>SmartLife's own trial balance for the same date, while it is available.</td></tr>
+  </table>
+
+  <h2>Month-end procedure</h2>
+  <div class="cols">
+    <ol>
+      <li>Confirm that all documents of the month are present: check the last invoice and voucher numbers against your paper file.</li>
+      <li>Reconcile each bank account and cash box.</li>
+      <li>Print customer and supplier statements for the main accounts; follow up overdue balances.</li>
+      <li>Print the VAT Report for the month and compare with the VAT accounts.</li>
+    </ol>
+    <ol start="5">
+      <li>Download the Trial Balance (PDF and Excel) for the period and keep it in the month file.</li>
+      <li>Read the Income Statement and Financial Position; note any account that moved unexpectedly.</li>
+      <li>Give the list of differences and open items to the Chief Accountant.</li>
+      <li>Keep the signed month-end file as you do today.</li>
+    </ol>
+  </div>
+  <div class="box warnb"><b class="t">Closing a period</b>
+  Closing or locking a financial period is part of our own books and is not active before the cutover. At this stage month end is a review, not a closing in the software.</div>
+
+  <h2>The loaded VAT Report</h2>
+  <figure style="width:58%;margin-left:auto;margin-right:auto"><img src="guide-img/vat.jpg" alt="VAT Report"><figcaption>Screen: Accounting System &rarr; VAT Report. Five totals at the top; one line per sales or purchase document below. Amounts are masked.</figcaption></figure>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 16 of 21</span></div>
 </section>
 
 <!-- 10 smartlife history -->
 <section class="page">
-  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>6 &middot; SmartLife historical data</span></div>
-  <h1><span class="num">6</span>SmartLife historical data</h1>
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>6 &middot; SmartLife migration and historical data</span></div>
+  <h1><span class="num">6</span>SmartLife migration and historical data</h1>
   <p class="lead">Our SmartLife history is preserved in three layers: inside the application, in a verified archive, and in off-database backups.</p>
 
   <h2>Historical records preserved (as of 14 December 2026)</h2>
@@ -428,7 +783,44 @@
     <li>If SmartLife stops returning a record, our stored copy is <b>kept</b> and listed for review. It is never removed automatically.</li>
     <li>One attachment could not be saved because the file is missing on SmartLife's own server (journal entry 2612, the equipment valuation report of August 2023). It must come from the company's own copy.</li>
   </ul>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 10 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 17 of 21</span></div>
+</section>
+
+
+
+<section class="page">
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>6 &middot; SmartLife migration and historical data</span></div>
+  <h2 style="margin-top:5mm">How to open a historical record</h2>
+  <p>Historical records are opened from the normal menus: invoices under Sales and Purchasing, payments and vouchers under Sales &rarr; Payments, journal entries in Daily Move, and each party&#39;s history in the statements. The table "Where do I find it?" in section 9 lists each case. Attachments come from the company archive through the system administrator.</p>
+
+  <h2>Imported historical records and new Alfarooque records</h2>
+  <table>
+    <tr><th style="width:38mm"></th><th>Imported from SmartLife</th><th>Created in Alfarooque Accounting</th></tr>
+    <tr><td><b>How it is marked</b></td><td>Source "SmartLife"</td><td>Source "Alfarooque" (also shown as "Native")</td></tr>
+    <tr><td><b>Can it be changed?</b></td><td>No. Read-only for every user.</td><td>A draft can be edited or deleted. A posted document is corrected by a credit or debit note or a reversal, never by overwriting.</td></tr>
+    <tr><td><b>Counted in totals?</b></td><td>Yes, today.</td><td>Not until a cutover date is approved.</td></tr>
+    <tr><td><b>Numbering</b></td><td>Keeps its SmartLife number.</td><td>Receives our own number when posted. The first number will be set to follow SmartLife's last.</td></tr>
+  </table>
+
+  <h2>What happens when SmartLife access ends</h2>
+  <ul>
+    <li>SmartLife access is expected to end around 19 December 2026. The automatic copies keep running until SmartLife actually refuses access, then stop by themselves.</li>
+    <li>Everything already copied <b>stays</b> in Alfarooque Accounting and in the archive. The screens and reports described in this guide keep working without SmartLife.</li>
+    <li>From that moment the historical data no longer changes. The "last successful sync" time will stay at the last copy; that is expected.</li>
+    <li>A final complete capture and backup is scheduled for 18 December 2026.</li>
+  </ul>
+
+  <h2>Open accounting points (for the Chief Accountant)</h2>
+  <table>
+    <tr><th style="width:56mm">Point</th><th>Status</th></tr>
+    <tr><td>Four payments changed or re-entered in SmartLife</td><td>Old and new versions are both stored; two amounts appear twice. Decision needed on which to keep as current.</td></tr>
+    <tr><td>Receivables and payables: documents against ledger</td><td>The two views give different totals. To be explained before opening balances are agreed.</td></tr>
+    <tr><td>264 accounts without an account type</td><td>Types are never guessed by the software. The accountant sets them in Accounting Setup.</td></tr>
+    <tr><td>Draft entries in SmartLife</td><td>12 SmartLife entries were drafts and are kept out of balances. To be re-checked before access ends.</td></tr>
+    <tr><td>One missing attachment</td><td>Journal entry 2612 (equipment valuation report, August 2023): file missing on SmartLife's server.</td></tr>
+  </table>
+  <div class="box nob"><b class="t">For all staff</b>These points are recorded and waiting for a decision. Do not adjust, delete or re-enter anything to "fix" them.</div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 18 of 21</span></div>
 </section>
 
 <!-- 11 security + responsibilities -->
@@ -480,13 +872,14 @@
     <b class="t">During this stage your feedback is part of the work</b>
     If a figure, a name or a report layout looks wrong or unclear, report it. The checks you make now decide when the cutover can be approved.
   </div>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 11 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 19 of 21</span></div>
 </section>
+
 
 <!-- 12 quick start -->
 <section class="page">
-  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>9 &middot; Quick-start reference</span></div>
-  <h1><span class="num">9</span>Quick-start reference</h1>
+  <div class="hdr"><span>Alfarooque Accounting &middot; Software Introduction &amp; User Guide</span><span>9 &middot; Daily checklist and quick reference</span></div>
+  <h1><span class="num">9</span>Daily accounting checklist and quick reference</h1>
   <div class="cols">
     <div>
       <h2>Daily checklist</h2>
@@ -496,14 +889,13 @@
         <li>Open Sales Invoices and Purchase Invoices; check today's documents against the papers.</li>
         <li>Open Payments; check today's received and paid-out rows and their vouchers.</li>
         <li>Open Daily Move for today; confirm total debit equals total credit.</li>
-        <li>Note any difference with the document number and report it.</li>
-        <li>Log out.</li>
+        <li>Check the cash and bank account balances against today's cash sheet and bank movements.</li>
+        <li>Note any difference with the document number, report it, then log out.</li>
       </ul>
       <h2>Weekly and month end</h2>
       <ul class="check">
         <li>Trial Balance: download the PDF and keep it with the week's file.</li>
         <li>Customer and supplier statements for the main accounts.</li>
-        <li>Month end: compare cash and bank balances with statements.</li>
       </ul>
     </div>
     <div>
@@ -517,9 +909,7 @@
         <tr><td>What a customer owes</td><td>Sales &rarr; Customer Statements</td></tr>
         <tr><td>What we owe a supplier</td><td>Purchasing &rarr; Supplier Statements</td></tr>
         <tr><td>A sales invoice</td><td>Sales &rarr; Sales Invoices</td></tr>
-        <tr><td>A supplier invoice</td><td>Purchasing &rarr; Purchase Invoices</td></tr>
         <tr><td>Trial balance</td><td>Accounting System &rarr; Trial Balance</td></tr>
-        <tr><td>Arabic screens</td><td>The <span class="ar">ع</span> button, top right</td></tr>
       </table>
     </div>
   </div>
@@ -532,7 +922,7 @@
     </div>
     <div class="box nob" style="margin:0">
       <b class="t">Do not</b>
-      Share a one-time code &middot; record official transactions here before the cutover is announced &middot; treat a draft as a posted document &middot; use the VAT report for a return &middot; try to fix a historical record yourself.
+      Share a one-time code &middot; record official transactions here before the cutover is announced &middot; treat a draft as a posted document &middot; file a VAT return without the Chief Accountant's confirmation &middot; try to fix a historical record yourself.
     </div>
   </div>
 
@@ -543,8 +933,9 @@
     <tr><td>A figure looks wrong, or an accounting treatment is unclear</td><td>The Chief Accountant</td></tr>
     <tr><td>I need a historical attachment from SmartLife</td><td>The system administrator, with the document number</td></tr>
   </table>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 12 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 20 of 21</span></div>
 </section>
+
 
 <!-- 13 readiness -->
 <section class="page">
@@ -569,13 +960,13 @@
       <h2>Available with a stated limit</h2>
       <ul>
         <li>Income Statement and Financial Position: current snapshot only, no previous-year comparison, no branch filter</li>
-        <li>Cash Flow Statement: figures need the accountant's review</li>
+        <li>Cash Flow Statement: some lines show N/A where no source exists; needs the accountant's review</li>
+        <li>VAT Report: for review; confirm before any VAT return</li>
         <li>Daily Move for a full year: about 25 seconds to load</li>
         <li>New sales and purchase invoices: drafts only</li>
       </ul>
       <h2>Not available yet</h2>
       <ul>
-        <li>VAT Report (shows "Data unavailable")</li>
         <li>Posting invoices, recording payments and entering journal entries in our own books</li>
         <li>Books Reports with our own data (empty until cutover)</li>
         <li>Viewing SmartLife attachments inside the application</li>
@@ -589,14 +980,14 @@
     <tr><td><b>Financial cutover</b></td><td>Account types for 264 accounts, the posting accounts (sales, VAT, receivables, purchases, payables, inventory, cash, bank), financial periods, opening balances agreed with SmartLife's trial balance, and an approved cutover date.</td><td>Chief Accountant and management</td></tr>
     <tr><td><b>ZATCA e-invoicing (production)</b></td><td>Company national address and commercial registration, device registration and the compliance checks on the ZATCA portal. The software has passed the official validation tests in the test environment; production issuing is switched off.</td><td>Owner and Chief Accountant</td></tr>
   </table>
-  <figure style="width:34%;margin-left:auto;margin-right:auto"><img src="guide-img/setup.jpg" alt="Accounting setup"><figcaption>Accounting Setup (administrators) lists each open decision. The software takes none of them by itself.</figcaption></figure>
 
   <div class="box nob">
     <b class="t">Until both steps are complete and announced</b>
     Use Alfarooque Accounting to view, check, compare and print. Do not issue tax invoices from it, do not post transactions in it, and do not use its figures for official filings.
   </div>
-  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 13 of 13</span></div>
+  <div class="ftr"><span>Internal &middot; Accounting team</span><span>Page 21 of 21</span></div>
 </section>
+
 
 </body>
 </html>

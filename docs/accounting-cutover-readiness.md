@@ -670,7 +670,7 @@ hour and compare stored counts with SmartLife's totals.
 
 ## 11. Staff introduction (2026-12-14)
 
-**Guide.** `docs/Alfarooque_Accounting_Software_Introduction_User_Guide.pdf` (13 pages, A4) introduces the
+**Guide.** `docs/Alfarooque_Accounting_Software_Introduction_User_Guide.pdf` (21 pages, A4, edition 2) introduces the
 application to the accounting team. It was written from the live application on 2026-12-14; its screenshots have
 amounts, numbers and names masked. Source: `docs/Alfarooque_Accounting_Software_Introduction_User_Guide.source.html`
 with images in `docs/guide-img/`; rebuild with headless Chrome (`--print-to-pdf --no-pdf-header-footer`).
@@ -681,9 +681,18 @@ Position, Income Statement, Cash Flow Statement, Cost Centers, Customer Statemen
 Requests, Books Reports, Accounting Setup, Data Import, Users, Users & Permissions, Login.
 
 **Findings to resolve before staff rely on them.**
-- VAT Report (`/vat`) shows "Data unavailable" and zero totals. The guide marks it "Not yet".
+- VAT Report (`/vat`): corrected the same day. The report was never empty; its data (2,900 documents) takes about 8
+  seconds to arrive and the page showed "Data unavailable" meanwhile. Cause: `lib/useLiveData.js` never returned the
+  `loading` flag that ten pages read, so their "Loading" states never showed. Fixed in commit 334069a (CI green),
+  deployed to production at 13:33 Saudi time and verified there: VAT shows "Loading" then "Synchronized snapshot"
+  with rows; Dashboard, Income Statement and Trial Balance load as before. The guide marks VAT "Review first".
 - `/journal-entries` and `/expenses` redirect to Sales Invoices; native journal entry is not open to users.
 - The products module of the SmartLife sync fails (`products:endpoint_or_version_mismatch`), so a run started from
   the open application ends "partial" (1 failed of 5,465 records at 12:41 Saudi time). Scheduled runs earlier the
   same day succeeded. Accounting documents and the ledger are not affected.
 - Income Statement and Financial Position offer the current snapshot only (no previous year, no branch).
+
+**Edition 2 of the guide (same day).** Adds the ERP family and application addresses, a module-by-module guide,
+data-flow and integration diagrams (today, and after the cutover, marked not active), accounting guidance,
+reconciliation and month-end procedure, and a second SmartLife page. Built by `compose.js` from the first edition
+and two fragment files; the composed source is the `.source.html` beside the PDF.
