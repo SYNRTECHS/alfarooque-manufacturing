@@ -115,3 +115,11 @@ test('a name or a valid email is required before anything is written', async () 
   assert.equal((await h.POST(req({ full_name: 'No Mail', email: 'not-an-email' }))).status, 400);
   assert.equal(db.tables.platform_users.length, 1);
 });
+
+test('an access list with an empty entry does not crash Add User: the valid entries are granted', async () => {
+  const { db, h } = setup('accounting');
+  const res = await h.POST(req({ full_name: 'Null Entry', email: 'nullentry@x.test', app_access: [null, 'crm', { app_id: 'crm', role: 'sales' }] }));
+  const body = await res.json();
+  assert.equal(res.status, 201, body.error);
+  assert.deepEqual(db.tables.app_permissions.filter(g => g.user_id === body.user.id).map(g => [g.app_id, g.app_role]), [['crm', 'sales']]);
+});

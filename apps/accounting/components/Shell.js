@@ -97,16 +97,19 @@ const NAV_GROUPS = [
   /* One page per document type: native Alfarooque documents and imported SmartLife history in a single server-paged
      list (components/DocumentRegisterList.js). Each row shows its source. The old /invoices, /bills,
      /smartlife/sales-invoices and /smartlife/purchases list URLs redirect here (middleware.js). */
+  /* Customers and Suppliers open the editable master (components/PartyMasterList.js: public.customers and
+     qt_suppliers, the rows QuotePro and Projects use). The read-only SmartLife lists stay at /smartlife/customers and
+     /smartlife/suppliers and are linked from those pages as "History from SmartLife". */
   { group: 'Sales', groupAr: 'المبيعات', items: [
     { href: '/sales-invoices', label: 'Sales Invoices', labelAr: 'فواتير المبيعات', icon: 'invoice' },
-    { href: '/smartlife/customers', label: 'Customers', labelAr: 'العملاء', icon: 'users' },
+    { href: '/customers', label: 'Customers', labelAr: 'العملاء', icon: 'users' },
     { href: '/smartlife/customers/statement', label: 'Customer Statements', labelAr: 'كشوف حسابات العملاء', icon: 'ledger' },
     { href: '/smartlife/payments', label: 'Payments', labelAr: 'المدفوعات', icon: 'card-pay' },
   ] },
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
     { href: '/purchase-invoices', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
-    { href: '/smartlife/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
+    { href: '/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
     { href: '/smartlife/suppliers/statement', label: 'Supplier Statements', labelAr: 'كشوف حسابات الموردين', icon: 'ledger' },
   ] },
   { group: 'Inventory', groupAr: 'المخزون', items: [

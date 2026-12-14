@@ -37,3 +37,12 @@ test('Full Access is module-scoped and does not grant Users administration', asy
 test('Admin retains every action', async () => {
   for (const action of ['view', 'add', 'edit', 'delete']) assert.equal((await authorizeAction(db({}), { sub: 'a', role: 'admin' }, 'crm', 'contacts', action)).allowed, true);
 });
+
+test('a deactivated or unapproved administrator loses every action at once, not when the session expires', async () => {
+  const session = { sub: 'a', role: 'admin' };
+  assert.equal((await authorizeAction(db({}), session, 'accounting', 'sales-invoices', 'post')).allowed, true);
+  for (const user of [{ is_active: false, is_approved: true }, { is_active: true, is_approved: false }]) {
+    for (const action of ['view', 'add', 'edit', 'delete']) assert.equal((await authorizeAction(db({ user }), session, 'accounting', 'sales-invoices', action)).allowed, false);
+  }
+  assert.equal((await authorizeAction(db({ user: null }), session, 'accounting', 'sales-invoices', 'post')).allowed, true);
+});

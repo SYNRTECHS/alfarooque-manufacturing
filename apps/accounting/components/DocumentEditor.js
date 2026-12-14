@@ -3,8 +3,11 @@
 /* Full-page editor for a native sales invoice or purchase invoice (create, or edit a draft with ?edit=<id>).
    It replaces the small "New Invoice" / "New Bill" popups. It writes through the same routes as before
    (/api/invoices, /api/bills): totals, numbering, posting rules and idempotency stay in the database functions.
-   Customers, suppliers and catalogue items are looked up in the stored master data; free text is still accepted,
-   because a new customer or a one-off item must not block an invoice. */
+   The customer or supplier is looked up first in the editable master (/api/customers, /api/suppliers: the list
+   Accounting, QuotePro and Projects share; searched by the server) and then in the stored SmartLife list, each
+   labelled by its source. Free text is still accepted, because a new customer or a one-off item must not block an
+   invoice; a typed party that is in neither list can be saved to the master from here without leaving the form.
+   What the document stores does not change: the party's name and details are copied onto the document as before. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -14,17 +17,18 @@ import { useLanguage } from '@/lib/i18n';
 import { computeDocument, lineErrorText } from '@/lib/documentMath';
 import { documentRequest, newIdempotencyKey } from '@/lib/documentActions';
 import { emptyLine, editorPayload } from '@/lib/documentEditorPayload';
+import { FIELD_ERROR_UI } from '@/lib/partyMasterUi';
 
 const KINDS = {
   invoice: {
     api: '/api/invoices', doc: 'invoice', list: '/sales-invoices', detail: id => `/invoices/${id}`, module: 'sales-invoices', cap: 'invoicePosting',
     party: 'customer_name', email: 'customer_email', vat: 'customer_vat_number', address: 'customer_address', date: 'invoice_date',
-    parties: '/api/smartlife/customers', priceField: 'price',
+    parties: '/api/smartlife/customers', priceField: 'price', master: '/api/customers', masterModule: 'customers',
   },
   bill: {
     api: '/api/bills', doc: 'bill', list: '/purchase-invoices', detail: id => `/bills/${id}`, module: 'purchases', cap: 'billPosting',
     party: 'vendor_name', email: 'vendor_email', vat: 'vendor_vat_number', address: 'vendor_address', date: 'bill_date',
-    parties: '/api/smartlife/suppliers', priceField: 'cost',
+    parties: '/api/smartlife/suppliers', priceField: 'cost', master: '/api/suppliers', masterModule: 'suppliers',
   },
 };
 
@@ -51,6 +55,8 @@ const TERMS = [0, 15, 30, 45, 60, 90];
 const today = () => new Date().toISOString().slice(0, 10);
 const clean = v => { const s = String(v ?? '').trim(); return s && s !== '-' && s !== '—' ? s : ''; };
 const partyLabel = p => clean(p.company) || clean(p.name);
+const sameText = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+const MASTER_SEARCH_DELAY_MS = 250;
 function addDays(date, days) {
   const d = new Date(date + 'T00:00:00Z');
   if (Number.isNaN(d.getTime())) return '';
@@ -80,9 +86,15 @@ export default function DocumentEditor({ kind }) {
   const [idemKey] = useState(() => newIdempotencyKey());
   const [caps, setCaps] = useState(null);
   const [warehouses, setWarehouses] = useState([]);
-  const [parties, setParties] = useState(null);           // null = not loaded yet
+  const [parties, setParties] = useState(null);           // the stored SmartLife list; null = not loaded yet
   const [partyOpen, setPartyOpen] = useState(false);
-  const [pickedParty, setPickedParty] = useState(null);
+  const [pickedParty, setPickedParty] = useState(null);   // { source: 'master' | 'smartlife', ... }
+  /* The editable master, searched by the server. `q` is the text the rows answer; state is 'loading', 'ready' or
+     'error' (also when the user may not view the module: the SmartLife list and free text still work). */
+  const [master, setMaster] = useState({ q: null, rows: [], state: 'loading' });
+  const [savingParty, setSavingParty] = useState(false);
+  const masterPerm = useModulePermission(cfg.masterModule);
+  const masterSeq = useRef(0);
   const [itemResults, setItemResults] = useState({});     // line index -> { catalogue: [], stock: [] }
   const searchSeq = useRef(0);
 
@@ -119,11 +131,81 @@ export default function DocumentEditor({ kind }) {
     return (q ? parties.filter(hit) : parties).slice(0, 8);
   }, [parties, partyOpen, form, cfg.party]);
 
-  function pickParty(p) {
+  /* Server-side search of the editable master, debounced: one request once typing pauses, and only the answer to
+     the latest text is kept. Active parties only; an empty box lists the first few alphabetically. */
+  const partyText = String(form[cfg.party] || '').trim();
+  useEffect(() => {
+    const seq = ++masterSeq.current;
+    setMaster(m => (m.state === 'loading' ? m : { ...m, state: 'loading' }));
+    const timer = setTimeout(() => {
+      getJson(`${cfg.master}?pageSize=8&status=active&q=${encodeURIComponent(partyText)}`)
+        .then(b => { if (seq === masterSeq.current) setMaster({ q: partyText, rows: Array.isArray(b.parties) ? b.parties : [], state: 'ready' }); })
+        .catch(() => { if (seq === masterSeq.current) setMaster({ q: partyText, rows: [], state: 'error' }); });
+    }, MASTER_SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [partyText, cfg.master]);
+  const masterMatches = partyOpen && master.q === partyText ? master.rows : [];
+
+  /* Both sources fill the same document fields; nothing else about the document changes. */
+  /* Keyboard use of the party list: arrows move between the field and the options, Enter chooses (a button), Escape
+     closes. The list closes only when focus leaves the whole picker. */
+  function pickerKeys(e) {
+    if (e.key === 'Escape') { setPartyOpen(false); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const options = [...e.currentTarget.querySelectorAll('[role="option"]')];
+    if (!options.length) return;
+    e.preventDefault();
+    const at = options.indexOf(document.activeElement);
+    const next = e.key === 'ArrowDown' ? Math.min(at + 1, options.length - 1) : at - 1;
+    if (next < 0) e.currentTarget.querySelector('input')?.focus(); else options[next].focus();
+  }
+
+  function pickParty(p, source) {
+    const fromMaster = source === 'master';
+    const name = fromMaster ? clean(p.name) : partyLabel(p);
     const address = [clean(p.address), clean(p.city), clean(p.country)].filter(Boolean).join(', ');
-    set({ [cfg.party]: partyLabel(p), [cfg.email]: clean(p.email), [cfg.vat]: clean(p.vat_no), [cfg.address]: address, ...(isSale && clean(p.city) ? { customer_city: clean(p.city) } : {}) });
-    setPickedParty(p);
+    /* A different customer starts with an empty national address: the previous buyer's street, building number or postal
+       code must never stay on another party's invoice. */
+    const buyer = isSale ? { ...Object.fromEntries(BUYER_FIELDS.map(([k]) => [k, ''])), customer_city: clean(p.city) } : {};
+    set({ ...buyer, [cfg.party]: name, [cfg.email]: clean(p.email), [cfg.vat]: clean(fromMaster ? p.vat_number : p.vat_no), [cfg.address]: address });
+    setPickedParty({ ...p, source });
     setPartyOpen(false);
+  }
+
+  /* "Save as a new customer/supplier": offered only when both lists have answered for exactly the typed text, neither
+     holds that name, and the user may add to the master. The server checks again (permission, validation, and a
+     409 when the name or VAT number is already there). The form itself is left as typed. */
+  const knownInMaster = master.rows.some(r => [r.name, r.name_en, r.name_ar].some(v => sameText(v, partyText)));
+  const knownInSmartLife = (parties || []).some(p => [p.name, p.company].some(v => sameText(v, partyText)));
+  const canAddParty = !!partyText && !pickedParty && !!masterPerm.add && master.state === 'ready' && master.q === partyText
+    && parties !== null && !knownInMaster && !knownInSmartLife;
+
+  async function saveNewParty() {
+    if (savingParty || !canAddParty) return;
+    setSavingParty(true);
+    try {
+      const res = await fetch(cfg.master, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: partyText, vat_number: clean(form[cfg.vat]), email: clean(form[cfg.email]), address: clean(form[cfg.address]) }),
+      });
+      const body = (await res.json().catch(() => null)) || {};
+      if (res.ok && body.party) {
+        setPickedParty({ ...body.party, source: 'master' });
+        setMaster(m => ({ ...m, rows: [body.party, ...m.rows] }));
+        toast(isSale ? L('Saved to the customer list.', 'تم الحفظ في قائمة العملاء.') : L('Saved to the supplier list.', 'تم الحفظ في قائمة الموردين.'), 'success');
+        return;
+      }
+      /* Not saved. The reason is the server's; the invoice form keeps everything that was typed. */
+      const fieldCode = body.code === 'VALIDATION' && body.fields ? Object.values(body.fields)[0] : '';
+      const reason = body.code === 'POSSIBLE_DUPLICATE'
+        ? (isSale ? L('A customer with this name or VAT number is already in the list. Search for it and choose it.', 'يوجد عميل بهذا الاسم أو الرقم الضريبي في القائمة. ابحث عنه واختره.') : L('A supplier with this name or VAT number is already in the list. Search for it and choose it.', 'يوجد مورد بهذا الاسم أو الرقم الضريبي في القائمة. ابحث عنه واختره.'))
+        : FIELD_ERROR_UI[fieldCode] ? L(FIELD_ERROR_UI[fieldCode][0], FIELD_ERROR_UI[fieldCode][1])
+          : res.status === 403 ? L('Your role does not allow adding to this list.', 'صلاحيتك لا تسمح بالإضافة إلى هذه القائمة.')
+            : L('The request could not be completed. Please try again.', 'تعذر إتمام الطلب. حاول مرة أخرى.');
+      toast(`${isSale ? L('Not saved to the customer list.', 'لم يُحفظ في قائمة العملاء.') : L('Not saved to the supplier list.', 'لم يُحفظ في قائمة الموردين.')} ${reason}`, 'error');
+    } catch (_) {
+      toast(L('The server could not be reached. The invoice form is unchanged; try again.', 'تعذر الوصول إلى الخادم. لم يتغير نموذج الفاتورة؛ حاول مرة أخرى.'), 'error');
+    } finally { setSavingParty(false); }
   }
 
   const updateLine = (i, patch) => setLines(ls => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -204,6 +286,7 @@ export default function DocumentEditor({ kind }) {
   const dropdown = 'absolute z-30 mt-1 w-full rounded-lg border border-[color:var(--bd-2)] bg-[color:var(--bg-2)] shadow-lg max-h-64 overflow-y-auto';
   const option = 'block w-full text-start px-3 py-2 text-sm text-[color:var(--tx)] hover:bg-[color:var(--pr-soft)] focus:bg-[color:var(--pr-soft)] focus:outline-none';
   const heading = 'text-xs font-semibold uppercase tracking-wide text-[color:var(--tx-3)] mb-3';
+  const sourceLabel = 'px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--tx-3)] border-t border-[color:var(--bd)] first:border-t-0';
 
   if (loadError) {
     return (
@@ -234,27 +317,49 @@ export default function DocumentEditor({ kind }) {
               <h2 className={heading}>{isSale ? L('Customer', 'العميل') : L('Supplier', 'المورد')}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <GlassField label={isSale ? L('Customer', 'العميل') : L('Supplier', 'المورد')} required className="sm:col-span-2">
-                  <div className="relative">
+                  <div className="relative" onKeyDown={pickerKeys} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPartyOpen(false); }}>
                     <GlassInput role="combobox" aria-expanded={partyOpen} aria-autocomplete="list" autoComplete="off"
                       placeholder={isSale ? L('Search by name, VAT number or phone, or type a new customer', 'ابحث بالاسم أو الرقم الضريبي أو الجوال، أو اكتب عميلاً جديداً') : L('Search by name, VAT number or phone, or type a new supplier', 'ابحث بالاسم أو الرقم الضريبي أو الجوال، أو اكتب مورداً جديداً')}
-                      value={form[cfg.party] || ''} onFocus={() => setPartyOpen(true)} onBlur={() => setTimeout(() => setPartyOpen(false), 150)}
+                      value={form[cfg.party] || ''} onFocus={() => setPartyOpen(true)}
                       onChange={e => { set({ [cfg.party]: e.target.value }); setPickedParty(null); setPartyOpen(true); }}
-                      onKeyDown={e => { if (e.key === 'Escape') setPartyOpen(false); }} />
-                    {partyOpen && parties === null && <div className={dropdown}><p className="px-3 py-2 text-sm text-[color:var(--tx-3)]">{L('Loading…', 'جارٍ التحميل…')}</p></div>}
-                    {partyOpen && partyMatches.length > 0 && (
+                    />
+                    {/* One list, two sources: the editable master first, then SmartLife history. */}
+                    {partyOpen && (masterMatches.length > 0 || partyMatches.length > 0 || parties === null || master.q !== partyText) && (
                       <div className={dropdown} role="listbox">
+                        {masterMatches.length > 0 && <p role="presentation" className={sourceLabel}>{isSale ? L('Customer list', 'قائمة العملاء') : L('Supplier list', 'قائمة الموردين')}</p>}
+                        {masterMatches.map(p => (
+                          <button key={'m' + p.id} type="button" role="option" aria-selected="false" className={option} onMouseDown={e => e.preventDefault()} onClick={() => pickParty(p, 'master')}>
+                            <span className="block font-medium">{clean(p.name) || '—'}</span>
+                            <span className="block text-xs text-[color:var(--tx-3)]" dir="ltr">{[p.name_en && p.name_ar ? clean(p.name === p.name_en ? p.name_ar : p.name_en) : '', clean(p.vat_number), clean(p.phone)].filter(Boolean).join(' · ') || '—'}</span>
+                          </button>
+                        ))}
+                        {master.q !== partyText && <p role="presentation" className="px-3 py-2 text-xs text-[color:var(--tx-3)]">{isSale ? L('Searching the customer list…', 'جارٍ البحث في قائمة العملاء…') : L('Searching the supplier list…', 'جارٍ البحث في قائمة الموردين…')}</p>}
+                        {partyMatches.length > 0 && <p role="presentation" className={sourceLabel}>{L('History from SmartLife', 'السجل من سمارت لايف')}</p>}
                         {partyMatches.map(p => (
-                          <button key={p.id} type="button" role="option" aria-selected="false" className={option} onMouseDown={e => e.preventDefault()} onClick={() => pickParty(p)}>
+                          <button key={'s' + p.id} type="button" role="option" aria-selected="false" className={option} onMouseDown={e => e.preventDefault()} onClick={() => pickParty(p, 'smartlife')}>
                             <span className="block font-medium">{partyLabel(p)}</span>
                             <span className="block text-xs text-[color:var(--tx-3)]" dir="ltr">{[clean(p.name) !== partyLabel(p) ? clean(p.name) : '', clean(p.vat_no), clean(p.phone)].filter(Boolean).join(' · ') || '—'}</span>
                           </button>
                         ))}
+                        {parties === null && <p role="presentation" className="px-3 py-2 text-xs text-[color:var(--tx-3)]">{L('Loading the SmartLife history…', 'جارٍ تحميل سجل سمارت لايف…')}</p>}
                       </div>
                     )}
                   </div>
                   <span className="mt-1 block text-xs text-[color:var(--tx-3)]">
-                    {pickedParty ? L('From the stored master data. You can still correct the details below for this document.', 'من البيانات الأساسية المحفوظة. يمكنك تصحيح التفاصيل أدناه لهذا المستند.') : (String(form[cfg.party] || '').trim() ? L('Not in the stored list: it will be saved as typed on this document.', 'غير موجود في القائمة المحفوظة: سيُحفظ كما كُتب في هذا المستند.') : '')}
+                    {pickedParty
+                      ? (pickedParty.source === 'master'
+                        ? (isSale ? L('From the customer list. You can still correct the details below for this document.', 'من قائمة العملاء. يمكنك تصحيح التفاصيل أدناه لهذا المستند.') : L('From the supplier list. You can still correct the details below for this document.', 'من قائمة الموردين. يمكنك تصحيح التفاصيل أدناه لهذا المستند.'))
+                        : L('From the SmartLife history. You can still correct the details below for this document.', 'من سجل سمارت لايف. يمكنك تصحيح التفاصيل أدناه لهذا المستند.'))
+                      : (partyText && !knownInMaster && !knownInSmartLife && master.state === 'ready' && master.q === partyText && parties !== null ? L('Not in either list: it will be saved as typed on this document.', 'غير موجود في القائمتين: سيُحفظ كما كُتب في هذا المستند.') : '')}
                   </span>
+                  {canAddParty && (
+                    <span className="mt-2 flex flex-wrap items-center gap-2">
+                      <GlassButton variant="secondary" size="sm" loading={savingParty} disabled={savingParty} onClick={saveNewParty}>{isSale ? L('Save as a new customer', 'حفظ كعميل جديد') : L('Save as a new supplier', 'حفظ كمورد جديد')}</GlassButton>
+                      <span className="text-xs text-[color:var(--tx-3)]">{isSale
+                        ? L('Adds this name with the VAT number, email and address below to the customer list. The invoice is not changed.', 'يضيف هذا الاسم مع الرقم الضريبي والبريد والعنوان أدناه إلى قائمة العملاء. لا تتغير الفاتورة.')
+                        : L('Adds this name with the VAT number, email and address below to the supplier list. The invoice is not changed.', 'يضيف هذا الاسم مع الرقم الضريبي والبريد والعنوان أدناه إلى قائمة الموردين. لا تتغير الفاتورة.')}</span>
+                    </span>
+                  )}
                 </GlassField>
                 <GlassField label={L('VAT number', 'الرقم الضريبي')}>
                   <GlassInput dir="ltr" inputMode="numeric" value={form[cfg.vat] || ''} onChange={e => set({ [cfg.vat]: e.target.value })} />
@@ -367,7 +472,7 @@ export default function DocumentEditor({ kind }) {
                         <span className="text-sm font-medium text-[color:var(--tx)]" dir="ltr">{l.description || l.unit_price !== '' ? lineTotal(l) || '—' : '—'}</span>
                       </div>
                       <div className="col-span-6 md:col-span-1 flex md:justify-end">
-                        <GlassButton variant="danger" size="sm" disabled={lines.length <= 1} onClick={() => removeLine(i)} aria-label={L(`Remove line ${i + 1}`, `حذف البند ${i + 1}`)}>{L('Remove', 'حذف')}</GlassButton>
+                        <GlassButton variant="danger" size="sm" data-allow-without-delete-permission="true" disabled={lines.length <= 1} onClick={() => removeLine(i)} aria-label={L(`Remove line ${i + 1}`, `حذف البند ${i + 1}`)}>{L('Remove', 'حذف')}</GlassButton>
                       </div>
                     </div>
                   );

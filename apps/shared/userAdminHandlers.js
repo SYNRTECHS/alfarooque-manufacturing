@@ -23,7 +23,7 @@ function temporaryPassword() {
 
 function cleanAccess(access, fallbackApp, fallbackRole) {
   const source = Array.isArray(access) && access.length ? access : [{ app_id: fallbackApp, role: fallbackRole }];
-  return source.filter(row => APPS.includes(row.app_id)).map(row => ({
+  return source.filter(row => row && typeof row === 'object' && APPS.includes(row.app_id)).map(row => ({
     app_id: row.app_id,
     /* The column is app_permissions.app_role. This key used to be `role`, so every Add User failed at the grant
        with "Could not find the 'role' column of 'app_permissions'", after the user row had already been created. */

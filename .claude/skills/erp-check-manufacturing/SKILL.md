@@ -264,3 +264,37 @@ Learned on this repository; re-check before relying on any figure.
 **Local verification traps.** Run the Accounting suite with `node --test --test-concurrency=4`: unbounded parallel PGlite instances exhaust memory and fail falsely. A fresh worktree checkout has CRLF line endings in `.sql` files. psql re-encodes Arabic command-line arguments on Windows (compare names by md5 in SQL). `npm audit fix --omit=dev` prunes dev dependencies from the local install: run `npm ci` afterwards. A dev server running in a checkout locks `@next/swc`, so `npm ci` there fails with EPERM until it stops.
 
 **Production verification is read-only.** Sync, reconciliation and backup checks are SELECT queries; none needs a destructive statement. Do not drop, truncate or delete anything in production (including release leftovers such as `public._af_release_staging`, which the owner chose to keep) without the owner's explicit yes for that statement. A manually invoked `smartlife-sync` returns without a run while the last sync is still fresh; to see a run on a new deployment, wait for the next 30-minute slot and read `crm_sync_runs`.
+
+### SmartLife replacement: state and method (2026-12-14)
+
+- **Inventory of SmartLife and build order:** `replica/recon.md`, `replica/features.csv` (one row per SmartLife screen,
+  188 screens), `replica/parity.md`. Rebuild the matrix with the script noted in `replica/recon.md` and rescore with
+  `parity.py`; update the `clone` column whenever a function ships. Do not restart reconnaissance.
+- **Transaction forms are full pages, not popups.** Sales and purchase invoices use `components/DocumentEditor.js`
+  (`/sales-invoices/new`, `/purchase-invoices/new`, `?edit=<id>` for a draft). New transaction types follow the same
+  pattern: a pure payload helper in `lib/` that the page and the database test both use, the existing database
+  function for totals and numbering, an idempotency key per form session.
+- **Master data is shared, not duplicated.** Customers and suppliers that people add or correct live in QuotePro's
+  tables `qt_customers` and `qt_suppliers` (same database). The stored SmartLife lists (311 customers, 184 suppliers,
+  3,311 items) stay as read-only history. Do not add a second customer or supplier table.
+- **Why production is drafts-only** (check before promising posting): `acc_settings.native_invoice_issuing_enabled`
+  and `native_bill_posting_enabled`, `acc_posting_accounts`, `acc_periods`, `acc_opening_balances`, the account types
+  of the 2-series (201 equity, 202 non-current liabilities, 203 current liabilities: 264 accounts, suggestions are in
+  Settings > Accounting) and the ZATCA production certificate. Posting is switched on only after the accountant's
+  approvals and the onboarding; never to make a screen work.
+- **ZATCA onboarding is done in our own page**, Settings > Integrations > ZATCA (device fields, CSR, compliance CSID
+  with the one-time password from the Fatoora portal, compliance check, production CSID, renewal). The owner signs in
+  to the Fatoora portal personally and generates the one-time password; nobody else types credentials. Needed first:
+  the seller national address (street, building number, district, city, postal code) and the CR number in Settings;
+  SmartLife holds neither. Onboard and prove the lifecycle on Simulation before Production.
+- **Independent review by Codex** (owner's instruction): run it read-only and without its connectors, with the brief on
+  standard input (an argument is cut at the first line on Windows):
+  `npx --yes @openai/codex exec --ignore-user-config -c approval_policy=never --sandbox read-only -C <repo> -o <report.md> - < brief.md`.
+  Tell it not to open `.env*` or `data/`. Claude stays the only writer; check `git status` after each run. Treat its
+  findings as claims to verify, not as facts.
+- **Testing without the isolated PostgreSQL stack:** database behaviour is tested on PGlite (`lib/nativeDbTestkit.js`).
+  Production never receives test transactions: a new page is checked there by opening it and exercising reads only.
+- **Vercel project ids:** af-accounting `prj_YlpwGAWBEzOhLcHLDZ60JfNCZhbr`, af-crm `prj_6b1goy17RDakIXaBXkVyCmCzg7I0`,
+  af-inventory `prj_I6RiYbnL8zCq8kWuBMlyz2KKRmgh`, af-project-management `prj_pumQ4qKIVcx4IKq7PIzlMyhWCrnw`,
+  af-quotation `prj_qAlJ3VUcvU3s25jQNmDxCJklBRD4`, af-cars-tracking `prj_i8wcmzyQS8dbZOZvbjkU5eoq1TNf`. A change in
+  `apps/shared` is deployed to every app that imports it.

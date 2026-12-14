@@ -6,9 +6,15 @@ function userIdOf(session) { return session?.sub || session?.id || null; }
 
 async function getEffectivePermission(sb, session, appId, moduleId) {
   if (!session || !APPS.includes(appId) || !moduleId) return { allowed: false, permission: null, reason: 'forbidden' };
-  if (session.role === 'admin') return { allowed: true, role: 'admin', permission: defaultPermission('admin', appId, moduleId), admin: true };
   const userId = userIdOf(session);
   if (!userId) return { allowed: false, permission: null, reason: 'forbidden' };
+  /* Same rule as for everyone else: the user row must still be active and approved. Without this a deactivated
+     administrator kept full access until the session cookie expired. */
+  if (session.role === 'admin') {
+    const { data: admin, error: adminError } = await sb.from('platform_users').select('is_active,is_approved').eq('id', userId).maybeSingle();
+    if (!adminError && admin && (!admin.is_active || !admin.is_approved)) return { allowed: false, permission: null, reason: 'app_access_required' };
+    return { allowed: true, role: 'admin', permission: defaultPermission('admin', appId, moduleId), admin: true };
+  }
 
   const [{ data: user }, { data: grant }] = await Promise.all([
     sb.from('platform_users').select('is_active,is_approved').eq('id', userId).maybeSingle(),

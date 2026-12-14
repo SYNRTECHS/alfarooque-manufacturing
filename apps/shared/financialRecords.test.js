@@ -58,3 +58,11 @@ test('does not invent unsupported SmartERP financial resources', () => {
   assert.equal(normalizeSmartErpFinancialRecord('purchase-invoices', { id: 1 }), null);
   assert.equal(normalizeSmartErpFinancialRecord('payments', { id: 1 }), null);
 });
+
+test('a document keeps its own calendar date: a time just after midnight in Riyadh is not moved to the day before', () => {
+  const at = d => normalizeSmartErpFinancialRecord('sales-invoices', { id: 1, date: d, grand_total: '1' }).record_date;
+  assert.equal(at('2026-12-14T00:05:00+03:00'), '2026-12-14');
+  assert.equal(at('2026-12-14 00:05:00'), '2026-12-14');
+  assert.equal(at('2026-11-25'), '2026-11-25');
+  assert.equal(at('not a date'), null);
+});

@@ -8,10 +8,15 @@ function userIdOf(session) {
 
 async function getDeleteAuthorization(sb, session, appId) {
   if (!session || !ERP_APPS.includes(appId)) return { allowed: false, reason: 'forbidden' };
-  if (session.role === 'admin') return { allowed: true, admin: true };
-
   const userId = userIdOf(session);
   if (!userId) return { allowed: false, reason: 'forbidden' };
+  /* An administrator session is checked against the user row as well: a deactivated or unapproved administrator must
+     lose access at once, not when the session cookie expires. */
+  if (session.role === 'admin') {
+    const { data: admin, error: adminError } = await sb.from('platform_users').select('id,is_active,is_approved').eq('id', userId).maybeSingle();
+    if (!adminError && admin && (!admin.is_active || !admin.is_approved)) return { allowed: false, reason: 'not_approved' };
+    return { allowed: true, admin: true };
+  }
 
   const { data: user, error: userError } = await sb.from('platform_users')
     .select('id,is_active,is_approved,role').eq('id', userId).maybeSingle();

@@ -1,8 +1,8 @@
-## Parity: 34.7 / 100
+## Parity: 36.1 / 100
 
-features 34.7  (162 counted, must-haves 16 of 45 done)
+features 36.1  (162 counted, must-haves 18 of 45 done)
 
-Not shippable yet: 29 must-have features are not done.
+Not shippable yet: 27 must-have features are not done.
 
 ## By area, weakest first
 - Sales representatives          0.0  (6 features)
@@ -12,21 +12,20 @@ Not shippable yet: 29 must-have features are not done.
 - Templates                      0.0  (2 features)
 - Statistical Reports            9.6  (44 features)
 - Inventory                     28.3  (14 features)
-- Purchases                     34.3  (15 features)
 - Transfers                     37.5  (2 features)
+- Purchases                     38.6  (15 features)
 - Financial Reports             41.7  (11 features)
 - System Settings               45.0  (17 features)
 - Sales                         47.6  (9 features)
 - Import Wizard                 50.0  (1 features)
 - Quotations                    50.0  (1 features)
 - Returns                       50.0  (1 features)
-- People                        63.6  (4 features)
 - Accounting System             64.2  (27 features)
+- People                        90.9  (4 features)
 
 ## Missing, in build order
 - [must] Financial Reports: Ages of customers debts [financial/ages_debt_customers], no  (receivables ageing not built)
 - [must] Financial Reports: Ages of supplier debts [financial/ages_debt_suppliers], no  (payables ageing not built)
-- [must] Purchases: Purchase Orders [purchases/purchase_orders], no  (purchase orders not built (requests convert straight to invoices))
 - [must] Accounting System: Accounting settings [accounting/settings], partial  (Settings > Accounting built (posting accounts, periods, opening balances, tax codes, cutover); nothing approved in production yet)
 - [must] Accounting System: Cost Centers [accounting/cost_centers], partial  (cost centres imported and reported; not selectable on native documents)
 - [must] Accounting System: Journal entry [accounting/dailymove], partial  (full imported journal (Daily Move) is readable; manual native journal entry is retired, not rebuilt on the new ledger)
@@ -35,12 +34,11 @@ Not shippable yet: 29 must-have features are not done.
 - [must] Accounting System: Receipts [accounting/receipts], partial  (imported payment vouchers readable and printable; a standalone native payment voucher is not built (payments are recorded on a document))
 - [must] Inventory: List Products [products/index], partial  (read-only stored copy of 3,311 items; Inventory app has its own native items; no single editable item master)
 - [must] Inventory: Quantity Adjustments [products/quantity_adjustments], partial  (Inventory app adjustments (code read, not exercised this pass))
-- [must] People: List Customers [customers/index], partial  (read-only stored copy (311); new customers are typed on the invoice; no add/edit screen)
-- [must] People: List Suppliers [suppliers/index], partial  (read-only stored copy (184); new suppliers are typed on the bill; no add/edit screen)
 - [must] Purchases: Add Direct Invoice [purchases/add_direct], partial  (full-page Add Purchase Invoice (2026-12-14); built and verified on the isolated database; posting is switched off in production (accounting setup not approved; ZATCA not onboarded))
 - [must] Purchases: Credit Notes [purchases/credit_notes], partial  (supplier credit note by line; built and verified on the isolated database; posting is switched off in production (accounting setup not approved; ZATCA not onboarded))
 - [must] Purchases: Debit Notes [purchases/debit_notes], partial  (supplier debit note; built and verified on the isolated database; posting is switched off in production (accounting setup not approved; ZATCA not onboarded))
 - [must] Purchases: List Expenses [purchases/expenses], partial  (imported expenses are readable; native Add Expense page is retired (redirects))
+- [must] Purchases: Purchase Orders [purchases/purchase_orders], partial  (Inventory app has Purchase Orders (page and service; not exercised); not linked to an Accounting purchase invoice (found by the Codex review))
 - [must] Purchases: Purchase Requisitions [purchases/purchase_requisitions], partial  (Purchase Requests page with conversion to invoice; popup form, no approval step)
 - [must] Purchases: Receipt orders [purchases/receipt_orders], partial  (Inventory app Goods Receipts; not linked to a purchase order)
 - [must] Quotations: List Quotation [quotes/index], partial  (QuotePro app issues quotations; no Quotation -> Sales Invoice conversion in Accounting yet)

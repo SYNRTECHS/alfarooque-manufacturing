@@ -17,6 +17,10 @@ function amount(record, keys) {
 function date(record, keys) {
   const value = first(record, keys);
   if (!value) return null;
+  /* A value that already starts with a calendar date keeps that date. Going through Date and UTC moved a document
+     dated just after midnight in Riyadh (+03:00) to the day before. */
+  const literal = /^(\d{4}-\d{2}-\d{2})(?:$|[T\s])/.exec(String(value).trim());
+  if (literal && !Number.isNaN(new Date(literal[1] + 'T00:00:00Z').getTime())) return literal[1];
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
 }

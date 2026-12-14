@@ -12,8 +12,15 @@ function db({ user, grant, userError = null, grantError = null }) {
   } };
 }
 
-test('admin always has delete authorization', async () => {
-  assert.equal((await getDeleteAuthorization(db({}), { sub: 'a', role: 'admin' }, 'crm')).allowed, true);
+test('an active, approved admin has delete authorization; a deactivated or unapproved admin does not', async () => {
+  const session = { sub: 'a', role: 'admin' };
+  assert.equal((await getDeleteAuthorization(db({ user: { id: 'a', is_active: true, is_approved: true } }), session, 'crm')).allowed, true);
+  for (const user of [{ id: 'a', is_active: false, is_approved: true }, { id: 'a', is_active: true, is_approved: false }]) {
+    assert.deepEqual(await getDeleteAuthorization(db({ user }), session, 'crm'), { allowed: false, reason: 'not_approved' });
+  }
+  /* No row, or a failed read, is not evidence of deactivation: the master account must not be locked out by it. */
+  assert.equal((await getDeleteAuthorization(db({ user: null }), session, 'crm')).allowed, true);
+  assert.equal((await getDeleteAuthorization(db({ user: null, userError: { message: 'down' } }), session, 'crm')).allowed, true);
 });
 
 test('approved active non-admin requires the explicit app delete grant', async () => {

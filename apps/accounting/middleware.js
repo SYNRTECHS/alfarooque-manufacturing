@@ -120,6 +120,9 @@ export const config = {
     '/dashboard/:path*', '/chart-of-accounts/:path*', '/journal-entries/:path*',
     '/invoices/:path*', '/bills/:path*', '/sales-invoices/:path*', '/purchase-invoices/:path*', '/payments/:path*', '/banking/:path*',
     '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
+    /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
+       requireAction() themselves and always answer JSON). */
+    '/customers/:path*', '/suppliers/:path*',
     '/smartlife/:path*', '/api/chart-of-accounts/:path*', '/api/journal-entries/:path*',
     '/api/invoices/:path*', '/api/bills/:path*', '/api/payments/:path*',
     '/api/banking/:path*', '/api/expenses/:path*', '/api/assets/:path*',
