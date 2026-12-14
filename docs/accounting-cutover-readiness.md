@@ -624,7 +624,11 @@ one changed receipt voucher (bond 1910: its account was renamed in SmartLife), i
 previous version kept (49 revisions, import batch 10). The first pass missed that change: session transcripts also
 hold untimestamped copies of older results, and `preserve.js` treated one as current. It now accepts only results
 with their own timestamp from the last six hours (previous version kept as `preserve.js.bak-20261214b`). Scheduled
-runs start in a fresh session and were not exposed to this; a second read in one long session was.
+runs start in a fresh session and were not exposed to this; a second read in one long session was. Sandbox tests
+passed for five cases: an untimestamped old copy, only untimestamped results, results older than six hours, an old
+and a new read with equal totals, and reads with different totals. The scripts, both scheduled-task prompts and
+restore notes are copied to `data/smartlife-archive/tools/` with `SHA256.txt` (11 files, verified; not in Git; no
+secrets). Routine runs record their results in `preservation-log.ndjson`; they need no commit.
 
 `preserve.js` now also reads report pages that were too large for the session transcript (the session stores them
 in separate tool-result files, which the first version did not read and so reported every dataset incomplete). It
