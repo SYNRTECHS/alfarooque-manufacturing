@@ -752,3 +752,34 @@ of the reprint. The service role keeps Supabase's default delete right on the ta
 **Native ZATCA issuing.** Production has no device certificate, no submission and no native invoice
 (read 2026-12-14). Onboarding still needs the owner: national address, commercial registration and the FATOORA OTP.
 Historical SmartLife documents are never queued, signed or submitted by this application.
+
+## 13. State on 2026-12-14 (evening): user management, SmartLife inventory, full-page invoice forms
+
+**User management.** Add User failed in all six applications because the shared handler wrote the grant to a column
+named `role`; the column is `app_permissions.app_role` (commit d35fcd8, details in `ERP_ERRORS.md`). All six
+applications were redeployed from that commit. Checked in production, signed in as the administrator: the Users
+service answers in all six (9 users each); unauthenticated calls are refused (401). Nine users, eight grants, no
+duplicate user and no duplicate grant. Three people have no application access because an earlier Add User stopped
+half way (created 2026-12-14, 2026-10-09) or were never granted one (two of 2026-08-01); adding the same email again
+gives the access without a second user. No test account was created in production, so the successful Add User itself
+has been proven on the test database and by the regression tests, not by a production add.
+
+**SmartLife functional inventory.** `replica/recon.md`, `replica/features.csv`, `replica/parity.md`: 188 screens in
+25 menu groups, from SmartLife's own menu. Score of our ERP against it: 34.7 / 100, 16 of 45 must-haves done.
+
+**Why production is drafts-only** (read from the production database): `native_invoice_issuing_enabled` and
+`native_bill_posting_enabled` are false, `acc_posting_accounts`, `acc_periods` and `acc_opening_balances` are empty,
+no cutover date, 264 of 837 accounts without a type, no ZATCA production certificate. Zero native invoices and bills.
+
+**Full-page forms** (commit 45db7fe, deployed to accounting.alfarooque.com): `/sales-invoices/new` and
+`/purchase-invoices/new` replace the popups; they also edit a draft (`?edit=<id>`). Customer and supplier search uses
+the stored master data (311 and 184), item search the stored catalogue (3,311) and, with a warehouse, the stock
+items. Tests: `lib/documentEditor.db.test.js` (4) sends the page payload through the server path into a disposable
+database; whole suite 511 passed, 7 skipped, 0 failed; CI green. Checked in production without saving anything:
+both pages open, searches return results, totals are computed (1,050.00 + 157.50 = 1,207.50; 5,000.00 + 750.00 =
+5,750.00), only "Save draft" is offered while posting is off. Not checked: saving a draft in production (no test
+transactions there), Arabic layout, 375 px width.
+
+**Still missing for daily use without SmartLife** (build order in `replica/parity.md`): editable customers, suppliers
+and items; standalone receipt and payment vouchers; purchase orders and conversion; manual journal entry on the new
+ledger; receivable and payable ageing; cost centre on documents; quotation or order to invoice.
