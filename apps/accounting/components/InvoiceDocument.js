@@ -174,7 +174,6 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         {isAr && (
           <div dir="rtl" style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 22, fontWeight: 700 }}>{isPurchase ? t.purchaseInvoice : t.salesInvoice}</div>
-            <div style={{ fontSize: 10, color: '#8c8a80', marginTop: 2 }}>{t.sourceNote}</div>
             <table style={{ fontSize: 12, marginTop: 6, marginLeft: 'auto' }}>
               <tbody>
                 <tr><td style={{ color: '#6b6b63', paddingInlineEnd: 10 }}>{t.invoice}</td><td style={{ fontWeight: 600 }} dir="ltr">{reference}</td></tr>
@@ -218,7 +217,6 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         {!isAr && (
           <div dir={dir} style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: 1 }}>{isPurchase ? t.purchaseInvoice : t.salesInvoice}</div>
-            <div style={{ fontSize: 10, color: '#8c8a80', marginTop: 2 }}>{t.sourceNote}</div>
             <table style={{ fontSize: 12, marginTop: 6, marginLeft: 'auto' }}>
               <tbody>
                 <tr><td style={{ color: '#6b6b63', paddingInlineEnd: 10 }}>{t.invoice}</td><td style={{ fontWeight: 600 }} dir="ltr">{reference}</td></tr>
@@ -235,7 +233,6 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
       <div className="idoc-body" style={{ position: 'relative', zIndex: 1 }}>
         <div style={{ ...box, borderRadius: 8, padding: '10px 14px', marginTop: 14, display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           <div><span style={{ color: '#6b6b63' }}>{partyLabel}: </span><b>{partyName}</b></div>
-          <div><span style={{ color: '#6b6b63' }}>{t.smartLifeId}: </span>{smartLifeId}</div>
         </div>
 
         <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 14 }}>

@@ -217,8 +217,7 @@ export default function ReceiptVoucherPage() {
         </div>
 
         <div className="foot">
-          {ENTITY.name_en} · CR {ENTITY.cr_number} · VAT {ENTITY.vat_number}<br />
-          Source: synchronized SmartERP ledger entry #{r.receipt_id} · values exactly as posted in SmartERP
+          {ENTITY.name_en} · CR {ENTITY.cr_number} · VAT {ENTITY.vat_number}
         </div>
       </div>
     </div>

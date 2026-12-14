@@ -1,0 +1,12 @@
+{
+ "note": "Sales invoice 0517 of 2026-11-25 (SmartLife sale 541): the QR SmartLife printed on the invoice and the QR element of the signed XML it submitted. Public invoice data only; no key material.",
+ "external_id": "541",
+ "reference_no": "0517",
+ "total": 299.3,
+ "vat": 39.04,
+ "date": "2026-11-25",
+ "vat_number": "312048700900003",
+ "display_qr_payload": "AUjYtNix2YPYqSDYpdiz2YXYp9i52YrZhCDYp9mE2YHYp9ix2YjZgtmKINmE2YTYtdmG2KfYudin2Kog2KfZhNiu2LTYqNmK2KkCDzMxMjA0ODcwMDkwMDAwMwMUMjAyNi0xMS0yNVQwODowMDowMFoEBTI5OS4zBQUzOS4wNAYgMmQ0YzMzYjRlZDNmY2E0OWMzMzEzNjE5MWIwNTA0ZjYHASAIASAJASA=",
+ "xml_qr_payload": "AUjYtNix2YPYqSDYpdiz2YXYp9i52YrZhCDYp9mE2YHYp9ix2YjZgtmKINmE2YTYtdmG2KfYudin2Kog2KfZhNiu2LTYqNmK2KkCDzMxMjA0ODcwMDkwMDAwMwMTMjAyNi0xMS0yNVQwODowMDowMAQFMjk5LjMFBTM5LjA0BixZWHhJMDBLZHhGUjUzN1c5VnBkQTZHanpkNW9XV1BDSHdoOTB5Q1RZZ0NJPQdgTUVRQ0lFZ3lKWFgrZDJTbHBmSzh0WkZPUzBSNE45OCs3YWlYYVlBUnVxYVMvcFNkQWlBQkV3RDE5NE9rK2dzSDVnbWVzS0VkeU80elR2cWVzL3QvNWF4Zmx0SE1pQT09CFgwVjAQBgcqhkjOPQIBBgUrgQQACgNCAASNA4Twan64wei+PwIEgzNYbvcwgWrNjPI/J43/W5vl5KiLVNJ12Q4UlD7aOrJ6/ZbKsO5V7u9siYMdQ8QEcqWBCUcwRQIhAIe5Mhr56OGA/7wXoHWrqzUuBukJmE8DyhtV7BQEmRaSAiBA+BQbVMf6Wx00fnZdRk0MIg5QFvpm02OR+Sgq7l2UJg==",
+ "xml_digest": "YXxI00KdxFR537W9VpdA6Gjzd5oWWPCHwh90yCTYgCI="
+}

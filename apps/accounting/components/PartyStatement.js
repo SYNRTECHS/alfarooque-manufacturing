@@ -298,7 +298,8 @@ export default function PartyStatement({ side }) {
           ))}
         </div>
 
-        <GlassCard>
+        {/* Internal notes about how the statement was built: on screen only, never on the printed statement a customer receives. */}
+        <GlassCard className="print:hidden">
           <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-[color:var(--tx)]" role="note">
             <p>{T(LIMITATION)}</p>
             <p>{s.cutover_date

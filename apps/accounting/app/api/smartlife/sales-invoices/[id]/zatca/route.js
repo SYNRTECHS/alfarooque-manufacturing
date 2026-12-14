@@ -6,6 +6,7 @@ const { json, requireSession , requireAction } = require('@/lib/http');
 const { resolveSmartLifeDocument } = require('@/lib/smartlifeDocument');
 const { buildSalesInvoiceZatcaData, ZatcaDataError } = require('@/lib/zatca');
 const { resolveInvoiceSeller } = require('@/lib/invoiceCompany');
+const { readArtifact, decideHistoricalQr, parseTlv } = require('@/lib/sourceZatcaArtifacts');
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,11 +37,25 @@ export async function GET(req, props) {
   if (settingsError) return json({ error: 'Could not load the authoritative Accounting seller settings.' }, 500);
 
   try {
+    const qrOptions = { errorCorrectionLevel: 'M', margin: 4, width: 360, type: 'image/png', color: { dark: '#000000', light: '#FFFFFF' } };
+    /* The QR of a document SmartLife issued through ZATCA is the original payload, unchanged (migration v24).
+       It is never rebuilt from the figures: a rebuilt code has no invoice hash and no cryptographic stamp, and
+       its text differs from the code on the original document. */
+    const { artifact } = await readArtifact(getDb(), params.id);
+    const invoiceDate = invoice.invoice_timestamp || invoice.date || invoice.invoice_date || invoice.created_at;
+    const decision = decideHistoricalQr({ artifact, invoiceDate });
+    if (decision.use === 'original') {
+      const fields = parseTlv(decision.payload) || {};
+      const dataUrl = await QRCode.toDataURL(decision.payload, qrOptions);
+      return json({
+        payload: decision.payload, dataUrl, source: 'original', origin: decision.origin, phase: decision.phase, has_xml: !!artifact.xml_sha256,
+        fields: { 1: fields.sellerName, 2: fields.vatNumber, 3: fields.timestamp, 4: fields.total, 5: fields.vatTotal },
+        invoice_hash: artifact.invoice_hash || null, zatca_uuid: artifact.zatca_uuid || null, zatca_status: artifact.zatca_status || null,
+      });
+    }
+    if (decision.use === 'none') return json({ error: decision.reason, original_missing: true }, 409);
     const zatca = buildSalesInvoiceZatcaData(invoice, resolveInvoiceSeller(settings || {}));
-    const dataUrl = await QRCode.toDataURL(zatca.payload, {
-      errorCorrectionLevel: 'M', margin: 4, width: 360, type: 'image/png',
-      color: { dark: '#000000', light: '#FFFFFF' },
-    });
+    const dataUrl = await QRCode.toDataURL(zatca.payload, qrOptions);
     return json({ payload: zatca.payload, fields: zatca.fields, dataUrl, source: 'invoice-data' });
   } catch (error) {
     if (error instanceof ZatcaDataError) return json({ error: error.message, missing_field: error.field }, 422);

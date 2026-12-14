@@ -18,7 +18,7 @@ const money = value => Number(value || 0).toLocaleString('en-US', { minimumFract
 const METHOD = { cash: ['Cash', 'نقداً'], bank: ['Bank', 'بنك'] };
 const DOC_LABEL = {
   'native:invoice': ['Sales invoice', 'فاتورة مبيعات'], 'native:bill': ['Purchase invoice', 'فاتورة مشتريات'],
-  'smartlife:invoice': ['SmartLife sales invoice', 'فاتورة مبيعات سمارت لايف'], 'smartlife:bill': ['SmartLife purchase invoice', 'فاتورة مشتريات سمارت لايف'],
+  'smartlife:invoice': ['Sales invoice', 'فاتورة مبيعات'], 'smartlife:bill': ['Purchase invoice', 'فاتورة مشتريات'],
 };
 
 function Field({ en, ar, name, children, ltr }) {
