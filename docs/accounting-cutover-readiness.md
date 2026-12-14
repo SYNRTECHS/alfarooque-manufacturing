@@ -667,3 +667,23 @@ archive). Archive and mirrors: `Documents/AlFarooque-SmartLife-Archive` (owner a
 attachment top-up with the next batch number; `backup-tables.js` into `data/prod-backup-<date>-final` and a copy
 under `captures/final-<date>/` with SHA-256 lines; mirror check; confirm the last cloud sync succeeded within the
 hour and compare stored counts with SmartLife's totals.
+
+## 11. Staff introduction (2026-12-14)
+
+**Guide.** `docs/Alfarooque_Accounting_Software_Introduction_User_Guide.pdf` (13 pages, A4) introduces the
+application to the accounting team. It was written from the live application on 2026-12-14; its screenshots have
+amounts, numbers and names masked. Source: `docs/Alfarooque_Accounting_Software_Introduction_User_Guide.source.html`
+with images in `docs/guide-img/`; rebuild with headless Chrome (`--print-to-pdf --no-pdf-header-footer`).
+
+**Live check behind the guide (signed-in session, read only).** Opened without error: Dashboard, Chart of Accounts,
+Daily Move (about 26 s for the full year), Receipts (about 10 s), Payments, Sales Invoices, Trial Balance, Financial
+Position, Income Statement, Cash Flow Statement, Cost Centers, Customer Statements, Purchase Invoices, Purchase
+Requests, Books Reports, Accounting Setup, Data Import, Users, Users & Permissions, Login.
+
+**Findings to resolve before staff rely on them.**
+- VAT Report (`/vat`) shows "Data unavailable" and zero totals. The guide marks it "Not yet".
+- `/journal-entries` and `/expenses` redirect to Sales Invoices; native journal entry is not open to users.
+- The products module of the SmartLife sync fails (`products:endpoint_or_version_mismatch`), so a run started from
+  the open application ends "partial" (1 failed of 5,465 records at 12:41 Saudi time). Scheduled runs earlier the
+  same day succeeded. Accounting documents and the ledger are not affected.
+- Income Statement and Financial Position offer the current snapshot only (no previous year, no branch).
