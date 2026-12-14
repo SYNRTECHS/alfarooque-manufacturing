@@ -696,3 +696,55 @@ Requests, Books Reports, Accounting Setup, Data Import, Users, Users & Permissio
 data-flow and integration diagrams (today, and after the cutover, marked not active), accounting guidance,
 reconciliation and month-end procedure, and a second SmartLife page. Built by `compose.js` from the first edition
 and two fragment files; the composed source is the `.source.html` beside the PDF.
+
+## 12. Original ZATCA artifacts of historical invoices (2026-12-14)
+
+**Report.** The owner scanned sales invoice 0517 (2026-11-25, SAR 299.30, VAT 39.04; SmartLife sale 541). SmartLife's
+copy read "compatible with Phase 2"; the reprint from Alfarooque Accounting did not, and showed 08:00 where the
+original scan showed 11:00.
+
+**Cause.** The application rebuilt the QR of a historical invoice from its figures: five fields, time written
+`2026-11-25T08:00:00+03:00`, total `299.30`. SmartLife's document carries nine fields, time written
+`2026-11-25T08:00:00Z`, total `299.3`. The invoice time is 08:00 in both systems (SmartLife's date field and the
+signed XML's IssueTime are 08:00:00); a scanner adds three hours because SmartLife's printed code ends in `Z`.
+
+**What SmartLife holds, read only (three different things).**
+| Artifact | Where | Content |
+|---|---|---|
+| Signed XML | E-invoicing screen, "Download XML File" | UBL invoice as submitted to ZATCA: UUID, signature, invoice hash (digest), counter, previous-invoice hash, and a QR element with nine fields and a real stamp. Time without `Z`. |
+| Printed QR | Invoice screen ("Sale Details", Print) | Nine fields, time with `Z`. Field 6 is a 32-character value and fields 7 to 9 are one blank each: it is not a cryptographic stamp. |
+| Status | E-invoicing status report | UUID, CLEARED / REPORTED, mode, ZATCA warnings and errors. |
+The response ZATCA returned on clearance (the cleared XML with ZATCA's own stamp) is not offered by any screen found.
+The hash on the owner's phone scan (`3010ea...`) equals neither the signed XML's hash (`617c48...`) nor field 6 of the
+printed QR as captured on 2026-12-14; which SmartLife document was scanned is still to be confirmed with the owner.
+
+**Preserved (outside the database, checksummed, two copies).** `Documents/AlFarooque-SmartLife-Archive/zatca-artifacts/20261214-1130/`
+and `data/smartlife-archive/zatca-artifacts/20261214-1130/`, 361 files each, every SHA-256 verified:
+- 358 signed XML files, one for every document on SmartLife's e-invoicing screen (2025-05-13 onwards; 114 cleared,
+  243 reported, 1 not cleared in SmartLife's own status). Each was matched to its sale by UUID and passed: signed, hash
+  in the QR equals the signed digest, company VAT number, total, VAT and date equal the stored invoice.
+- 543 printed QR codes, one for every sales document (ids 3 to 545), decoded and checked the same way. 77 further
+  pages were empty placeholders SmartLife renders for sale ids that do not exist; they are not stored.
+- 0 exceptions. Tool: `tools/import-zatca-artifacts.js` (never deletes or overwrites; extracts into a new temporary
+  folder; `--no-db` for files only).
+
+**Built, tested, pushed, not yet live** (commit 7e00a92, CI green):
+- Migration `supabase/acc-schema-v24-source-zatca-artifacts.sql` (additive): table `acc_source_zatca_artifacts`.
+- The invoice QR endpoint serves the stored original byte for byte: the printed code first, the signed XML's QR as
+  fallback; no original on file means no QR for a document issued through ZATCA; the five-field code built from
+  the figures remains only for documents older than the link date.
+- `/api/smartlife/sales-invoices/<id>/zatca/xml` serves the stored XML as the official electronic document.
+- Customer documents no longer carry internal labels (SmartLife source note and id on invoices, source line on
+  receipt vouchers, "SmartLife" in voucher document names; statement build notes stay on screen only).
+- 10 new tests, including invoice 0517 byte for byte.
+
+**BLOCKED - USER ACTION REQUIRED.** Writing to the production database (staging and applying v24, then importing the
+archive) was refused by the session's safety control and was not attempted another way. Until the table exists and
+the artifacts are imported, the new code must not be deployed: it would remove the QR from historical invoices.
+Order once approved: apply v24, re-run v20 is not needed (no function is added), run
+`import-zatca-artifacts.js` without `--no-db`, compare counts (543 rows, 358 with XML), deploy af-accounting,
+then scan a reprinted 0517.
+
+**Native ZATCA issuing.** Production has no device certificate, no submission and no native invoice
+(read 2026-12-14). Onboarding still needs the owner: national address, commercial registration and the FATOORA OTP.
+Historical SmartLife documents are never queued, signed or submitted by this application.
