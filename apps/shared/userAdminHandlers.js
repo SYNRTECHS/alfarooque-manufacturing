@@ -25,7 +25,9 @@ function cleanAccess(access, fallbackApp, fallbackRole) {
   const source = Array.isArray(access) && access.length ? access : [{ app_id: fallbackApp, role: fallbackRole }];
   return source.filter(row => APPS.includes(row.app_id)).map(row => ({
     app_id: row.app_id,
-    role: ROLES.includes(row.role) ? row.role : 'readonly',
+    /* The column is app_permissions.app_role. This key used to be `role`, so every Add User failed at the grant
+       with "Could not find the 'role' column of 'app_permissions'", after the user row had already been created. */
+    app_role: ROLES.includes(row.role) ? row.role : 'readonly',
     module_access: row.module_access && typeof row.module_access === 'object' ? row.module_access : {},
     can_delete: !!row.can_delete,
   }));
