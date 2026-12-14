@@ -728,7 +728,7 @@ and `data/smartlife-archive/zatca-artifacts/20261214-1130/`, 361 files each, eve
 - 0 exceptions. Tool: `tools/import-zatca-artifacts.js` (never deletes or overwrites; extracts into a new temporary
   folder; `--no-db` for files only).
 
-**Built, tested, pushed, not yet live** (commit 7e00a92, CI green):
+**Built and tested** (commit 7e00a92, CI green; live since the release below):
 - Migration `supabase/acc-schema-v24-source-zatca-artifacts.sql` (additive): table `acc_source_zatca_artifacts`.
 - The invoice QR endpoint serves the stored original byte for byte: the printed code first, the signed XML's QR as
   fallback; no original on file means no QR for a document issued through ZATCA; the five-field code built from
@@ -738,12 +738,16 @@ and `data/smartlife-archive/zatca-artifacts/20261214-1130/`, 361 files each, eve
   receipt vouchers, "SmartLife" in voucher document names; statement build notes stay on screen only).
 - 10 new tests, including invoice 0517 byte for byte.
 
-**BLOCKED - USER ACTION REQUIRED.** Writing to the production database (staging and applying v24, then importing the
-archive) was refused by the session's safety control and was not attempted another way. Until the table exists and
-the artifacts are imported, the new code must not be deployed: it would remove the QR from historical invoices.
-Order once approved: apply v24, re-run v20 is not needed (no function is added), run
-`import-zatca-artifacts.js` without `--no-db`, compare counts (543 rows, 358 with XML), deploy af-accounting,
-then scan a reprinted 0517.
+**Released 2026-12-14 (owner approved the database step).** v24 was staged as committed text (commit 7e00a92,
+md5 15a293bd08e01ffee839e820a9c790ee), checked and applied to production: 24 columns, row level security on, no
+policy, no access for anon or authenticated. The archive was imported: 543 rows, 358 with XML, 543 with the printed
+QR, 0 exceptions, 0 XML whose stored text differs from its checksum, every row linked to its imported invoice.
+af-accounting deployed from 7e00a92 at 14:40 Saudi time (CI green). Verified on accounting.alfarooque.com for
+invoice 0517: the QR endpoint returns the original (time `2026-11-25T08:00:00Z`, total `299.3`, nine fields), its
+payload and the served XML equal the archived originals by SHA-256, both endpoints answer 401 without a session,
+and the print page shows number, total and QR with no SmartLife, read-only or import label. Not checked: the
+server-generated PDF file itself, Arabic print, vouchers and statements after the label change, and a phone scan
+of the reprint. The service role keeps Supabase's default delete right on the table; no code path deletes.
 
 **Native ZATCA issuing.** Production has no device certificate, no submission and no native invoice
 (read 2026-12-14). Onboarding still needs the owner: national address, commercial registration and the FATOORA OTP.
