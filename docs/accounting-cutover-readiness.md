@@ -604,7 +604,10 @@ entries of `data/smartlife-capture/MANIFEST-SHA256.txt` and all 18 archived capt
 are unique, and their row counts and amount sums equal the values stored in the files (payments 2,923 /
 5,457,000.8132; payment vouchers 3,180 / 5,073,937.4806; receipt vouchers 1,045 / 6,081,440.5152). Attachments:
 all 1,768 files under `attachments/files/` were re-hashed and match the SHA-256 in `MANIFEST.json` (0 bad, 0
-missing). Revisions: 48 previous versions kept in `acc_source_row_revisions`. Cloud sync: the latest scheduled run
+missing). A second top-up on 2026-12-14 03:00 Saudi time through the owner's signed-in session (batch 92: purchase
+ids 2406-2470, sales 546-610, every voucher and journal with attachments; 183 documents scanned) returned 53 files,
+all already archived (0 new); the only failure is journal 2612 again (404 on SmartLife's server). The archive and
+its mirror hold the same 13 zips by SHA-256; the next batch number is 93. Revisions: 48 previous versions kept in `acc_source_row_revisions`. Cloud sync: the latest scheduled run
 (2026-12-13 23:42 UTC) succeeded with 8,783 records and 0 failed; 11,192 journal entries stored.
 
 **Scheduled tasks (Claude Desktop, this PC).** `smartlife-payments-preservation` at 08:00 and 20:00, and the one-time
@@ -612,7 +615,10 @@ missing). Revisions: 48 previous versions kept in `acc_source_row_revisions`. Cl
 retry a locked or failed import once, and read the production status with `tools/status.js` (read-only SELECTs:
 latest sync run, stored counts, highest document ids), so neither needs a database connector. The final task also
 backs up the 16 tables, verifies and mirrors the archive, and skips the attachment top-up with a clear message when
-the owner's SmartLife browser session is not signed in.
+the owner's SmartLife browser session is not signed in. There is exactly one final task. Status on 2026-12-14
+11:12 Saudi time: the cloud sync's latest run (10:44) succeeded with 8,783 records and 0 failed; the 08:00
+preservation run started at 10:53 and was waiting for the owner's tool approval in its own session (task page ->
+Runs), so it had not yet written a log entry.
 
 `preserve.js` now also reads report pages that were too large for the session transcript (the session stores them
 in separate tool-result files, which the first version did not read and so reported every dataset incomplete). It
