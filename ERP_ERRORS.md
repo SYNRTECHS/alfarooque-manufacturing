@@ -175,3 +175,27 @@ This file records every concrete bug found and fixed this session, discovered by
 2. **Admin UI for `app_permissions`** exists only in the Projects app's Users page — the other 5 apps have the enforcement (API + switcher) but not a management screen. A super-admin can grant access from Projects and it takes effect everywhere via the shared `app_permissions` table.
 
 Resolved this session (previously listed here): **barcode/QR generation in Inventory**, **ZATCA Phase 1 QR code on invoices**, and the **full Sales Order pipeline** — see `ERP_COMPLETED.md`.
+
+## Add User failed in all six applications: "Could not find the 'role' column of 'app_permissions'" (2026-12-14)
+
+**Seen.** Users -> Add User on accounting.alfarooque.com returned
+`Could not find the 'role' column of 'app_permissions' in the schema cache`.
+
+**Cause.** Code, not database. `apps/shared/userAdminHandlers.js` built each new grant as
+`{ app_id, role, module_access, can_delete }` and wrote it to `app_permissions`, whose column is `app_role`
+(production has `app_role`, no `role`, and no stale schema cache). The handler is shared, so Add User failed in
+Accounting, CRM, Inventory, Projects, QuotePro and Cars. The key had been wrong since 2026-08-17; changing a role
+or application access on an existing user went through a different path that used `app_role`, which is why it was
+not noticed. The existing tests used a stand-in database that accepted any column.
+
+**Side effect.** The user row is inserted before the grant, so the failed attempt of 2026-12-14 14:43 Saudi time
+left one person in `platform_users` with no application access. No duplicate was created. Adding the same email
+again reuses that row and adds the grant; it does not issue a second password.
+
+**Fix.** The grant key is `app_role` (commit d35fcd8). `apps/shared/userAdminCreate.test.js` runs Add User for each
+of the six applications against a stand-in that rejects unknown columns, as PostgREST does, and covers the retry,
+other applications' grants, unknown roles and applications, and the administrator-only gate. No migration: adding a
+`role` column would have hidden the defect and left two role columns.
+
+**Lesson.** A stand-in database must refuse what the real one refuses. A write whose keys are spread from a helper
+(`...grant`) needs a test that names the columns.
