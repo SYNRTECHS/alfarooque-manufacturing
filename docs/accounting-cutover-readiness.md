@@ -618,7 +618,13 @@ backs up the 16 tables, verifies and mirrors the archive, and skips the attachme
 the owner's SmartLife browser session is not signed in. There is exactly one final task. Status on 2026-12-14
 11:12 Saudi time: the cloud sync's latest run (10:44) succeeded with 8,783 records and 0 failed; the 08:00
 preservation run started at 10:53 and was waiting for the owner's tool approval in its own session (task page ->
-Runs), so it had not yet written a log entry.
+Runs), so it had not yet written a log entry. That run was stopped without doing any work; the same work was done
+from an attended session at 11:24 (2026 window: every page read, counts and totals equal to SmartLife's). It found
+one changed receipt voucher (bond 1910: its account was renamed in SmartLife), imported as one update with the
+previous version kept (49 revisions, import batch 10). The first pass missed that change: session transcripts also
+hold untimestamped copies of older results, and `preserve.js` treated one as current. It now accepts only results
+with their own timestamp from the last six hours (previous version kept as `preserve.js.bak-20261214b`). Scheduled
+runs start in a fresh session and were not exposed to this; a second read in one long session was.
 
 `preserve.js` now also reads report pages that were too large for the session transcript (the session stores them
 in separate tool-result files, which the first version did not read and so reported every dataset incomplete). It
