@@ -44,5 +44,11 @@ export function useLiveData(url, intervalMs) {
     }
   }, [refresh, intervalMs]);
 
-  return { data, error, refresh };
+  /* First load only: true until the first answer (data or error) arrives. Pages render their
+     "Loading…" state from it; it was never returned before, so those states never showed and a
+     slow first load looked like an empty or unavailable report. Background refreshes keep the
+     data on screen and do not set it again. */
+  const loading = !!url && data === null && error === null;
+
+  return { data, error, loading, refresh };
 }
