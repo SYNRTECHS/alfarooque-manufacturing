@@ -223,7 +223,7 @@ export default function NativeDocumentDetail({ kind }) {
           <GlassBadge tone="neutral">{L('Native · Alfarooque', 'أصلي · الفاروق')}</GlassBadge>
         </div>
         <div className="flex flex-wrap gap-2">
-          {status === 'Draft' && perm.edit && <Link href={`${cfg.list}?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
+          {status === 'Draft' && perm.edit && <Link href={`${cfg.list}/new?edit=${doc.id}`}><GlassButton variant="secondary" disabled={busy}>{L('Edit', 'تعديل')}</GlassButton></Link>}
           {status === 'Draft' && canPost && perm.post && <GlassButton onClick={postDoc} disabled={busy}>{L('Post', 'ترحيل')}</GlassButton>}
           {adjustable && perm.reverse && <GlassButton variant="secondary" onClick={() => setNoteForm({ type: 'credit', reason: '', restock: true, qty: {}, charges: [], key: newIdempotencyKey() })} disabled={busy}>{kind === 'invoice' ? L('Credit note / return', 'إشعار دائن / مرتجع') : L('Supplier credit / return', 'إشعار دائن من المورد / مرتجع')}</GlassButton>}
           {adjustable && perm.post && <GlassButton variant="secondary" onClick={() => setNoteForm({ type: 'debit', reason: '', restock: false, qty: {}, charges: [emptyCharge()], key: newIdempotencyKey() })} disabled={busy}>{L('Debit note', 'إشعار مدين')}</GlassButton>}

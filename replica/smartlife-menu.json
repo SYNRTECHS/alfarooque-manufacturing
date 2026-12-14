@@ -1,0 +1,1318 @@
+[
+ {
+  "module": "zid",
+  "menu": "ZID Integration",
+  "screen": "ZID Dashboard",
+  "screen_ar": "لوحة تحكم زد",
+  "link": "zid/index"
+ },
+ {
+  "module": "ai_integration",
+  "menu": "AI Integration",
+  "screen": "AI Integration",
+  "screen_ar": "الربط مع AI",
+  "link": "ai_integration/index"
+ },
+ {
+  "module": "salla",
+  "menu": "Salla integration",
+  "screen": "Settings",
+  "screen_ar": "الإعدادات",
+  "link": "integration/settings/salla"
+ },
+ {
+  "module": "matjrah",
+  "menu": "Matjrah Integration",
+  "screen": "Matjrah Dashboard",
+  "screen_ar": "لوحة تحكم متجرة",
+  "link": "matjrah/index"
+ },
+ {
+  "module": "coupons",
+  "menu": "Coupons",
+  "screen": "Coupons",
+  "screen_ar": "كوبونات الخصم",
+  "link": "coupons/index"
+ },
+ {
+  "module": "sales_representative",
+  "menu": "Sales representatives",
+  "screen": "Sales representatives",
+  "screen_ar": "مندوبي المبيعات",
+  "link": "sales_representative/index"
+ },
+ {
+  "module": "reportdesigner",
+  "menu": "Smart Reports",
+  "screen": "Report Designer",
+  "screen_ar": "مصمم التقارير",
+  "link": "reportdesigner/index"
+ },
+ {
+  "module": "ai_reports",
+  "menu": "AI Reports",
+  "screen": "AI Reports",
+  "screen_ar": "تقارير الذكاء الاصطناعي",
+  "link": "ai_reports/index"
+ },
+ {
+  "module": "zid",
+  "menu": "ZID Integration",
+  "screen": "Settings",
+  "screen_ar": "الإعدادات",
+  "link": "zid/settings"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Chart of Accounts",
+  "screen_ar": "شجرة الحسابات",
+  "link": "accounting/index"
+ },
+ {
+  "module": "import_wizard",
+  "menu": "Import Wizard",
+  "screen": "Products Import",
+  "screen_ar": "استيراد الأصناف",
+  "link": "import_wizard/index"
+ },
+ {
+  "module": "pos",
+  "menu": "POS",
+  "screen": "POS Sales",
+  "screen_ar": "مبيعات نقاط البيع",
+  "link": "pos/sales"
+ },
+ {
+  "module": "salla",
+  "menu": "Salla integration",
+  "screen": "Entity mapping",
+  "screen_ar": "ربط الكيانات",
+  "link": "integration/mapping/salla"
+ },
+ {
+  "module": "matjrah",
+  "menu": "Matjrah Integration",
+  "screen": "Settings",
+  "screen_ar": "الإعدادات",
+  "link": "matjrah/settings"
+ },
+ {
+  "module": "pos",
+  "menu": "POS",
+  "screen": "POS Cancelled Sales",
+  "screen_ar": "مبيعات نقاط البيع الملغاة",
+  "link": "newpos/canceled_sales"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "System Settings",
+  "screen_ar": "إعدادات النظام",
+  "link": "system_settings/index"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Tax return",
+  "screen_ar": "الإقرار الضريبي",
+  "link": "reports/taxreturn"
+ },
+ {
+  "module": "offers",
+  "menu": "Offers",
+  "screen": "Offers",
+  "screen_ar": "العروض والتخفيضات",
+  "link": "offers/index"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Optional Reports",
+  "screen_ar": "تقارير إختيارية",
+  "link": "financial/optional"
+ },
+ {
+  "module": "credits",
+  "menu": "Credits",
+  "screen": "Credits calendar",
+  "screen_ar": "تقويم الأقساط",
+  "link": "credits/dashboard"
+ },
+ {
+  "module": "messages",
+  "menu": "Messages",
+  "screen": "Messages",
+  "screen_ar": "الرسائل",
+  "link": "messages/index"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Accounts Balances Report",
+  "screen_ar": "تقرير أرصدة الحسابات",
+  "link": "financial/accounts_balances"
+ },
+ {
+  "module": "ai_reports",
+  "menu": "AI Reports",
+  "screen": "AI Credits",
+  "screen_ar": "رصيد الذكاء الاصطناعي",
+  "link": "ai_reports/usage"
+ },
+ {
+  "module": "zid",
+  "menu": "ZID Integration",
+  "screen": "Sync Center",
+  "screen_ar": "مركز المزامنة",
+  "link": "zid/sync_center"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Accounts",
+  "screen_ar": "الحسابات",
+  "link": "accounting/accounts"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "List Products",
+  "screen_ar": "قائمة الأصناف",
+  "link": "products/index"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "List Sales",
+  "screen_ar": "قائمة المبيعات",
+  "link": "sales/index"
+ },
+ {
+  "module": "salla",
+  "menu": "Salla integration",
+  "screen": "Sync log",
+  "screen_ar": "سجل المزامنة",
+  "link": "integration/sync_log/salla"
+ },
+ {
+  "module": "quotes",
+  "menu": "Quotations",
+  "screen": "List Quotation",
+  "screen_ar": "قائمة عروض الأسعار",
+  "link": "quotes/index"
+ },
+ {
+  "module": "returns",
+  "menu": "Returns",
+  "screen": "Returns",
+  "screen_ar": "المرتجعات",
+  "link": "returns/index"
+ },
+ {
+  "module": "matjrah",
+  "menu": "Matjrah Integration",
+  "screen": "Sync Center",
+  "screen_ar": "مركز المزامنة",
+  "link": "matjrah/sync_center"
+ },
+ {
+  "module": "users",
+  "menu": "People",
+  "screen": "List Users",
+  "screen_ar": "قائمة الأعضاء",
+  "link": "users/index"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Customer Groups",
+  "screen_ar": "مجموعات العملاء",
+  "link": "system_settings/customer_groups"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Add external purchase order",
+  "screen_ar": "إضافة طلب شراء خارجي",
+  "link": "purchases/add?external=1"
+ },
+ {
+  "module": "pos",
+  "menu": "POS",
+  "screen": "POS",
+  "screen_ar": "نقاط البيع",
+  "link": "pos/index"
+ },
+ {
+  "module": "templates",
+  "menu": "Templates",
+  "screen": "Templates",
+  "screen_ar": "القوالب",
+  "link": "templates/index"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Overview Chart",
+  "screen_ar": "نظرة عامة على الرسم البياني",
+  "link": "reports/index"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Cost Centers Report",
+  "screen_ar": "تقرير مراكز التكلفة",
+  "link": "financial/costcenters"
+ },
+ {
+  "module": "credits",
+  "menu": "Credits",
+  "screen": "Payment installments",
+  "screen_ar": "أقساط الدفع",
+  "link": "credits/credite"
+ },
+ {
+  "module": "messages",
+  "menu": "Messages",
+  "screen": "Settings",
+  "screen_ar": "الإعدادات",
+  "link": "messages/settings"
+ },
+ {
+  "module": "sales_representative",
+  "menu": "Sales representatives",
+  "screen": "Commission report",
+  "screen_ar": "تقرير العمولات",
+  "link": "sales_representative/report"
+ },
+ {
+  "module": "coupons",
+  "menu": "Coupons",
+  "screen": "Coupons Report",
+  "screen_ar": "تقرير الكوبونات",
+  "link": "coupons/coupons_report"
+ },
+ {
+  "module": "sales_representative",
+  "menu": "Sales representatives",
+  "screen": "Sales Representatives Sites",
+  "screen_ar": "مواقع مندوبي المبيعات",
+  "link": "sales_representative/view_map"
+ },
+ {
+  "module": "sales_representative",
+  "menu": "Sales representatives",
+  "screen": "Sales Representatives Report",
+  "screen_ar": "تقرير مندوبي المبيعات",
+  "link": "sales_representative/sales_representatives_report"
+ },
+ {
+  "module": "users",
+  "menu": "People",
+  "screen": "User Logs",
+  "screen_ar": "سجلات المستخدمين",
+  "link": "users/users_logs"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "ZATCA Settings",
+  "screen_ar": "إعدادات الفاتورة الإلكترونية (ZATCA)",
+  "link": "system_settings/zatca_settings"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Add Direct Invoice",
+  "screen_ar": "إضافة فاتورة شراء مباشرة",
+  "link": "purchases/add_direct"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Best Purchasing Products",
+  "screen_ar": "أفضل الأصناف شراءً",
+  "link": "reports/best_purchasing_products"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Journal entry",
+  "screen_ar": "القيود اليومية",
+  "link": "accounting/dailymove"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Recurring Journal Entries",
+  "screen_ar": "القيود الدورية",
+  "link": "accounting/recurring_dailymove"
+ },
+ {
+  "module": "salla",
+  "menu": "Salla integration",
+  "screen": "Salla orders center",
+  "screen_ar": "مركز طلبات سلة",
+  "link": "salla/index"
+ },
+ {
+  "module": "matjrah",
+  "menu": "Matjrah Integration",
+  "screen": "Entity Mapping",
+  "screen_ar": "ربط الكيانات",
+  "link": "matjrah/mapping"
+ },
+ {
+  "module": "pos",
+  "menu": "POS",
+  "screen": "POS Settings",
+  "screen_ar": "إعدادات نقاط البيع",
+  "link": "pos/settings"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Change Logo",
+  "screen_ar": "تغيير الشعار",
+  "link": "system_settings/change_logo"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Warehouse Stock Chart",
+  "screen_ar": "الرسم البياني للمخزون بالفرع",
+  "link": "reports/warehouse_stock"
+ },
+ {
+  "module": "templates",
+  "menu": "Templates",
+  "screen": "Import",
+  "screen_ar": "استيراد",
+  "link": "templates/import"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Multiple product adjustment",
+  "screen_ar": "تعديل بيانات الأصناف",
+  "link": "products/multiple_edit"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Cash flow report",
+  "screen_ar": "تقرير السيولة النقدية",
+  "link": "financial/cash_flow"
+ },
+ {
+  "module": "credits",
+  "menu": "Credits",
+  "screen": "Receivable installments",
+  "screen_ar": "أقساط القبض",
+  "link": "credits/debit"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Purchase Requisitions",
+  "screen_ar": "طلبات الشراء",
+  "link": "purchases/purchase_requisitions"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Debit Notes",
+  "screen_ar": "الإشعارات المدينة",
+  "link": "sales/debit_notes"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Credit Notes",
+  "screen_ar": "الإشعارات الدائنة",
+  "link": "sales/credit_notes"
+ },
+ {
+  "module": "zid",
+  "menu": "ZID Integration",
+  "screen": "Entity Mapping",
+  "screen_ar": "ربط الكيانات",
+  "link": "zid/mapping"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Receipts",
+  "screen_ar": "سندات الصرف",
+  "link": "accounting/receipts"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Added from POS",
+  "screen_ar": "المضافة من نقاط البيع",
+  "link": "products/posindex"
+ },
+ {
+  "module": "transfers",
+  "menu": "Transfers",
+  "screen": "List Transfers",
+  "screen_ar": "قائمة تحويل المخزون",
+  "link": "transfers/index"
+ },
+ {
+  "module": "users",
+  "menu": "People",
+  "screen": "List Billers",
+  "screen_ar": "قائمة موظفي الكاشير",
+  "link": "billers/index"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Sales Costs Report",
+  "screen_ar": "تقرير تكاليف المبيعات",
+  "link": "financial/production_costs"
+ },
+ {
+  "module": "credits",
+  "menu": "Credits",
+  "screen": "Installments due",
+  "screen_ar": "الأقساط المستحقة",
+  "link": "credits/alerts"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Purchase Orders",
+  "screen_ar": "أوامر الشراء",
+  "link": "purchases/purchase_orders"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Custom Fields",
+  "screen_ar": "حقول مخصصة",
+  "link": "system_settings/custom_fields"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "All Bonds",
+  "screen_ar": "كل السندات",
+  "link": "accounting/all_bonds"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Receipt Vouchers",
+  "screen_ar": "سندات القبض",
+  "link": "accounting/catch_receipts"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "External Purchases Receipt Orders",
+  "screen_ar": "أوامر استلام المشتريات الخارجية",
+  "link": "purchases/external_receipt_orders"
+ },
+ {
+  "module": "transfers",
+  "menu": "Transfers",
+  "screen": "Add Transfer by CSV",
+  "screen_ar": "إضافة نقل من قبل CSV",
+  "link": "transfers/transfer_by_csv"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Price Groups",
+  "screen_ar": "أسعار المجموعات",
+  "link": "system_settings/price_groups"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Expense Report",
+  "screen_ar": "تقرير المصروفات",
+  "link": "financial/expense_report"
+ },
+ {
+  "module": "credits",
+  "menu": "Credits",
+  "screen": "Credits settings",
+  "screen_ar": "إعدادات الأقساط",
+  "link": "credits/settings"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Receipt orders",
+  "screen_ar": "أوامر الاستلام",
+  "link": "purchases/receipt_orders"
+ },
+ {
+  "module": "sales_representative",
+  "menu": "Sales representatives",
+  "screen": "Items Commission Report",
+  "screen_ar": "تقرير عمولات الأصناف",
+  "link": "sales_representative/products_report"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Best Selling Products",
+  "screen_ar": "أفضل الأصناف مبيعاً",
+  "link": "reports/best_selling_products"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Combo Products",
+  "screen_ar": "الأصناف التجميعية",
+  "link": "products/combo_products"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Manufactured Products",
+  "screen_ar": "الأصناف التصنيعية",
+  "link": "products/industrial_products"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "List Purchases",
+  "screen_ar": "قائمة المشتريات",
+  "link": "purchases/index"
+ },
+ {
+  "module": "users",
+  "menu": "People",
+  "screen": "List Customers",
+  "screen_ar": "قائمة العملاء",
+  "link": "customers/index"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Categories",
+  "screen_ar": "الفئات الأساسية",
+  "link": "system_settings/categories"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Customer and Supplier Report",
+  "screen_ar": "تقرير العملاء والموردين",
+  "link": "financial/customer_supplier_report"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Transfer Bonds",
+  "screen_ar": "سندات التحويل",
+  "link": "accounting/transfer_bonds"
+ },
+ {
+  "module": "sales_representative",
+  "menu": "Sales representatives",
+  "screen": "Commission settings",
+  "screen_ar": "إعدادات العمولات",
+  "link": "sales_representative/settings"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Pricing in Other Units",
+  "screen_ar": "التسعير بوحدات أخرى",
+  "link": "products/pricing_in_other_units"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Product Variants",
+  "screen_ar": "بدائل الصنف",
+  "link": "products/product_variants"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Products Balances",
+  "screen_ar": "أرصدة الأصناف",
+  "link": "accounting/products_balances"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Add Purchase by CSV",
+  "screen_ar": "إضافة شراء من ملف CSV",
+  "link": "purchases/purchase_by_csv"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Product Quantity Alerts",
+  "screen_ar": "تنبيه لكميات الأصناف القليلة",
+  "link": "reports/quantity_alerts"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Expense Categories",
+  "screen_ar": "فئات المصروفات",
+  "link": "system_settings/expense_categories"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Ages of supplier debts",
+  "screen_ar": "أعمار ديون الموردين",
+  "link": "financial/ages_debt_suppliers"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Stock exchange orders",
+  "screen_ar": "أوامر الصرف المخزنية",
+  "link": "sales/stock_exchange_orders"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Exchange Orders Report",
+  "screen_ar": "تقرير أوامر الصرف المخزنية",
+  "link": "reports/stock_exchange_orders_reports"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Customers Balances",
+  "screen_ar": "أرصدة العملاء",
+  "link": "accounting/customers_balances"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Import Products",
+  "screen_ar": "استيراد الأصناف من ملف",
+  "link": "products/import_csv"
+ },
+ {
+  "module": "users",
+  "menu": "People",
+  "screen": "List Suppliers",
+  "screen_ar": "قائمة الموردين",
+  "link": "suppliers/index"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Units",
+  "screen_ar": "الوحدات",
+  "link": "system_settings/units"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Register Report",
+  "screen_ar": "تقرير السجلات",
+  "link": "reports/register"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Recurring Invoices",
+  "screen_ar": "الفواتير الدورية",
+  "link": "sales/recurring_invoices"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Purchase Invoice Debts",
+  "screen_ar": "أعمار ديون فواتير المشتريات",
+  "link": "financial/purchases_invoice_debts"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Purchases expenses",
+  "screen_ar": "مصروفات المشتريات",
+  "link": "purchases/purchases_expenses"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stagnant Products",
+  "screen_ar": "الأصناف الراكدة",
+  "link": "reports/stagnant_products"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Suppliers Balances",
+  "screen_ar": "أرصدة الموردين",
+  "link": "accounting/suppliers_balances"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Print Barcode/Label",
+  "screen_ar": "طباعة ملصقات الباركود",
+  "link": "products/print_barcodes"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Add Sale by CSV",
+  "screen_ar": "إستيراد عملية بيع من ملف CSV",
+  "link": "sales/sale_by_csv"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Return purchase globally",
+  "screen_ar": "مرتجع  شراء بدون فاتورة",
+  "link": "purchases/return_purchase_globally"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Product Expiry Alerts",
+  "screen_ar": "تنبيه انتهاء صلاحيات الأصناف",
+  "link": "reports/expiry_alerts"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Brands",
+  "screen_ar": "العلامات التجارية",
+  "link": "products/brands"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Ages of customers debts",
+  "screen_ar": "أعمار ديون العملاء",
+  "link": "financial/ages_debt_customers"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Trial balance",
+  "screen_ar": "ميزان المراجعة",
+  "link": "accounting/trial_balance"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Excise Tax Report",
+  "screen_ar": "تقرير الضريبة الانتقائية",
+  "link": "reports/excise_tax_report"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Deliveries",
+  "screen_ar": "التسليم",
+  "link": "sales/deliveries"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "List Expenses",
+  "screen_ar": "قائمة المصروفات",
+  "link": "purchases/expenses"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Products Report",
+  "screen_ar": "تقرير عن الأصناف",
+  "link": "reports/products"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Variants",
+  "screen_ar": "المتغيرات",
+  "link": "system_settings/variants"
+ },
+ {
+  "module": "financial",
+  "menu": "Financial Reports",
+  "screen": "Sales Invoice Debts",
+  "screen_ar": "أعمار ديون فواتير المبيعات",
+  "link": "financial/sales_invoice_debts"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Stock exchange orders",
+  "screen_ar": "أوامر الصرف المخزنية",
+  "link": "products/stock_exchange_orders"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "E-Invoicing (ZATCA)",
+  "screen_ar": "الفاتورة الإلكترونية (ZATCA)",
+  "link": "sales/zatca_e_invoicing"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Recurring Expenses",
+  "screen_ar": "المصروفات الدورية",
+  "link": "purchases/recurring_expenses"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Income Statement",
+  "screen_ar": "قائمة الدخل",
+  "link": "accounting/income_statement"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Gift Cards",
+  "screen_ar": "بطاقات هدية",
+  "link": "sales/gift_cards"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Tax Rates",
+  "screen_ar": "أسعار الضريبة",
+  "link": "system_settings/tax_rates"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Sales Products",
+  "screen_ar": "مبيعات الأصناف",
+  "link": "reports/sales_products"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Stock supply orders",
+  "screen_ar": "أوامر التوريد المخزنية",
+  "link": "products/stock_supply_orders"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Raw Products Sales",
+  "screen_ar": "مبيعات الأصناف الخام",
+  "link": "reports/sales_raw_products"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Received Quantities",
+  "screen_ar": "الكميات المستلمة",
+  "link": "purchases/received_quantities"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Financial Position",
+  "screen_ar": "المركز المالي",
+  "link": "accounting/financial_center"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Quantity Adjustments",
+  "screen_ar": "تسوية المخزون",
+  "link": "products/quantity_adjustments"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Warehouses",
+  "screen_ar": "الفروع",
+  "link": "system_settings/warehouses"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Product Transfers",
+  "screen_ar": "التحويلات المخزنية للأصناف",
+  "link": "reports/transfers_products"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Credit Notes",
+  "screen_ar": "الإشعارات الدائنة",
+  "link": "purchases/credit_notes"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Stock Counts",
+  "screen_ar": "قائمة جرد المخزون",
+  "link": "products/stock_counts"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Group Permissions",
+  "screen_ar": "ضوابط وصلاحيات المجموعات",
+  "link": "system_settings/user_groups"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Purchases products",
+  "screen_ar": "مشتريات الأصناف",
+  "link": "reports/purchases_products"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Budgets",
+  "screen_ar": "الميزانيات",
+  "link": "accounting/budgets"
+ },
+ {
+  "module": "purchases",
+  "menu": "Purchases",
+  "screen": "Debit Notes",
+  "screen_ar": "الإشعارات المدينة",
+  "link": "purchases/debit_notes"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Email Templates",
+  "screen_ar": "قوالب البريد الإلكتروني",
+  "link": "system_settings/email_templates"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Cash Flow Statement",
+  "screen_ar": "قائمة التدفقات النقدية",
+  "link": "accounting/cash_flow_statement"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Detailed Cost Centers",
+  "screen_ar": "مراكز التكلفة التفصيلية",
+  "link": "accounting/cost_centers_details"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Profit and Loss Distribution",
+  "screen_ar": "توزيع الأرباح والخسائر",
+  "link": "accounting/distributing_profits_losses"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Add adjustment industrial",
+  "screen_ar": "ضبط كميات الأصناف التصنيعية",
+  "link": "products/add_adjustment_industrial"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Adjustments Report",
+  "screen_ar": "تقرير تسوية المخزون",
+  "link": "reports/adjustments"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Depreciation of Assets",
+  "screen_ar": "إهلاكات الأصول",
+  "link": "accounting/assets"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Categories Report",
+  "screen_ar": "تقرير عن الفئات",
+  "link": "reports/categories"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Cost Centers",
+  "screen_ar": "مراكز التكلفة",
+  "link": "accounting/cost_centers"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Brands Report",
+  "screen_ar": "تقرير العلامات التجارية",
+  "link": "reports/brands"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Daily Sales",
+  "screen_ar": "المبيعات اليومية",
+  "link": "reports/daily_sales"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Monthly Sales",
+  "screen_ar": "المبيعات الشهرية",
+  "link": "reports/monthly_sales"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Partners' Current Accounts",
+  "screen_ar": "جاري الشركاء",
+  "link": "accounting/partners_current"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Daily Expenses",
+  "screen_ar": "المصروفات اليومية",
+  "link": "reports/daily_expenses"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Sales Report",
+  "screen_ar": "تقرير المبيعات",
+  "link": "reports/sales"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Cheque Books Management",
+  "screen_ar": "إدارة دفاتر الشيكات",
+  "link": "accounting/cheque_books"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "WhatsApp Cloud API Settings",
+  "screen_ar": "إعدادات الواتساب",
+  "link": "system_settings/whatsapp_settings"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Monthly Expenses",
+  "screen_ar": "المصروفات الشهرية",
+  "link": "reports/monthly_expenses"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Payments Report",
+  "screen_ar": "تقرير عن المدفوعات",
+  "link": "reports/payments"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Paid Cheques",
+  "screen_ar": "الشيكات المدفوعة",
+  "link": "accounting/paid_cheques"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "WhatsApp Templates",
+  "screen_ar": "قوالب الواتساب",
+  "link": "whatsapp/templates"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Received Cheques",
+  "screen_ar": "الشيكات المستلمة",
+  "link": "accounting/received_cheques"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Payments methods",
+  "screen_ar": "طرق الدفع",
+  "link": "accounting/payments_methods"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Daily Purchases",
+  "screen_ar": "المشتريات اليومية",
+  "link": "reports/daily_purchases"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Currencies",
+  "screen_ar": "العملات",
+  "link": "accounting/currencies"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Monthly Purchases",
+  "screen_ar": "المشتريات الشهرية",
+  "link": "reports/monthly_purchases"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Purchases Report",
+  "screen_ar": "تقرير عن المشتريات",
+  "link": "reports/purchases"
+ },
+ {
+  "module": "accounting",
+  "menu": "Accounting System",
+  "screen": "Accounting settings",
+  "screen_ar": "إعدادات النظام المحاسبي",
+  "link": "accounting/settings"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Expenses Report",
+  "screen_ar": "تقرير المصروفات",
+  "link": "reports/expenses"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Customers Report",
+  "screen_ar": "تقرير العملاء",
+  "link": "reports/customers"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Suppliers Report",
+  "screen_ar": "تقرير الموردين",
+  "link": "reports/suppliers"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Inactive Customers",
+  "screen_ar": "العملاء الخاملين",
+  "link": "reports/inactive_customers"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Staff Report",
+  "screen_ar": "تقرير الموظفين",
+  "link": "reports/users"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Count Report",
+  "screen_ar": "تقرير الجرد المخزني",
+  "link": "reports/stock_count_reports"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Movement Report",
+  "screen_ar": "تقرير حركة المخزون",
+  "link": "reports/stock_movement"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Transfer Report",
+  "screen_ar": "تقرير التحويلات المخزنية",
+  "link": "reports/stock_transfer"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Exchange Report",
+  "screen_ar": "تقرير حركة المخزون",
+  "link": "reports/stock_exchange"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Raw Materials Linked to Assembly/Manufacturing Products",
+  "screen_ar": "الأصناف الخام المرتبطة بالمنتجات التصنيعية/التجميعية",
+  "link": "reports/raw_materials_report"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Statistical Total Profits",
+  "screen_ar": "إجمالي الأرباح الإحصائي",
+  "link": "reports/statistical_total_profits"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Group Product Prices Report",
+  "screen_ar": "تقرير أسعار المجموعات السعرية",
+  "link": "reports/group_product_prices_report"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Transfers Receipt Report",
+  "screen_ar": "تقرير استلام التحويلات المخزنية",
+  "link": "reports/stock_receipt"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Stock Supply Orders Report",
+  "screen_ar": "تقرير أوامر التوريد المخزنية",
+  "link": "reports/stock_supply_orders_reports"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Payments by Method",
+  "screen_ar": "المدفوعات بحسب طرق الدفع",
+  "link": "reports/payments_by_method"
+ },
+ {
+  "module": "reports",
+  "menu": "Statistical Reports",
+  "screen": "Quotations Report",
+  "screen_ar": "تقرير عروض الأسعار",
+  "link": "reports/quotes_report"
+ },
+ {
+  "module": "products",
+  "menu": "Inventory",
+  "screen": "Brands",
+  "screen_ar": "العلامات التجارية",
+  "link": "products/brands"
+ },
+ {
+  "module": "system_settings",
+  "menu": "System Settings",
+  "screen": "Return Reasons",
+  "screen_ar": "أسباب المرتجعات",
+  "link": "system_settings/returns_causes"
+ },
+ {
+  "module": "sales",
+  "menu": "Sales",
+  "screen": "Add Sales Invoice",
+  "screen_ar": "إضافة فاتورة مبيعات",
+  "link": "sales/add"
+ }
+]
