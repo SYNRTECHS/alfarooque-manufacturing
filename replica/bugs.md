@@ -38,3 +38,18 @@ Codex received the whole change as text (no file access needed) and reviewed it.
 | R9 | S3 | A slow "save as new customer" answer could mark the wrong party if the user typed another name meanwhile; a status change could reload the list with old filters | Plausible, not reproduced. **To check** |
 | R10 | S1 (first fix) | My first fix of C1 denied access when the administrator's user row was missing or could not be read | Changed before release: access is denied only when the row says inactive or unapproved, so the master account cannot be locked out by a failed read |
 | C7 | S3 | "Remove" on an invoice line was hidden from users without the delete permission | True (the shared gate hides any control containing "remove"). **Fixed** for the invoice line button; the gate's word matching itself is unchanged |
+
+## Third review: receivables and payables ageing (2026-12-14)
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| A1 | S2 | "Try again" was not cancellable: an old answer could replace the report of a newer date, and Excel would export it | True. **Fixed**: the retry goes through the loading effect |
+| A2 | S2 | Print and Excel stayed available while another date was loading, carrying the previous date | True. **Fixed**: hidden while loading or after an error |
+| A3 | S3 | The printed date was the UTC date: the day before between 00:00 and 03:00 company time | True. **Fixed** |
+| A4 | S3 | An amount above about 70 trillion can lose a halala in the conversion | True in arithmetic, far outside any real balance. **Open, S4** |
+| A5 | S4 | A number written with an exponent can round twice | **Open, S4**: the database does not return exponents |
+| A6 | S4 | The Excel file has the buckets but not the combined "Overdue" figure shown on screen | **Open, S4** |
+| A7 | note | A past as-of date ages today's balances, because the register keeps no balance history | Known limit, stated on the page and in the test (507.00 against 706.99 for the fixture) |
+
+Correction of the first assessment: an ageing table already existed in Reports > Books (commit c2b2da9). The new pages
+use the same database function and add the customer and supplier views, the per-document list and the Excel export.

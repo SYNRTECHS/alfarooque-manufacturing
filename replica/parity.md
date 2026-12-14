@@ -1,8 +1,8 @@
-## Parity: 36.1 / 100
+## Parity: 39.3 / 100
 
-features 36.1  (162 counted, must-haves 18 of 45 done)
+features 39.3  (162 counted, must-haves 20 of 45 done)
 
-Not shippable yet: 27 must-have features are not done.
+Not shippable yet: 25 must-have features are not done.
 
 ## By area, weakest first
 - Sales representatives          0.0  (6 features)
@@ -14,18 +14,16 @@ Not shippable yet: 27 must-have features are not done.
 - Inventory                     28.3  (14 features)
 - Transfers                     37.5  (2 features)
 - Purchases                     38.6  (15 features)
-- Financial Reports             41.7  (11 features)
 - System Settings               45.0  (17 features)
 - Sales                         47.6  (9 features)
 - Import Wizard                 50.0  (1 features)
 - Quotations                    50.0  (1 features)
 - Returns                       50.0  (1 features)
 - Accounting System             64.2  (27 features)
+- Financial Reports             83.3  (11 features)
 - People                        90.9  (4 features)
 
 ## Missing, in build order
-- [must] Financial Reports: Ages of customers debts [financial/ages_debt_customers], no  (receivables ageing not built)
-- [must] Financial Reports: Ages of supplier debts [financial/ages_debt_suppliers], no  (payables ageing not built)
 - [must] Accounting System: Accounting settings [accounting/settings], partial  (Settings > Accounting built (posting accounts, periods, opening balances, tax codes, cutover); nothing approved in production yet)
 - [must] Accounting System: Cost Centers [accounting/cost_centers], partial  (cost centres imported and reported; not selectable on native documents)
 - [must] Accounting System: Journal entry [accounting/dailymove], partial  (full imported journal (Daily Move) is readable; manual native journal entry is retired, not rebuilt on the new ledger)
@@ -52,8 +50,6 @@ Not shippable yet: 27 must-have features are not done.
 - [must] System Settings: ZATCA Settings [system_settings/zatca_settings], partial  (ZATCA settings page and onboarding steps built; not onboarded)
 - [must] Transfers: List Transfers [transfers/index], partial  (Inventory app Transfers (not exercised this pass))
 - [should] Accounting System: Transfer Bonds [accounting/transfer_bonds], no  (cash/bank transfer voucher not built)
-- [should] Financial Reports: Purchase Invoice Debts [financial/purchases_invoice_debts], no  (not built)
-- [should] Financial Reports: Sales Invoice Debts [financial/sales_invoice_debts], no  (not built)
 - [should] Inventory: Brands [products/brands], no  (not built)
 - [should] Inventory: Manufactured Products [products/industrial_products], no  (manufactured items / bill of materials not built in Accounting)
 - [should] Purchases: Add external purchase order [purchases/add?external=1], no  (external purchase order not built)

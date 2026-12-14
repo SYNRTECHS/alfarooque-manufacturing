@@ -104,6 +104,8 @@ const NAV_GROUPS = [
     { href: '/sales-invoices', label: 'Sales Invoices', labelAr: 'فواتير المبيعات', icon: 'invoice' },
     { href: '/customers', label: 'Customers', labelAr: 'العملاء', icon: 'users' },
     { href: '/smartlife/customers/statement', label: 'Customer Statements', labelAr: 'كشوف حسابات العملاء', icon: 'ledger' },
+    /* Open documents by days overdue (components/PartyAgeing.js); the same register rows as the statements. */
+    { href: '/smartlife/customers/ageing', label: 'Receivables Ageing', labelAr: 'أعمار الذمم المدينة', icon: 'chart' },
     { href: '/smartlife/payments', label: 'Payments', labelAr: 'المدفوعات', icon: 'card-pay' },
   ] },
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
@@ -111,6 +113,7 @@ const NAV_GROUPS = [
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
     { href: '/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
     { href: '/smartlife/suppliers/statement', label: 'Supplier Statements', labelAr: 'كشوف حسابات الموردين', icon: 'ledger' },
+    { href: '/smartlife/suppliers/ageing', label: 'Payables Ageing', labelAr: 'أعمار الذمم الدائنة', icon: 'chart' },
   ] },
   { group: 'Inventory', groupAr: 'المخزون', items: [
     { href: '/inventory', label: 'Inventory', labelAr: 'المخزون', icon: 'warehouse' },
