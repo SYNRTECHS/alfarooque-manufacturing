@@ -298,3 +298,27 @@ Learned on this repository; re-check before relying on any figure.
   af-inventory `prj_I6RiYbnL8zCq8kWuBMlyz2KKRmgh`, af-project-management `prj_pumQ4qKIVcx4IKq7PIzlMyhWCrnw`,
   af-quotation `prj_qAlJ3VUcvU3s25jQNmDxCJklBRD4`, af-cars-tracking `prj_i8wcmzyQS8dbZOZvbjkU5eoq1TNf`. A change in
   `apps/shared` is deployed to every app that imports it.
+
+### Release mechanics and isolated testing (verified 2026-12-15)
+
+- **Applying a migration to production** (no database password on this PC): stage the committed text, then execute it
+  through the Supabase connector after an md5 check. The staging script reads `apps/accounting/.env.local` without
+  printing it, takes the file from a commit with `git show`, strips its own `begin;`/`commit;` lines, upserts
+  `{name: '<file>@<commit7>', sql}` into `public._af_release_staging` (leave that table in place) and prints name, md5,
+  size. Then `apply_migration` with `set local lock_timeout = '5s';` and a `do $release$` block that selects the staged
+  text by name, compares `md5()` with the printed value, and `execute`s it. Re-run v20 (function grants) the same way
+  in the same call. Verify afterwards with read-only queries: objects exist, RLS on with no policies, no `acc_*`
+  function executable by anon or authenticated, posting switches unchanged, row counts unchanged.
+- **v25 (vouchers, transfers, manual journals, expenses) is applied in production since 2026-12-15** with
+  `native_voucher_posting_enabled = false`. Receipt and payment vouchers and cash/bank accounts are live as pages.
+- **Isolated PostgreSQL** (PostgreSQL 17, like production 17.6; read committed): see the project memory for the
+  rebuild commands (embedded binaries from npm in the scratchpad, port 5433, `af_accounting_test`). The PGlite test kit
+  can be pointed at it by replacing `@electric-sql/pglite` in the require cache with a class that creates a fresh
+  database per `new PGlite()`; that is how two-connection races are tested (same voucher posted twice, two vouchers on
+  one invoice, two advances on one imported document, post against reverse, remap during post).
+- **Codex as reviewer**: its sandbox cannot read the Windows checkout. Give it the change as text on standard input
+  (diff plus full new files, and the facts it may rely on), `--ignore-user-config -c approval_policy=never --sandbox
+  read-only --skip-git-repo-check`. Its findings are claims: verify each against the code, fix with a test that fails
+  first, and record them in `replica/bugs.md`.
+- **Date-dependent tests**: never compare a statement to a fixed calendar date when the fixture writes rows dated
+  `current_date` (CI runs in UTC; a fixed date breaks the day after the test was written).
