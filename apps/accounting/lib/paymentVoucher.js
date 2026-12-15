@@ -247,4 +247,4 @@ function voucherPaths(scope, documentId, paymentId) {
   return { page: base, api: `/api${base}`, pdf: `/api${base}/pdf` };
 }
 
-module.exports = { SCOPES, TITLES, KIND_TEXT, voucherKind, allocationLine, buildVoucher, loadVoucher, voucherPaths };
+module.exports = { SCOPES, TITLES, KIND_TEXT, voucherKind, allocationLine, buildVoucher, loadVoucher, voucherPaths, nativeTarget, sourceTarget };

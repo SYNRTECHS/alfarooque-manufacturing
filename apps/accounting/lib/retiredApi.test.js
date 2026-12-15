@@ -38,17 +38,25 @@ test('the retired answer: 410, JSON, the same message the middleware gives, and 
   assert.ok(read('middleware.js').includes(RETIRED_MESSAGE), 'middleware.js answers with the same words');
 });
 
-test('/api/payments: every method of both route files is the retired answer and neither file can reach the database', () => {
-  for (const file of ['app/api/payments/route.js', 'app/api/payments/[id]/route.js']) {
+/* /api/payments now serves payment vouchers (v25). The old handlers wrote acc_payments directly; the new files are thin
+   bindings to lib/vouchersRoutes.js, and every change goes through a database function (RPC), never a table write. */
+test('/api/payments: every route file binds to the voucher handlers and has no database access of its own; changes are RPC only', () => {
+  const files = walk('app/api/payments');
+  assert.ok(files.length >= 10, 'the payment voucher routes exist');
+  for (const file of files) {
     const source = read(file);
     const methods = exportsOf(source);
-    assert.ok(Object.keys(methods).length >= 2, `${file} exports its methods`);
-    for (const [method, bound] of Object.entries(methods)) assert.equal(bound, 'retired', `${file} ${method}`);
-    assert.doesNotMatch(source, /getDb|\.from\(|\.rpc\(|supabase/i, `${file} has no database access`);
+    assert.ok(Object.keys(methods).length >= 1, `${file} exports its methods`);
+    for (const [method, bound] of Object.entries(methods)) assert.equal(bound, `handlers.${method}`, `${file} ${method}`);
+    assert.ok(source.includes("createVoucherRoutes('payment')"), `${file} serves payment vouchers`);
+    assert.doesNotMatch(source, /getDb|\.from\(|\.rpc\(|supabase/i, `${file} has no database access of its own`);
   }
-  const single = exportsOf(read('app/api/payments/[id]/route.js'));
-  for (const method of ['GET', 'PATCH', 'PUT', 'DELETE']) assert.equal(single[method], 'retired', `payments/[id] ${method}`);
-  assert.equal(exportsOf(read('app/api/payments/route.js')).POST, 'retired');
+  assert.equal(exportsOf(read('app/api/payments/[id]/route.js')).PUT, undefined, 'a voucher has no PUT');
+  /* The voucher store reads tables but writes only through the v25 functions. */
+  const store = read('lib/vouchersStore.js');
+  for (const statement of store.split(';')) {
+    assert.doesNotMatch(statement, /\.from\([^)]*\)[\s\S]*\.(update|delete|insert|upsert)\s*\(/, 'lib/vouchersStore.js writes no table directly');
+  }
 });
 
 test('/api/journal-entries: an entry cannot be created, edited, voided or deleted by hand', () => {
@@ -82,4 +90,21 @@ test('the payment-writing functions the server calls are exactly the known ones:
     for (const m of read(file).matchAll(/['"`](acc_(?:record|reverse|apply|delete|remove|update|edit|amend|change|set|void|cancel)_[a-z_]*(?:payment|refund|credit|settlement)[a-z_]*)['"`]/g)) writers.add(m[1]);
   }
   assert.deepEqual([...writers].sort(), ['acc_apply_credit', 'acc_record_payment', 'acc_record_refund', 'acc_record_source_settlement', 'acc_reverse_payment']);
+});
+
+/* The voucher functions (v25) the server calls are exactly these: five change a voucher, two its files, one a cash or
+   bank account, and the rest only read. A new one must be a deliberate addition to this list. */
+test('the voucher functions the server calls are exactly the known ones', () => {
+  const called = new Set();
+  for (const file of [...walk('app'), ...walk('lib')]) {
+    if (/\.test\.js$|Testkit\.js$/.test(file)) continue;
+    /* acc_source_vouchers is the imported SmartLife voucher list (read-only, v19), not a v25 object. */
+    for (const m of read(file).matchAll(/['"`](acc_(?!source_)[a-z_]*(?:voucher|money_account)[a-z_]*)['"`]/g)) called.add(m[1]);
+  }
+  assert.deepEqual([...called].sort(), [
+    'acc_allocate_voucher', 'acc_delete_draft_voucher', 'acc_money_account_balances', 'acc_money_accounts', 'acc_post_voucher',
+    'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
+    'acc_voucher_attachment_delete', 'acc_voucher_blockers', 'acc_voucher_doc', 'acc_voucher_open_documents', 'acc_voucher_register',
+    'acc_vouchers',
+  ]);
 });

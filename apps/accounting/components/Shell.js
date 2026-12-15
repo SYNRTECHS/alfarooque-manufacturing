@@ -39,7 +39,8 @@ const NAV_GROUPS = [
     { href: '/smartlife/cost-centers', label: 'Cost Centers', labelAr: 'مراكز التكلفة', icon: 'target' },
     { href: '/vat', label: 'VAT Report', labelAr: 'تقرير ضريبة القيمة المضافة', icon: 'percent-doc' },
     /* (invoices and bills are live again as native documents; see the Sales and Purchasing groups.)
-       journal-entries/invoices/bills/payments/banking/expenses/assets all
+       (payments is live again as payment vouchers, v25; see the Purchasing group.)
+       journal-entries/invoices/bills/banking/expenses/assets all
        HAVE page.js source files with real-looking forms, but every one is
        explicitly retired: middleware.js LEGACY_FINANCIAL_PAGES 301s every
        one of them straight to /smartlife/sales-invoices (or /purchase-
@@ -106,10 +107,14 @@ const NAV_GROUPS = [
     { href: '/smartlife/customers/statement', label: 'Customer Statements', labelAr: 'كشوف حسابات العملاء', icon: 'ledger' },
     /* Open documents by days overdue (components/PartyAgeing.js); the same register rows as the statements. */
     { href: '/smartlife/customers/ageing', label: 'Receivables Ageing', labelAr: 'أعمار الذمم المدينة', icon: 'chart' },
-    { href: '/smartlife/payments', label: 'Payments', labelAr: 'المدفوعات', icon: 'card-pay' },
+    /* Receipt vouchers kept in this application's books (v25: components/VoucherList.js). The imported SmartLife
+       payment history keeps its page under its own name. */
+    { href: '/receipts', label: 'Receipt Vouchers', labelAr: 'سندات القبض', icon: 'card-pay' },
+    { href: '/smartlife/payments', label: 'Payment history (SmartLife)', labelAr: 'سجل المدفوعات (سمارت لايف)', icon: 'card-pay' },
   ] },
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
     { href: '/purchase-invoices', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
+    { href: '/payments', label: 'Payment Vouchers', labelAr: 'سندات الصرف', icon: 'card-pay' },
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
     { href: '/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
     { href: '/smartlife/suppliers/statement', label: 'Supplier Statements', labelAr: 'كشوف حسابات الموردين', icon: 'ledger' },

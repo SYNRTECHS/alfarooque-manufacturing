@@ -185,6 +185,10 @@ export default function PaymentVoucher({ api, backHref = '/' }) {
   const account = v.account ? [v.account.code, v.account.name].filter(Boolean).join(' · ') : '';
   const lines = v.allocations || [];
   const later = lines.some(line => line.later_settlements && line.open_now !== line.open_after);
+  /* A receipt or payment voucher (v25) against accounts prints its account lines instead of documents; a party voucher
+     prints what it left on account as an advance. Neither field exists on a per-document voucher. */
+  const accountLines = Array.isArray(v.account_lines) ? v.account_lines : [];
+  const accountMode = accountLines.length > 0;
   const openText = value => (Number(value) < 0 ? `${money(Math.abs(Number(value)))} (credit · رصيد دائن)` : money(value));
 
   return (
@@ -248,14 +252,41 @@ export default function PaymentVoucher({ api, backHref = '/' }) {
           <Field en="Amount in words" ar="المبلغ كتابةً" name="words-en" ltr>{v.amount_in_words ? v.amount_in_words.en : ''}</Field>
           <Field en="In Arabic" ar="بالعربية" name="words-ar">{v.amount_in_words ? <span dir="rtl">{v.amount_in_words.ar}</span> : ''}</Field>
           <Field en={receipt ? 'Received in account' : 'Paid from account'} ar={receipt ? 'الحساب المستلم' : 'الحساب الدافع'} name="account">{account}</Field>
+          {v.unallocated != null && <Field en="On account (advance)" ar="تحت الحساب (دفعة مقدمة)" name="unallocated" ltr>{money(v.unallocated)}</Field>}
           <Field en="Reference" ar="المرجع" name="reference">{v.reference}</Field>
           <Field en="Note" ar="ملاحظة" name="note">{v.note}</Field>
           <Field en="Recorded by" ar="سجّله" name="recorded-by">{v.recorded_by && v.recorded_by.name}</Field>
           <Field en="Journal entry" ar="رقم القيد" name="journal" ltr>{v.journal && v.journal.number}</Field>
         </div>
 
-        <div className="sec"><span>Documents settled by this voucher</span><span dir="rtl">المستندات المسددة بهذا السند</span></div>
-        {!lines.length && <div className="note" data-f="no-allocations">No document is named by this voucher. · لا يوجد مستند مرتبط بهذا السند.</div>}
+        {accountMode && (
+          <>
+            <div className="sec"><span>Accounts of this voucher</span><span dir="rtl">حسابات هذا السند</span></div>
+            <div className="tbl-wrap">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th scope="col">Account<span>الحساب</span></th>
+                    <th scope="col">Description<span>الوصف</span></th>
+                    <th scope="col">Amount<span>المبلغ</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accountLines.map((line, i) => (
+                    <tr key={i} data-account-line={line.code || i}>
+                      <td><b dir="ltr">{line.code || '—'}</b><small>{line.name}{line.name_ar ? ` · ${line.name_ar}` : ''}</small></td>
+                      <td>{line.description || '—'}</td>
+                      <td className="num" dir="ltr">{money(line.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {!accountMode && <div className="sec"><span>Documents settled by this voucher</span><span dir="rtl">المستندات المسددة بهذا السند</span></div>}
+        {!accountMode && !lines.length && <div className="note" data-f="no-allocations">No document is named by this voucher. · لا يوجد مستند مرتبط بهذا السند.</div>}
         {!!lines.length && (
           <div className="tbl-wrap">
             <table className="tbl">

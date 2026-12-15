@@ -11,7 +11,7 @@
 
    kind: 'invoice' = SmartLife sales invoice, 'bill' = SmartLife purchase invoice (the words the payment functions use). */
 
-const { DocumentError, ERRORS, call } = require('./nativeDocuments');
+const { DocumentError, ERRORS, call, assertNotVoucherPayment } = require('./nativeDocuments');
 
 const KINDS = Object.freeze({ invoice: 'sales_invoice', bill: 'purchase_invoice' });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -138,6 +138,8 @@ async function reverseSettlement(sb, kind, externalId, paymentId, reason, actor)
     throw new DocumentError(500, 'SERVER_ERROR', 'Could not complete the request.');
   }
   if (!data || !data.length) throw fail('NOT_SOURCE_SETTLEMENT');
+  /* A receipt or payment voucher (v25) that settled this document is reversed through the voucher only. */
+  await assertNotVoucherPayment(sb, paymentId);
   const result = await call(sb, 'acc_reverse_payment', { p_payment: paymentId, p_reason: String(reason).trim().slice(0, 500), p_actor: actor || null });
   return { payment: result.payment, replayed: !!result.replayed };
 }

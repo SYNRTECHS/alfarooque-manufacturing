@@ -19,6 +19,7 @@ import PeriodsTab from '@/components/accounting-setup/PeriodsTab';
 import OpeningTab from '@/components/accounting-setup/OpeningTab';
 import TrialBalanceTab from '@/components/accounting-setup/TrialBalanceTab';
 import StatementsTab from '@/components/accounting-setup/StatementsTab';
+import MoneyAccountsTab from '@/components/accounting-setup/MoneyAccountsTab';
 
 export default function AccountingSetupPage() {
   const { lang } = useLanguage();
@@ -31,6 +32,7 @@ export default function AccountingSetupPage() {
     { value: 'chart', label: L('Chart of accounts', 'دليل الحسابات') },
     { value: 'posting', label: L('Posting accounts', 'حسابات الترحيل') },
     { value: 'tax', label: L('Tax codes', 'رموز الضريبة') },
+    { value: 'money', label: L('Cash & bank', 'النقدية والبنوك') },
     { value: 'periods', label: L('Periods', 'الفترات') },
     { value: 'opening', label: L('Cutover & opening balances', 'الانتقال والأرصدة الافتتاحية') },
     { value: 'trial', label: L('Trial balance', 'ميزان المراجعة') },
@@ -55,6 +57,7 @@ export default function AccountingSetupPage() {
         {tab === 'chart' && <ChartTab lang={lang} />}
         {tab === 'posting' && <PostingTab lang={lang} />}
         {tab === 'tax' && <TaxCodesTab lang={lang} />}
+        {tab === 'money' && <MoneyAccountsTab lang={lang} />}
         {tab === 'periods' && <PeriodsTab lang={lang} />}
         {tab === 'opening' && <OpeningTab lang={lang} />}
         {tab === 'trial' && <TrialBalanceTab lang={lang} />}

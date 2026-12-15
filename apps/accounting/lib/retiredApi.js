@@ -9,7 +9,9 @@
    meant changing or deleting a posted payment or settlement without a reversal entry.
 
    A posted payment changes in exactly one way: acc_reverse_payment, through the document's own route
-   (/api/invoices/<id>, /api/bills/<id>, /api/smartlife/<type>/<id>/settlements/<payment>/reverse). */
+   (/api/invoices/<id>, /api/bills/<id>, /api/smartlife/<type>/<id>/settlements/<payment>/reverse), or, for the payment
+   row of a receipt or payment voucher (v25), acc_reverse_voucher through /api/receipts/<id>/reverse or
+   /api/payments/<id>/reverse. /api/payments itself now serves payment vouchers (lib/vouchersRoutes.js). */
 
 const RETIRED_MESSAGE = 'This local financial API is retired. SmartLife is the financial source of truth.';
 

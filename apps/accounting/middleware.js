@@ -42,18 +42,23 @@ const ADMIN_ONLY_PREFIXES = ['/settings', '/users'];
    genuinely unbuilt (chart-of-accounts/journal-entries/invoices/bills/
    payments/banking/expenses/assets) stays retired until it has a real
    backend, so users are never shown a page that quietly does nothing. */
+/* /api/payments and /payments left these lists with the receipt and payment vouchers (v25): their old direct-write
+   handlers and the legacy page were replaced in the same change. The others stay retired until theirs are. */
 const LOCAL_FINANCIAL_APIS = [
   '/api/chart-of-accounts', '/api/journal-entries',
-  '/api/payments', '/api/banking', '/api/expenses', '/api/assets',
+  '/api/banking', '/api/expenses', '/api/assets',
 ];
 const LEGACY_FINANCIAL_PAGES = [
   '/chart-of-accounts', '/journal-entries',
-  '/payments', '/banking', '/expenses', '/assets',
+  '/banking', '/expenses', '/assets',
 ];
 /* Native Alfarooque sales invoices and purchase bills (supabase/acc-schema-v05-native-documents.sql) have a real backend
    again: drafts, gated posting, payments and reversals. Their pages go through the normal page gate; their APIs enforce
-   requireAction() themselves and answer JSON, so the middleware never answers an API call with an HTML redirect. */
-const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills'];
+   requireAction() themselves and answer JSON, so the middleware never answers an API call with an HTML redirect.
+   Receipt and payment vouchers (supabase/acc-schema-v25-vouchers-journals.sql) work the same way. Of /api/banking only
+   /api/banking/money-accounts (cash and bank accounts for vouchers) passes; this list is checked before the retired one,
+   so the rest of /api/banking still answers 410. */
+const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills', '/api/receipts', '/api/payments', '/api/banking/money-accounts'];
 
 /* The two canonical document lists. Old list URLs (bookmarks, links in reports and other apps) land on them with their
    query kept, so ?edit=<id> and filters still work; the imported lists open filtered to their source. Detail pages
@@ -83,10 +88,10 @@ export async function middleware(req) {
   const { session: rawSession, viaSso } = await readAnySession(req);
   const session = effectiveSession(rawSession, isSuperAdminEmail(rawSession && rawSession.email));
 
+  if (NATIVE_DOCUMENT_APIS.some(p => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next();
   if (LOCAL_FINANCIAL_APIS.some(p => pathname.startsWith(p))) {
     return NextResponse.json({ error: 'This local financial API is retired. SmartLife is the financial source of truth.' }, { status: 410 });
   }
-  if (NATIVE_DOCUMENT_APIS.some(p => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next();
 
   if (pathname.startsWith('/login')) {
     if (session) return redirectTo(req, '/sales-invoices');
@@ -99,8 +104,7 @@ export async function middleware(req) {
   if (moved) return moved;
 
   if (LEGACY_FINANCIAL_PAGES.some(p => pathname === p || pathname.startsWith(p + '/'))) {
-    const target = pathname.startsWith('/payments') ? '/smartlife/payments' : '/sales-invoices';
-    return redirectTo(req, target);
+    return redirectTo(req, '/sales-invoices');
   }
 
   /* Shared, unit-tested page gate (apps/shared/appAccess.js): application
@@ -118,7 +122,7 @@ export async function middleware(req) {
 export const config = {
   matcher: ['/launch/:path*',
     '/dashboard/:path*', '/chart-of-accounts/:path*', '/journal-entries/:path*',
-    '/invoices/:path*', '/bills/:path*', '/sales-invoices/:path*', '/purchase-invoices/:path*', '/payments/:path*', '/banking/:path*',
+    '/invoices/:path*', '/bills/:path*', '/sales-invoices/:path*', '/purchase-invoices/:path*', '/receipts/:path*', '/payments/:path*', '/banking/:path*',
     '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
     /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
        requireAction() themselves and always answer JSON). */

@@ -68,7 +68,7 @@ test('the API and page paths resolve to the existing Customers and Suppliers mod
 test('middleware.js does not retire the new API paths, and gates the new pages', () => {
   const source = read('middleware.js');
   const retired = [...source.match(/const LOCAL_FINANCIAL_APIS = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert.ok(retired.length >= 6, 'the retired list was read');
+  assert.ok(retired.includes('/api/chart-of-accounts'), 'the retired list was read');
   for (const p of ['/api/customers', `/api/customers/${ID}`, '/api/suppliers', `/api/suppliers/${ID}`]) {
     assert.equal(retired.some(prefix => p.startsWith(prefix)), false, `${p} is not retired`);
   }

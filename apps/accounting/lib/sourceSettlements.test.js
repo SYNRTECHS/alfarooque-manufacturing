@@ -108,7 +108,9 @@ test('reversal: only a settlement of exactly this imported document is passed on
   const ok = fakeSb({ allocation: [{ payment_id: id }], rpc: async () => ({ data: { payment: { id, reversed_at: 'now' } }, error: null }) });
   const result = await reverseSettlement(ok, 'bill', '7', id, '  entered twice  ', 'actor-1');
   assert.deepEqual(result, { payment: { id, reversed_at: 'now' }, replayed: false });
-  assert.deepEqual(ok.calls[1], ['rpc', 'acc_reverse_payment', { p_payment: id, p_reason: 'entered twice', p_actor: 'actor-1' }]);
+  /* Second call: the payment row is checked for a voucher (v25) before the reversal (lib/nativeDocuments.js assertNotVoucherPayment). */
+  assert.deepEqual(ok.calls[1], ['from', 'acc_payments', { id }]);
+  assert.deepEqual(ok.calls[2], ['rpc', 'acc_reverse_payment', { p_payment: id, p_reason: 'entered twice', p_actor: 'actor-1' }]);
 });
 
 test('a database failure that is not a rule never reaches the user as raw text', async () => {

@@ -6,7 +6,9 @@ const { DocumentError, mapDatabaseError, preflightLines, cleanPayload, saveDraft
 
 const fakeSb = (result = { data: { invoice: { id: 'i1' }, lines: [] }, error: null }) => {
   const calls = [];
-  return { calls, rpc: async (fn, args) => { calls.push({ fn, args }); return typeof result === 'function' ? result(fn, args) : result; } };
+  /* from(): the voucher check before a payment reversal (assertNotVoucherPayment) finds an ordinary payment row. */
+  const from = () => { const q = { select: () => q, eq: () => q, limit: async () => ({ data: [{ id: 'p1' }], error: null }) }; return q; };
+  return { calls, from, rpc: async (fn, args) => { calls.push({ fn, args }); return typeof result === 'function' ? result(fn, args) : result; } };
 };
 const good = { customer_name: 'ACME', lines: [{ description: 'x', qty: 1, unit_price: 10, tax_rate: 15 }] };
 

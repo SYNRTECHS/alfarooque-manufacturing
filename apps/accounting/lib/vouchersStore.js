@@ -1,0 +1,385 @@
+'use strict';
+
+/* Database side of receipt and payment vouchers and of the cash and bank accounts they use
+   (supabase/acc-schema-v25-vouchers-journals.sql). Server-only: takes the service-role client.
+
+   Every change is one call of a v25 function (acc_save_voucher, acc_post_voucher, acc_reverse_voucher,
+   acc_allocate_voucher, acc_delete_draft_voucher, acc_voucher_attachment_add / _delete, acc_save_money_account): atomic,
+   version-checked, idempotent and audited by the database. Nothing here writes a table directly. Reads use the
+   register view, the read-only functions (acc_voucher_doc, acc_voucher_blockers, acc_voucher_open_documents,
+   acc_money_account_balances, acc_voucher_attachment_content) and plain selects.
+
+   Every call names the voucher's kind; the functions answer ACC:NOT_FOUND for a voucher of another kind, and the reads
+   here do the same, so the permission of one module never reaches the other's vouchers. */
+
+const rules = require('./vouchers');
+const attachmentRules = require('./attachments');
+const { allocationLine, nativeTarget, sourceTarget } = require('./paymentVoucher');
+const { amountInWords } = require('./amountInWords');
+const { amountInWordsAr } = require('./amountInWordsAr');
+
+const { VoucherError, fail, kindConfig, UUID } = rules;
+
+function fromDatabase(error, what) {
+  const mapped = rules.mapDatabaseError(error);
+  if (mapped) return mapped;
+  console.error(`[accounting/vouchers] ${what} failed:`, error && error.message);
+  return fail('SERVER_ERROR');
+}
+
+async function rpc(sb, fn, args) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw fromDatabase(error, fn);
+  return data;
+}
+
+async function select(query, what) {
+  const { data, error, count } = await query;
+  if (error) throw fromDatabase(error, what);
+  return { rows: data || [], count };
+}
+
+const actorOf = session => {
+  const id = session && (session.sub || session.id);
+  return id && UUID.test(String(id)) ? String(id) : null;
+};
+const idOf = id => {
+  if (!UUID.test(String(id || ''))) throw fail('INVALID_ID');
+  return String(id);
+};
+
+/* A voucher document of exactly this kind, or NOT_FOUND. */
+async function document(sb, kind, id) {
+  const doc = await rpc(sb, 'acc_voucher_doc', { p_id: idOf(id) });
+  if (!doc || !doc.voucher || doc.voucher.kind !== kind) throw fail('NOT_FOUND');
+  return doc;
+}
+
+/* ------------------------------------------------------------------ capabilities */
+
+async function capabilities(sb) {
+  const settings = await select(sb.from('acc_settings').select('native_voucher_posting_enabled,cutover_date').order('id').limit(1), 'settings');
+  const keys = await select(sb.from('acc_posting_accounts').select('key'), 'posting accounts');
+  return rules.capabilitiesFrom(settings.rows[0] || null, keys.rows.map(r => r.key));
+}
+
+/* ------------------------------------------------------------------ list */
+
+const LIST_COLUMNS = 'id,kind,counterpart,status,voucher_number,voucher_date,amount,currency,money_account_id,money_account_name,money_account_name_ar,'
+  + 'money_account_kind,party_type,party_name,reference,journal_number,reversal_journal_number,allocated,unallocated,line_count,version,created_at,posted_at,reversed_at,reversal_reason';
+
+function filtered(sb, kind, filters, columns, count) {
+  let query = sb.from('acc_voucher_register').select(columns, count ? { count: 'exact' } : undefined).eq('kind', kind);
+  if (filters.status) query = query.eq('status', filters.status);
+  if (filters.from) query = query.gte('voucher_date', filters.from);
+  if (filters.to) query = query.lte('voucher_date', filters.to);
+  if (filters.q) query = query.ilike('search_text', `%${filters.q.toLowerCase().replace(/[%_\\]/g, m => '\\' + m)}%`);
+  return query.order('voucher_date', { ascending: false }).order('created_at', { ascending: false });
+}
+
+async function listVouchers(sb, kind, searchParams) {
+  kindConfig(kind);
+  const filters = rules.listFilters(searchParams);
+  const start = (filters.page - 1) * filters.pageSize;
+  const { rows, count } = await select(filtered(sb, kind, filters, LIST_COLUMNS, true).range(start, start + filters.pageSize - 1), 'voucher list');
+  return { vouchers: rows, total: Number(count) || 0, page: filters.page, pageSize: filters.pageSize, filters };
+}
+
+/* Every row the filters select, for the Excel file (at most 20 000). */
+async function exportVouchers(sb, kind, searchParams) {
+  kindConfig(kind);
+  const filters = rules.listFilters(searchParams);
+  const all = [];
+  for (let page = 0; page < 20; page += 1) {
+    const { rows } = await select(filtered(sb, kind, filters, LIST_COLUMNS, false).range(page * 1000, page * 1000 + 999), 'voucher export');
+    all.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return { vouchers: all, filters };
+}
+
+/* ------------------------------------------------------------------ one voucher */
+
+/* Number, date, total and open balance of the documents a voucher's allocation lines name, as the register shows them.
+   Only a label for the screen: a lookup that fails leaves the lines as they are. */
+async function withDocuments(sb, kind, lines) {
+  const allocations = (lines || []).filter(l => l.line_type === 'allocation');
+  if (!allocations.length) return lines || [];
+  const keyOf = l => (l.source_external_id ? `smartlife:${l.source_external_id}` : `native:${l.invoice_id || l.bill_id}`);
+  const { data, error } = await sb.from('acc_document_register').select('doc_key,source,native_id,number,doc_date,total_amount,balance_amount,status')
+    .eq('doc_type', kindConfig(kind).partyType === 'customer' ? 'sale' : 'purchase').in('doc_key', [...new Set(allocations.map(keyOf))]);
+  if (error) { console.error('[accounting/vouchers] document labels:', error.message); return lines; }
+  const byKey = new Map((data || []).map(r => [r.doc_key, r]));
+  return lines.map(l => {
+    if (l.line_type !== 'allocation') return l;
+    const r = byKey.get(keyOf(l));
+    if (!r) return { ...l, document: null };
+    const href = r.source === 'native' ? `/${l.invoice_id ? 'invoices' : 'bills'}/${r.native_id}` : null;
+    return { ...l, document: { number: r.number || null, date: r.doc_date || null, total: r.total_amount, balance: r.balance_amount, status: r.status || null, source: r.source, href } };
+  });
+}
+
+/* The document, and for a draft the reasons posting would be refused today (acc_voucher_blockers). */
+async function getVoucher(sb, kind, id) {
+  const doc = await document(sb, kind, id);
+  let blockers = null;
+  if (doc.voucher.status === 'Draft') {
+    const answer = await rpc(sb, 'acc_voucher_blockers', { p_id: doc.voucher.id, p_allow_control: false });
+    blockers = answer && Array.isArray(answer.blockers) ? answer.blockers : [];
+  }
+  return { ...doc, lines: await withDocuments(sb, kind, doc.lines), blockers };
+}
+
+/* A change of a voucher names the version it was made against; without one it is refused before the database. */
+function requiredVersion(value) {
+  const version = rules.versionOf(value);
+  if (version === null) throw fail('VERSION_REQUIRED');
+  return version;
+}
+
+async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
+  const payload = rules.cleanPayload(kind, body);
+  if (id) {
+    payload.id = idOf(id);
+    payload.expected_version = requiredVersion(body && body.expected_version);
+  } else {
+    /* A create without a request key could not be told apart from its own retry: refused, never sent. */
+    const key = rules.requestKey(headerKey, body);
+    if (!key) throw fail('IDEMPOTENCY_KEY_REQUIRED');
+    payload.idempotency_key = key;
+  }
+  const doc = await rpc(sb, 'acc_save_voucher', { p_payload: payload, p_actor: actor || null });
+  if (!doc || !doc.voucher || doc.voucher.kind !== kind) throw fail('NOT_FOUND');
+  return doc;
+}
+
+function postVoucher(sb, kind, id, expectedVersion, actor) {
+  const args = { p_id: idOf(id), p_kind: kindConfig(kind).kind, p_expected_version: requiredVersion(expectedVersion), p_actor: actor || null, p_allow_control: false };
+  return rpc(sb, 'acc_post_voucher', args);
+}
+
+function reverseVoucher(sb, kind, id, body, actor) {
+  const reason = String((body && body.reason) || '').trim().slice(0, 500);
+  if (!reason) throw fail('REASON_REQUIRED');
+  const args = { p_id: idOf(id), p_kind: kindConfig(kind).kind, p_reason: reason, p_expected_version: requiredVersion(body && body.expected_version), p_actor: actor || null };
+  if (body && body.date !== undefined && body.date !== null && body.date !== '') {
+    if (!rules.DATE.test(String(body.date))) throw fail('INVALID_DATE');
+    args.p_date = String(body.date);
+  }
+  return rpc(sb, 'acc_reverse_voucher', args);
+}
+
+function allocateVoucher(sb, kind, id, body, actor, headerKey) {
+  const key = rules.requestKey(headerKey, body);
+  if (!key) throw fail('IDEMPOTENCY_KEY_REQUIRED');
+  const payload = {
+    voucher_id: idOf(id), kind: kindConfig(kind).kind, expected_version: requiredVersion(body && body.expected_version),
+    idempotency_key: key, allocations: rules.cleanAllocations(kind, body),
+  };
+  return rpc(sb, 'acc_allocate_voucher', { p_payload: payload, p_actor: actor || null });
+}
+
+const deleteDraft = (sb, kind, id, actor) => rpc(sb, 'acc_delete_draft_voucher', { p_id: idOf(id), p_kind: kindConfig(kind).kind, p_actor: actor || null });
+
+/* The open documents of the party, as the register shows them (posting checks them again). */
+async function openDocuments(sb, kind, partyName) {
+  const cfg = kindConfig(kind);
+  const party = String(partyName || '').trim().slice(0, 200);
+  if (!party) throw fail('PARTY_REQUIRED');
+  return rpc(sb, 'acc_voucher_open_documents', { p_party_type: cfg.partyType, p_party_name: party });
+}
+
+/* ------------------------------------------------------------------ choices for the editor */
+
+const CHART_COLUMNS = 'id,account_code,name,name_ar,account_type,is_postable,is_active';
+
+async function allRows(sb, table, columns, order, what) {
+  const all = [];
+  for (let page = 0; page < 10; page += 1) {
+    const { rows } = await select(sb.from(table).select(columns).order(order).range(page * 1000, page * 1000 + 999), what);
+    all.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return all;
+}
+
+/* Cash and bank accounts a voucher may use (active ones), and the chart accounts an account line may name: postable,
+   active, typed, not a control account a receipt or payment may never post to, and not a cash or bank account (money
+   between those moves with a transfer). The database checks every one again when the voucher is posted. */
+async function accountOptions(sb, kind) {
+  kindConfig(kind);
+  const [money, chart, keys] = await Promise.all([
+    select(sb.from('acc_money_accounts').select('id,name,name_ar,kind,account_id,is_active').order('name'), 'money accounts'),
+    allRows(sb, 'acc_chart_of_accounts', CHART_COLUMNS, 'account_code', 'chart of accounts'),
+    select(sb.from('acc_posting_accounts').select('key,account_id'), 'posting accounts'),
+  ]);
+  const blocked = new Set(keys.rows.filter(k => ['receivables', 'payables', 'output_vat', 'input_vat', 'inventory', 'cash', 'bank'].includes(k.key)).map(k => k.account_id));
+  for (const m of money.rows) blocked.add(m.account_id);
+  const byId = new Map(chart.map(a => [a.id, a]));
+  return {
+    money_accounts: money.rows.filter(m => m.is_active).map(m => {
+      const acc = byId.get(m.account_id);
+      return { id: m.id, name: m.name, name_ar: m.name_ar, kind: m.kind, account_code: acc ? acc.account_code : null };
+    }),
+    accounts: chart.filter(a => a.is_active && a.is_postable && a.account_type && !blocked.has(a.id))
+      .map(a => ({ id: a.id, account_code: a.account_code, name: a.name, name_ar: a.name_ar, account_type: a.account_type })),
+  };
+}
+
+/* ------------------------------------------------------------------ attachments (v25 voucher scope) */
+
+const ATTACHMENT_COLUMNS = 'id,file_name,content_type,byte_size,sha256,note,uploaded_by,created_at';
+
+function attachmentFailure(error, fallback) {
+  const mapped = attachmentRules.mapDbError(error) || rules.mapDatabaseError(error);
+  if (mapped) return mapped;
+  console.error('[accounting/vouchers] attachment:', error && error.message);
+  return new attachmentRules.AttachmentError('FAILED', fallback || 'The attachment request could not be completed. Nothing was changed.', 500);
+}
+
+async function uploaderNames(sb, ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return new Map();
+  const { data, error } = await sb.from('platform_users').select('id,email,full_name').in('id', unique);
+  if (error) { console.error('[accounting/vouchers] uploader lookup:', error.message); return new Map(); }
+  return new Map((data || []).map(u => [u.id, (u.full_name && u.full_name.trim()) || u.email || null]));
+}
+
+async function voucherExists(sb, kind, id) {
+  const { data, error } = await sb.from('acc_vouchers').select('id,kind').eq('id', idOf(id)).limit(1);
+  if (error) throw attachmentFailure(error, 'Attachments could not be loaded.');
+  return !!(data && data[0] && data[0].kind === kind);
+}
+
+async function listAttachments(sb, kind, id) {
+  if (!(await voucherExists(sb, kind, id))) throw fail('NOT_FOUND');
+  const { data, error } = await sb.from('acc_attachments').select(ATTACHMENT_COLUMNS).eq('voucher_id', id).is('deleted_at', null)
+    .order('created_at', { ascending: false }).limit(500);
+  if (error) throw attachmentFailure(error, 'Attachments could not be loaded.');
+  const names = await uploaderNames(sb, (data || []).map(r => r.uploaded_by));
+  return (data || []).map(({ uploaded_by, ...row }) => ({ ...row, uploaded_by_name: names.get(uploaded_by) || null }));
+}
+
+/* `file` is attachments.checkUpload(); `buffer` the bytes it was computed from. */
+async function addAttachment(sb, kind, id, file, buffer, note, actor) {
+  const { data, error } = await sb.rpc('acc_voucher_attachment_add', {
+    p_voucher: idOf(id), p_kind: kindConfig(kind).kind, p_file_name: file.file_name, p_content_type: file.content_type,
+    p_content_base64: Buffer.from(buffer).toString('base64'), p_note: note || null, p_actor: actor || null,
+  });
+  if (error) throw attachmentFailure(error, 'The file could not be saved. Nothing was attached.');
+  if (!data || !data.attachment || data.attachment.sha256 !== file.sha256) {
+    console.error('[accounting/vouchers] stored hash differs from the uploaded file');
+    throw new attachmentRules.AttachmentError('FAILED', 'The file could not be verified after saving. Remove it and upload it again.', 500);
+  }
+  const names = await uploaderNames(sb, [data.attachment.uploaded_by]);
+  const { id: attachmentId, file_name, content_type, byte_size, sha256, note: savedNote, created_at, uploaded_by } = data.attachment;
+  return { attachment: { id: attachmentId, file_name, content_type, byte_size, sha256, note: savedNote, created_at, uploaded_by_name: names.get(uploaded_by) || null }, duplicate: !!data.duplicate };
+}
+
+async function removeAttachment(sb, kind, id, attachmentId, actor) {
+  if (!UUID.test(String(attachmentId || ''))) throw fail('NOT_FOUND');
+  const { data, error } = await sb.rpc('acc_voucher_attachment_delete', { p_voucher: idOf(id), p_kind: kindConfig(kind).kind, p_id: attachmentId, p_actor: actor || null });
+  if (error) throw attachmentFailure(error, 'The attachment could not be removed.');
+  return { id: attachmentId, replayed: !!(data && data.replayed) };
+}
+
+async function attachmentContent(sb, kind, id, attachmentId) {
+  if (!UUID.test(String(attachmentId || ''))) throw fail('NOT_FOUND');
+  const { data, error } = await sb.rpc('acc_voucher_attachment_content', { p_voucher: idOf(id), p_kind: kindConfig(kind).kind, p_id: attachmentId });
+  if (error) throw attachmentFailure(error, 'The file could not be read.');
+  if (!data || !data.content_base64) throw fail('NOT_FOUND');
+  const buffer = Buffer.from(data.content_base64, 'base64');
+  if (buffer.length !== Number(data.byte_size)) {
+    console.error('[accounting/vouchers] stored size differs from the bytes read');
+    throw new attachmentRules.AttachmentError('FAILED', 'The file could not be read.', 500);
+  }
+  return { meta: { id: data.id, file_name: data.file_name, content_type: data.content_type, byte_size: data.byte_size, sha256: data.sha256 }, buffer };
+}
+
+/* ------------------------------------------------------------------ print */
+
+/* A posted or reversed voucher as the print page renders it. Allocation lines read each document's history the same
+   way the per-document vouchers do (lib/paymentVoucher.js), so "open after this voucher" means the same everywhere. */
+async function printData(sb, kind, id) {
+  const doc = await document(sb, kind, id);
+  const v = doc.voucher;
+  if (v.status === 'Draft') throw fail('NO_VOUCHER_YET');
+  const lines = [];
+  if (v.counterpart === 'party' && v.payment_id) {
+    const { rows } = await select(sb.from('acc_payment_allocations').select('invoice_id,bill_id,source_record_type,source_external_id,amount,created_at')
+      .eq('payment_id', v.payment_id).order('created_at'), 'allocations');
+    for (const row of rows) {
+      let found;
+      if (row.source_external_id) found = await sourceTarget(sb, row.source_record_type === 'sales_invoice' ? 'invoice' : 'bill', row.source_external_id);
+      else if (row.invoice_id) found = await nativeTarget(sb, 'invoice', row.invoice_id);
+      else if (row.bill_id) found = await nativeTarget(sb, 'bill', row.bill_id);
+      else continue;
+      lines.push(allocationLine(v.payment_id, found.target, row.amount, found.history));
+    }
+  }
+  const money = doc.money_account;
+  const [account, user, reversal] = await Promise.all([
+    money ? select(sb.from('acc_chart_of_accounts').select('account_code,name,name_ar').eq('id', money.account_id).limit(1), 'account') : null,
+    /* Who posted it is a label: a failed lookup prints without the name instead of failing the voucher. */
+    v.posted_by ? Promise.resolve(sb.from('platform_users').select('id,full_name,email').eq('id', v.posted_by).limit(1)).then(r => {
+      if (r.error) { console.error('[accounting/vouchers] user lookup:', r.error.message); return null; }
+      return { rows: r.data || [] };
+    }) : null,
+    v.reversal_entry_id ? select(sb.from('acc_journal_entries').select('id,journal_number,entry_date').eq('id', v.reversal_entry_id).limit(1), 'journal') : null,
+  ]);
+  const voucher = rules.printVoucher(doc, {
+    lines, account: account && account.rows[0], recordedBy: user && user.rows[0], reversalJournal: reversal && reversal.rows[0],
+  });
+  if (voucher.currency === 'SAR') voucher.amount_in_words = { en: amountInWords(voucher.amount), ar: amountInWordsAr(voucher.amount) };
+  return voucher;
+}
+
+/* ------------------------------------------------------------------ cash and bank accounts */
+
+/* Balances of every cash/bank account as of a day, and the chart accounts one may be created on (postable, active,
+   Asset; the database checks the full rule when it is saved). */
+async function moneyAccounts(sb, asOf) {
+  const day = asOf && rules.DATE.test(String(asOf)) ? String(asOf) : null;
+  const balances = await rpc(sb, 'acc_money_account_balances', day ? { p_as_of: day } : {});
+  const [chart, used, keys] = await Promise.all([
+    allRows(sb, 'acc_chart_of_accounts', CHART_COLUMNS, 'account_code', 'chart of accounts'),
+    select(sb.from('acc_money_accounts').select('account_id'), 'money accounts'),
+    select(sb.from('acc_posting_accounts').select('key,account_id'), 'posting accounts'),
+  ]);
+  const taken = new Set(used.rows.map(r => r.account_id));
+  const control = new Map(keys.rows.filter(k => !['cash', 'bank'].includes(k.key)).map(k => [k.account_id, k.key]));
+  return {
+    ...balances,
+    chart_options: chart.filter(a => a.is_active && a.is_postable && a.account_type === 'Asset' && !control.has(a.id))
+      .map(a => ({ id: a.id, account_code: a.account_code, name: a.name, name_ar: a.name_ar, in_use: taken.has(a.id) })),
+  };
+}
+
+function saveMoneyAccount(sb, body, actor) {
+  const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+  const payload = {};
+  if (b.id !== undefined && b.id !== null && b.id !== '') payload.id = idOf(b.id);
+  for (const key of ['name', 'name_ar']) {
+    if (b[key] !== undefined) {
+      const value = String(b[key] ?? '').trim();
+      if (value.length > 120) throw fail('MONEY_ACCOUNT_NAME_REQUIRED');
+      payload[key] = value;
+    }
+  }
+  if (b.kind !== undefined) payload.kind = String(b.kind);
+  if (b.account_id !== undefined) {
+    if (!UUID.test(String(b.account_id || ''))) throw fail('ACCOUNT_NOT_FOUND');
+    payload.account_id = String(b.account_id);
+  }
+  if (b.is_active !== undefined) {
+    if (typeof b.is_active !== 'boolean') throw fail('INVALID_PATCH');
+    payload.is_active = b.is_active;
+  }
+  return rpc(sb, 'acc_save_money_account', { p_payload: payload, p_actor: actor || null });
+}
+
+module.exports = {
+  VoucherError, actorOf, capabilities, listVouchers, exportVouchers, getVoucher, saveDraft, postVoucher, reverseVoucher,
+  allocateVoucher, deleteDraft, openDocuments, accountOptions, listAttachments, addAttachment, removeAttachment,
+  attachmentContent, printData, moneyAccounts, saveMoneyAccount,
+};

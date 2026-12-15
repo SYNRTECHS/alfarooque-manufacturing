@@ -75,6 +75,8 @@ const ERRORS = {
   EXCEEDS_OPEN: [409, 'The amount is larger than what is still open on this document.'],
   OVER_SETTLED: [409, 'The balance in SmartLife changed and is now less than what was recorded here. Review the document and reverse a settlement recorded here before recording another.'],
   NOT_SOURCE_SETTLEMENT: [404, 'That settlement does not belong to this document.'],
+  // Receipt and payment vouchers (supabase/acc-schema-v25-vouchers-journals.sql)
+  USE_VOUCHER_REVERSAL: [409, 'This payment belongs to a voucher. Reverse it from the voucher, not from this document.'],
 };
 
 class DocumentError extends Error {
@@ -158,7 +160,37 @@ async function recordPayment(sb, kind, id, body, actor, headerKey) {
   };
   return call(sb, 'acc_record_payment', { p_payload: payload, p_actor: actor });
 }
-const reversePayment = (sb, paymentId, reason, actor) => call(sb, 'acc_reverse_payment', { p_payment: paymentId, p_reason: String(reason || ''), p_actor: actor });
+/* A payment row written by a receipt or payment voucher (v25, acc_payments.voucher_id) is reversed through its voucher
+   only (acc_reverse_voucher). acc_reverse_payment derives the side from one document, so for a voucher over several
+   documents or over none it would post a wrong reversal. The database refuses it too (trigger, USE_VOUCHER_REVERSAL), but
+   for a customer receipt over a native invoice the old function raises CREDIT_ALREADY_USED first, which would send the
+   user looking for a refund that does not exist. So the server looks first and answers 409 with the voucher to open.
+   `select('*')`: before v25 is applied the column does not exist and the row simply has no voucher_id. */
+const VOUCHER_PAGES = { receipt: '/receipts', payment: '/payments' };
+const VOUCHER_LABELS = { receipt: 'receipt voucher', payment: 'payment voucher', expense: 'expense', transfer: 'transfer', journal: 'journal entry' };
+async function assertNotVoucherPayment(sb, paymentId) {
+  const { data, error } = await sb.from('acc_payments').select('*').eq('id', paymentId).limit(1);
+  if (error) {
+    const mapped = mapDatabaseError(error);
+    if (mapped) throw mapped;
+    console.error('[native-documents] payment lookup failed:', error.message);
+    throw new DocumentError(500, 'SERVER_ERROR', 'Could not complete the request.');
+  }
+  const row = data && data[0];
+  if (!row || !row.voucher_id) return;
+  let voucher = { id: row.voucher_id, kind: null, number: null };
+  const found = await sb.from('acc_vouchers').select('id,kind,voucher_number').eq('id', row.voucher_id).limit(1);
+  if (!found.error && found.data && found.data[0]) voucher = { id: found.data[0].id, kind: found.data[0].kind, number: found.data[0].voucher_number || null };
+  const label = VOUCHER_LABELS[voucher.kind] || 'voucher';
+  const refusal = new DocumentError(409, 'USE_VOUCHER_REVERSAL',
+    `This payment belongs to ${label}${voucher.number ? ` ${voucher.number}` : ''}. Reverse it from the voucher, not from this document.`);
+  refusal.voucher = { ...voucher, href: VOUCHER_PAGES[voucher.kind] ? `${VOUCHER_PAGES[voucher.kind]}/${voucher.id}` : null };
+  throw refusal;
+}
+async function reversePayment(sb, paymentId, reason, actor) {
+  await assertNotVoucherPayment(sb, paymentId);
+  return call(sb, 'acc_reverse_payment', { p_payment: paymentId, p_reason: String(reason || ''), p_actor: actor });
+}
 
 /* Pure: the draft payload that duplicating a document creates. Party, notes, currency, project, destination and every
    line are copied; the new draft is dated today and keeps the original's payment terms (days from date to due date).
@@ -303,14 +335,14 @@ async function creditTargets(sb, kind, doc) {
 
 /* Maps a thrown DocumentError (or anything else) to an HTTP JSON response using the app's json() helper. */
 function errorResponse(json, error) {
-  if (error instanceof DocumentError) return json({ error: error.message, code: error.code }, error.status);
+  if (error instanceof DocumentError) return json({ error: error.message, code: error.code, ...(error.voucher ? { voucher: error.voucher } : {}) }, error.status);
   console.error('[native-documents] unexpected:', error && error.message);
   return json({ error: 'Could not complete the request.' }, 500);
 }
 
 module.exports = {
   DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
-  recordPayment, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
+  recordPayment, reversePayment, assertNotVoucherPayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
   issueAdjustmentNote, adjustmentNotes,
   call,
 };

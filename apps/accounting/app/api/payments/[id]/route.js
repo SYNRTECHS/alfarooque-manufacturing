@@ -1,15 +1,13 @@
 'use strict';
 
-/* Retired. This route used to read, edit and delete a row of acc_payments directly. A posted payment or settlement is
-   never edited or deleted: it is reversed (acc_reverse_payment) through its document's route, which posts the
-   reversal entry and keeps the audit trail. Every method answers 410 here, in the handler itself, so the answer does
-   not depend on middleware.js (see lib/retiredApi.js). */
+/* One payment voucher: GET reads it with the blockers of a draft (View), PATCH updates a draft (Edit), DELETE deletes a draft (Delete).
+   Permission module: Payments (from the URL). Rules and handlers: lib/vouchersRoutes.js, lib/vouchers.js. */
 
-const { retired } = require('@/lib/retiredApi');
+const handlers = require('@/lib/vouchersRoutes').createVoucherRoutes('payment').item;
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export const GET = retired;
-export const PATCH = retired;
-export const PUT = retired;
-export const DELETE = retired;
+export const GET = handlers.GET;
+export const PATCH = handlers.PATCH;
+export const DELETE = handlers.DELETE;

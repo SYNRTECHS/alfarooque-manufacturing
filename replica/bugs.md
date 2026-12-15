@@ -77,3 +77,20 @@ Real two-connection check on the isolated PostgreSQL 17 (127.0.0.1:5433, the who
 applied): the same voucher posted twice at once gives one number, one payment and one entry; two vouchers racing for
 one native or imported invoice never overpay; two advances allocated at once never overpay; post and reverse at once
 give one reversal; a remap during a post is consistent. 6 of 6 passed.
+
+## Fifth review: receipt and payment voucher pages and routes (2026-12-15)
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| P1 | S2 | `12,50` was read as 1250 and `1,,2` as 12 | True. **Fixed**: one shared amount parser (plain decimals, 2 places, valid thousands groups only) on page and server |
+| P2 | S2 | A ticked document could vanish from the table after a party change but stay in the totals | True. **Fixed**: shown as unresolved with a remove button; saving refused until resolved |
+| P3 | S2 | A ticked document with a blank amount was silently left as an advance | True. **Fixed**: refused |
+| P4 | S2 | Edits made while saving were lost | True. **Fixed**: the form is locked while a request runs |
+| P5 | S2 | A new party kept the previous party's VAT number and reference | True. **Fixed** |
+| P6, P7 | S3 | Create without an idempotency key reached the database; long keys were cut and could collide | True. **Fixed**: both refused |
+| P8 | S3 | A description-only account line was silently dropped | True. **Fixed**: an incomplete line is refused |
+| P9 | S3 | Unknown database detail text was echoed to the client | True. **Fixed**: only known values pass |
+| P10 | S2 | A missing version reached post, reverse and allocate | True. **Fixed**: refused before the database |
+| P11 | S2 | The create key was lost on reload, so a retry after a lost answer could duplicate | True. **Fixed**: kept for the form session |
+| P12 | S2 | Routes behind the middleware might skip the permission check | False: a test calls all 35 handlers without a session, each answers 401 |
+| P13 | S2 | Excel formula injection through party or reference | False: cells are written as text (tested) |
