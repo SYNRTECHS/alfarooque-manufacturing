@@ -19,7 +19,7 @@ import { useModulePermission } from '@/lib/useModulePermission';
 import { useLanguage } from '@/lib/i18n';
 import { KINDS } from '@/lib/vouchers';
 import { editorPayload, emptyAccountLine, documentKeys, allocationSummary, accountTotal, unresolvedAllocations, partyChange,
-  formSessionKey, forgetFormSessionKey, fromH, toH } from '@/lib/voucherEditorPayload';
+  formSessionKey, forgetFormSessionKey, fromH, toH, nextStepAfterSave } from '@/lib/voucherEditorPayload';
 import { voucherRequest, errorText, money, today } from '@/lib/voucherClient';
 import { newIdempotencyKey } from '@/lib/documentActions';
 
@@ -33,6 +33,10 @@ export default function VoucherEditor({ kind }) {
   const { lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const perm = useModulePermission(cfg.module);
+  /* False once this editor is gone: a save that answers after the user left must not navigate away from the page
+     they are on now (and lose what they typed there). */
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
 
   const [form, setForm] = useState({ counterpart: 'party', voucher_date: today(), amount: '', money_account_id: '', party_name: '', party_ref: '', party_vat_number: '', reference: '', notes: '' });
   const [editing, setEditing] = useState(null);             // { id, version }
@@ -152,15 +156,15 @@ export default function VoucherEditor({ kind }) {
         : await voucherRequest(cfg.api, 'POST', payload, idemKey);
       const v = doc.voucher;
       if (!editing) forgetFormSessionKey(sessionStore(), keyName);
-      if (doc.replayed) toast(L('This voucher was already saved from this form; opening the saved draft.', 'سبق حفظ هذا السند من هذا النموذج؛ يُفتح المسودة المحفوظة.'), 'neutral');
+      if (doc.replayed) toast(L('This voucher was already saved from this form; opening it for review. It was not posted.', 'سبق حفظ هذا السند من هذا النموذج؛ تُفتح المسودة للمراجعة ولم تُرحَّل.'), 'neutral');
       setEditing({ id: v.id, version: v.version });          // a failed post leaves the saved draft open for another try
-      if (thenPost) {
+      if (nextStepAfterSave(doc, thenPost) === 'post') {
         await voucherRequest(`${cfg.api}/${v.id}/post`, 'POST', { expected_version: v.version });
         toast(L('Posted.', 'تم الترحيل.'), 'success');
-      } else {
+      } else if (!doc.replayed) {
         toast(L('Draft saved.', 'تم حفظ المسودة.'), 'success');
       }
-      window.location.assign(`${cfg.page}/${v.id}`);
+      if (alive.current) window.location.assign(`${cfg.page}/${v.id}`);
     } catch (e) {
       setProblem(e);
       toast(errorText(e, lang), 'error');

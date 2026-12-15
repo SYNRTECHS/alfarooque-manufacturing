@@ -94,3 +94,20 @@ give one reversal; a remap during a post is consistent. 6 of 6 passed.
 | P11 | S2 | The create key was lost on reload, so a retry after a lost answer could duplicate | True. **Fixed**: kept for the form session |
 | P12 | S2 | Routes behind the middleware might skip the permission check | False: a test calls all 35 handlers without a session, each answers 401 |
 | P13 | S2 | Excel formula injection through party or reference | False: cells are written as text (tested) |
+
+## Sixth review: expenses, banking and transfers, manual journals, voucher integration (2026-12-15)
+
+Codex reviewed the change read-only. Each finding got a test first; the tests for E1 to E5 failed on the old code.
+Suite after the fixes: 683 tests, 676 pass, 7 skipped, 0 fail. Pages not yet rendered in a browser at 375 px or RTL.
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| E1 | S2 | The VAT check turned an expense-VAT function error (42883 / PGRST202) into zero expense VAT shown as available | True. **Fixed**: any failure means "not read" with a warning; only a confirmed missing `acc_vouchers` means "not installed" |
+| E2 | S2 | With expense VAT unavailable, expense ledger entries still moved to the input side, leaving an unexplained difference | True. **Fixed**: they move only when the expense documents were read |
+| E3 | S2 | All four editors posted a draft after a replayed save | True. **Fixed**: a replayed create opens the draft; posting is a separate click |
+| E4 | S3 | Editors and draft delete navigated after the user had left the page | True. **Fixed**: navigation guarded |
+| E5 | S3 | Payment history came back empty on a database without v25 (`voucher_id` missing) | True. **Fixed**: reads again without the column |
+| E6 | S3 | An invalid `as_of` on balances was silently dropped | True. **Fixed**: refused with 400 `INVALID_DATE` |
+| E7 | S2 (to check) | Journal control-account permission could come from the request body | False: derived from the Manage permission on the server only (tested) |
+| E8 | S3 (to check) | Blockers queried before the voucher kind check | False: another kind answers `NOT_FOUND` first (tested) |
+| E9 | S2 (to check) | Party statement counted an allocated receipt twice | False: documents 45, advance 700, net −655 (tested) |

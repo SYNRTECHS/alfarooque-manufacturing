@@ -298,6 +298,43 @@ export default function PartyStatement({ side }) {
           ))}
         </div>
 
+        {/* Advances on account (receipt or payment vouchers not allocated to a document, v25): beside the statement, not
+            in its lines, because the statement is built from documents. Documents balance (all dates) less advances = net. */}
+        {s.advances && s.advances.available === false && (
+          <GlassCard pad><p className="text-xs text-[color:var(--tx)]" role="note">{L('Advances on account could not be loaded. The statement above is by documents only.', 'تعذر تحميل الدفعات المقدمة تحت الحساب. الكشف أعلاه بحسب المستندات فقط.')}</p></GlassCard>
+        )}
+        {s.advances && s.advances.available && s.advances.total !== 0 && (
+          <GlassCard pad data-advances="yes">
+            <h2 className="text-sm font-semibold text-[color:var(--tx)]">{side === 'customer' ? L('Advances received on account', 'دفعات مقدمة مستلمة تحت الحساب') : L('Advances paid on account', 'دفعات مقدمة مدفوعة تحت الحساب')}</h2>
+            <p className="mt-1 text-xs text-[color:var(--tx-3)]">{side === 'customer'
+              ? L('Receipt vouchers of this customer not yet allocated to an invoice. They are owed back to the customer or will settle later invoices.', 'سندات قبض لهذا العميل لم تُخصص بعد لفاتورة. هي مستحقة للعميل أو ستسدد فواتير لاحقة.')
+              : L('Payment vouchers to this supplier not yet allocated to an invoice. The supplier owes them back or they will settle later invoices.', 'سندات صرف لهذا المورد لم تُخصص بعد لفاتورة. هي مستحقة على المورد أو ستسدد فواتير لاحقة.')}</p>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead><tr className="text-xs text-[color:var(--tx-3)]">
+                  <th scope="col" className="px-2 py-1 text-start">{L('Voucher', 'السند')}</th><th scope="col" className="px-2 py-1 text-start">{L('Date', 'التاريخ')}</th>
+                  <th scope="col" className="px-2 py-1 text-end">{L('Amount', 'المبلغ')}</th><th scope="col" className="px-2 py-1 text-end">{L('On account', 'تحت الحساب')}</th>
+                </tr></thead>
+                <tbody>
+                  {s.advances.vouchers.map(a => (
+                    <tr key={a.voucher_id} className="border-t border-[color:var(--bd)]">
+                      <td className="px-2 py-1"><a className="text-[color:var(--pr)] hover:underline print:no-underline" dir="ltr" href={`${a.kind === 'receipt' ? '/receipts' : '/payments'}/${a.voucher_id}`}>{a.voucher_number}</a></td>
+                      <td className="px-2 py-1" dir="ltr">{String(a.voucher_date || '').slice(0, 10)}</td>
+                      <td className="px-2 py-1 text-end tabular-nums" dir="ltr">{money(a.amount)}</td>
+                      <td className="px-2 py-1 text-end tabular-nums" dir="ltr">{money(a.unallocated)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <dl className="mt-2 grid gap-1 text-sm">
+              <div className="flex justify-between gap-3"><dt className="text-[color:var(--tx-3)]">{L('Documents balance (all dates)', 'رصيد المستندات (كل التواريخ)')}</dt><dd className="tabular-nums" dir="ltr">{money(s.advances.documents_balance)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-[color:var(--tx-3)]">{L('Less advances on account', 'ناقص الدفعات المقدمة تحت الحساب')}</dt><dd className="tabular-nums" dir="ltr">{money(s.advances.total)}</dd></div>
+              <div className="flex justify-between gap-3 border-t border-[color:var(--bd)] pt-1 font-semibold"><dt>{L('Net balance', 'صافي الرصيد')}{balanceNote(s.advances.net_balance) ? ` (${balanceNote(s.advances.net_balance)})` : ''}</dt><dd className="tabular-nums" dir="ltr">{money(s.advances.net_balance)}</dd></div>
+            </dl>
+          </GlassCard>
+        )}
+
         {/* Internal notes about how the statement was built: on screen only, never on the printed statement a customer receives. */}
         <GlassCard className="print:hidden">
           <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-[color:var(--tx)]" role="note">

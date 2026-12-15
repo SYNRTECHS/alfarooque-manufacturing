@@ -166,7 +166,7 @@ async function recordPayment(sb, kind, id, body, actor, headerKey) {
    for a customer receipt over a native invoice the old function raises CREDIT_ALREADY_USED first, which would send the
    user looking for a refund that does not exist. So the server looks first and answers 409 with the voucher to open.
    `select('*')`: before v25 is applied the column does not exist and the row simply has no voucher_id. */
-const VOUCHER_PAGES = { receipt: '/receipts', payment: '/payments' };
+const VOUCHER_PAGES = { receipt: '/receipts', payment: '/payments', expense: '/expenses', transfer: '/banking/transfers', journal: '/journal-entries' };
 const VOUCHER_LABELS = { receipt: 'receipt voucher', payment: 'payment voucher', expense: 'expense', transfer: 'transfer', journal: 'journal entry' };
 async function assertNotVoucherPayment(sb, paymentId) {
   const { data, error } = await sb.from('acc_payments').select('*').eq('id', paymentId).limit(1);
@@ -187,6 +187,19 @@ async function assertNotVoucherPayment(sb, paymentId) {
   refusal.voucher = { ...voucher, href: VOUCHER_PAGES[voucher.kind] ? `${VOUCHER_PAGES[voucher.kind]}/${voucher.id}` : null };
   throw refusal;
 }
+/* The voucher each of these payment rows belongs to, keyed by payment id: { id, kind, number, href }. Rows of no
+   voucher are absent. A label for the screens: a lookup that fails gives no links (the server still refuses the old
+   reversal path for a voucher's payment, above). */
+async function voucherLinks(sb, rows) {
+  const ids = [...new Set((rows || []).map(r => r && r.voucher_id).filter(Boolean))];
+  if (!ids.length) return new Map();
+  const { data, error } = await sb.from('acc_vouchers').select('id,kind,voucher_number').in('id', ids);
+  if (error) { console.error('[native-documents] voucher lookup failed:', error.message); return new Map(); }
+  const byVoucher = new Map((data || []).map(v => [v.id, { id: v.id, kind: v.kind, number: v.voucher_number || null,
+    href: VOUCHER_PAGES[v.kind] ? `${VOUCHER_PAGES[v.kind]}/${v.id}` : null }]));
+  return new Map((rows || []).filter(r => r && byVoucher.has(r.voucher_id)).map(r => [r.id, byVoucher.get(r.voucher_id)]));
+}
+
 async function reversePayment(sb, paymentId, reason, actor) {
   await assertNotVoucherPayment(sb, paymentId);
   return call(sb, 'acc_reverse_payment', { p_payment: paymentId, p_reason: String(reason || ''), p_actor: actor });
@@ -311,12 +324,19 @@ async function payments(sb, kind, id) {
   const { data: allocations, error } = await sb.from('acc_payment_allocations').select('payment_id,amount,created_at').eq(column, id).order('created_at');
   if (error) { console.error('[native-documents] payments failed:', error.message); return []; }
   if (!allocations || !allocations.length) return [];
-  const { data: rows, error: paymentError } = await sb.from('acc_payments')
-    .select('id,payment_number,payment_type,purpose,payment_date,amount,account_key,reference,notes,reversed_at,reversal_reason,journal_entry_id')
-    .in('id', [...new Set(allocations.map(a => a.payment_id))]);
+  const ids = [...new Set(allocations.map(a => a.payment_id))];
+  const COLUMNS = 'id,payment_number,payment_type,purpose,payment_date,amount,account_key,reference,notes,reversed_at,reversal_reason,journal_entry_id';
+  let { data: rows, error: paymentError } = await sb.from('acc_payments').select(`${COLUMNS},voucher_id`).in('id', ids);
+  /* A database without v25 has no voucher_id column: read the history without it rather than lose it. */
+  if (paymentError && (String(paymentError.code) === '42703' || /voucher_id/.test(String(paymentError.message)))) {
+    ({ data: rows, error: paymentError } = await sb.from('acc_payments').select(COLUMNS).in('id', ids));
+  }
   if (paymentError) { console.error('[native-documents] payments failed:', paymentError.message); return []; }
   const byId = new Map((rows || []).map(r => [r.id, r]));
-  return allocations.filter(a => byId.has(a.payment_id)).map(a => ({ ...byId.get(a.payment_id), allocated: a.amount }));
+  /* A payment written by a receipt or payment voucher (v25) carries its voucher: the screen links to it instead of
+     offering Reverse, because it is reversed through the voucher only. */
+  const vouchers = await voucherLinks(sb, rows);
+  return allocations.filter(a => byId.has(a.payment_id)).map(a => ({ ...byId.get(a.payment_id), allocated: a.amount, voucher: vouchers.get(a.payment_id) || null }));
 }
 
 /* Other posted documents of the same party that still have something to pay: where a credit can be applied. */
@@ -342,7 +362,7 @@ function errorResponse(json, error) {
 
 module.exports = {
   DocumentError, ERRORS, mapDatabaseError, preflightLines, cleanPayload, saveDraft, post, reverse, removeDraft,
-  recordPayment, reversePayment, assertNotVoucherPayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
+  recordPayment, reversePayment, assertNotVoucherPayment, voucherLinks, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicatePayload, duplicate, updateNotes,
   issueAdjustmentNote, adjustmentNotes,
   call,
 };

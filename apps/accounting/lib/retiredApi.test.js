@@ -59,13 +59,37 @@ test('/api/payments: every route file binds to the voucher handlers and has no d
   }
 });
 
-test('/api/journal-entries: an entry cannot be created, edited, voided or deleted by hand', () => {
-  const single = exportsOf(read('app/api/journal-entries/[id]/route.js'));
-  for (const method of ['PATCH', 'PUT', 'DELETE']) assert.equal(single[method], 'retired', `journal-entries/[id] ${method}`);
-  assert.equal(exportsOf(read('app/api/journal-entries/route.js')).POST, 'retired');
-  for (const file of ['app/api/journal-entries/route.js', 'app/api/journal-entries/[id]/route.js']) {
-    assert.doesNotMatch(read(file), /\.(update|delete|insert|upsert)\(/, `${file} writes nothing`);
+test('/api/banking/transactions: the legacy bank-transaction route answers 410 itself and cannot reach the database', () => {
+  const source = read('app/api/banking/transactions/route.js');
+  const methods = exportsOf(source);
+  assert.deepEqual(Object.keys(methods).sort(), ['GET', 'POST']);
+  for (const [method, bound] of Object.entries(methods)) assert.equal(bound, 'retired', `transactions ${method}`);
+  assert.doesNotMatch(source, /getDb|\.from\(|\.rpc\(|supabase/i);
+});
+
+/* /api/journal-entries now serves manual journal entries (v25). An entry still cannot be written by hand: the route
+   files are thin bindings to lib/vouchersRoutes.js and every change is a database function (acc_save_voucher,
+   acc_post_voucher, acc_reverse_voucher, acc_delete_draft_voucher). A posted entry is never edited or deleted. */
+test('/api/journal-entries: every route file binds to the journal handlers, has no database access, and no file writes the ledger tables directly', () => {
+  const files = walk('app/api/journal-entries');
+  assert.ok(files.length >= 7, 'the journal routes exist');
+  for (const file of files) {
+    const source = read(file);
+    const methods = exportsOf(source);
+    assert.ok(Object.keys(methods).length >= 1, `${file} exports its methods`);
+    for (const [method, bound] of Object.entries(methods)) assert.equal(bound, `handlers.${method}`, `${file} ${method}`);
+    assert.ok(source.includes("createVoucherRoutes('journal')"), `${file} serves manual journals`);
+    assert.doesNotMatch(source, /getDb|\.from\(|\.rpc\(|supabase/i, `${file} has no database access of its own`);
   }
+  assert.equal(exportsOf(read('app/api/journal-entries/[id]/route.js')).PUT, undefined);
+  const offenders = [];
+  for (const file of [...walk('app'), ...walk('lib')]) {
+    if (/\.test\.js$|Testkit\.js$/.test(file)) continue;
+    for (const statement of read(file).split(';')) {
+      if (/\.from\(\s*['"`]acc_journal_(entries|lines)['"`]\s*\)/.test(statement) && /\.(update|delete|insert|upsert)\s*\(/.test(statement)) offenders.push(file);
+    }
+  }
+  assert.deepEqual([...new Set(offenders)], [], 'no server file writes acc_journal_entries or acc_journal_lines');
 });
 
 test('no server file writes a payment or an allocation directly: only the database functions do', () => {
@@ -93,7 +117,7 @@ test('the payment-writing functions the server calls are exactly the known ones:
 });
 
 /* The voucher functions (v25) the server calls are exactly these: five change a voucher, two its files, one a cash or
-   bank account, and the rest only read. A new one must be a deliberate addition to this list. */
+   bank account, and the rest only read (acc_report_voucher_vat: the VAT check of Books Reports). A new one must be a deliberate addition to this list. */
 test('the voucher functions the server calls are exactly the known ones', () => {
   const called = new Set();
   for (const file of [...walk('app'), ...walk('lib')]) {
@@ -103,7 +127,7 @@ test('the voucher functions the server calls are exactly the known ones', () => 
   }
   assert.deepEqual([...called].sort(), [
     'acc_allocate_voucher', 'acc_delete_draft_voucher', 'acc_money_account_balances', 'acc_money_accounts', 'acc_post_voucher',
-    'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
+    'acc_report_voucher_vat', 'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
     'acc_voucher_attachment_delete', 'acc_voucher_blockers', 'acc_voucher_doc', 'acc_voucher_open_documents', 'acc_voucher_register',
     'acc_vouchers',
   ]);

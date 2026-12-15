@@ -248,7 +248,9 @@ export default function PaymentVoucher({ api, backHref = '/' }) {
         </div>
 
         <div className="fields">
-          <Field en={receipt ? 'Received from' : 'Paid to'} ar={receipt ? 'استلمنا من' : 'صرفنا إلى'} name="party">{v.party.name}</Field>
+          {v.party && <Field en={receipt ? 'Received from' : 'Paid to'} ar={receipt ? 'استلمنا من' : 'صرفنا إلى'} name="party">{v.party.name}</Field>}
+          {v.supplier_invoice_number && <Field en="Supplier VAT number" ar="الرقم الضريبي للمورد" name="supplier-vat" ltr>{v.party_vat_number}</Field>}
+          {v.supplier_invoice_number && <Field en="Supplier invoice" ar="فاتورة المورد" name="supplier-invoice" ltr>{v.supplier_invoice_number}</Field>}
           <Field en="Amount in words" ar="المبلغ كتابةً" name="words-en" ltr>{v.amount_in_words ? v.amount_in_words.en : ''}</Field>
           <Field en="In Arabic" ar="بالعربية" name="words-ar">{v.amount_in_words ? <span dir="rtl">{v.amount_in_words.ar}</span> : ''}</Field>
           <Field en={receipt ? 'Received in account' : 'Paid from account'} ar={receipt ? 'الحساب المستلم' : 'الحساب الدافع'} name="account">{account}</Field>

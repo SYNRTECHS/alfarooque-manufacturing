@@ -37,20 +37,17 @@ const NAV_GROUPS = [
     { href: '/smartlife/financial-position', label: 'Financial Position', labelAr: 'المركز المالي', icon: 'chart' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Statement', labelAr: 'قائمة التدفقات النقدية', icon: 'chart' },
     { href: '/smartlife/cost-centers', label: 'Cost Centers', labelAr: 'مراكز التكلفة', icon: 'target' },
+    /* Kept in this application's books (v25): cash and bank balances and transfers between them. */
+    { href: '/banking', label: 'Cash & Bank', labelAr: 'النقدية والبنوك', icon: 'balance' },
+    { href: '/banking/transfers', label: 'Transfers', labelAr: 'التحويلات', icon: 'balance' },
+    { href: '/journal-entries', label: 'Journal Entries', labelAr: 'قيود اليومية', icon: 'ledger' },
     { href: '/vat', label: 'VAT Report', labelAr: 'تقرير ضريبة القيمة المضافة', icon: 'percent-doc' },
-    /* (invoices and bills are live again as native documents; see the Sales and Purchasing groups.)
-       (payments is live again as payment vouchers, v25; see the Purchasing group.)
-       journal-entries/invoices/bills/banking/expenses/assets all
-       HAVE page.js source files with real-looking forms, but every one is
-       explicitly retired: middleware.js LEGACY_FINANCIAL_PAGES 301s every
-       one of them straight to /smartlife/sales-invoices (or /purchase-
-       invoices, /payments) before the page ever renders, and their /api/*
-       routes return HTTP 410 ("This local financial API is retired.
-       SmartLife is the financial source of truth."). Confirmed live: both
-       /journal-entries and /assets redirect away instead of rendering.
-       So "Recurring Journal Entries" / "Depreciation Of Assets" / "Payment
-       Methods" / Cheque Books / etc still have no real, reachable
-       implementation — do not link to these paths. */
+    /* Invoices and bills are native documents again (Sales and Purchasing groups). Receipt and payment vouchers,
+       expenses, cash and bank, transfers and manual journal entries are kept in this application's books (v25) and
+       linked above and in the Sales and Purchasing groups. Only /chart-of-accounts and /assets are still retired:
+       middleware.js LEGACY_FINANCIAL_PAGES redirects them before they render and their /api/* routes answer 410.
+       So "Recurring Journal Entries" / "Depreciation Of Assets" / "Payment Methods" / Cheque Books / etc still have
+       no real, reachable implementation — do not link to these paths. */
   ] },
   /* Financial Reports — the existing hub (apps/accounting/app/(protected)/
      smartlife/[resource]/page.js FinancialReportsView + /api/smartlife/
@@ -67,10 +64,9 @@ const NAV_GROUPS = [
          that file's own comment) — confirmed live, /reports renders its
          real report-type picker with no redirect. Real match for "Optional
          Reports" (the user picks which report to run).
-       NOTE: /expenses, /payments, /journal-entries, /assets, /banking,
-       /invoices, /bills all have page.js source but are explicitly retired
-       by middleware.js (redirect before render, API returns 410) — verified
-       live, so "Expense Report" and "Payments Report" are NOT linked here.
+       NOTE: no separate "Expense Report" or "Payments Report" is linked
+       here: expenses and vouchers have their own lists (with Excel), and
+       the Books Reports carry the payments report.
      Account Balances / Cost Centers / Cash Flow Statement are intentionally
      repeated here (same href as their Accounting System entry) because
      Financial Reports is the reporting/analysis grouping and those three
@@ -115,6 +111,7 @@ const NAV_GROUPS = [
   { group: 'Purchasing', groupAr: 'المشتريات', items: [
     { href: '/purchase-invoices', label: 'Purchase Invoices', labelAr: 'فواتير المشتريات', icon: 'invoice' },
     { href: '/payments', label: 'Payment Vouchers', labelAr: 'سندات الصرف', icon: 'card-pay' },
+    { href: '/expenses', label: 'Expenses', labelAr: 'المصروفات', icon: 'card-pay' },
     { href: '/purchase-requests', label: 'Purchase Requests', labelAr: 'طلبات الشراء', icon: 'quote' },
     { href: '/suppliers', label: 'Suppliers', labelAr: 'الموردون', icon: 'users' },
     { href: '/smartlife/suppliers/statement', label: 'Supplier Statements', labelAr: 'كشوف حسابات الموردين', icon: 'ledger' },

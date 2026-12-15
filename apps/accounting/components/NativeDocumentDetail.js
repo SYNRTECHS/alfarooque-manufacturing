@@ -499,7 +499,12 @@ export default function NativeDocumentDetail({ kind }) {
                               className="rounded-lg border border-[color:var(--bd)] px-3 py-1.5 text-xs font-medium text-[color:var(--tx)] hover:bg-[color:var(--pr-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                               aria-label={L(`Print voucher ${p.payment_number}`, `طباعة السند ${p.payment_number}`)}>{L('Voucher', 'السند')}</a>
                           )}
-                          {!p.reversed_at && (p.journal_entry_id || p.purpose === 'credit_applied') && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}
+                          {/* A payment of a receipt or payment voucher (v25) is reversed through its voucher only: link to it instead. */}
+                          {p.voucher && (p.voucher.href
+                            ? <a href={p.voucher.href} className="rounded-lg border border-[color:var(--bd)] px-3 py-1.5 text-xs font-medium text-[color:var(--pr)] hover:bg-[color:var(--pr-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                                aria-label={L(`Open voucher ${p.voucher.number || ''}`, `فتح السند ${p.voucher.number || ''}`)}>{L('Open voucher', 'فتح السند')}</a>
+                            : <span className="text-xs text-[color:var(--tx-3)]">{L('Reversed through its voucher', 'يُعكس من سنده')}</span>)}
+                          {!p.voucher && !p.reversed_at && (p.journal_entry_id || p.purpose === 'credit_applied') && perm.payment && <GlassButton size="sm" variant="secondary" disabled={busy} onClick={() => reversePay(p)}>Reverse</GlassButton>}
                         </span>
                       </td>
                     </tr>

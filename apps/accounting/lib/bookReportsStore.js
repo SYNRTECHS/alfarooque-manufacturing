@@ -136,9 +136,35 @@ async function aging(sb, side, query) {
   return reports.buildAging(await rpc(sb, 'acc_report_aging', { p_side: side, p_as_of: asOf }), { ageBy: query.age_by === 'document' ? 'document' : 'due' });
 }
 
+/* The VAT of native invoices and bills (v23), joined by the input VAT of expense vouchers (v25 acc_report_voucher_vat).
+   The expenses part is read on its own: if it cannot be read the check still answers for documents and bills and says
+   the expenses are not included (expenses.available false), never a silent zero. */
+/* Whether the voucher tables of v25 exist at all, asked independently of the function that failed: a missing internal
+   function or a stale schema cache can make acc_report_voucher_vat fail on a database that has vouchers. Only a
+   missing acc_vouchers table means there are no expense vouchers to count. */
+async function vouchersInstalled(sb) {
+  const { error } = await sb.from('acc_vouchers').select('id').limit(1);
+  if (!error) return true;
+  const missing = ['42P01', 'PGRST205'].includes(String(error.code)) || /relation .*acc_vouchers.* does not exist|could not find the table/i.test(String(error.message));
+  return missing ? false : null;
+}
+
 async function vatCheck(sb, query) {
   const q = await resolveRange(sb, { ...query, basis: 'native' });
-  return reports.buildVatCheck(await rpc(sb, 'acc_report_vat_check', { p_from: q.from, p_to: q.to }));
+  const raw = await rpc(sb, 'acc_report_vat_check', { p_from: q.from, p_to: q.to });
+  let expenses = null;
+  if (raw && raw.available !== false) {
+    const { data, error } = await sb.rpc('acc_report_voucher_vat', { p_from: q.from, p_to: q.to });
+    if (error || !data) {
+      if (error) console.error('[accounting/book-reports] expense VAT:', error.message);
+      /* Any failure is "not read" (the report warns), never a zero. Only when acc_vouchers is confirmed absent is the
+         state "not installed": then there are no expense vouchers, and the report says so in a note. */
+      expenses = (await vouchersInstalled(sb)) === false
+        ? { available: false, installed: false, reason: 'VOUCHERS_NOT_INSTALLED' }
+        : { available: false, reason: 'EXPENSES_NOT_READ' };
+    } else expenses = data;
+  }
+  return reports.buildVatCheck(raw, expenses);
 }
 
 async function costCenters(sb, query) {

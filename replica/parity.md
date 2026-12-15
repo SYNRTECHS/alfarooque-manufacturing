@@ -1,8 +1,8 @@
-## Parity: 39.3 / 100
+## Parity: 40.0 / 100
 
-features 39.3  (162 counted, must-haves 20 of 45 done)
+features 40.0  (162 counted, must-haves 21 of 45 done)
 
-Not shippable yet: 25 must-have features are not done.
+Not shippable yet: 24 must-have features are not done.
 
 ## By area, weakest first
 - Sales representatives          0.0  (6 features)
@@ -19,23 +19,22 @@ Not shippable yet: 25 must-have features are not done.
 - Import Wizard                 50.0  (1 features)
 - Quotations                    50.0  (1 features)
 - Returns                       50.0  (1 features)
-- Accounting System             64.2  (27 features)
+- Accounting System             68.3  (27 features)
 - Financial Reports             83.3  (11 features)
 - People                        90.9  (4 features)
 
 ## Missing, in build order
 - [must] Accounting System: Accounting settings [accounting/settings], partial  (Settings > Accounting built (posting accounts, periods, opening balances, tax codes, cutover); nothing approved in production yet)
 - [must] Accounting System: Cost Centers [accounting/cost_centers], partial  (cost centres imported and reported; not selectable on native documents)
-- [must] Accounting System: Journal entry [accounting/dailymove], partial  (full imported journal (Daily Move) is readable; manual native journal entry is retired, not rebuilt on the new ledger)
-- [must] Accounting System: Payments methods [accounting/payments_methods], partial  (cash/bank accounts chosen when a payment is recorded; no management page)
-- [must] Accounting System: Receipt Vouchers [accounting/catch_receipts], partial  (imported receipt vouchers readable and printable; standalone native receipt voucher not built)
-- [must] Accounting System: Receipts [accounting/receipts], partial  (imported payment vouchers readable and printable; a standalone native payment voucher is not built (payments are recorded on a document))
+- [must] Accounting System: Journal entry [accounting/dailymove], partial  (Journal Entries page on the native ledger: balanced lines, post, reverse, control accounts guarded (2026-12-15); the imported SmartLife journal stays readable; posting is switched off until the accountant approves the setup)
+- [must] Accounting System: Receipt Vouchers [accounting/catch_receipts], partial  (Receipt Vouchers: from a customer with allocation to several documents and advance, or to ledger accounts; print, PDF, attachments, reverse (2026-12-15); posting is switched off until the accountant approves the setup)
+- [must] Accounting System: Receipts [accounting/receipts], partial  (Payment Vouchers: to a supplier with allocation and advance, or to ledger accounts; print, PDF, attachments, reverse (2026-12-15); posting is switched off until the accountant approves the setup)
 - [must] Inventory: List Products [products/index], partial  (read-only stored copy of 3,311 items; Inventory app has its own native items; no single editable item master)
 - [must] Inventory: Quantity Adjustments [products/quantity_adjustments], partial  (Inventory app adjustments (code read, not exercised this pass))
 - [must] Purchases: Add Direct Invoice [purchases/add_direct], partial  (full-page Add Purchase Invoice (2026-12-14); built and verified on the isolated database; posting is switched off in production (accounting setup not approved; ZATCA not onboarded))
 - [must] Purchases: Credit Notes [purchases/credit_notes], partial  (supplier credit note by line; built and verified on the isolated database; posting is switched off in production (accounting setup not approved; ZATCA not onboarded))
 - [must] Purchases: Debit Notes [purchases/debit_notes], partial  (supplier debit note; built and verified on the isolated database; posting is switched off in production (accounting setup not approved; ZATCA not onboarded))
-- [must] Purchases: List Expenses [purchases/expenses], partial  (imported expenses are readable; native Add Expense page is retired (redirects))
+- [must] Purchases: List Expenses [purchases/expenses], partial  (Expenses page on the native ledger: expense lines, tax codes, input VAT with supplier details, print (2026-12-15); posting is switched off until the accountant approves the setup)
 - [must] Purchases: Purchase Orders [purchases/purchase_orders], partial  (Inventory app has Purchase Orders (page and service; not exercised); not linked to an Accounting purchase invoice (found by the Codex review))
 - [must] Purchases: Purchase Requisitions [purchases/purchase_requisitions], partial  (Purchase Requests page with conversion to invoice; popup form, no approval step)
 - [must] Purchases: Receipt orders [purchases/receipt_orders], partial  (Inventory app Goods Receipts; not linked to a purchase order)
@@ -49,7 +48,6 @@ Not shippable yet: 25 must-have features are not done.
 - [must] System Settings: System Settings [system_settings/index], partial  (company, seller address and integrations settings; national address and CR still empty)
 - [must] System Settings: ZATCA Settings [system_settings/zatca_settings], partial  (ZATCA settings page and onboarding steps built; not onboarded)
 - [must] Transfers: List Transfers [transfers/index], partial  (Inventory app Transfers (not exercised this pass))
-- [should] Accounting System: Transfer Bonds [accounting/transfer_bonds], no  (cash/bank transfer voucher not built)
 - [should] Inventory: Brands [products/brands], no  (not built)
 - [should] Inventory: Manufactured Products [products/industrial_products], no  (manufactured items / bill of materials not built in Accounting)
 - [should] Purchases: Add external purchase order [purchases/add?external=1], no  (external purchase order not built)
@@ -100,6 +98,7 @@ Not shippable yet: 25 must-have features are not done.
 - [should] Accounting System: All Bonds [accounting/all_bonds], partial  (Payments page lists imported payments and vouchers)
 - [should] Accounting System: Depreciation of Assets [accounting/assets], partial  (Assets page exists (older module); depreciation run not verified)
 - [should] Accounting System: Detailed Cost Centers [accounting/cost_centers_details], partial  (cost-centre ledger readable)
+- [should] Accounting System: Transfer Bonds [accounting/transfer_bonds], partial  (Transfers between cash and bank accounts with print (2026-12-15); posting is switched off until the accountant approves the setup)
 - [should] Financial Reports: Cost Centers Report [financial/costcenters], partial  (cost-centre figures from the stored ledger)
 - [should] Financial Reports: Expense Report [financial/expense_report], partial  (expense accounts in the ledger reports)
 - [should] Import Wizard: Products Import [import_wizard/index], partial  (Settings > Data import (payments and vouchers); no general import wizard)

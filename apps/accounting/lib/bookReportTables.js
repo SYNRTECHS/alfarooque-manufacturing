@@ -290,6 +290,15 @@ function vatCheckTable(v, lang) {
   if (v.same_account) out.notes.push(t('Output and input VAT share one account, so each side is taken from the entries the sales / purchase documents posted and the account is compared net.', 'ضريبة المخرجات والمدخلات على حساب واحد، فيؤخذ كل طرف من قيود مستندات المبيعات / المشتريات ويُقارن الحساب بالصافي.'));
   if (v.other_entries.count) out.warnings.push(t(`${v.other_entries.count} other entry(ies) (not posted by an invoice, bill or note) moved the VAT accounts by ${v.other_entries.net_credit.toFixed(2)} net credit. Open the account's ledger to see them.`,
     `${v.other_entries.count} قيداً آخر (ليس من فاتورة أو إشعار) حرّك حسابات الضريبة بصافي دائن ${v.other_entries.net_credit.toFixed(2)}. افتح دفتر الحساب لعرضها.`));
+  /* Input VAT of expense vouchers (v25) is part of the input side; when it could not be read the report says so. */
+  if (v.expenses && v.expenses.available) {
+    if (v.expenses.rows) out.notes.push(t(`Input VAT includes ${v.expenses.documents.toFixed(2)} from ${v.expenses.rows} expense voucher row(s) (posted expenses on their date, reversals on the reversal date).`,
+      `تشمل ضريبة المدخلات ${v.expenses.documents.toFixed(2)} من ${v.expenses.rows} سطر سندات مصروفات (المصروفات المرحّلة بتاريخها وعكسها بتاريخ العكس).`));
+  } else if (v.expenses && v.expenses.installed === false) {
+    out.notes.push(t('Expense vouchers are not installed in this database, so there is no expense VAT to include.', 'سندات المصروفات غير مثبتة في قاعدة البيانات هذه، فلا توجد ضريبة مصروفات لإدراجها.'));
+  } else if (v.expenses) {
+    out.warnings.push(t('The input VAT of expense vouchers could not be read: the input side above is invoices and bills only.', 'تعذرت قراءة ضريبة مدخلات سندات المصروفات: جانب المدخلات أعلاه للفواتير فقط.'));
+  }
   out.empty = v.output.rows === 0 && v.input.rows === 0 && v.other_entries.count === 0;
   return out;
 }

@@ -14,7 +14,9 @@ import { voucherRequest, errorText } from '@/lib/voucherClient';
 const API = '/api/banking/money-accounts';
 const EMPTY = { name: '', name_ar: '', kind: 'bank', account_id: '' };
 
-export default function MoneyAccountsTab({ lang }) {
+/* canManage: whether the add / change / switch buttons are offered (the server checks Manage again). Accounting setup is
+   for administrators, who have it; the Cash & bank page passes the user's own permission. */
+export default function MoneyAccountsTab({ lang, canManage = true }) {
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -75,13 +77,13 @@ export default function MoneyAccountsTab({ lang }) {
                   <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Balance on', 'الرصيد في')}</span>
                   <GlassInput type="date" value={asOf} onChange={e => setAsOf(e.target.value)} />
                 </label>
-                {!form && <GlassButton onClick={() => { setFormError(null); setForm({ ...EMPTY }); }}>{L('Add cash or bank account', 'إضافة حساب نقدية أو بنك')}</GlassButton>}
+                {!form && canManage && <GlassButton onClick={() => { setFormError(null); setForm({ ...EMPTY }); }}>{L('Add cash or bank account', 'إضافة حساب نقدية أو بنك')}</GlassButton>}
               </div>
             </div>
             <p className="mt-2 text-xs text-[color:var(--tx-3)]">{L('The cash-flow report counts an account here as cash only when it is the account mapped to the cash or bank posting key, or sits under the cash heading chosen for that report.', 'يَعُدّ تقرير التدفقات النقدية الحساب هنا نقدية فقط إذا كان هو الحساب المربوط بمفتاح ترحيل النقدية أو البنك، أو كان تحت عنوان النقدية المختار لذلك التقرير.')}</p>
           </GlassCard>
 
-          {form && (
+          {form && canManage && (
             <GlassCard pad>
               <form onSubmit={save} className="space-y-3">
                 <h3 className="text-sm font-semibold text-[color:var(--tx)]">{form.id ? L('Change cash or bank account', 'تعديل حساب النقدية أو البنك') : L('Add cash or bank account', 'إضافة حساب نقدية أو بنك')}</h3>
@@ -130,11 +132,11 @@ export default function MoneyAccountsTab({ lang }) {
                       <GlassTd>{a.in_cash_flow ? L('Yes', 'نعم') : L('Only under the cash heading', 'فقط تحت عنوان النقدية')}</GlassTd>
                       <GlassTd>{a.is_active ? <GlassBadge tone="emerald">{L('Active', 'نشط')}</GlassBadge> : <GlassBadge tone="neutral">{L('Switched off', 'معطّل')}</GlassBadge>}</GlassTd>
                       <GlassTd>
-                        <span className="flex flex-wrap gap-2">
+                        {canManage && <span className="flex flex-wrap gap-2">
                           <GlassButton size="sm" variant="secondary" aria-label={L(`Change ${a.name}`, `تعديل ${nameOf(a)}`)} onClick={() => { setFormError(null); setForm({ id: a.id, name: a.name || '', name_ar: a.name_ar || '', kind: a.kind, account_id: a.account_id }); }}>{L('Change', 'تعديل')}</GlassButton>
                           <GlassButton size="sm" variant="secondary" loading={saving === a.id} disabled={!!saving} onClick={() => toggle(a)}
                             aria-label={a.is_active ? L(`Switch off ${a.name}`, `تعطيل ${nameOf(a)}`) : L(`Switch on ${a.name}`, `تفعيل ${nameOf(a)}`)}>{a.is_active ? L('Switch off', 'تعطيل') : L('Switch on', 'تفعيل')}</GlassButton>
-                        </span>
+                        </span>}
                       </GlassTd>
                     </tr>
                   ))}

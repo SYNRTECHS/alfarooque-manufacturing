@@ -141,7 +141,145 @@ function forgetFormSessionKey(storage, name) {
   try { if (storage) storage.removeItem(name); } catch (_) { /* nothing to forget */ }
 }
 
+/* ------------------------------------------------------------------ expenses */
+
+const emptyExpenseLine = () => ({ account_id: '', description: '', amount: '', tax_code_id: '' });
+const expenseLineStarted = line => lineStarted(line) || !!(line && line.tax_code_id);
+
+/* What the expense page sends: the started lines (each needs an account and a net amount), the supplier details and
+   the cash or bank account. No amount: the database adds net and VAT itself. */
+function expensePayload(form, lines = []) {
+  const f = form || {};
+  const started = lines.filter(expenseLineStarted);
+  if (!started.length) throw refusal('NO_LINES', 'Add at least one expense line.', 'أضف سطر مصروف واحداً على الأقل.');
+  const payload = {
+    voucher_date: f.voucher_date || undefined,
+    money_account_id: f.money_account_id || undefined,
+    party_name: String(f.party_name || '').trim() || undefined,
+    party_vat_number: String(f.party_vat_number || '').trim() || undefined,
+    supplier_invoice_number: String(f.supplier_invoice_number || '').trim() || undefined,
+    reference: String(f.reference || '').trim() || undefined,
+    notes: String(f.notes || '').trim() || undefined,
+    lines: started.map((l, i) => {
+      if (!l.account_id || blank(l.amount)) {
+        throw refusal('LINE_INCOMPLETE', `Line ${i + 1}: choose an account and enter an amount, or remove the line.`, `السطر ${i + 1}: اختر حساباً وأدخل مبلغاً، أو احذف السطر.`);
+      }
+      return { account_id: l.account_id, description: String(l.description || '').trim() || undefined, amount: String(l.amount).trim(), tax_code_id: l.tax_code_id || undefined };
+    }),
+  };
+  for (const key of Object.keys(payload)) if (payload[key] === undefined) delete payload[key];
+  return payload;
+}
+
+/* Tax of one line in halalas, as the database computes it: round(net x rate / 100, 2), half away from zero. Exact
+   (BigInt), so the preview never differs from the posted figure by a halala. */
+function lineTaxH(netH, ratePct) {
+  const rate = String(ratePct ?? '0').trim();
+  if (!/^\d{1,3}(\.\d{1,4})?$/.test(rate)) return null;
+  const [whole, fraction = ''] = rate.split('.');
+  const units = BigInt(whole) * 10000n + BigInt((fraction + '0000').slice(0, 4));     // rate x 10000
+  const scaled = BigInt(netH) * units;                                                  // halalas x rate x 10000
+  return Number((scaled * 2n + 1000000n) / 2000000n);                                   // / (100 x 10000), half up
+}
+
+/* Net, VAT and total of the expense lines, in halalas, or null when a started line is incomplete or invalid. */
+function expenseTotals(lines = [], taxCodes = []) {
+  const rates = new Map((taxCodes || []).map(t => [t.id, t.rate_pct]));
+  let net = 0;
+  let tax = 0;
+  for (const line of lines) {
+    if (!expenseLineStarted(line)) continue;
+    const h = toH(line.amount);
+    if (!line.account_id || h === null || h <= 0) return null;
+    net += h;
+    if (line.tax_code_id) {
+      if (!rates.has(line.tax_code_id)) return null;
+      const t = lineTaxH(h, rates.get(line.tax_code_id));
+      if (t === null) return null;
+      tax += t;
+    }
+  }
+  return { net, tax, total: net + tax };
+}
+
+/* ------------------------------------------------------------------ transfers */
+
+/* What the transfer page sends: from, to, amount, date, reference, notes. A blank amount or the same account twice is
+   refused here with a sentence, before the server is asked. */
+function transferPayload(form) {
+  const f = form || {};
+  if (blank(f.amount)) throw refusal('INVALID_AMOUNT', 'Enter the amount to transfer.', 'أدخل المبلغ المراد تحويله.');
+  if (f.money_account_id && f.money_account_id === f.to_money_account_id) {
+    throw refusal('TRANSFER_ACCOUNTS_INVALID', 'Choose two different cash or bank accounts.', 'اختر حسابين مختلفين للنقدية أو البنك.');
+  }
+  const payload = {
+    voucher_date: f.voucher_date || undefined,
+    amount: String(f.amount).trim(),
+    money_account_id: f.money_account_id || undefined,
+    to_money_account_id: f.to_money_account_id || undefined,
+    reference: String(f.reference || '').trim() || undefined,
+    notes: String(f.notes || '').trim() || undefined,
+  };
+  for (const key of Object.keys(payload)) if (payload[key] === undefined) delete payload[key];
+  return payload;
+}
+
+/* ------------------------------------------------------------------ manual journals */
+
+const emptyJournalLine = () => ({ account_id: '', description: '', debit: '', credit: '' });
+const journalLineStarted = l => !!l && (!!l.account_id || !blank(l.description) || !blank(l.debit) || !blank(l.credit));
+
+/* What the journal page sends: the started lines, each with an account and exactly one of debit and credit. At least
+   two lines. A draft may be unbalanced; posting refuses it (journalTotals tells the page beforehand). */
+function journalPayload(form, lines = []) {
+  const f = form || {};
+  const started = lines.filter(journalLineStarted);
+  if (started.length < 2) throw refusal('NO_LINES', 'A journal entry needs at least two lines.', 'يحتاج قيد اليومية إلى سطرين على الأقل.');
+  const payload = {
+    voucher_date: f.voucher_date || undefined,
+    reference: String(f.reference || '').trim() || undefined,
+    notes: String(f.notes || '').trim() || undefined,
+    lines: started.map((l, i) => {
+      if (!l.account_id || blank(l.debit) === blank(l.credit)) {
+        throw refusal('LINE_INCOMPLETE', `Line ${i + 1}: choose an account and enter either a debit or a credit, or remove the line.`, `السطر ${i + 1}: اختر حساباً وأدخل مديناً أو دائناً، أو احذف السطر.`);
+      }
+      return { account_id: l.account_id, description: String(l.description || '').trim() || undefined,
+        ...(blank(l.debit) ? { credit: String(l.credit).trim() } : { debit: String(l.debit).trim() }) };
+    }),
+  };
+  for (const key of Object.keys(payload)) if (payload[key] === undefined) delete payload[key];
+  return payload;
+}
+
+/* Total debit and credit of the started lines in halalas, and whether they balance; null when a started line is
+   incomplete or holds an invalid figure. */
+function journalTotals(lines = []) {
+  let debit = 0;
+  let credit = 0;
+  let count = 0;
+  for (const l of lines) {
+    if (!journalLineStarted(l)) continue;
+    if (!l.account_id || blank(l.debit) === blank(l.credit)) return null;
+    const h = toH(blank(l.debit) ? l.credit : l.debit);
+    if (h === null || h <= 0) return null;
+    if (blank(l.debit)) credit += h; else debit += h;
+    count += 1;
+  }
+  return { debit, credit, count, balanced: count >= 2 && debit === credit };
+}
+
+/* What an editor does after the draft is saved. A replayed create means this form's draft was already saved earlier
+   (the answer to the first click was lost): the recovered draft is opened for review and is never posted from here,
+   even after "Save and post". Posting it is a separate, explicit click on the voucher. */
+function nextStepAfterSave(doc, thenPost) {
+  return thenPost && !(doc && doc.replayed) ? 'post' : 'open';
+}
+
 module.exports = {
+  nextStepAfterSave,
+  emptyJournalLine, journalPayload, journalTotals,
+  transferPayload,
+  emptyExpenseLine, expensePayload, expenseTotals, lineTaxH,
   emptyAccountLine, documentKeys, documentKey, editorPayload, accountTotal, allocationSummary, unresolvedAllocations, partyChange,
   formSessionKey, forgetFormSessionKey, parseAmount, toH, fromH,
 };

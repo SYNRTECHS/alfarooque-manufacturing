@@ -42,23 +42,22 @@ const ADMIN_ONLY_PREFIXES = ['/settings', '/users'];
    genuinely unbuilt (chart-of-accounts/journal-entries/invoices/bills/
    payments/banking/expenses/assets) stays retired until it has a real
    backend, so users are never shown a page that quietly does nothing. */
-/* /api/payments and /payments left these lists with the receipt and payment vouchers (v25): their old direct-write
-   handlers and the legacy page were replaced in the same change. The others stay retired until theirs are. */
+/* /api/payments and /payments left these lists with the receipt and payment vouchers (v25), /api/expenses and /expenses
+   with expense vouchers, /api/banking and /banking with cash and bank balances and transfers, /api/journal-entries and
+   /journal-entries with manual journal entries: their old handlers and legacy pages were replaced in the same change
+   (/api/banking/transactions answers 410 in its own handler). The others stay retired until theirs are. */
 const LOCAL_FINANCIAL_APIS = [
-  '/api/chart-of-accounts', '/api/journal-entries',
-  '/api/banking', '/api/expenses', '/api/assets',
+  '/api/chart-of-accounts', '/api/assets',
 ];
 const LEGACY_FINANCIAL_PAGES = [
-  '/chart-of-accounts', '/journal-entries',
-  '/banking', '/expenses', '/assets',
+  '/chart-of-accounts', '/assets',
 ];
 /* Native Alfarooque sales invoices and purchase bills (supabase/acc-schema-v05-native-documents.sql) have a real backend
    again: drafts, gated posting, payments and reversals. Their pages go through the normal page gate; their APIs enforce
    requireAction() themselves and answer JSON, so the middleware never answers an API call with an HTML redirect.
-   Receipt and payment vouchers (supabase/acc-schema-v25-vouchers-journals.sql) work the same way. Of /api/banking only
-   /api/banking/money-accounts (cash and bank accounts for vouchers) passes; this list is checked before the retired one,
-   so the rest of /api/banking still answers 410. */
-const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills', '/api/receipts', '/api/payments', '/api/banking/money-accounts'];
+   Receipt, payment and expense vouchers, cash and bank accounts, balances, transfers and manual journal entries
+   (supabase/acc-schema-v25-vouchers-journals.sql) work the same way. This list is checked before the retired one. */
+const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills', '/api/receipts', '/api/payments', '/api/expenses', '/api/banking', '/api/journal-entries'];
 
 /* The two canonical document lists. Old list URLs (bookmarks, links in reports and other apps) land on them with their
    query kept, so ?edit=<id> and filters still work; the imported lists open filtered to their source. Detail pages

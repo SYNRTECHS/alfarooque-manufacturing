@@ -66,7 +66,7 @@ async function capabilities(sb) {
 /* ------------------------------------------------------------------ list */
 
 const LIST_COLUMNS = 'id,kind,counterpart,status,voucher_number,voucher_date,amount,currency,money_account_id,money_account_name,money_account_name_ar,'
-  + 'money_account_kind,party_type,party_name,reference,journal_number,reversal_journal_number,allocated,unallocated,line_count,version,created_at,posted_at,reversed_at,reversal_reason';
+  + 'money_account_kind,to_money_account_name,to_money_account_name_ar,party_type,party_name,reference,journal_number,reversal_journal_number,allocated,unallocated,line_count,version,created_at,posted_at,reversed_at,reversal_reason';
 
 function filtered(sb, kind, filters, columns, count) {
   let query = sb.from('acc_voucher_register').select(columns, count ? { count: 'exact' } : undefined).eq('kind', kind);
@@ -120,11 +120,15 @@ async function withDocuments(sb, kind, lines) {
 }
 
 /* The document, and for a draft the reasons posting would be refused today (acc_voucher_blockers). */
-async function getVoucher(sb, kind, id) {
+/* allowControl: the caller holds Manage on Journal Entries, so a manual journal may post to the accounts mapped to
+   output VAT, input VAT and inventory. Never for any other kind. */
+const controlFor = (kind, allowControl) => kindConfig(kind).shape === 'journal' && allowControl === true;
+
+async function getVoucher(sb, kind, id, { allowControl = false } = {}) {
   const doc = await document(sb, kind, id);
   let blockers = null;
   if (doc.voucher.status === 'Draft') {
-    const answer = await rpc(sb, 'acc_voucher_blockers', { p_id: doc.voucher.id, p_allow_control: false });
+    const answer = await rpc(sb, 'acc_voucher_blockers', { p_id: doc.voucher.id, p_allow_control: controlFor(kind, allowControl) });
     blockers = answer && Array.isArray(answer.blockers) ? answer.blockers : [];
   }
   return { ...doc, lines: await withDocuments(sb, kind, doc.lines), blockers };
@@ -153,8 +157,9 @@ async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
   return doc;
 }
 
-function postVoucher(sb, kind, id, expectedVersion, actor) {
-  const args = { p_id: idOf(id), p_kind: kindConfig(kind).kind, p_expected_version: requiredVersion(expectedVersion), p_actor: actor || null, p_allow_control: false };
+function postVoucher(sb, kind, id, expectedVersion, actor, allowControl = false) {
+  const args = { p_id: idOf(id), p_kind: kindConfig(kind).kind, p_expected_version: requiredVersion(expectedVersion), p_actor: actor || null,
+    p_allow_control: controlFor(kind, allowControl) };
   return rpc(sb, 'acc_post_voucher', args);
 }
 
@@ -184,6 +189,7 @@ const deleteDraft = (sb, kind, id, actor) => rpc(sb, 'acc_delete_draft_voucher',
 /* The open documents of the party, as the register shows them (posting checks them again). */
 async function openDocuments(sb, kind, partyName) {
   const cfg = kindConfig(kind);
+  if (cfg.shape !== 'party') throw fail('INVALID_PAYMENT_TARGET');
   const party = String(partyName || '').trim().slice(0, 200);
   if (!party) throw fail('PARTY_REQUIRED');
   return rpc(sb, 'acc_voucher_open_documents', { p_party_type: cfg.partyType, p_party_name: party });
@@ -207,22 +213,35 @@ async function allRows(sb, table, columns, order, what) {
    active, typed, not a control account a receipt or payment may never post to, and not a cash or bank account (money
    between those moves with a transfer). The database checks every one again when the voucher is posted. */
 async function accountOptions(sb, kind) {
-  kindConfig(kind);
-  const [money, chart, keys] = await Promise.all([
+  const cfg = kindConfig(kind);
+  const [money, chart, keys, taxCodes] = await Promise.all([
     select(sb.from('acc_money_accounts').select('id,name,name_ar,kind,account_id,is_active').order('name'), 'money accounts'),
     allRows(sb, 'acc_chart_of_accounts', CHART_COLUMNS, 'account_code', 'chart of accounts'),
     select(sb.from('acc_posting_accounts').select('key,account_id'), 'posting accounts'),
+    /* An expense line may carry a tax code; the database computes its tax from the code's rate. */
+    cfg.shape === 'expense'
+      ? select(sb.from('acc_tax_codes').select('id,code,name,name_ar,rate_pct,tax_type,is_active').eq('is_active', true).order('code'), 'tax codes')
+      : { rows: [] },
   ]);
-  const blocked = new Set(keys.rows.filter(k => ['receivables', 'payables', 'output_vat', 'input_vat', 'inventory', 'cash', 'bank'].includes(k.key)).map(k => k.account_id));
-  for (const m of money.rows) blocked.add(m.account_id);
+  /* A manual journal may post to cash and bank accounts, and to output VAT, input VAT and inventory with Manage (each
+     marked with its key); receivables and payables never. Every other kind: none of these. */
+  const journal = cfg.shape === 'journal';
+  const blockedKeys = journal ? ['receivables', 'payables'] : ['receivables', 'payables', 'output_vat', 'input_vat', 'inventory', 'cash', 'bank'];
+  const blocked = new Set(keys.rows.filter(k => blockedKeys.includes(k.key)).map(k => k.account_id));
+  if (!journal) for (const m of money.rows) blocked.add(m.account_id);
+  const controlKey = new Map(keys.rows.filter(k => ['output_vat', 'input_vat', 'inventory'].includes(k.key)).map(k => [k.account_id, k.key]));
   const byId = new Map(chart.map(a => [a.id, a]));
   return {
     money_accounts: money.rows.filter(m => m.is_active).map(m => {
       const acc = byId.get(m.account_id);
       return { id: m.id, name: m.name, name_ar: m.name_ar, kind: m.kind, account_code: acc ? acc.account_code : null };
     }),
-    accounts: chart.filter(a => a.is_active && a.is_postable && a.account_type && !blocked.has(a.id))
-      .map(a => ({ id: a.id, account_code: a.account_code, name: a.name, name_ar: a.name_ar, account_type: a.account_type })),
+    /* A transfer has no account lines: only the cash and bank accounts above. */
+    accounts: cfg.shape === 'transfer' ? [] : chart.filter(a => a.is_active && a.is_postable && a.account_type && !blocked.has(a.id)
+        && (cfg.shape !== 'expense' || ['Expense', 'Asset'].includes(a.account_type)))
+      .map(a => ({ id: a.id, account_code: a.account_code, name: a.name, name_ar: a.name_ar, account_type: a.account_type,
+        ...(journal && controlKey.has(a.id) ? { control_key: controlKey.get(a.id) } : {}) })),
+    tax_codes: taxCodes.rows.map(t => ({ id: t.id, code: t.code, name: t.name, name_ar: t.name_ar, rate_pct: t.rate_pct, tax_type: t.tax_type })),
   };
 }
 
@@ -338,8 +357,17 @@ async function printData(sb, kind, id) {
 
 /* Balances of every cash/bank account as of a day, and the chart accounts one may be created on (postable, active,
    Asset; the database checks the full rule when it is saved). */
+/* The day balances are read as of: absent = today (the database's default); anything else must be a real date, or the
+   request is refused (400) instead of silently answering for another day. */
+function asOfDay(asOf) {
+  if (asOf === undefined || asOf === null || asOf === '') return null;
+  const day = String(asOf).trim();
+  if (!rules.DATE.test(day) || Number.isNaN(new Date(`${day}T00:00:00Z`).getTime()) || new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day) throw fail('INVALID_DATE');
+  return day;
+}
+
 async function moneyAccounts(sb, asOf) {
-  const day = asOf && rules.DATE.test(String(asOf)) ? String(asOf) : null;
+  const day = asOfDay(asOf);
   const balances = await rpc(sb, 'acc_money_account_balances', day ? { p_as_of: day } : {});
   const [chart, used, keys] = await Promise.all([
     allRows(sb, 'acc_chart_of_accounts', CHART_COLUMNS, 'account_code', 'chart of accounts'),
@@ -353,6 +381,12 @@ async function moneyAccounts(sb, asOf) {
     chart_options: chart.filter(a => a.is_active && a.is_postable && a.account_type === 'Asset' && !control.has(a.id))
       .map(a => ({ id: a.id, account_code: a.account_code, name: a.name, name_ar: a.name_ar, in_use: taken.has(a.id) })),
   };
+}
+
+/* Ledger balance of every cash and bank account as of a day (acc_money_account_balances), for /api/banking. */
+async function balances(sb, asOf) {
+  const day = asOfDay(asOf);
+  return rpc(sb, 'acc_money_account_balances', day ? { p_as_of: day } : {});
 }
 
 function saveMoneyAccount(sb, body, actor) {
@@ -381,5 +415,5 @@ function saveMoneyAccount(sb, body, actor) {
 module.exports = {
   VoucherError, actorOf, capabilities, listVouchers, exportVouchers, getVoucher, saveDraft, postVoucher, reverseVoucher,
   allocateVoucher, deleteDraft, openDocuments, accountOptions, listAttachments, addAttachment, removeAttachment,
-  attachmentContent, printData, moneyAccounts, saveMoneyAccount,
+  attachmentContent, printData, moneyAccounts, balances, saveMoneyAccount,
 };

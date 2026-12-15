@@ -1,13 +1,14 @@
 'use client';
 
-/* One receipt or payment voucher: what it is, what it settled, and the lifecycle actions the user's role allows.
+/* One voucher of any kind (receipt, payment, expense, transfer, journal; lib/vouchers.js KINDS): what it is, what it
+   settled or which accounts it moves, and the lifecycle actions the user's role allows.
      Draft     Edit, Delete, Post. While posting cannot happen (switched off, no cutover date, accounts not set up, …)
                the reasons are listed in plain words (acc_voucher_blockers) and Post is not offered.
      Posted    Reverse with a reason (inline, no popup), Allocate the amount left on account to open documents, Print.
      Reversed  Print (stamped REVERSED).
    Attachments for every status. Every action is checked again by the server and the database. */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { GlassCard, GlassBadge, GlassButton, GlassInput, GlassTextarea, GlassField, GlassTh, GlassTd, toast } from '@/components/glass';
 import DocumentAttachments from '@/components/DocumentAttachments';
@@ -23,9 +24,13 @@ const keyOf = d => d.invoice_id || d.bill_id || `${d.source_record_type}:${d.sou
 export default function VoucherDetail({ kind, id }) {
   const cfg = KINDS[kind];
   const receipt = kind === 'receipt';
+  const expense = cfg.shape === 'expense';
+  const journal = cfg.shape === 'journal';
   const { lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const perm = useModulePermission(cfg.module);
+  const alive = useRef(true);           // false once this page is gone: a late answer must not navigate away
+  useEffect(() => () => { alive.current = false; }, []);
 
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState(null);
@@ -88,7 +93,7 @@ export default function VoucherDetail({ kind, id }) {
   async function remove() {
     if (!window.confirm(L('Delete this draft? This cannot be undone.', 'حذف هذه المسودة؟ لا يمكن التراجع عن ذلك.'))) return;
     const result = await act('delete', () => voucherRequest(`${cfg.api}/${v.id}`, 'DELETE'), L('Draft deleted.', 'تم حذف المسودة.'));
-    if (result) window.location.assign(cfg.page);
+    if (result && alive.current) window.location.assign(cfg.page);
   }
   async function reverse(e) {
     e.preventDefault();
@@ -118,6 +123,7 @@ export default function VoucherDetail({ kind, id }) {
 
   const postingOn = !!(caps && caps.postingEnabled);
   const heading = 'text-xs font-semibold uppercase tracking-wide text-[color:var(--tx-3)] mb-3';
+  const moneyText = m => (m ? `${(lang === 'ar' && m.name_ar) || m.name} · ${m.kind === 'bank' ? L('Bank', 'بنك') : L('Cash', 'نقدية')}` : L('Not chosen yet', 'لم يُحدَّد بعد'));
   const row = (label, value, ltr) => (
     <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 border-t border-[color:var(--bd)] first:border-t-0">
       <dt className="text-sm text-[color:var(--tx-3)]">{label}</dt>
@@ -141,7 +147,7 @@ export default function VoucherDetail({ kind, id }) {
           {v.status === 'Draft' && perm.post && blockers.length === 0 && <GlassButton loading={busy === 'post'} disabled={!!busy} onClick={post}>{L('Post', 'ترحيل')}</GlassButton>}
           {v.status === 'Posted' && perm.reverse && <GlassButton variant="secondary" disabled={!!busy} aria-expanded={panel === 'reverse'} onClick={() => setPanel(panel === 'reverse' ? '' : 'reverse')}>{L('Reverse', 'عكس')}</GlassButton>}
           {v.status === 'Posted' && party && unallocated > 0 && perm.payment && postingOn && <GlassButton variant="secondary" disabled={!!busy} aria-expanded={panel === 'allocate'} onClick={() => (panel === 'allocate' ? setPanel('') : openAllocate())}>{L('Allocate the advance', 'تخصيص الدفعة المقدمة')}</GlassButton>}
-          {v.status !== 'Draft' && perm.view && <Link href={`${cfg.page}/${v.id}/voucher`}><GlassButton variant="secondary">{L('Print', 'طباعة')}</GlassButton></Link>}
+          {v.status !== 'Draft' && perm.view && cfg.print && <Link href={`${cfg.page}/${v.id}/voucher`}><GlassButton variant="secondary">{L('Print', 'طباعة')}</GlassButton></Link>}
         </div>
       </div>
 
@@ -231,9 +237,11 @@ export default function VoucherDetail({ kind, id }) {
             <h2 className={heading}>{L('Details', 'التفاصيل')}</h2>
             <dl>
               {row(L('Date', 'التاريخ'), String(v.voucher_date || '').slice(0, 10), true)}
-              {row(receipt ? L('Received from', 'استلمنا من') : L('Paid to', 'صرفنا إلى'), v.party_name || (party ? '' : L('Against accounts', 'مقابل حسابات')))}
+              {cfg.ui.partyColumn && row(L(cfg.ui.partyColumn.en, cfg.ui.partyColumn.ar), v.party_name || (party || cfg.shape === 'expense' ? '' : L('Against accounts', 'مقابل حسابات')))}
               {v.party_vat_number && row(L('VAT number', 'الرقم الضريبي'), v.party_vat_number, true)}
-              {row(receipt ? L('Received into', 'استُلم في') : L('Paid from', 'صُرف من'), money_ ? `${(lang === 'ar' && money_.name_ar) || money_.name} · ${money_.kind === 'bank' ? L('Bank', 'بنك') : L('Cash', 'نقدية')}` : L('Not chosen yet', 'لم يُحدَّد بعد'))}
+              {cfg.shape === 'expense' && row(L('Supplier invoice number', 'رقم فاتورة المورد'), v.supplier_invoice_number, true)}
+              {cfg.shape !== 'journal' && row(L(cfg.ui.moneyRow.en, cfg.ui.moneyRow.ar), moneyText(money_))}
+              {cfg.shape === 'transfer' && row(L('To', 'إلى'), moneyText(doc.to_money_account))}
               {row(L('Reference', 'المرجع'), v.reference)}
               {row(L('Notes', 'ملاحظات'), v.notes)}
               {v.status !== 'Draft' && row(L('Journal entry', 'رقم القيد'), doc.journal_number, true)}
@@ -241,7 +249,7 @@ export default function VoucherDetail({ kind, id }) {
             </dl>
           </GlassCard>
 
-          {party ? (
+          {cfg.shape === 'transfer' ? null : party ? (
             <GlassCard pad>
               <h2 className={heading}>{L('Documents settled', 'المستندات المسددة')}</h2>
               {allocations.length === 0 ? (
@@ -271,16 +279,25 @@ export default function VoucherDetail({ kind, id }) {
             </GlassCard>
           ) : (
             <GlassCard pad>
-              <h2 className={heading}>{receipt ? L('Accounts credited', 'الحسابات الدائنة') : L('Accounts debited', 'الحسابات المدينة')}</h2>
+              <h2 className={heading}>{journal ? L('Lines', 'الأسطر') : receipt ? L('Accounts credited', 'الحسابات الدائنة') : L('Accounts debited', 'الحسابات المدينة')}</h2>
               <div className="overflow-x-auto -mx-2">
                 <table className="w-full min-w-[420px]">
-                  <thead><tr><GlassTh>{L('Account', 'الحساب')}</GlassTh><GlassTh>{L('Description', 'الوصف')}</GlassTh><GlassTh className="text-end">{L('Amount', 'المبلغ')}</GlassTh></tr></thead>
+                  <thead><tr>
+                    <GlassTh>{L('Account', 'الحساب')}</GlassTh><GlassTh>{L('Description', 'الوصف')}</GlassTh>
+                    {journal ? <><GlassTh className="text-end">{L('Debit', 'مدين')}</GlassTh><GlassTh className="text-end">{L('Credit', 'دائن')}</GlassTh></>
+                      : <GlassTh className="text-end">{expense ? L('Net', 'الصافي') : L('Amount', 'المبلغ')}</GlassTh>}
+                    {expense && <GlassTh className="text-end">{L('VAT', 'الضريبة')}</GlassTh>}
+                  </tr></thead>
                   <tbody>
                     {accountLines.map(l => (
                       <tr key={l.id}>
                         <GlassTd className="!whitespace-normal"><span dir="ltr" className="tabular-nums text-[color:var(--tx-3)]">{l.account_code}</span> {(lang === 'ar' && l.account_name_ar) || l.account_name}</GlassTd>
                         <GlassTd className="!whitespace-normal">{l.description || '—'}</GlassTd>
-                        <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{money(receipt ? l.credit : l.debit)}</span></GlassTd>
+                        {journal ? <>
+                          <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{Number(l.debit) ? money(l.debit) : ''}</span></GlassTd>
+                          <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{Number(l.credit) ? money(l.credit) : ''}</span></GlassTd>
+                        </> : <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{money(receipt ? l.credit : l.debit)}</span></GlassTd>}
+                        {expense && <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{Number(l.tax_amount) ? money(l.tax_amount) : '—'}</span></GlassTd>}
                       </tr>
                     ))}
                   </tbody>
@@ -295,7 +312,8 @@ export default function VoucherDetail({ kind, id }) {
         <GlassCard pad>
           <h2 className={heading}>{L('Amounts', 'المبالغ')}</h2>
           <dl>
-            {row(L('Voucher amount (SAR)', 'مبلغ السند (ريال)'), money(v.amount), true)}
+            {expense && row(L('VAT', 'الضريبة'), money(doc.tax_amount), true)}
+            {row(journal ? L('Total debit = total credit (SAR)', 'إجمالي المدين = إجمالي الدائن (ريال)') : L('Voucher amount (SAR)', 'مبلغ السند (ريال)'), money(v.amount), true)}
             {party && row(L('Allocated to documents', 'المخصص للمستندات'), money(doc.allocated), true)}
             {party && row(L('On account (advance)', 'تحت الحساب (دفعة مقدمة)'), money(doc.unallocated), true)}
           </dl>

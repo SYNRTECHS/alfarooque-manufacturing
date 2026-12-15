@@ -139,14 +139,14 @@ test('every voucher path resolves to its own module; cash and bank accounts to A
   assert.equal(moduleFromPath('accounting', '/smartlife/payments'), 'payments');
 });
 
-test('middleware.js: voucher APIs pass to their own JSON routes, the pages go through the page gate, the rest of /api/banking stays retired', () => {
+test('middleware.js: voucher APIs pass to their own JSON routes, the pages go through the page gate, the still-retired APIs answer 410', () => {
   const source = read('middleware.js');
   const list = name => [...source.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`))[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   const local = list('LOCAL_FINANCIAL_APIS');
   const legacy = list('LEGACY_FINANCIAL_PAGES');
   const native = list('NATIVE_DOCUMENT_APIS');
   assert.ok(local.includes('/api/chart-of-accounts') && legacy.includes('/chart-of-accounts'), 'the lists were read');
-  for (const p of ['/api/receipts', '/api/payments', '/api/banking/money-accounts']) assert.ok(native.includes(p), `${p} is a native API`);
+  for (const p of ['/api/receipts', '/api/payments', '/api/banking']) assert.ok(native.includes(p), `${p} is a native API (/api/banking covers /api/banking/money-accounts)`);
   for (const p of ['/api/payments', '/api/receipts']) assert.equal(local.some(prefix => p.startsWith(prefix) || prefix.startsWith(p)), false, `${p} is not retired`);
   for (const p of ['/payments', '/receipts']) assert.equal(legacy.some(prefix => p === prefix || p.startsWith(prefix + '/')), false, `${p} is not a legacy page`);
   /* What the middleware answers for a path, in the order it checks. */
@@ -154,7 +154,7 @@ test('middleware.js: voucher APIs pass to their own JSON routes, the pages go th
   const retired = p => !nativeHit(p) && local.some(prefix => p.startsWith(prefix));
   assert.ok(source.indexOf('NATIVE_DOCUMENT_APIS.some') < source.indexOf('LOCAL_FINANCIAL_APIS.some'), 'the native list is checked first');
   for (const p of ['/api/payments', `/api/payments/${ID}`, `/api/receipts/${ID}/post`, '/api/banking/money-accounts']) assert.equal(retired(p), false, `${p} reaches its route`);
-  for (const p of ['/api/banking', '/api/banking/transactions', '/api/expenses', '/api/journal-entries', '/api/banking/money-accountsX']) assert.equal(retired(p), true, `${p} still answers 410`);
+  for (const p of ['/api/chart-of-accounts', '/api/assets']) assert.equal(retired(p), true, `${p} still answers 410`);
   assert.doesNotMatch(source, /'\/smartlife\/payments'/, 'the old /payments redirect is gone');
   const matcher = source.match(/matcher:\s*\[([\s\S]*?)\],\s*\};/)[1];
   for (const page of ["'/receipts/:path*'", "'/payments/:path*'"]) assert.ok(matcher.includes(page), `${page} goes through the page gate`);
@@ -179,7 +179,7 @@ test('each route file binds its methods to the handlers of its own kind, and not
   const money = read('app/api/banking/money-accounts/route.js');
   assert.ok(money.includes('createMoneyAccountRoutes()'));
   assert.deepEqual([...money.matchAll(/export const (GET|POST|PUT|PATCH|DELETE) = /g)].map(m => m[1]).sort(), ['GET', 'PATCH', 'POST']);
-  assert.throws(() => createVoucherRoutes('expense'), /Unknown voucher kind/);
+  assert.throws(() => createVoucherRoutes('nope'), /Unknown voucher kind/);
 });
 
 test('the pages exist, the legacy payments page is gone, and the sidebar links them', () => {

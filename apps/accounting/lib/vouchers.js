@@ -11,8 +11,14 @@
      mapDatabaseError a database error -> VoucherError (or null: then the caller logs it and answers a generic 500).
      printVoucher     a posted voucher in the shape components/PaymentVoucher.js prints.
 
-   Scope of v25 as built here: a receipt is from a customer, a payment is to a supplier (or either against accounts).
-   Expenses, transfers and manual journals are later steps and have no entry in KINDS yet. */
+   Kinds as built here (cfg.shape decides the request shape):
+     receipt, payment  'party'    from a customer / to a supplier, against documents or an advance, or against accounts.
+     expense           'expense'  account lines (expense or asset accounts) with an optional tax code each; the input VAT
+                                  needs the supplier's name, VAT number and invoice number before it can be posted.
+     transfer          'transfer' money moved between two cash or bank accounts: from, to, amount; no lines.
+     journal           'journal'  manual journal entry: two or more lines, each a debit or a credit, total debit = total
+                                  credit. Receivables and payables are refused always; output VAT, input VAT and
+                                  inventory only with Manage on Journal Entries (the route passes p_allow_control). */
 
 const { parseAmount } = require('./voucherAmount');
 
@@ -27,13 +33,52 @@ const KINDS = Object.freeze({
     kind: 'receipt', module: 'receipts', api: '/api/receipts', page: '/receipts', partyType: 'customer', master: '/api/customers',
     masterModule: 'customers', lineSide: 'credit', docColumn: 'invoice_id', sourceType: 'sales_invoice', numberPrefix: 'RCPT-',
     title: { en: 'Receipt voucher', ar: 'سند قبض' }, plural: { en: 'Receipt Vouchers', ar: 'سندات القبض' },
-    party: { en: 'Customer', ar: 'العميل' }, file: 'receipt-vouchers',
+    party: { en: 'Customer', ar: 'العميل' }, file: 'receipt-vouchers', shape: 'party', print: true,
+    ui: {
+      about: { en: 'Money received from customers, or against accounts, into a cash box or bank account. Kept in this application\'s books from the cutover date.', ar: 'المبالغ المقبوضة من العملاء أو مقابل حسابات في صندوق نقدية أو حساب بنكي. تُمسك في دفاتر هذا التطبيق اعتباراً من تاريخ الانتقال.' },
+      add: { en: 'New receipt voucher', ar: 'سند قبض جديد' }, none: { en: 'No receipt vouchers yet.', ar: 'لا توجد سندات قبض بعد.' },
+      partyColumn: { en: 'Received from', ar: 'استلمنا من' }, moneyRow: { en: 'Received into', ar: 'استُلم في' },
+    },
   }),
   payment: Object.freeze({
     kind: 'payment', module: 'payments', api: '/api/payments', page: '/payments', partyType: 'supplier', master: '/api/suppliers',
     masterModule: 'suppliers', lineSide: 'debit', docColumn: 'bill_id', sourceType: 'purchase_invoice', numberPrefix: 'PAY-',
     title: { en: 'Payment voucher', ar: 'سند صرف' }, plural: { en: 'Payment Vouchers', ar: 'سندات الصرف' },
-    party: { en: 'Supplier', ar: 'المورد' }, file: 'payment-vouchers',
+    party: { en: 'Supplier', ar: 'المورد' }, file: 'payment-vouchers', shape: 'party', print: true,
+    ui: {
+      about: { en: 'Money paid to suppliers, or against accounts, from a cash box or bank account. Kept in this application\'s books from the cutover date.', ar: 'المبالغ المدفوعة للموردين أو مقابل حسابات من صندوق نقدية أو حساب بنكي. تُمسك في دفاتر هذا التطبيق اعتباراً من تاريخ الانتقال.' },
+      add: { en: 'New payment voucher', ar: 'سند صرف جديد' }, none: { en: 'No payment vouchers yet.', ar: 'لا توجد سندات صرف بعد.' },
+      partyColumn: { en: 'Paid to', ar: 'صرفنا إلى' }, moneyRow: { en: 'Paid from', ar: 'صُرف من' },
+    },
+  }),
+  expense: Object.freeze({
+    kind: 'expense', module: 'expenses', api: '/api/expenses', page: '/expenses', partyType: 'supplier', master: '/api/suppliers',
+    masterModule: 'suppliers', lineSide: 'debit', numberPrefix: 'EXP-',
+    title: { en: 'Expense', ar: 'مصروف' }, plural: { en: 'Expenses', ar: 'المصروفات' },
+    party: { en: 'Supplier', ar: 'المورد' }, file: 'expenses', shape: 'expense', print: true,
+    ui: {
+      about: { en: 'Expenses paid from a cash box or bank account, with input VAT where the supplier\'s tax invoice allows it. Kept in this application\'s books from the cutover date.', ar: 'المصروفات المدفوعة من صندوق نقدية أو حساب بنكي، مع ضريبة المدخلات حين تسمح بها فاتورة المورد الضريبية. تُمسك في دفاتر هذا التطبيق اعتباراً من تاريخ الانتقال.' },
+      add: { en: 'New expense', ar: 'مصروف جديد' }, none: { en: 'No expenses yet.', ar: 'لا توجد مصروفات بعد.' },
+      partyColumn: { en: 'Supplier', ar: 'المورد' }, moneyRow: { en: 'Paid from', ar: 'صُرف من' },
+    },
+  }),
+  transfer: Object.freeze({
+    kind: 'transfer', module: 'account-balances', api: '/api/banking/transfers', page: '/banking/transfers', numberPrefix: 'TRF-',
+    title: { en: 'Transfer', ar: 'تحويل' }, plural: { en: 'Transfers', ar: 'التحويلات' }, file: 'transfers', shape: 'transfer', print: true,
+    ui: {
+      about: { en: 'Money moved between two cash boxes or bank accounts of the company. No customer, supplier or income is involved. Kept in this application\'s books from the cutover date.', ar: 'نقل الأموال بين صندوقين أو حسابين بنكيين للشركة. لا عميل ولا مورد ولا إيراد. تُمسك في دفاتر هذا التطبيق اعتباراً من تاريخ الانتقال.' },
+      add: { en: 'New transfer', ar: 'تحويل جديد' }, none: { en: 'No transfers yet.', ar: 'لا توجد تحويلات بعد.' },
+      partyColumn: null, moneyRow: { en: 'From', ar: 'من' },
+    },
+  }),
+  journal: Object.freeze({
+    kind: 'journal', module: 'journals', api: '/api/journal-entries', page: '/journal-entries', numberPrefix: 'JV-',
+    title: { en: 'Journal entry', ar: 'قيد يومية' }, plural: { en: 'Journal Entries', ar: 'قيود اليومية' }, file: 'journal-entries', shape: 'journal', print: false,
+    ui: {
+      about: { en: 'Manual journal entries kept in this application\'s books: total debit equals total credit. Customer and supplier balances are never posted by hand; they come from documents and vouchers.', ar: 'قيود يومية يدوية في دفاتر هذا التطبيق: إجمالي المدين يساوي إجمالي الدائن. أرصدة العملاء والموردين لا تُرحَّل يدوياً أبداً؛ مصدرها المستندات والسندات.' },
+      add: { en: 'New journal entry', ar: 'قيد يومية جديد' }, none: { en: 'No manual journal entries yet.', ar: 'لا توجد قيود يومية يدوية بعد.' },
+      partyColumn: null, moneyRow: null,
+    },
   }),
 });
 
@@ -227,10 +272,91 @@ function cleanAccountLine(cfg, line) {
   return out;
 }
 
+/* One line of an expense: an expense or asset account, the net amount (debit), an optional tax code. The tax itself is
+   computed by the database from the code's rate; it is never taken from the caller. */
+function cleanExpenseLine(line) {
+  const out = cleanAccountLine(KINDS.expense, line);
+  const code = uuidOf(line.tax_code_id, 'UNKNOWN_TAX_CODE');
+  if (code) out.tax_code_id = code;
+  return out;
+}
+
+/* An expense: no counterpart, no amount (net + VAT is computed by the database), supplier details optional on a draft. */
+function cleanExpense(b) {
+  const payload = { kind: 'expense' };
+  const date = dateOf(b.voucher_date); if (date) payload.voucher_date = date;
+  const money = uuidOf(b.money_account_id, 'MONEY_ACCOUNT_REQUIRED'); if (money) payload.money_account_id = money;
+  const party = text(b.party_name, 200); if (party) payload.party_name = party;
+  const vat = text(b.party_vat_number, 30); if (vat) payload.party_vat_number = vat;
+  const invoice = text(b.supplier_invoice_number, 60); if (invoice) payload.supplier_invoice_number = invoice;
+  const reference = text(b.reference, 120); if (reference) payload.reference = reference;
+  const notes = text(b.notes, 2000); if (notes) payload.notes = notes;
+  const lines = b.lines === undefined || b.lines === null ? [] : b.lines;
+  if (!Array.isArray(lines)) throw fail('INVALID_VOUCHER_LINE');
+  if (lines.length > MAX_LINES) throw fail('TOO_MANY_LINES');
+  if (lines.length === 0) throw fail('NO_LINES');
+  payload.lines = lines.map(cleanExpenseLine);
+  return payload;
+}
+
+/* A transfer: from, to, amount, no lines and no party. The two accounts must differ (the database checks again). */
+function cleanTransfer(b) {
+  const payload = { kind: 'transfer', lines: [] };
+  const date = dateOf(b.voucher_date); if (date) payload.voucher_date = date;
+  const amount = amountOf(b.amount);
+  if (!amount) throw fail('INVALID_AMOUNT');
+  payload.amount = amount;
+  const from = uuidOf(b.money_account_id, 'MONEY_ACCOUNT_REQUIRED'); if (from) payload.money_account_id = from;
+  const to = uuidOf(b.to_money_account_id, 'TRANSFER_ACCOUNTS_INVALID'); if (to) payload.to_money_account_id = to;
+  if (from && to && from === to) throw fail('TRANSFER_ACCOUNTS_INVALID');
+  const reference = text(b.reference, 120); if (reference) payload.reference = reference;
+  const notes = text(b.notes, 2000); if (notes) payload.notes = notes;
+  if (Array.isArray(b.lines) && b.lines.length) throw fail('INVALID_VOUCHER_LINE');
+  return payload;
+}
+
+/* One line of a manual journal: one account, a debit or a credit (exactly one of them above zero), a description. */
+function cleanJournalLine(line) {
+  if (!line || typeof line !== 'object' || Array.isArray(line)) throw fail('INVALID_VOUCHER_LINE');
+  const account = uuidOf(line.account_id, 'INVALID_VOUCHER_LINE');
+  if (!account) throw fail('INVALID_VOUCHER_LINE');
+  const side = value => {
+    if (value === undefined || value === null || String(value).trim() === '') return null;
+    const s = parseAmount(value);
+    if (s === null) throw fail('INVALID_AMOUNT');
+    return Number(s) === 0 ? null : s;
+  };
+  const debit = side(line.debit);
+  const credit = side(line.credit);
+  if (!debit === !credit) throw fail('INVALID_VOUCHER_LINE');
+  const out = { line_type: 'account', account_id: account, debit: debit || '0', credit: credit || '0' };
+  const description = text(line.description, 300);
+  if (description) out.description = description;
+  return out;
+}
+
+/* A manual journal: date, reference, notes and its lines. No amount (the database takes the total debit), no party,
+   no cash or bank account. Balance is checked when it is posted; a draft may be saved unbalanced. */
+function cleanJournal(b) {
+  const payload = { kind: 'journal' };
+  const date = dateOf(b.voucher_date); if (date) payload.voucher_date = date;
+  const reference = text(b.reference, 120); if (reference) payload.reference = reference;
+  const notes = text(b.notes, 2000); if (notes) payload.notes = notes;
+  const lines = b.lines === undefined || b.lines === null ? [] : b.lines;
+  if (!Array.isArray(lines)) throw fail('INVALID_VOUCHER_LINE');
+  if (lines.length > MAX_LINES) throw fail('TOO_MANY_LINES');
+  if (lines.length === 0) throw fail('NO_LINES');
+  payload.lines = lines.map(cleanJournalLine);
+  return payload;
+}
+
 /* The body of a create or update request -> the payload of acc_save_voucher. Only these keys pass. */
 function cleanPayload(kind, body) {
   const cfg = kindConfig(kind);
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+  if (cfg.shape === 'expense') return cleanExpense(b);
+  if (cfg.shape === 'transfer') return cleanTransfer(b);
+  if (cfg.shape === 'journal') return cleanJournal(b);
   const counterpart = b.counterpart === 'account' ? 'account' : 'party';
   const payload = { kind: cfg.kind, counterpart };
   const date = dateOf(b.voucher_date); if (date) payload.voucher_date = date;
@@ -253,6 +379,7 @@ function cleanPayload(kind, body) {
 /* Later allocation of a posted voucher's advance. */
 function cleanAllocations(kind, body) {
   const cfg = kindConfig(kind);
+  if (cfg.shape !== 'party') throw fail('INVALID_PAYMENT_TARGET');
   const list = body && Array.isArray(body.allocations) ? body.allocations : null;
   if (!list || list.length === 0) throw fail('NO_LINES');
   if (list.length > MAX_LINES) throw fail('TOO_MANY_LINES');
@@ -316,6 +443,12 @@ const DESCRIPTIONS = Object.freeze({
   'payment:party': { en: 'Paid to the supplier', ar: 'مدفوع للمورد' },
   'receipt:account': { en: 'Received against the accounts below', ar: 'مقبوض مقابل الحسابات أدناه' },
   'payment:account': { en: 'Paid against the accounts below', ar: 'مدفوع مقابل الحسابات أدناه' },
+  'expense:': { en: 'Paid for the expenses below', ar: 'مدفوع مقابل المصروفات أدناه' },
+  'transfer:': { en: 'Moved between two cash or bank accounts of the company', ar: 'نُقل بين حسابين للنقدية أو البنك للشركة' },
+});
+const PRINT_TITLES = Object.freeze({
+  receipt: { en: 'Receipt Voucher', ar: 'سند قبض' }, payment: { en: 'Payment Voucher', ar: 'سند صرف' },
+  expense: { en: 'Expense Voucher', ar: 'سند مصروف' }, transfer: { en: 'Transfer Voucher', ar: 'سند تحويل' },
 });
 
 /* Pure. A posted or reversed voucher (acc_voucher_doc) as components/PaymentVoucher.js prints it.
@@ -330,24 +463,37 @@ function printVoucher(doc, { lines = [], account = null, recordedBy = null, reve
   const party = v.counterpart === 'party';
   const amount = fromH(toH(v.amount));
   const reversed = v.status === 'Reversed';
-  const accountLines = party ? [] : (doc.lines || []).filter(l => l.line_type === 'account').map(l => ({
+  const accountRows = (doc.lines || []).filter(l => l.line_type === 'account');
+  const accountLines = party ? [] : accountRows.map(l => ({
     code: l.account_code || null, name: l.account_name || null, name_ar: l.account_name_ar || null, description: l.description || null,
     amount: fromH(toH(receipt ? l.credit : l.debit)),
   }));
+  /* An expense prints its input VAT as one more line, so the lines add up to the amount paid. */
+  const taxH = cfg.shape === 'expense' ? accountRows.reduce((sum, l) => sum + toH(l.tax_amount), 0) : 0;
+  /* A transfer prints its two accounts: the one money left and the one it went to. */
+  if (cfg.shape === 'transfer') {
+    const name = m => (m ? m.name || null : null);
+    accountLines.push(
+      { code: null, name: `From: ${name(doc.money_account) || '—'}`, name_ar: `من: ${(doc.money_account && (doc.money_account.name_ar || doc.money_account.name)) || '—'}`, description: null, amount },
+      { code: null, name: `To: ${name(doc.to_money_account) || '—'}`, name_ar: `إلى: ${(doc.to_money_account && (doc.to_money_account.name_ar || doc.to_money_account.name)) || '—'}`, description: null, amount });
+  }
+  if (taxH > 0) accountLines.push({ code: null, name: 'Input VAT', name_ar: 'ضريبة المدخلات', description: v.supplier_invoice_number ? `Invoice ${v.supplier_invoice_number}` : null, amount: fromH(taxH) });
   const money = doc.money_account || null;
   return {
     id: v.id,
     voucher_id: v.id,
     number: v.voucher_number || null,
     type: receipt ? 'receipt' : 'payment',
-    kind: `${cfg.kind}_${party ? 'party' : 'account'}`,
-    title: { en: receipt ? 'Receipt Voucher' : 'Payment Voucher', ar: cfg.title.ar },
-    description: DESCRIPTIONS[`${cfg.kind}:${party ? 'party' : 'account'}`],
+    kind: cfg.shape === 'party' ? `${cfg.kind}_${party ? 'party' : 'account'}` : cfg.kind,
+    title: PRINT_TITLES[cfg.kind],
+    description: DESCRIPTIONS[`${cfg.kind}:${cfg.shape === 'party' ? (party ? 'party' : 'account') : ''}`],
     date: dateOnly(v.voucher_date),
     currency: v.currency || 'SAR',
     amount,
     amount_in_words: null,
-    party: { role: party ? cfg.partyType : null, name: v.party_name || null },
+    party: cfg.shape === 'transfer' ? null : { role: party || (cfg.shape === 'expense' && v.party_name) ? cfg.partyType : null, name: v.party_name || null },
+    party_vat_number: v.party_vat_number || null,
+    supplier_invoice_number: v.supplier_invoice_number || null,
     method: money && (money.kind === 'cash' || money.kind === 'bank') ? money.kind : null,
     money_account: money ? { name: money.name || null, name_ar: money.name_ar || null } : null,
     account: account ? { code: account.account_code || null, name: account.name || null, name_ar: account.name_ar || null } : null,

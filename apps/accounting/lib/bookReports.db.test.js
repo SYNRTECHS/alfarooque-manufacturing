@@ -516,6 +516,8 @@ test('VAT: output and input VAT of the native documents equal the movement of th
   assert.deepEqual([july.output.documents, july.output.ledger, july.output.difference], [13.5, 13.5, 0], '27.00 on the invoice less 13.50 on its credit note');
   assert.deepEqual([july.input.documents, july.input.ledger, july.input.difference], [18.75, 18.75, 0]);
   assert.deepEqual([july.net.documents, july.net.ledger, july.net.difference, july.agrees, july.other_entries.count], [-5.25, -5.25, 0, true, 0]);
+  /* This database has no v25: the expense part is explicitly "not installed" (checked on acc_vouchers), not a zero. */
+  assert.deepEqual([july.expenses.available, july.expenses.installed, july.expenses.reason], [false, false, 'VOUCHERS_NOT_INSTALLED']);
   assert.deepEqual([july.output_account.account_code, july.input_account.account_code, july.same_account, july.counted_from], ['2102', '14', false, CUTOVER]);
   /* the same figures straight from the ledger; the opening balance of the VAT accounts is not a movement */
   assert.equal(await n(db, `select sum(l.credit - l.debit) n from acc_journal_lines l join acc_journal_entries e on e.id = l.entry_id join acc_posting_accounts p on p.account_id = l.account_id

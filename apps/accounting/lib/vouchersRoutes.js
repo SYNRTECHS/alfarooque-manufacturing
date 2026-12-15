@@ -1,7 +1,8 @@
 'use strict';
 
-/* Request handlers for receipt and payment vouchers, shared by the route files under app/api/receipts and
-   app/api/payments. Each route file only names its kind; the URL decides the permission module
+/* Request handlers for vouchers, shared by the route files under app/api/receipts, app/api/payments and
+   app/api/expenses, app/api/banking/transfers and app/api/journal-entries (no allocations or open documents there;
+   a manual journal has no printable voucher, and posting one passes Manage on Journal Entries as p_allow_control). Each route file only names its kind; the URL decides the permission module
    (apps/shared/permissionRegistry.js moduleFromPath: /api/receipts -> receipts, /api/payments -> payments) and the
    handler decides the action:
 
@@ -33,6 +34,12 @@
 
 const rules = require('./vouchers');
 const attachmentRules = require('./attachments');
+const { expandActions } = require('../../shared/permissionRegistry');
+
+/* Whether the caller holds Manage on the request's module (from the authorization requireAction already made). Used
+   only for manual journals: Manage lets one post to output VAT, input VAT and inventory (p_allow_control). */
+const holdsManage = authorization => !!(authorization && authorization.permission !== undefined
+  && expandActions(authorization.permission, !!authorization.admin).manage);
 
 function dependencies(deps) {
   const http = deps.json && deps.requireAction ? null : require('./http');
@@ -71,9 +78,9 @@ function createVoucherRoutes(kind, deps = {}) {
   function handler(action, work) {
     return async function routeHandler(req, context) {
       const d = dependencies(deps);
-      const { response, session } = await d.requireAction(req, action);
+      const { response, session, authorization } = await d.requireAction(req, action);
       if (response) return response;
-      try { return await work({ ...d, req, session, params: await paramsOf(context), actor: d.store.actorOf(session) }); }
+      try { return await work({ ...d, req, session, authorization, params: await paramsOf(context), actor: d.store.actorOf(session) }); }
       catch (error) { return failure(d.json, error); }
     };
   }
@@ -102,7 +109,7 @@ function createVoucherRoutes(kind, deps = {}) {
       sheetName: L(cfg.plural.en, cfg.plural.ar), rtl: ar,
       columns: [
         { key: 'number', header: L('Number', 'الرقم') }, { key: 'date', header: L('Date', 'التاريخ') },
-        { key: 'party', header: cfg.kind === 'receipt' ? L('Received from', 'استلمنا من') : L('Paid to', 'صرفنا إلى') },
+        { key: 'party', header: cfg.ui.partyColumn ? L(cfg.ui.partyColumn.en, cfg.ui.partyColumn.ar) : L('Name', 'الاسم') },
         { key: 'mode', header: L('Against', 'مقابل') }, { key: 'money', header: L('Cash / bank account', 'حساب النقدية / البنك') },
         { key: 'amount', header: L('Amount', 'المبلغ') }, { key: 'allocated', header: L('Allocated', 'المخصص') },
         { key: 'unallocated', header: L('On account', 'تحت الحساب') }, { key: 'status', header: L('Status', 'الحالة') },
@@ -111,7 +118,8 @@ function createVoucherRoutes(kind, deps = {}) {
       rows: vouchers.map(v => ({
         number: v.voucher_number || L('Draft', 'مسودة'), date: v.voucher_date, party: v.party_name || '',
         mode: v.counterpart === 'party' ? L('Documents / advance', 'مستندات / دفعة مقدمة') : L('Accounts', 'حسابات'),
-        money: (ar && v.money_account_name_ar) || v.money_account_name || '', amount: Number(v.amount || 0),
+        money: [(ar && v.money_account_name_ar) || v.money_account_name, (ar && v.to_money_account_name_ar) || v.to_money_account_name].filter(Boolean).join(' → '),
+        amount: Number(v.amount || 0),
         allocated: v.counterpart === 'party' ? Number(v.allocated || 0) : null, unallocated: v.counterpart === 'party' ? Number(v.unallocated || 0) : null,
         status: status(v.status), reference: v.reference || '', journal: v.journal_number || '',
       })),
@@ -125,7 +133,8 @@ function createVoucherRoutes(kind, deps = {}) {
     return json({ ...doc, replayed: !!doc.replayed }, doc.replayed ? 200 : 201);
   });
 
-  const read = handler('view', async ({ json, store, getDb, params }) => json(await store.getVoucher(getDb(), cfg.kind, params.id)));
+  const read = handler('view', async ({ json, store, getDb, params, authorization }) => (
+    json(await store.getVoucher(getDb(), cfg.kind, params.id, { allowControl: cfg.shape === 'journal' && holdsManage(authorization) }))));
 
   const update = handler('edit', async ({ json, req, store, getDb, params, actor }) => {
     const body = await readBody(req);
@@ -134,9 +143,10 @@ function createVoucherRoutes(kind, deps = {}) {
 
   const remove = handler('delete', async ({ json, store, getDb, params, actor }) => json(await store.deleteDraft(getDb(), cfg.kind, params.id, actor)));
 
-  const post = handler('post', async ({ json, req, store, getDb, params, actor }) => {
+  const post = handler('post', async ({ json, req, store, getDb, params, actor, authorization }) => {
     const body = await readBody(req);
-    const doc = await store.postVoucher(getDb(), cfg.kind, params.id, body.expected_version, actor);
+    const allowControl = cfg.shape === 'journal' && holdsManage(authorization);
+    const doc = await store.postVoucher(getDb(), cfg.kind, params.id, body.expected_version, actor, allowControl);
     return json({ ...doc, replayed: !!(doc && doc.replayed) });
   });
 
@@ -211,19 +221,19 @@ function createVoucherRoutes(kind, deps = {}) {
     }
   });
 
-  return {
+  const routes = {
     collection: { GET: list, POST: create },
     item: { GET: read, PATCH: update, DELETE: remove },
     post: { POST: post },
     reverse: { POST: reverse },
-    allocations: { POST: allocate },
-    openDocuments: { GET: openDocuments },
     accountOptions: { GET: accountOptions },
     attachments: { GET: listFiles, POST: upload },
     attachment: { GET: download, DELETE: removeFile },
-    voucher: { GET: voucher },
-    voucherPdf: { GET: voucherPdf },
   };
+  /* Allocating to documents exists for party vouchers only; a printable voucher for the kinds that have one. */
+  if (cfg.shape === 'party') Object.assign(routes, { allocations: { POST: allocate }, openDocuments: { GET: openDocuments } });
+  if (cfg.print) Object.assign(routes, { voucher: { GET: voucher }, voucherPdf: { GET: voucherPdf } });
+  return routes;
 }
 
 /* Cash and bank accounts (Account Balances module). */
@@ -251,4 +261,22 @@ function createMoneyAccountRoutes(deps = {}) {
   return { GET, POST, PATCH };
 }
 
-module.exports = { createVoucherRoutes, createMoneyAccountRoutes, failure };
+/* /api/banking itself (Account Balances module): GET the ledger balance of every cash and bank account (View). The old
+   handler created rows of a legacy bank-account table directly; creating and changing a cash or bank account is
+   /api/banking/money-accounts (Manage), so a write here answers 405 in JSON and touches nothing. */
+function createBankingRoutes(deps = {}) {
+  async function GET(req) {
+    const d = dependencies(deps);
+    const { response } = await d.requireAction(req, 'view');
+    if (response) return response;
+    try { return d.json(await d.store.balances(d.getDb(), new URL(req.url).searchParams.get('as_of'))); }
+    catch (error) { return failure(d.json, error); }
+  }
+  async function POST() {
+    const d = dependencies(deps);
+    return d.json({ error: 'Cash and bank accounts are created and changed at /api/banking/money-accounts.', code: 'METHOD_NOT_ALLOWED' }, 405);
+  }
+  return { GET, POST };
+}
+
+module.exports = { createVoucherRoutes, createMoneyAccountRoutes, createBankingRoutes, failure };

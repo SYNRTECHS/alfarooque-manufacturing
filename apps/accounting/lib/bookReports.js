@@ -30,6 +30,10 @@ const ENTRY_KINDS = {
   payment: ['Receipt / payment', 'سند قبض / صرف'], refund: ['Refund', 'استرداد'], payment_reversal: ['Voucher reversed', 'عكس سند'],
   opening_balance: ['Opening balance', 'أرصدة افتتاحية'], opening_balance_reversal: ['Opening balance reversed', 'عكس الأرصدة الافتتاحية'],
   manual: ['Journal entry', 'قيد يومية'],
+  // vouchers kept here (v25); receipt and payment vouchers post as 'payment' / 'payment_reversal' above
+  expense: ['Expense', 'مصروف'], expense_reversal: ['Expense reversed', 'عكس مصروف'],
+  transfer: ['Transfer between cash and bank', 'تحويل بين النقدية والبنوك'], transfer_reversal: ['Transfer reversed', 'عكس تحويل'],
+  manual_journal: ['Manual journal entry', 'قيد يومية يدوي'], manual_journal_reversal: ['Manual journal entry reversed', 'عكس قيد يومية يدوي'],
   // the imported ledger's own entry types
   sales: ['Sales (SmartLife)', 'مبيعات (SmartLife)'], purchases: ['Purchase (SmartLife)', 'مشتريات (SmartLife)'],
   return_sales: ['Sales return (SmartLife)', 'مرتجع مبيعات (SmartLife)'], return_purchases: ['Purchase return (SmartLife)', 'مرتجع مشتريات (SmartLife)'],
@@ -363,24 +367,39 @@ function buildAging(raw, { ageBy = 'due' } = {}) {
 }
 
 /* ---------------------------------------------------------------- VAT: documents against the VAT accounts */
-function buildVatCheck(raw) {
+/* expenses: acc_report_voucher_vat (v25), the input VAT of expense vouchers, which reaches the ledger without a bill.
+   It joins the input side's documents; with one shared VAT account the expense entries (by_source kind expense /
+   expense_reversal) join the input side's ledger and leave the "other entries". Absent or unavailable: the check is
+   the documents and bills alone, as before, and says so (expenses.available false). */
+function buildVatCheck(raw, expenses = null) {
   if (!raw || raw.available === false) return { available: false, reason: (raw && raw.reason) || 'NOT_AVAILABLE', date_from: raw && raw.date_from, date_to: raw && raw.date_to, cutover_date: null };
   const d = raw.documents || {}; const l = raw.ledger || {};
   const same = !!raw.same_account;
-  const outDocs = r4(d.output_vat); const inDocs = r4(d.input_vat);
+  const ev = expenses && expenses.available !== false && expenses.documents ? expenses : null;
+  /* Only when the expense documents were read are the expense entries moved to the input side; otherwise the check is
+     exactly what it was before vouchers, and the report warns that the expenses are not included. */
+  const expenseMoves = ev ? (l.by_source || []).filter(s => s.kind === 'expense' || s.kind === 'expense_reversal') : [];
+  const expenseLedger = sum(expenseMoves, s => n(s.debit) - n(s.credit));
+  const expenseEntries = expenseMoves.reduce((c, s) => c + n(s.entries), 0);
+  const expenseDocs = ev ? r4(ev.documents.input_vat) : 0;
+  const outDocs = r4(d.output_vat); const inDocs = r4(n(d.input_vat) + expenseDocs);
   /* One shared VAT account cannot tell the two sides apart by account: each side is then taken from the entries the
-     sales / purchase documents posted, and the account as a whole is compared net. */
+     sales / purchase documents (and expenses) posted, and the account as a whole is compared net. */
   const outLedger = r4(same ? l.output_from_sales_documents : l.output_account_movement);
-  const inLedger = r4(same ? l.input_from_purchase_documents : l.input_account_movement);
+  const inLedger = r4(same ? n(l.input_from_purchase_documents) + expenseLedger : l.input_account_movement);
   const netDocs = r4(outDocs - inDocs);
   const netLedger = r4(same ? n(l.output_account_movement) : n(l.output_account_movement) - n(l.input_account_movement));
   return {
     available: true, date_from: raw.date_from, date_to: raw.date_to, counted_from: raw.counted_from, cutover_date: raw.cutover_date,
     same_account: same, output_account: raw.output_account || null, input_account: raw.input_account || null,
     output: { documents: outDocs, ledger: outLedger, difference: r4(outDocs - outLedger), rows: n(d.output_rows), net_amount: r4(d.output_net) },
-    input: { documents: inDocs, ledger: inLedger, difference: r4(inDocs - inLedger), rows: n(d.input_rows), net_amount: r4(d.input_net) },
+    input: { documents: inDocs, ledger: inLedger, difference: r4(inDocs - inLedger), rows: n(d.input_rows) + (ev ? n(ev.documents.input_rows) : 0),
+      net_amount: r4(n(d.input_net) + (ev ? n(ev.documents.input_net) : 0)) },
     net: { documents: netDocs, ledger: netLedger, difference: r4(netDocs - netLedger) },
-    other_entries: { count: n(l.other_entries), net_credit: r4(l.other_entries_net_credit) },
+    /* Expense entries are counted on the input side now, not among the other entries. */
+    other_entries: { count: n(l.other_entries) - expenseEntries, net_credit: r4(n(l.other_entries_net_credit) + expenseLedger) },
+    expenses: ev ? { available: true, documents: expenseDocs, ledger: r4(ev.ledger && ev.ledger.input_account_movement), rows: n(ev.documents.input_rows) }
+      : { available: false, reason: (expenses && expenses.reason) || 'NOT_AVAILABLE', ...(expenses && expenses.installed === false ? { installed: false } : {}) },
     by_source: l.by_source || [],
     agrees: isZero(outDocs - outLedger) && isZero(inDocs - inLedger) && isZero(netDocs - netLedger),
   };

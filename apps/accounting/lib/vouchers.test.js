@@ -64,7 +64,7 @@ test('amounts, dates, ids and texts are checked before the database is asked', (
   refused(() => v.cleanPayload('receipt', { party_name: 'x'.repeat(201) }), 'TEXT_TOO_LONG');
   refused(() => v.cleanPayload('receipt', { party_name: 'A', lines: 'x' }), 'INVALID_VOUCHER_LINE');
   refused(() => v.cleanPayload('receipt', { party_name: 'A', lines: Array.from({ length: v.MAX_LINES + 1 }, () => ({ invoice_id: INV, amount: '1' })) }), 'TOO_MANY_LINES');
-  assert.throws(() => v.cleanPayload('expense', {}), /Unknown voucher kind/);
+  assert.throws(() => v.cleanPayload('nope', {}), /Unknown voucher kind/);
   assert.deepEqual(v.cleanAllocations('receipt', { allocations: [{ invoice_id: INV, amount: '5' }] }), [{ invoice_id: INV, amount: '5' }]);
   refused(() => v.cleanAllocations('receipt', { allocations: [] }), 'NO_LINES');
 });

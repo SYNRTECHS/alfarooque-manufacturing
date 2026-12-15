@@ -11,7 +11,7 @@
 
    kind: 'invoice' = SmartLife sales invoice, 'bill' = SmartLife purchase invoice (the words the payment functions use). */
 
-const { DocumentError, ERRORS, call, assertNotVoucherPayment } = require('./nativeDocuments');
+const { DocumentError, ERRORS, call, assertNotVoucherPayment, voucherLinks } = require('./nativeDocuments');
 
 const KINDS = Object.freeze({ invoice: 'sales_invoice', bill: 'purchase_invoice' });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -114,7 +114,24 @@ async function settlementInfo(sb, kind, externalId, extra) {
   if (!KINDS[kind]) throw fail('INVALID_PAYMENT_TARGET');
   const state = await call(sb, 'acc_source_settlement_info', { p_doc_type: kind, p_external_id: cleanExternalId(externalId) });
   if (!state) throw fail('NOT_FOUND');
-  return shapeInfo(kind, state, extra);
+  return withVoucherLinks(sb, shapeInfo(kind, state, extra));
+}
+
+/* A settlement written by a receipt or payment voucher (v25) carries its voucher, so the screen links to it instead of
+   offering Reverse (it is reversed through the voucher only; the server refuses the settlement route for it). Only a
+   label: when the lookup cannot be made the settlements are returned as they are. */
+async function withVoucherLinks(sb, info) {
+  const ids = (info.settlements || []).map(s => s.id);
+  if (!ids.length) return info;
+  try {
+    const { data, error } = await sb.from('acc_payments').select('id,voucher_id').in('id', ids);
+    if (error) throw error;
+    const links = await voucherLinks(sb, data || []);
+    return { ...info, settlements: info.settlements.map(s => ({ ...s, voucher: links.get(s.id) || null })) };
+  } catch (error) {
+    console.error('[source-settlements] voucher lookup failed:', error && error.message);
+    return info;
+  }
 }
 
 /* Records one settlement. A retry with the same Idempotency-Key returns the first one. */
