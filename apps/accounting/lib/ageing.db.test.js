@@ -188,8 +188,9 @@ test('the as-of date moves the ages and leaves out later documents; it does not 
   const then = await statement(db, 'customer', 'Acme Trading', '2026-12-02');
   assert.equal(m(then.closing_balance), '706.99');
   assert.equal(m(Number(then.closing_balance) - acme.balance), '199.99', 'the difference is exactly the payments recorded after the as-of date');
-  /* For today and later the two agree. */
-  for (const asOf of [AS_OF, '2027-06-30']) {
+  /* For today and later the two agree. Not a fixed date: the reversal of an invoice is dated the day the test runs
+     (current_date), so a statement to a fixed past date leaves it out while the ageing (no history) does not. */
+  for (const asOf of [today(), '2099-12-31']) {
     const now = await store.ageing(pgSb(db), 'customer', { as_of: asOf });
     assert.equal(m(now.parties.find(p => p.party_key === 'acme trading').balance), m((await statement(db, 'customer', 'Acme Trading', asOf)).closing_balance), asOf);
     assert.equal(m(now.totals.balance), '744.00', asOf);
