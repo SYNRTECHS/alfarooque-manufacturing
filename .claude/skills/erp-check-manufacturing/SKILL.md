@@ -301,7 +301,7 @@ Learned on this repository; re-check before relying on any figure.
 
 ### Release mechanics and isolated testing (verified 2026-12-15)
 
-- **Applying a migration to production** (no database password on this PC): stage the committed text, then execute it
+- **Applying a migration to production** (no database password on this PC): stage the committed text with `scripts/release/stage-migration.js`, then execute it
   through the Supabase connector after an md5 check. The staging script reads `apps/accounting/.env.local` without
   printing it, takes the file from a commit with `git show`, strips its own `begin;`/`commit;` lines, upserts
   `{name: '<file>@<commit7>', sql}` into `public._af_release_staging` (leave that table in place) and prints name, md5,
