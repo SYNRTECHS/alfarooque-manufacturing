@@ -53,3 +53,27 @@ Codex received the whole change as text (no file access needed) and reviewed it.
 
 Correction of the first assessment: an ageing table already existed in Reports > Books (commit c2b2da9). The new pages
 use the same database function and add the customer and supplier views, the per-document list and the Excel export.
+
+## Fourth review: migration v25, vouchers, transfers, manual journals (2026-12-15)
+
+Codex reviewed the whole migration as text. Each claim was checked and, where true, fixed with a test that failed
+before the fix (9 tests) and passes after.
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| V1 | S1 | Under REPEATABLE READ two allocations to one imported document could both see the old open amount | True in theory (production runs READ COMMITTED). **Fixed**: every writing function refuses any other isolation level (`ISOLATION_NOT_SUPPORTED`) |
+| V2 | S2 | A cash/bank account could be remapped while a voucher posts, or while a draft uses it, or after a journal posted to it | True. **Fixed**: shared lock during posting; remap refused while any voucher uses it or entries exist on its chart account |
+| V3 | S2 | A reversal dated in the future removed the allocations at once | True. **Fixed**: no reversal date after today (company date) |
+| V4 | S3 | Deleting a draft freed its idempotency key, so a late retry created the voucher again | True. **Fixed**: the key is kept and the retry answers `VOUCHER_DELETED` |
+| V5 | S3 | The migration dropped an older attachment constraint by name without checking it | True. **Fixed**: the definition is compared first; anything unexpected stops the migration |
+| V6 | S1 (to check) | The reversal calls the journal helper with 8 arguments | False: the helper has 8 parameters (v18) and the tests run it |
+| V7 | S2 | Reversal ignored a credit later paid out on an imported document | True. **Fixed**: refused until that payout is reversed |
+| V8 | S2 | NULL or NaN amounts passed the checks (`NaN <= 0` is false in PostgreSQL) | True. **Fixed**: one amount check refuses NaN, infinity, null, negative and a third decimal; the tables refuse NaN too |
+| V9 | S2 | Allocation did not compare the voucher date with the cutover | Cannot happen through the cutover function; **check added** anyway |
+| V10 | S2 | Older path (v05): an invoice line with `unit_price 'NaN'` reaches the database and posts a NaN journal | True in the database. **Not reachable through the app**: the server refuses NaN, infinity and exponent forms before the call (checked). Payment amounts are passed through and saved only by a later comparison. **Open, S3**: an additive hardening migration for v05/v12/v14/v19 |
+| V11 | S3 | `acc_reverse_payment` on a voucher receipt over a native invoice answers `CREDIT_ALREADY_USED`, not `USE_VOUCHER_REVERSAL` | True; refused either way, nothing written. The voucher routes check the payment's voucher before calling it |
+
+Real two-connection check on the isolated PostgreSQL 17 (127.0.0.1:5433, the whole migration chain v05 to v25
+applied): the same voucher posted twice at once gives one number, one payment and one entry; two vouchers racing for
+one native or imported invoice never overpay; two advances allocated at once never overpay; post and reverse at once
+give one reversal; a remap during a post is consistent. 6 of 6 passed.
