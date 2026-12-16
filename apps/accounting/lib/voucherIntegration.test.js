@@ -215,7 +215,20 @@ test('review 4: an invalid as_of is refused with 400; absent uses the default', 
   assert.equal(called.length, 0, 'the database was not asked');
   await vstore.balances(sb, null);
   await vstore.balances(sb, '2026-12-31');
-  assert.deepEqual(called, [{}, { p_as_of: '2026-12-31' }]);
+  assert.deepEqual(called, [{ p_as_of: books.today() }, { p_as_of: '2026-12-31' }]);
+});
+
+test('live check 2026-12-17: with no as_of the balances are taken on today in Saudi Arabia, not the UTC date', async () => {
+  const realNow = Date.now;
+  Date.now = () => Date.parse('2026-12-16T21:16:00Z'); // 00:16 on 17 December in Riyadh
+  try {
+    const called = [];
+    const sb = { rpc: async (fn, args) => { called.push(args); return { data: { accounts: [] }, error: null }; },
+      from: () => ({ select: () => ({ order: () => ({ range: async () => ({ data: [], error: null }) }), then: r => r({ data: [], error: null }) }) }) };
+    await vstore.balances(sb);
+    await vstore.balances(sb, '');
+    assert.deepEqual(called, [{ p_as_of: '2026-12-17' }, { p_as_of: '2026-12-17' }]);
+  } finally { Date.now = realNow; }
 });
 
 test('review 2: a replayed create opens the recovered draft and never posts it; review e: no late navigation after the editor is gone', () => {

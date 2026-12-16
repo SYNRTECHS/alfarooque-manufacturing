@@ -111,3 +111,13 @@ Suite after the fixes: 683 tests, 676 pass, 7 skipped, 0 fail. Pages not yet ren
 | E7 | S2 (to check) | Journal control-account permission could come from the request body | False: derived from the Manage permission on the server only (tested) |
 | E8 | S3 (to check) | Blockers queried before the voucher kind check | False: another kind answers `NOT_FOUND` first (tested) |
 | E9 | S2 (to check) | Party statement counted an allocated receipt twice | False: documents 45, advance 700, net −655 (tested) |
+
+## Live check of b865674 (2026-12-17, read only, nothing saved)
+
+Signed in as the owner on accounting.alfarooque.com: Expenses, Cash & bank, Transfers, Journal entries and the three
+new forms render with no `undefined`, `NaN` or stuck loading; posting is switched off and only "Save draft" shows.
+All new APIs answer JSON; `as_of=2026-02-30` answers 400 `INVALID_DATE`.
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| L1 | S3 | At 00:16 Riyadh time on 17 December the cash and bank balances were taken on 16 December: with no `as_of` the database used its UTC `current_date` | True (seen live). **Fixed**: no `as_of` now means today in the company's time zone; regression test with the clock at 2026-12-16 21:16 UTC |

@@ -17,6 +17,7 @@ const attachmentRules = require('./attachments');
 const { allocationLine, nativeTarget, sourceTarget } = require('./paymentVoucher');
 const { amountInWords } = require('./amountInWords');
 const { amountInWordsAr } = require('./amountInWordsAr');
+const { today } = require('./bookReportsStore');
 
 const { VoucherError, fail, kindConfig, UUID } = rules;
 
@@ -359,8 +360,10 @@ async function printData(sb, kind, id) {
    Asset; the database checks the full rule when it is saved). */
 /* The day balances are read as of: absent = today (the database's default); anything else must be a real date, or the
    request is refused (400) instead of silently answering for another day. */
+/* No as_of means today in the company's time zone: the database's current_date is the UTC date,
+   which is still yesterday between 00:00 and 03:00 in Saudi Arabia. */
 function asOfDay(asOf) {
-  if (asOf === undefined || asOf === null || asOf === '') return null;
+  if (asOf === undefined || asOf === null || asOf === '') return today();
   const day = String(asOf).trim();
   if (!rules.DATE.test(day) || Number.isNaN(new Date(`${day}T00:00:00Z`).getTime()) || new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day) throw fail('INVALID_DATE');
   return day;
@@ -368,7 +371,7 @@ function asOfDay(asOf) {
 
 async function moneyAccounts(sb, asOf) {
   const day = asOfDay(asOf);
-  const balances = await rpc(sb, 'acc_money_account_balances', day ? { p_as_of: day } : {});
+  const balances = await rpc(sb, 'acc_money_account_balances', { p_as_of: day });
   const [chart, used, keys] = await Promise.all([
     allRows(sb, 'acc_chart_of_accounts', CHART_COLUMNS, 'account_code', 'chart of accounts'),
     select(sb.from('acc_money_accounts').select('account_id'), 'money accounts'),
@@ -386,7 +389,7 @@ async function moneyAccounts(sb, asOf) {
 /* Ledger balance of every cash and bank account as of a day (acc_money_account_balances), for /api/banking. */
 async function balances(sb, asOf) {
   const day = asOfDay(asOf);
-  return rpc(sb, 'acc_money_account_balances', day ? { p_as_of: day } : {});
+  return rpc(sb, 'acc_money_account_balances', { p_as_of: day });
 }
 
 function saveMoneyAccount(sb, body, actor) {
