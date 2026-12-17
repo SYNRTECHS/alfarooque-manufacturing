@@ -1,0 +1,322 @@
+{
+ "id": "S110",
+ "module": "sales",
+ "menu_path": [
+  "Sales",
+  "Add Sale by CSV"
+ ],
+ "screen": "Add Sale by CSV",
+ "screen_ar": "إستيراد عملية بيع من ملف CSV",
+ "path": "/sales/sale_by_csv",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales/sale_by_csv",
+  "page_titles": [
+   "Add Sale"
+  ],
+  "sections": [
+   "Add Sale"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "sldate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "slref",
+    "type": "text"
+   },
+   {
+    "label": "Cashier",
+    "name": "biller",
+    "id": "slbiller",
+    "type": "select",
+    "required": true,
+    "options_source": "records: biller",
+    "option_count": 1
+   },
+   {
+    "label": "Branch",
+    "name": "warehouse",
+    "id": "slwarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "cost_center",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Customer",
+    "name": "customer",
+    "id": "slcustomer",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "CSV File",
+    "name": "userfile",
+    "id": "csv_file",
+    "type": "file",
+    "required": true
+   },
+   {
+    "label": "Attach Document",
+    "name": "document",
+    "id": "document",
+    "type": "file"
+   },
+   {
+    "label": "Tax Exempt",
+    "name": "is_tax_exempt",
+    "id": "sl_is_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "Order Discount",
+    "name": "order_discount",
+    "id": "sldiscount",
+    "type": "text"
+   },
+   {
+    "label": "Delivery Fee",
+    "name": "shipping",
+    "id": "slshipping",
+    "type": "text"
+   },
+   {
+    "label": "Sale Status",
+    "name": "sale_status",
+    "id": "slsale_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Completed",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Payment Term",
+    "name": "payment_term",
+    "id": "slpayment_term",
+    "type": "text",
+    "title": "Number of days, a whole number from # to #"
+   },
+   {
+    "label": "Due Date",
+    "id": "slpayment_due_date",
+    "type": "text"
+   },
+   {
+    "label": "Payment Status",
+    "name": "payment_status",
+    "id": "slpayment_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Pending"
+    ]
+   },
+   {
+    "label": "Payment Reference No",
+    "name": "payment_reference_no",
+    "id": "payment_reference_no",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Amount",
+    "name": "amount-paid",
+    "id": "amount_1",
+    "type": "text"
+   },
+   {
+    "label": "Gift Card No",
+    "name": "gift_card_no",
+    "id": "gift_card_no",
+    "type": "text"
+   },
+   {
+    "label": "Paying by",
+    "name": "paid_by",
+    "id": "paid_by_1",
+    "type": "select",
+    "options": [
+     "Bank Transfers",
+     "Cash",
+     "Mada Network",
+     "Visa Card",
+     "MasterCard"
+    ]
+   },
+   {
+    "label": "",
+    "name": "pcc_no",
+    "id": "pcc_no_1",
+    "type": "text",
+    "placeholder": "Credit Card No"
+   },
+   {
+    "label": "",
+    "name": "pcc_holder",
+    "id": "pcc_holder_1",
+    "type": "text",
+    "placeholder": "Holder Name"
+   },
+   {
+    "label": "",
+    "name": "pcc_type",
+    "id": "pcc_type_1",
+    "type": "select",
+    "placeholder": "Card Type",
+    "options": [
+     "Visa",
+     "MasterCard",
+     "Amex",
+     "Discover"
+    ]
+   },
+   {
+    "label": "",
+    "name": "pcc_month",
+    "id": "pcc_month_1",
+    "type": "text",
+    "placeholder": "Month"
+   },
+   {
+    "label": "",
+    "name": "pcc_year",
+    "id": "pcc_year_1",
+    "type": "text",
+    "placeholder": "Year"
+   },
+   {
+    "label": "",
+    "name": "pcc_ccv",
+    "id": "pcc_cvv2_1",
+    "type": "text",
+    "placeholder": "CVV#"
+   },
+   {
+    "label": "Cheque No",
+    "name": "cheque_no",
+    "id": "cheque_no_1",
+    "type": "text"
+   },
+   {
+    "label": "Payment Note",
+    "name": "payment_note",
+    "id": "payment_note_1",
+    "type": "textarea"
+   },
+   {
+    "label": "Sale Note",
+    "name": "note",
+    "id": "slnote",
+    "type": "textarea"
+   },
+   {
+    "label": "Staff Note",
+    "name": "staff_note",
+    "id": "slinnote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_sale",
+    "id": "add_sale",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "is_tax_exempt",
+   "due_date",
+   "total_items"
+  ],
+  "forms": [
+   {
+    "action": "/sales/sale_by_csv",
+    "method": "post",
+    "id": "submit_data",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "costCenterTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "sales by csv",
+    "href": "/sales/sales_by_csv"
+   },
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter",
+    "modal": true,
+    "id": "add-cost-center"
+   },
+   {
+    "label": "",
+    "href": "/customers/add",
+    "modal": true,
+    "id": "add-customer"
+   },
+   {
+    "label": "Download Sample File",
+    "href": "/assets/csv/sample_sale_products.csv"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_sale"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter"
+   },
+   {
+    "label": "",
+    "href": "/customers/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "customers/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales/sale_by_csv"
+  ]
+ },
+ "other_add_links": [
+  "/accounting/add_costcenter",
+  "/customers/add"
+ ]
+}

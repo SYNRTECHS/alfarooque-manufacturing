@@ -1,0 +1,29 @@
+{
+ "id": "S043",
+ "module": "sales_representative",
+ "menu_path": [
+  "Sales representatives",
+  "Sales Representatives Sites"
+ ],
+ "screen": "Sales Representatives Sites",
+ "screen_ar": "مواقع مندوبي المبيعات",
+ "path": "/sales_representative/view_map",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales_representative/view_map",
+  "page_titles": [
+   "Location Tracking Map"
+  ],
+  "sections": [
+   "Location Tracking Map"
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/view_map"
+  ]
+ },
+ "other_add_links": []
+}

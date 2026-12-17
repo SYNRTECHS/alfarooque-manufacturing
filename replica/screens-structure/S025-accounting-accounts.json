@@ -1,0 +1,853 @@
+{
+ "id": "S025",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Accounts"
+ ],
+ "screen": "Accounts",
+ "screen_ar": "الحسابات",
+ "path": "/accounting/accounts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/accounts",
+  "page_titles": [
+   "Accounts",
+   "Account Statement Filters"
+  ],
+  "sections": [
+   "Account Statement Filters",
+   "Account Statement"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Account No",
+    "id": "account_number_val",
+    "type": "text",
+    "placeholder": "Account No",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Name",
+    "id": "account_name_val",
+    "type": "text",
+    "placeholder": "Account Name",
+    "in_table_header": true
+   },
+   {
+    "label": "English Name",
+    "type": "text",
+    "placeholder": "English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Main Account",
+    "id": "index_parent_id",
+    "type": "text",
+    "in_table_header": true,
+    "title": "Main Account"
+   },
+   {
+    "label": "Account Type",
+    "name": "type",
+    "id": "account_type_id",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: type",
+    "option_count": 8
+   },
+   {
+    "label": "Category",
+    "id": "account_category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: account_category",
+    "option_count": 6
+   },
+   {
+    "label": "Branch",
+    "id": "select_branch",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: select_branch",
+    "option_count": 4
+   },
+   {
+    "label": "Currency",
+    "id": "select_currency",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Currency",
+     "الريال"
+    ]
+   },
+   {
+    "label": "Status",
+    "id": "status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Select Year",
+    "name": "year",
+    "id": "bulk_year",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "bulk_branch",
+    "type": "select",
+    "options_source": "records: branch_id",
+    "option_count": 3
+   },
+   {
+    "label": "From",
+    "name": "from",
+    "id": "bulk_from",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "To",
+    "name": "to",
+    "id": "bulk_to",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Previous balance",
+    "name": "show_previous",
+    "id": "bulk_show_previous",
+    "type": "checkbox"
+   },
+   {
+    "label": "Hide Branch Name",
+    "name": "hide_branch_name",
+    "id": "bulk_hide_branch_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "Max Rows",
+    "name": "max_rows",
+    "id": "bulk_max_rows",
+    "type": "number",
+    "placeholder": "All",
+    "help": "# or empty for all rows",
+    "min": "0"
+   },
+   {
+    "label": "Page Orientation",
+    "name": "orientation",
+    "id": "bulk_orientation",
+    "type": "select",
+    "options": [
+     "Landscape",
+     "Portrait"
+    ]
+   }
+  ],
+  "hidden_inputs": [
+   "action",
+   "account_ids"
+  ],
+  "forms": [
+   {
+    "action": "",
+    "method": "get",
+    "id": "bulkStatementForm"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Account No",
+     "Account Name",
+     "English Name",
+     "Balance For the Fiscal Year(#)",
+     "Main Account",
+     "Account Type",
+     "Category",
+     "Branch",
+     "Currency",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "account_num",
+     "account_name",
+     "english_name",
+     "balance",
+     "parent_account",
+     "account_type",
+     "account_category",
+     "branch_id",
+     "currency",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/accounts",
+     "row_link": "/accounting/details",
+     "name": "accounting_acounts",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "account_num DESC",
+     "page_limit": "100",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print/Download",
+    "type": "button",
+    "id": "bulk-statement-btn"
+   },
+   {
+    "label": "Download PDF Details",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "download-selected-statements"
+   },
+   {
+    "label": "Print Statements",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "print-selected-statements"
+   },
+   {
+    "label": "Add",
+    "href": "/accounting/edit_accounts",
+    "modal": true
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button",
+    "id": "executeBulkStatement"
+   },
+   {
+    "label": "Print"
+   },
+   {
+    "label": "Close"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/edit_accounts"
+   },
+   {
+    "label": "",
+    "href": "/accounting/import_accounts_csv"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/bulk_print_statements",
+   "accounting/get_base_accounts",
+   "accounting/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "bulkStatementModal",
+    "title": "Account Statement Filters"
+   }
+  ],
+  "info_texts": [
+   "Columns displayed will match your settings from the account details page"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_accounts",
+  "via_button": "Add",
+  "http_status": 200,
+  "final_path": "/accounting/edit_accounts",
+  "page_titles": [
+   "Add Account"
+  ],
+  "sections": [
+   "Add Account"
+  ],
+  "fields": [
+   {
+    "label": "Account Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "English Name",
+    "name": "english_name",
+    "id": "english_name",
+    "type": "text"
+   },
+   {
+    "label": "Account Number",
+    "name": "account_num",
+    "id": "edit_account_num_",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Account Type",
+    "name": "account_type_id",
+    "id": "edit_account_type_id",
+    "type": "select",
+    "required": true,
+    "options_source": "records: account_type_id",
+    "option_count": 7
+   },
+   {
+    "label": "Main Account",
+    "name": "parent_id",
+    "id": "edit_parent_id",
+    "type": "text"
+   },
+   {
+    "label": "Category",
+    "name": "account_category",
+    "id": "account_category_select",
+    "type": "select",
+    "help": "",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "statusstatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch",
+    "type": "select",
+    "required": true,
+    "options_source": "records: branch_id",
+    "option_count": 3
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default Currency",
+     "الريال"
+    ]
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_category",
+    "id": "insert_account",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "final_account"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_accounts/",
+    "method": "post",
+    "id": "edit_accounts_form",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Account",
+    "type": "submit",
+    "id": "insert_account"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_cost_centers",
+   "accounting/get_list_accounts",
+   "accounting/get_all_currencies"
+  ]
+ },
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/accounting/edit_accounts/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/accounting/details/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/accounting/details/{id}",
+  "page_titles": [
+   "[company name]"
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "id": "_table_data_length",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "Select Year",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Previous balance",
+    "id": "show_previous",
+    "type": "checkbox"
+   },
+   {
+    "label": "Hide Branch Name",
+    "id": "hide_branch_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "select_branch",
+    "type": "select",
+    "multiple": true,
+    "title": "select branch",
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "From",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "To",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Manual",
+     "Opening journal entry",
+     "receipt",
+     "Receipt Voucher",
+     "Transfer Bonds",
+     "Exchange Orders",
+     "Sales",
+     "POS Sales",
+     "Sales Returns",
+     "Stock Exchange Order",
+     "Credit notes - Sales",
+     "Debit notes - Sales",
+     "Purchases",
+     "Purchases returns",
+     "Internal purchases",
+     "External Purchases",
+     "Credit notes - Purchases",
+     "Debit notes - Purchases",
+     "Returns",
+     "Adjustments",
+     "Transfers",
+     "Asset Depreciation",
+     "Adjustment of exchange differences",
+     "Stock exchange orders",
+     "Stock supply orders",
+     "Gift Cards"
+    ]
+   },
+   {
+    "label": "Bond No",
+    "name": "bone_number",
+    "id": "bone_number",
+    "type": "text",
+    "placeholder": "Bond No",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center",
+    "id": "choose_cost_center",
+    "type": "text",
+    "placeholder": "Cost Center",
+    "in_table_header": true,
+    "title": "Cost Center"
+   },
+   {
+    "label": "Statement",
+    "name": "statement",
+    "id": "statement",
+    "type": "text",
+    "placeholder": "Statement",
+    "in_table_header": true
+   },
+   {
+    "label": "by",
+    "id": "confirm_by",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "option_count": 10,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Notes",
+    "name": "description",
+    "id": "description",
+    "type": "text",
+    "placeholder": "Notes",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "id": "show_branch",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "id": "order_by",
+    "type": "select",
+    "title": "Order by",
+    "options": [
+     "Date",
+     "Entry Number",
+     "Type",
+     "Bond No"
+    ]
+   },
+   {
+    "label": "Note",
+    "name": "comment",
+    "id": "icomment",
+    "type": "textarea"
+   }
+  ],
+  "hidden_inputs": [
+   "currency",
+   "smart-table-sort",
+   "smart-table-sort-type"
+  ],
+  "forms": [
+   {
+    "action": "",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Entry Number",
+     "Date",
+     "Type",
+     "Bond No",
+     "Cost Center",
+     "Statement",
+     "Debit",
+     "Credit",
+     "Balance SAR",
+     "Debit",
+     "Credit",
+     "Balance",
+     "Branch",
+     "by",
+     "[record text]",
+     "Attachment",
+     "Notes"
+    ],
+    "column_keys": [
+     "cost_center",
+     "statement",
+     "branch_name",
+     "by",
+     "counter_account",
+     "attachment",
+     "notes"
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "_table_data"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Export to Excel file",
+    "href": "/accounting/getdetailsnew/{id}",
+    "id": "get_excel"
+   },
+   {
+    "label": "Export to PDF file",
+    "href": "/accounting/getdetailsnew/{id}",
+    "id": "get_pdf"
+   },
+   {
+    "label": "Print",
+    "type": "button "
+   },
+   {
+    "label": "[record text]",
+    "type": "button",
+    "id": "smart-table-details-columns"
+   },
+   {
+    "label": "Ascending"
+   },
+   {
+    "label": "Descending"
+   },
+   {
+    "label": "× Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "editComment"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/detailsdailymove",
+   "ajax/smart_total",
+   "welcome/download_daily",
+   "ajax/all_cost_centers",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/details"
+  ],
+  "modals": [
+   {
+    "id": "details_daily",
+    "title": ""
+   },
+   {
+    "id": "cmModal",
+    "title": ""
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "/accounting/edit_accounts/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/accounting/edit_accounts/{id}",
+  "page_titles": [
+   "edit accounts"
+  ],
+  "sections": [
+   "edit accounts"
+  ],
+  "fields": [
+   {
+    "label": "Account Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "English Name",
+    "name": "english_name",
+    "id": "english_name",
+    "type": "text"
+   },
+   {
+    "label": "Account Number",
+    "name": "account_num",
+    "id": "edit_account_num_",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Account Type",
+    "name": "account_type_id",
+    "id": "edit_account_type_id",
+    "type": "select",
+    "required": true,
+    "options_source": "records: account_type_id",
+    "option_count": 7
+   },
+   {
+    "label": "Main Account",
+    "name": "parent_id",
+    "id": "edit_parent_id",
+    "type": "text"
+   },
+   {
+    "label": "Category",
+    "name": "account_category",
+    "id": "account_category_select",
+    "type": "select",
+    "disabled": true,
+    "help": "Linked in the accounting settings, so its category cannot be changed",
+    "options_source": "records: account_category",
+    "option_count": 1
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "statusstatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch",
+    "type": "select",
+    "required": true,
+    "options_source": "records: branch_id",
+    "option_count": 3
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default Currency",
+     "الريال"
+    ]
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_category",
+    "id": "insert_account",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "final_account"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_accounts/{id}",
+    "method": "post",
+    "id": "edit_accounts_form",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "edit accounts",
+    "type": "submit",
+    "id": "insert_account"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_all_currencies"
+  ],
+  "info_texts": [
+   "[record text]"
+  ]
+ }
+}

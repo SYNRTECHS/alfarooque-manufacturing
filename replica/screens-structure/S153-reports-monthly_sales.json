@@ -1,0 +1,189 @@
+{
+ "id": "S153",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Monthly Sales"
+ ],
+ "screen": "Monthly Sales",
+ "screen_ar": "المبيعات الشهرية",
+ "path": "/reports/monthly_sales",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/monthly_sales",
+  "page_titles": [
+   "Monthly Sales (All Warehouses)"
+  ],
+  "sections": [
+   "Monthly Sales (All Warehouses)"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "<<",
+     "#",
+     ">>"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "All Warehouses",
+    "href": "#"
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/monthly_sales/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[warehouse record]",
+    "href": "/reports/monthly_sales/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[record] #",
+    "href": "/reports/monthly_sales/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "",
+    "href": "/reports/monthly_xls/sales/{id}/"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "January",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "February",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "March",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "April",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "May",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "June",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "July",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "August",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "September",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "October",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "November",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "December",
+    "href": "/reports/sales_details/{id}/{id}",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/reports/monthly_xls/sales/{id}/"
+   },
+   {
+    "label": "<<",
+    "href": "/reports/monthly_sales/{id}/{id}"
+   },
+   {
+    "label": ">>",
+    "href": "/reports/monthly_sales/{id}/{id}"
+   },
+   {
+    "label": "January",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "February",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "March",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "April",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "May",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "June",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "July",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "August",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "September",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "October",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "November",
+    "href": "/reports/sales_details/{id}/{id}"
+   },
+   {
+    "label": "December",
+    "href": "/reports/sales_details/{id}/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/monthly_sales"
+  ]
+ },
+ "other_add_links": []
+}

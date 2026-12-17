@@ -1,0 +1,336 @@
+{
+ "id": "S062",
+ "module": "sales",
+ "menu_path": [
+  "Sales",
+  "Credit Notes"
+ ],
+ "screen": "Credit Notes",
+ "screen_ar": "الإشعارات الدائنة",
+ "path": "/sales/credit_notes",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales/credit_notes",
+  "page_titles": [
+   "Credit notes"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Cashier",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Cashier",
+    "option_count": 2
+   },
+   {
+    "label": "Sales Representative",
+    "type": "text",
+    "placeholder": "Sales Representative",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Number",
+    "type": "text",
+    "placeholder": "Account Number",
+    "in_table_header": true
+   },
+   {
+    "label": "VAT Number",
+    "type": "text",
+    "placeholder": "VAT Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "City",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: City",
+    "option_count": 1
+   },
+   {
+    "label": "Cost Center",
+    "id": "choose_cost_center",
+    "type": "text",
+    "placeholder": "Cost Center",
+    "in_table_header": true,
+    "title": "Cost Center"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Completed",
+     "Pending",
+     "Returned",
+     "Insurance refund"
+    ]
+   },
+   {
+    "label": "Total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Delivery Fee",
+    "type": "text",
+    "placeholder": "Delivery Fee",
+    "in_table_header": true
+   },
+   {
+    "label": "Delivery fees tax",
+    "type": "text",
+    "placeholder": "Delivery fees tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Insurance Fee",
+    "type": "text",
+    "placeholder": "Insurance Fee",
+    "in_table_header": true
+   },
+   {
+    "label": "Grand Total",
+    "type": "text",
+    "placeholder": "Grand Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Paid",
+    "type": "text",
+    "placeholder": "Paid",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Pending",
+     "Credit",
+     "Partial",
+     "Paid"
+    ]
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 1
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/sales/sale_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "Cashier",
+     "Sales Representative",
+     "Customer",
+     "Account Number",
+     "VAT Number",
+     "Phone",
+     "City",
+     "Cost Center",
+     "Status",
+     "Total",
+     "Discount",
+     "Tax",
+     "Delivery Fee",
+     "Delivery fees tax",
+     "Insurance Fee",
+     "Surcharges",
+     "Grand Total",
+     "Paid",
+     "Balance",
+     "Payment Status",
+     "Note",
+     "Created by",
+     "Created at",
+     "Due Date",
+     "Due in (days)",
+     "Attachment",
+     "multi attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "biller",
+     "representative_name",
+     "customer",
+     "account_num",
+     "vat_no",
+     "phone",
+     "city",
+     "cost_center",
+     "sale_status",
+     "total",
+     "product_discount",
+     "tax",
+     "shipping",
+     "shipping_tax",
+     "insurance_fee",
+     "surcharge",
+     "grand_total",
+     "paid",
+     "balance",
+     "payment_status",
+     "note",
+     "created_by",
+     "created_at",
+     "due_date",
+     "due_days",
+     "attachment",
+     "multi_attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales/getSalesNew/credit",
+     "row_link": "/sales/modal_view",
+     "name": "salescredit_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_bulk_print_count",
+   "sales/bulk_print",
+   "sales/modal_view",
+   "sales/payments",
+   "sales/add_payment",
+   "sales/packaging",
+   "ajax/get_cost_centers",
+   "sales/suspended_bills",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales/credit_notes"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

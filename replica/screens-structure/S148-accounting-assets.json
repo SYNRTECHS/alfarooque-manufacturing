@@ -1,0 +1,294 @@
+{
+ "id": "S148",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Depreciation of Assets"
+ ],
+ "screen": "Depreciation of Assets",
+ "screen_ar": "إهلاكات الأصول",
+ "path": "/accounting/assets",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/assets",
+  "page_titles": [
+   "Depreciation of assets For the Fiscal Year # All",
+   "Total"
+  ],
+  "fields": [
+   {
+    "label": "Depreciation of assets For the Fiscal Year # All",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options_source": "records: year",
+    "option_count": 3
+   },
+   {
+    "label": "Depreciation of assets For the Fiscal Year # All",
+    "name": "branch",
+    "id": "branch",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "in_table_header": true,
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "id": "reference",
+    "type": "text",
+    "placeholder": "Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Asset Name",
+    "id": "asset_name",
+    "type": "text",
+    "placeholder": "Asset Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "id": "status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive",
+     "Sold"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Depreciation of assets For the Fiscal Year # All",
+     "Add assets Import assets Calculate Asset Depreciation",
+     "Asset No",
+     "",
+     "Asset Name",
+     "Asset account name",
+     "Account No",
+     "Status",
+     "Date of purchase",
+     "Value",
+     "Number",
+     "Depreciation Rate",
+     "Monthly Depreciation Amount",
+     "Depreciation period(Year)",
+     "Year Depreciation #",
+     "Total of previous years",
+     "Total Depreciation",
+     "Net Asset Value",
+     "Actions"
+    ],
+    "id": "_table_date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add assets",
+    "href": "/accounting/edit_assets",
+    "modal": true
+   },
+   {
+    "label": "Import assets",
+    "href": "/accounting/import_assets_csv"
+   },
+   {
+    "label": "Calculate Asset Depreciation",
+    "href": "/accounting/calculate_depreciation",
+    "modal": true,
+    "id": "calculate_depreciation_url"
+   },
+   {
+    "label": "Print",
+    "type": "button "
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "/accounting/getassets",
+    "id": "get_excel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/getassets",
+   "accounting/calculate_depreciation",
+   "sales/modal_view",
+   "sales/view",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/assets"
+  ],
+  "modals": [
+   {
+    "id": "receipt_win",
+    "title": ""
+   }
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_assets",
+  "via_button": "Add assets",
+  "http_status": 200,
+  "final_path": "/accounting/edit_assets",
+  "page_titles": [
+   "Add asset"
+  ],
+  "sections": [
+   "Add asset"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "reference",
+    "id": "reference",
+    "type": "text"
+   },
+   {
+    "label": "Branch*",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "required": true,
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "Asset Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Asset account name",
+    "name": "debit_account",
+    "id": "debit_account",
+    "type": "text"
+   },
+   {
+    "label": "Amount",
+    "name": "amount",
+    "id": "amount",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Asset account name",
+    "name": "cost_center_id",
+    "id": "account_type_id",
+    "type": "select",
+    "options_source": "records: cost_center_id",
+    "option_count": 219
+   },
+   {
+    "label": "Depreciation period",
+    "name": "depreciation_period",
+    "id": "depreciation_period",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Depreciation Account",
+    "name": "credite_account",
+    "id": "credite_account",
+    "type": "text"
+   },
+   {
+    "label": "Depreciation Account",
+    "name": "number",
+    "id": "number",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Purchase Date",
+    "name": "purchase_date",
+    "id": "purchase_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Scrap value",
+    "name": "scrap_value",
+    "id": "scrap_value",
+    "type": "text"
+   },
+   {
+    "label": "Depreciation Account",
+    "name": "bone",
+    "id": "bone",
+    "type": "file"
+   },
+   {
+    "label": "Notes",
+    "name": "notes",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_asset",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "cc_split"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_assets/",
+    "method": "post",
+    "id": "save_data"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Cost Center",
+    "href": "/accounting/add_costcenter",
+    "modal": true
+   },
+   {
+    "label": "Add assets",
+    "type": "submit",
+    "id": "insert_asset"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_cost_centers",
+   "accounting/get_account",
+   "accounting/edit_assets"
+  ]
+ }
+}

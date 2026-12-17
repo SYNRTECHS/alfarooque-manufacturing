@@ -1,0 +1,2186 @@
+{
+ "id": "S065",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Added from POS"
+ ],
+ "screen": "Added from POS",
+ "screen_ar": "المضافة من نقاط البيع",
+ "path": "/products/posindex",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/posindex",
+  "page_titles": [
+   "Products Added from POS"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "warehouses_id",
+    "id": "warehouses",
+    "type": "select",
+    "placeholder": "Select Warehouse",
+    "multiple": true,
+    "options_source": "records: warehouses_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "id": "supplier_id",
+    "type": "text",
+    "placeholder": "Supplier",
+    "title": "Supplier"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Barcode",
+    "id": "code",
+    "type": "text",
+    "placeholder": "Barcode",
+    "in_table_header": true
+   },
+   {
+    "label": "Symbol",
+    "id": "symbol",
+    "type": "text",
+    "placeholder": "Symbol",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "English Name",
+    "id": "english_name",
+    "type": "text",
+    "placeholder": "English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Currency",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Currency",
+     "SAR"
+    ]
+   },
+   {
+    "label": "Product Type",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Product Type",
+    "option_count": 7
+   },
+   {
+    "label": "Brand",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Brand",
+    "option_count": 2
+   },
+   {
+    "label": "Categories",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Categories",
+    "option_count": 12
+   },
+   {
+    "label": "Sub Categories",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Sub Categories",
+    "option_count": 5
+   },
+   {
+    "label": "Cost",
+    "id": "cost",
+    "type": "text",
+    "placeholder": "Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Price",
+    "id": "price",
+    "type": "text",
+    "placeholder": "Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Min Price",
+    "id": "min_price",
+    "type": "text",
+    "placeholder": "Min Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Max Price",
+    "id": "max_price",
+    "type": "text",
+    "placeholder": "Max Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Tax Method",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax Method",
+     "Inclusive",
+     "Exclusive",
+     "Tax Exempt"
+    ]
+   },
+   {
+    "label": "Show at point of sale",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Show at point of sale",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Alert Quantity",
+    "id": "alert_quantity",
+    "type": "text",
+    "placeholder": "Alert Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Product Custom Field #",
+    "id": "cf1",
+    "type": "text",
+    "placeholder": "Product Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Custom Field #",
+    "id": "cf2",
+    "type": "text",
+    "placeholder": "Product Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Custom Field #",
+    "id": "cf3",
+    "type": "text",
+    "placeholder": "Product Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Custom Field #",
+    "id": "cf4",
+    "type": "text",
+    "placeholder": "Product Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Custom Field #",
+    "id": "cf5",
+    "type": "text",
+    "placeholder": "Product Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Custom Field #",
+    "id": "cf6",
+    "type": "text",
+    "placeholder": "Product Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Racks",
+    "id": "rack",
+    "type": "text",
+    "placeholder": "Racks",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/products/product_actions",
+    "method": "post",
+    "id": {}
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Image",
+     "Barcode",
+     "Symbol",
+     "Name",
+     "English Name",
+     "Currency",
+     "Product Type",
+     "Brand",
+     "Categories",
+     "Sub Categories",
+     "Cost",
+     "Price",
+     "Min Price",
+     "Max Price",
+     "Quantity",
+     "Unit",
+     "Tax",
+     "Tax Method",
+     "Show at point of sale",
+     "Alert Quantity",
+     "Status",
+     "Product Custom Field #",
+     "Product Custom Field #",
+     "Product Custom Field #",
+     "Product Custom Field #",
+     "Product Custom Field #",
+     "Product Custom Field #",
+     "Racks",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "image",
+     "code",
+     "symbol",
+     "name",
+     "english_name",
+     "currency",
+     "type",
+     "brand",
+     "categories",
+     "subcategories",
+     "cost",
+     "price",
+     "min_price",
+     "max_price",
+     "quantity",
+     "unit",
+     "tax",
+     "tax_method",
+     "show_pos",
+     "alert_quantity",
+     "inactive",
+     "cf1",
+     "cf2",
+     "cf3",
+     "cf4",
+     "cf5",
+     "cf6",
+     "rack",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/products/posindex",
+     "row_link": "products/modal_view",
+     "name": "products_posindex",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Products Not Shown in POS",
+    "href": "/products/products_not_in_pos",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print Barcode/Label",
+    "in_dropdown": true,
+    "id": "labelProducts"
+   },
+   {
+    "label": "Beginning Balance",
+    "href": "/products/beginning_balance",
+    "in_dropdown": true
+   },
+   {
+    "label": "edit products by csv",
+    "href": "/products/edit_products_by_csv",
+    "in_dropdown": true
+   },
+   {
+    "label": "import csv units prices",
+    "href": "/products/import_csv_units_prices",
+    "in_dropdown": true
+   },
+   {
+    "label": "Update Price",
+    "href": "/products/update_price",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Apply Price Percentage of Cost",
+    "href": "/products/apply_price_percent",
+    "in_dropdown": true
+   },
+   {
+    "label": "Delete Products That Do Not Have Operations",
+    "href": "/products/multiple_delete",
+    "in_dropdown": true
+   },
+   {
+    "label": "Activate",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "bulk_activate"
+   },
+   {
+    "label": "Deactivate",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "bulk_deactivate"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/products/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "products/print_barcodes",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/posindex"
+  ]
+ },
+ "add_form": {
+  "path": "/products/add",
+  "http_status": 200,
+  "final_path": "/products/add",
+  "page_titles": [
+   "Add Product",
+   "Pricing in Other Units",
+   "Add Custom Field",
+   "Add product manually",
+   "Multiple Barcodes"
+  ],
+  "sections": [
+   "Add Product",
+   "Add Custom Field",
+   "Add product manually",
+   "Multiple Barcodes"
+  ],
+  "fields": [
+   {
+    "label": "Product Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "English Name",
+    "name": "english_name",
+    "id": "english_name",
+    "type": "text"
+   },
+   {
+    "label": "Product Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options_source": "records: type",
+    "option_count": 5
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Barcode",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true,
+    "title": "Double-click to generate a random code",
+    "help": "You can scan your barcode and select the correct symbology below"
+   },
+   {
+    "label": "Product symbol",
+    "name": "symbol",
+    "id": "symbol",
+    "type": "text"
+   },
+   {
+    "label": "Barcode Symbology",
+    "name": "barcode_symbology",
+    "id": "barcode_symbology",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Code#",
+     "Code#",
+     "Code#",
+     "EAN#",
+     "EAN#",
+     "UPC-A",
+     "UPC-E"
+    ]
+   },
+   {
+    "label": "Raw Materials Warehouse",
+    "name": "wh_indust",
+    "id": "wh_indust",
+    "type": "select",
+    "required": true,
+    "placeholder": "Select Raw Materials Warehouse",
+    "options_source": "records: wh_indust",
+    "option_count": 2
+   },
+   {
+    "label": "Add Product",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Add Item"
+   },
+   {
+    "label": "Digital File",
+    "name": "digital_file",
+    "id": "digital_file",
+    "type": "file"
+   },
+   {
+    "label": "File Link/URL",
+    "name": "file_link",
+    "id": "file_link",
+    "type": "text"
+   },
+   {
+    "label": "Price as a percentage of the cost",
+    "name": "_price_percent",
+    "id": "_price_percent",
+    "type": "checkbox"
+   },
+   {
+    "label": "Percentage of product price compared to cost",
+    "name": "price_percent",
+    "id": "price_percent",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "SAR",
+    "name": "currency_rate",
+    "id": "currency_rate",
+    "type": "number",
+    "required": true,
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Product Cost",
+    "name": "cost",
+    "id": "cost",
+    "type": "number",
+    "required": true,
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Product Price",
+    "name": "price",
+    "id": "price",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Net Profit",
+    "name": "net_profit",
+    "id": "net_profit",
+    "type": "number",
+    "placeholder": "#",
+    "step": "any"
+   },
+   {
+    "label": "Set as percentage of selling price",
+    "name": "min_max_as_percent",
+    "id": "min_max_as_percent",
+    "type": "checkbox"
+   },
+   {
+    "label": "Net Profit",
+    "name": "min_price",
+    "id": "min_price",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Highest price for sale",
+    "name": "max_price",
+    "id": "max_price",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Warehouses",
+    "name": "warehouses[]",
+    "id": "select_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Product Name",
+    "name": "save",
+    "type": "submit"
+   },
+   {
+    "label": "Unit Categories",
+    "name": "unit_category",
+    "id": "unit_category",
+    "type": "select",
+    "required": true,
+    "options_source": "records: unit_category",
+    "option_count": 1
+   },
+   {
+    "label": "Product Unit",
+    "name": "unit",
+    "id": "unit",
+    "type": "select",
+    "required": true,
+    "options_source": "records: unit",
+    "option_count": 12
+   },
+   {
+    "label": "Default Sale Unit",
+    "name": "default_sale_unit",
+    "id": "default_sale_unit",
+    "type": "select",
+    "options": [
+     "حبة (#)"
+    ]
+   },
+   {
+    "label": "Default Purchase Unit",
+    "name": "default_purchase_unit",
+    "id": "default_purchase_unit",
+    "type": "select",
+    "options": [
+     "حبة (#)"
+    ]
+   },
+   {
+    "label": "Product Image",
+    "name": "product_image",
+    "id": "upload",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Product Gallery Images",
+    "name": "userfile[]",
+    "id": "upload1",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Product Tax",
+    "name": "tax_rate",
+    "id": "tax_rate",
+    "type": "select",
+    "placeholder": "Select Product Tax",
+    "options_source": "records: tax_rate",
+    "option_count": 3
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Tax Exempt",
+    "name": "is_tax_exempt",
+    "id": "is_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "required": true,
+    "options_source": "records: category",
+    "option_count": 12
+   },
+   {
+    "label": "Sub Category",
+    "name": "subcategory",
+    "id": "subcategory",
+    "type": "text",
+    "placeholder": "Please select category to load"
+   },
+   {
+    "label": "Brand",
+    "name": "brand",
+    "id": "brand",
+    "type": "select",
+    "placeholder": "Select Brand",
+    "options_source": "records: brand",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "wh_qty_1",
+    "id": "wh_qty_1",
+    "type": "text",
+    "placeholder": "Quantity"
+   },
+   {
+    "label": "",
+    "name": "alert_qty_1",
+    "id": "alert_qty_1",
+    "type": "text",
+    "placeholder": "Branch Alert Quantity"
+   },
+   {
+    "label": "",
+    "name": "wh_qty_2",
+    "id": "wh_qty_2",
+    "type": "text",
+    "placeholder": "Quantity"
+   },
+   {
+    "label": "",
+    "name": "alert_qty_2",
+    "id": "alert_qty_2",
+    "type": "text",
+    "placeholder": "Branch Alert Quantity"
+   },
+   {
+    "label": "Alert Quantity",
+    "name": "track_quantity",
+    "id": "track_quantity",
+    "type": "checkbox"
+   },
+   {
+    "label": "Alert Quantity",
+    "name": "alert_quantity",
+    "id": "alert_quantity",
+    "type": "text"
+   },
+   {
+    "label": "Is addition",
+    "name": "is_addition",
+    "id": "is_addition",
+    "type": "checkbox"
+   },
+   {
+    "label": "Free",
+    "name": "is_free",
+    "id": "is_free",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show at point of sale",
+    "name": "show_pos",
+    "id": "show_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show in Purchases",
+    "name": "show_in_purchases",
+    "id": "show_in_purchases",
+    "type": "checkbox"
+   },
+   {
+    "label": "Featured (Shop homepage listing)",
+    "name": "featured",
+    "id": "featured",
+    "type": "checkbox"
+   },
+   {
+    "label": "Hide in Shop Module",
+    "name": "hide",
+    "id": "hide",
+    "type": "checkbox"
+   },
+   {
+    "label": "Promotion",
+    "name": "promotion",
+    "id": "promotion",
+    "type": "checkbox"
+   },
+   {
+    "label": "Inactive",
+    "name": "inactive",
+    "id": "inactive",
+    "type": "checkbox"
+   },
+   {
+    "label": "Warehouses",
+    "name": "inactive_warehouses[]",
+    "id": "inactive_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: inactive_warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Promotion Price",
+    "name": "promo_price",
+    "id": "promo_price",
+    "type": "text"
+   },
+   {
+    "label": "Start Date",
+    "name": "start_date",
+    "id": "start_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "End Date",
+    "name": "end_date",
+    "id": "end_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "supplier",
+    "id": "supplier",
+    "type": "text",
+    "placeholder": "Select Supplier"
+   },
+   {
+    "label": "",
+    "name": "supplier_price",
+    "id": "supplier_price",
+    "type": "text",
+    "placeholder": "Cost"
+   },
+   {
+    "label": "",
+    "name": "supplier_part_no",
+    "id": "supplier_part_no",
+    "type": "text",
+    "placeholder": "Barcode"
+   },
+   {
+    "label": "Product Name",
+    "type": "submit"
+   },
+   {
+    "label": "Name",
+    "name": "c_name",
+    "id": "c_name",
+    "type": "text"
+   },
+   {
+    "label": "Custom Fields",
+    "name": "cf",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "Custom Fields ( For All Products )",
+    "name": "cf",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product details for invoice",
+    "name": "product_details",
+    "id": "details",
+    "type": "textarea"
+   },
+   {
+    "label": "Product details for invoice",
+    "name": "details",
+    "id": "details",
+    "type": "textarea"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "awarehouse",
+    "type": "select",
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Code",
+    "id": "abarcode",
+    "type": "text"
+   },
+   {
+    "label": "Quantity",
+    "id": "aquantity",
+    "type": "text"
+   },
+   {
+    "label": "Addition Price",
+    "id": "aprice",
+    "type": "text"
+   },
+   {
+    "label": "Expiry",
+    "id": "aexpiry",
+    "type": "text",
+    "widget": "date"
+   }
+  ],
+  "hidden_inputs": [
+   "min_price_percent",
+   "max_price_percent",
+   "is_tax_exempt",
+   "warehouse_item_name[]",
+   "wh_1",
+   "wh_2"
+  ],
+  "forms": [
+   {
+    "action": "/products/add/",
+    "method": "post",
+    "id": "signup-form",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product (Code - Name)",
+     "Unit",
+     "Quantity",
+     "Rest",
+     "Cost",
+     "totals",
+     ""
+    ],
+    "id": "prTable"
+   },
+   {
+    "columns": [
+     "Unit",
+     "Cost",
+     "Price(retail)",
+     "Min Price",
+     "Max Price",
+     "Product Code",
+     "Actions"
+    ],
+    "id": "unitsTable"
+   },
+   {
+    "columns": [
+     "Barcode Categories",
+     "Barcode"
+    ],
+    "id": "unitsTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "next",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_units_categories",
+    "modal": true
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_unit",
+    "modal": true,
+    "id": "unit_href"
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_tax_rate",
+    "modal": true
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_category",
+    "modal": true
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_category",
+    "modal": true,
+    "id": "sub_cate_href"
+   },
+   {
+    "label": "",
+    "href": "/products/add_brand",
+    "modal": true
+   },
+   {
+    "label": "previous",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "id": "submit_custom_field"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   },
+   {
+    "label": "Add Custom Field",
+    "href": "/products/add_custom_fields"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "updateAttr"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editBarcodes"
+   }
+  ],
+  "links": [
+   {
+    "label": "Custom Fields in settings",
+    "href": "/products/add_custom_fields"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/get_categories_by_warehouse",
+   "products/check_unique_barcode",
+   "products/save_custom_field_label",
+   "products/delete_custom_field",
+   "products/refresh_custom_fields",
+   "products/suggestions_refresh",
+   "products/suggestions",
+   "suppliers/suggestions",
+   "products/list_units",
+   "products/delete_option",
+   "products/list_additions",
+   "system_settings/add_category",
+   "system_settings/add_unit",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/add"
+  ],
+  "modals": [
+   {
+    "id": "customModal",
+    "title": "Add Custom Field"
+   },
+   {
+    "id": "aModal",
+    "title": "Add product manually"
+   },
+   {
+    "id": "prModal",
+    "title": "Multiple Barcodes"
+   }
+  ],
+  "info_texts": [
+   "You can scan your barcode and select the correct symbology below",
+   "× هذا الصنف مُعرّف بأن سعره شامل للضريبة بينما نسبة الضريبة = #%، أي أن السعر لا يتضمّن أي ضريبة قيمة مضافة ولن تُستخرج "
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "",
+   "href": "/assets/uploads/no_image.png"
+  },
+  {
+   "label": "Product Details",
+   "href": "/products/view/{id}"
+  },
+  {
+   "label": "Duplicate Product",
+   "href": "/products/add/{id}"
+  },
+  {
+   "label": "Edit Product",
+   "href": "/products/edit/{id}"
+  },
+  {
+   "label": "View Image",
+   "href": "/assets/uploads/no_image.png"
+  },
+  {
+   "label": "Print Barcode/Label",
+   "href": "/products/print_barcodes/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/products/view/{id}",
+  "from": "row action: Product Details",
+  "http_status": 200,
+  "final_path": "/products/view/{id}",
+  "page_titles": [
+   "[record text]",
+   "Warehouse Quantity",
+   "Chart",
+   "Sold",
+   "[record text] Sales",
+   "[record text] Quotations",
+   "[record text] Purchases",
+   "[record text] Transfers",
+   "Adjustments Report"
+  ],
+  "tabs": [
+   {
+    "label": "Product Details",
+    "target": "#details"
+   },
+   {
+    "label": "Chart",
+    "target": "#chart"
+   },
+   {
+    "label": "Sales",
+    "target": "#sales"
+   },
+   {
+    "label": "Quotations",
+    "target": "#quotes"
+   },
+   {
+    "label": "Purchases",
+    "target": "#purchases"
+   },
+   {
+    "label": "Transfers",
+    "target": "#transfers"
+   },
+   {
+    "label": "Quantity Adjustments",
+    "target": "#damages"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Warehouse Name",
+     "Quantity"
+    ]
+   },
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference No",
+     "Cashier",
+     "Customer",
+     "Product (Qty)",
+     "Total",
+     "Tax",
+     "Paid",
+     "Balance",
+     "Payment Status",
+     "Status"
+    ],
+    "footer_labels": [
+     "Product (Qty)",
+     "Total",
+     "Paid",
+     "Balance"
+    ],
+    "id": "SlRData"
+   },
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference No",
+     "Cashier",
+     "Customer",
+     "Product (Qty)",
+     "Grand Total",
+     "Status"
+    ],
+    "footer_labels": [
+     "Product (Qty)"
+    ],
+    "id": "QuRData"
+   },
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference No",
+     "Warehouse",
+     "Supplier",
+     "Product (Qty)",
+     "Shipping",
+     "Shipping Bearer",
+     "Total",
+     "Tax",
+     "Paid",
+     "Balance",
+     "Status"
+    ],
+    "footer_labels": [
+     "Product (Qty)",
+     "Total",
+     "Tax",
+     "Paid",
+     "Balance"
+    ],
+    "id": "PoRData"
+   },
+   {
+    "columns": [
+     "Date",
+     "Reference No",
+     "Product (Qty)",
+     "Warehouse (From)",
+     "Warehouse (To)",
+     "Grand Total",
+     "Status"
+    ],
+    "footer_labels": [
+     "Product (Qty)"
+    ],
+    "id": "TrRData"
+   },
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference No",
+     "Warehouse",
+     "Product Code",
+     "Product Name",
+     "Quantity",
+     "Unit",
+     "Note",
+     "Created by"
+    ],
+    "id": "dmpData"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "Edit",
+    "href": "/products/edit/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print Barcode/Label",
+    "href": "/products/print_barcodes/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Delete",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print Barcode/Label",
+    "href": "/products/print_barcodes/{id}"
+   },
+   {
+    "label": "PDF",
+    "href": "/products/pdf/{id}"
+   },
+   {
+    "label": "Edit",
+    "href": "/products/edit/{id}"
+   },
+   {
+    "label": "Delete",
+    "href": "#"
+   },
+   {
+    "label": "[record text]",
+    "href": "#",
+    "id": "xls"
+   },
+   {
+    "label": "Download as PDF",
+    "href": "#",
+    "id": "pdf1"
+   },
+   {
+    "label": "[record text]",
+    "href": "#",
+    "id": "xls1"
+   },
+   {
+    "label": "Download as PDF",
+    "href": "#",
+    "id": "pdf2"
+   },
+   {
+    "label": "[record text]",
+    "href": "#",
+    "id": "xls2"
+   },
+   {
+    "label": "Download as PDF",
+    "href": "#",
+    "id": "pdf3"
+   },
+   {
+    "label": "[record text]",
+    "href": "#",
+    "id": "xls3"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/view"
+  ]
+ },
+ "edit_form": {
+  "path": "/products/edit/{id}",
+  "from": "row action: Edit Product",
+  "http_status": 200,
+  "final_path": "/products/edit/{id}",
+  "page_titles": [
+   "Edit Product",
+   "Pricing in Other Units",
+   "Branch Alert Quantities",
+   "Product Variants",
+   "Add Custom Field",
+   "Multiple Barcodes",
+   "Add product manually",
+   "Link a supplier to the product"
+  ],
+  "tabs": [
+   {
+    "label": "Basic Information",
+    "target": "#home"
+   },
+   {
+    "label": "Suppliers",
+    "target": "#suppliers_tab"
+   },
+   {
+    "label": "[record text]",
+    "target": "#additions"
+   },
+   {
+    "label": "Variants",
+    "target": "#variants"
+   },
+   {
+    "label": "Additional Details",
+    "target": "#additional"
+   }
+  ],
+  "sections": [
+   "Edit Product",
+   "Add Custom Field",
+   "Multiple Barcodes",
+   "Add product manually",
+   "Link a supplier to the product"
+  ],
+  "fields": [
+   {
+    "label": "Number of Additions Allowed in Invoice",
+    "name": "additions_limit",
+    "id": "additions_limit",
+    "type": "tenumbernumberxt"
+   },
+   {
+    "label": "Product Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options_source": "records: type",
+    "option_count": 5
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Product Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "English Name",
+    "name": "english_name",
+    "id": "english_name",
+    "type": "text"
+   },
+   {
+    "label": "Barcode",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true,
+    "help": "You can scan your barcode and select the correct symbology below"
+   },
+   {
+    "label": "Product symbol",
+    "name": "symbol",
+    "id": "symbol",
+    "type": "text"
+   },
+   {
+    "label": "Barcode Symbology",
+    "name": "barcode_symbology",
+    "id": "barcode_symbology",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Code#",
+     "Code#",
+     "Code#",
+     "EAN#",
+     "EAN#",
+     "UPC-A",
+     "UPC-E"
+    ]
+   },
+   {
+    "label": "Unit Categories",
+    "name": "unit_category",
+    "id": "unit_category",
+    "type": "select",
+    "required": true,
+    "options_source": "records: unit_category",
+    "option_count": 1
+   },
+   {
+    "label": "Product Unit",
+    "name": "unit",
+    "id": "unit",
+    "type": "select",
+    "required": true,
+    "options_source": "records: unit",
+    "option_count": 12
+   },
+   {
+    "label": "Default Sale Unit",
+    "name": "default_sale_unit",
+    "id": "default_sale_unit",
+    "type": "select",
+    "options": [
+     "حبة (#)"
+    ]
+   },
+   {
+    "label": "Default Purchase Unit",
+    "name": "default_purchase_unit",
+    "id": "default_purchase_unit",
+    "type": "select",
+    "options": [
+     "حبة (#)"
+    ]
+   },
+   {
+    "label": "Product Tax",
+    "name": "tax_rate",
+    "id": "tax_rate",
+    "type": "select",
+    "placeholder": "Select Product Tax",
+    "options_source": "records: tax_rate",
+    "option_count": 3
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Tax Exempt",
+    "name": "is_tax_exempt",
+    "id": "is_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "required": true,
+    "placeholder": "Select Category",
+    "options_source": "records: category",
+    "option_count": 12
+   },
+   {
+    "label": "Sub Category",
+    "name": "subcategory",
+    "id": "subcategory",
+    "type": "text",
+    "placeholder": "Please select category to load"
+   },
+   {
+    "label": "Brand",
+    "name": "brand",
+    "id": "brand",
+    "type": "select",
+    "placeholder": "Select Brand",
+    "options_source": "records: brand",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "alert_qty_1",
+    "id": "alert_qty_1",
+    "type": "text",
+    "placeholder": "Branch Alert Quantity"
+   },
+   {
+    "label": "",
+    "name": "alert_qty_2",
+    "id": "alert_qty_2",
+    "type": "text",
+    "placeholder": "Branch Alert Quantity"
+   },
+   {
+    "label": "Warehouses",
+    "name": "warehouses[]",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Raw Materials Warehouse",
+    "name": "wh_indust",
+    "id": "wh_indust",
+    "type": "select",
+    "required": true,
+    "placeholder": "Select Raw Materials Warehouse",
+    "options_source": "records: wh_indust",
+    "option_count": 2
+   },
+   {
+    "label": "Add Product",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Add Item"
+   },
+   {
+    "label": "Raw Materials Warehouse",
+    "name": "wh_indust",
+    "id": "wh_indust_backup",
+    "type": "select",
+    "required": true,
+    "placeholder": "Select Raw Materials Warehouse",
+    "disabled": true,
+    "options_source": "records: wh_indust",
+    "option_count": 2
+   },
+   {
+    "label": "Digital File",
+    "name": "digital_file",
+    "id": "digital_file",
+    "type": "file"
+   },
+   {
+    "label": "File Link/URL",
+    "name": "file_link",
+    "id": "file_link",
+    "type": "text"
+   },
+   {
+    "label": "Exchange rate",
+    "name": "currency_rate",
+    "id": "currency_rate",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Price as a percentage of the cost",
+    "name": "_price_percent",
+    "id": "_price_percent",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Cost",
+    "name": "cost",
+    "id": "cost",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Percentage of product price compared to cost",
+    "name": "price_percent",
+    "id": "price_percent",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Net Profit",
+    "name": "net_profit",
+    "id": "net_profit",
+    "type": "number",
+    "placeholder": "#",
+    "step": "any"
+   },
+   {
+    "label": "Product Price",
+    "name": "price",
+    "id": "price",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Set as percentage of selling price",
+    "name": "min_max_as_percent",
+    "id": "min_max_as_percent",
+    "type": "checkbox"
+   },
+   {
+    "label": "Lowest price for sale",
+    "name": "min_price",
+    "id": "min_price",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Highest price for sale",
+    "name": "max_price",
+    "id": "max_price",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Product Image",
+    "name": "product_image",
+    "id": "product_image",
+    "type": "file"
+   },
+   {
+    "label": "Product Gallery Images",
+    "name": "userfile[]",
+    "id": "images",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Alert Quantity",
+    "name": "track_quantity",
+    "id": "track_quantity",
+    "type": "checkbox"
+   },
+   {
+    "label": "Alert Quantity",
+    "name": "alert_quantity",
+    "id": "alert_quantity",
+    "type": "text"
+   },
+   {
+    "label": "Quantity According to Price",
+    "name": "quantity_by_price",
+    "id": "quantity_by_price",
+    "type": "checkbox"
+   },
+   {
+    "label": "Is addition",
+    "name": "is_addition",
+    "id": "is_addition",
+    "type": "checkbox"
+   },
+   {
+    "label": "Free",
+    "name": "is_free",
+    "id": "is_free",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show at point of sale",
+    "name": "show_pos",
+    "id": "show_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show in Purchases",
+    "name": "show_in_purchases",
+    "id": "show_in_purchases",
+    "type": "checkbox"
+   },
+   {
+    "label": "Featured (Shop homepage listing)",
+    "name": "featured",
+    "id": "featured",
+    "type": "checkbox"
+   },
+   {
+    "label": "Hide in Shop Module",
+    "name": "hide",
+    "id": "hide",
+    "type": "checkbox"
+   },
+   {
+    "label": "Promotion",
+    "name": "promotion",
+    "id": "promotion",
+    "type": "checkbox"
+   },
+   {
+    "label": "Promotion Price",
+    "name": "promo_price",
+    "id": "promo_price",
+    "type": "text"
+   },
+   {
+    "label": "Start Date",
+    "name": "start_date",
+    "id": "start_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "End Date",
+    "name": "end_date",
+    "id": "end_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Inactive",
+    "name": "inactive",
+    "id": "inactive",
+    "type": "checkbox"
+   },
+   {
+    "label": "Warehouses",
+    "name": "inactive_warehouses[]",
+    "id": "inactive_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: inactive_warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "attributesInput",
+    "id": "attributesInput",
+    "type": "text",
+    "placeholder": "Enter variants separated by comma"
+   },
+   {
+    "label": "Name",
+    "name": "c_name",
+    "id": "c_name",
+    "type": "text"
+   },
+   {
+    "label": "Custom Fields",
+    "name": "cf",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "Custom Fields ( For All Products )",
+    "name": "cf",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product details for invoice",
+    "name": "product_details",
+    "id": "details",
+    "type": "textarea"
+   },
+   {
+    "label": "Product details for invoice",
+    "name": "details",
+    "id": "details",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_product",
+    "type": "submit"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "awarehouse",
+    "type": "select",
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Name",
+    "id": "aname",
+    "type": "text"
+   },
+   {
+    "label": "Code",
+    "id": "abarcode",
+    "type": "text"
+   },
+   {
+    "label": "Quantity",
+    "id": "aquantity",
+    "type": "text"
+   },
+   {
+    "label": "Price Addition",
+    "id": "aprice",
+    "type": "text"
+   },
+   {
+    "label": "Cost",
+    "id": "ps_cost",
+    "type": "number",
+    "placeholder": "Cost",
+    "min": "0",
+    "step": "any"
+   },
+   {
+    "label": "Barcode",
+    "id": "ps_part_no",
+    "type": "text",
+    "placeholder": "Barcode"
+   }
+  ],
+  "hidden_inputs": [
+   "is_tax_exempt",
+   "wh_1",
+   "wh_2",
+   "min_price_percent",
+   "max_price_percent"
+  ],
+  "forms": [
+   {
+    "action": "/products/edit/{id}",
+    "method": "post",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Supplier",
+     "Cost",
+     "Barcode",
+     "Link source",
+     "Actions"
+    ],
+    "id": "product_suppliers_table"
+   },
+   {
+    "columns": [
+     "Addition name",
+     "Addition English Name",
+     "Price",
+     "Highest quantity allowed",
+     ""
+    ],
+    "id": "additionsTable"
+   },
+   {
+    "columns": [
+     "Unit",
+     "Cost",
+     "Price(retail)",
+     "Min Price",
+     "Max Price",
+     "Product Code",
+     ""
+    ],
+    "id": "unitsTable"
+   },
+   {
+    "columns": [
+     "Product (Code - Name)",
+     "Unit",
+     "Quantity",
+     "Cost",
+     "totals",
+     ""
+    ],
+    "id": "prTable"
+   },
+   {
+    "columns": [
+     "Product (Code - Name)",
+     "Unit",
+     "Quantity",
+     "Unit Price",
+     "totals",
+     ""
+    ],
+    "id": "prTable"
+   },
+   {
+    "columns": [
+     "Code",
+     "Name",
+     "Warehouse",
+     "Quantity",
+     "Price Addition",
+     ""
+    ],
+    "id": "attrTable"
+   },
+   {
+    "columns": [
+     "Barcode Categories",
+     "Barcode"
+    ],
+    "id": "unitsTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add Supplier",
+    "type": "button",
+    "id": "add_product_supplier_btn"
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_units_categories",
+    "modal": true
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_unit",
+    "modal": true
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_tax_rate",
+    "modal": true
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_category",
+    "modal": true
+   },
+   {
+    "label": "",
+    "href": "/system_settings/add_category",
+    "modal": true,
+    "id": "sub_cate_href"
+   },
+   {
+    "label": "",
+    "href": "/products/add_brand",
+    "modal": true
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "id": "submit_custom_field"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   },
+   {
+    "label": "Add Custom Field",
+    "href": "/products/add_custom_fields"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   },
+   {
+    "label": "Cancel",
+    "href": "/products"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editBarcodes"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "updateAttr"
+   },
+   {
+    "label": "Cancel",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "save_product_supplier_btn"
+   }
+  ],
+  "links": [
+   {
+    "href": "/products/add_custom_fields"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/get_categories_by_warehouse",
+   "products/save_custom_field_label",
+   "products/delete_custom_field",
+   "products/refresh_custom_fields",
+   "products/list_units",
+   "products/delete_option",
+   "products/suggestions_refresh",
+   "products/suggestions",
+   "products/save_product_supplier",
+   "products/delete_product_supplier",
+   "suppliers/supplier_suggestions",
+   "products/set_product_supplier_auto",
+   "system_settings/add_category",
+   "system_settings/add_unit",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "customModal",
+    "title": "Add Custom Field"
+   },
+   {
+    "id": "prModal",
+    "title": "Multiple Barcodes"
+   },
+   {
+    "id": "aModal",
+    "title": "Add product manually"
+   },
+   {
+    "id": "productSupplierModal",
+    "title": "Link a supplier to the product"
+   }
+  ],
+  "info_texts": [
+   "You can scan your barcode and select the correct symbology below"
+  ]
+ }
+}

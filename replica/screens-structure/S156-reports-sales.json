@@ -1,0 +1,377 @@
+{
+ "id": "S156",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Sales Report"
+ ],
+ "screen": "Sales Report",
+ "screen_ar": "تقرير المبيعات",
+ "path": "/reports/sales",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/sales",
+  "page_titles": [
+   "Sales Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouses",
+    "id": "warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "payment_id",
+    "id": "payment_id",
+    "type": "select",
+    "multiple": true,
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "id": "date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "customer name",
+    "id": "customer_name",
+    "type": "text",
+    "placeholder": "customer name",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "branch",
+    "type": "text",
+    "placeholder": "Branch",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier Name",
+    "id": "supplier_name",
+    "type": "text",
+    "placeholder": "Supplier Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Cashier",
+    "id": "biller",
+    "type": "text",
+    "placeholder": "Cashier",
+    "in_table_header": true
+   },
+   {
+    "label": "Representative",
+    "id": "representative",
+    "type": "text",
+    "placeholder": "Representative",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center",
+    "id": "cost_center",
+    "type": "text",
+    "placeholder": "Cost Center",
+    "in_table_header": true
+   },
+   {
+    "label": "Products",
+    "id": "products",
+    "type": "text",
+    "placeholder": "Products",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantities",
+    "id": "quantities",
+    "type": "text",
+    "placeholder": "Quantities",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "id": "total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Discount",
+    "id": "discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "id": "tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "delivery fee",
+    "id": "delivery_fee",
+    "type": "text",
+    "placeholder": "delivery fee",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "id": "amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost",
+    "id": "cost",
+    "type": "text",
+    "placeholder": "Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Profit",
+    "id": "profit",
+    "type": "text",
+    "placeholder": "Profit",
+    "in_table_header": true
+   },
+   {
+    "label": "Percent",
+    "id": "percent",
+    "type": "text",
+    "placeholder": "Percent",
+    "in_table_header": true
+   },
+   {
+    "label": "Paid",
+    "id": "paid",
+    "type": "text",
+    "placeholder": "Paid",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "id": "balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Method",
+    "id": "payment_method",
+    "type": "text",
+    "placeholder": "Payment Method",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Pending",
+     "Credit",
+     "Partial",
+     "Paid"
+    ]
+   },
+   {
+    "label": "Sale status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Sale status",
+     "Completed",
+     "Pending",
+     "Returned",
+     "Credit Note",
+     "Debit Note",
+     "Tax Credit Note",
+     "Tax Debit Note"
+    ]
+   },
+   {
+    "label": "Note",
+    "id": "note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "text",
+    "placeholder": "Created by",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "customer name",
+     "Branch",
+     "Supplier Name",
+     "Cashier",
+     "Representative",
+     "Cost Center",
+     "Products",
+     "Quantities",
+     "Total",
+     "Discount",
+     "Tax",
+     "Tax Exemption",
+     "delivery fee",
+     "Amount",
+     "Cost",
+     "Profit",
+     "Percent",
+     "Paid",
+     "Balance",
+     "Payment Method",
+     "Payment Status",
+     "Sale status",
+     "Note",
+     "Created by"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "customer_name",
+     "branch",
+     "supplier_name",
+     "biller",
+     "representative",
+     "cost_center",
+     "products",
+     "quantities",
+     "total",
+     "discount",
+     "tax",
+     "tax_exemption",
+     "delivery_fee",
+     "amount",
+     "cost",
+     "profit",
+     "percent",
+     "paid",
+     "balance",
+     "payment_method",
+     "payment_status",
+     "sale_status",
+     "note",
+     "created_by"
+    ],
+    "smart_table": {
+     "data_url": "/reports/sales",
+     "row_link": "sales/modal_view",
+     "name": "reports_sales",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date",
+      "hours",
+      "time_from",
+      "time_to"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/sales_representative",
+   "ajax/get_cost_centers",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/sales"
+  ]
+ },
+ "other_add_links": []
+}

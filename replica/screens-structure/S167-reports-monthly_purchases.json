@@ -1,0 +1,190 @@
+{
+ "id": "S167",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Monthly Purchases"
+ ],
+ "screen": "Monthly Purchases",
+ "screen_ar": "المشتريات الشهرية",
+ "path": "/reports/monthly_purchases",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/monthly_purchases",
+  "page_titles": [
+   "Monthly Purchases (All Warehouses)"
+  ],
+  "sections": [
+   "Monthly Purchases (All Warehouses)"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "<<",
+     "#",
+     ">>"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/monthly_purchases/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[warehouse record]",
+    "href": "/reports/monthly_purchases/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[record] #",
+    "href": "/reports/monthly_purchases/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "",
+    "href": "/reports/monthly_xls/purchases/{id}/"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "January",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "February",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "March",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "April",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "May",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "June",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "July",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "August",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "September",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "October",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "November",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "December",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/reports/monthly_xls/purchases/{id}/"
+   },
+   {
+    "label": "<<",
+    "href": "/reports/monthly_purchases/{id}/{id}"
+   },
+   {
+    "label": ">>",
+    "href": "/reports/monthly_purchases/{id}/{id}"
+   },
+   {
+    "label": "January",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "February",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "March",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "April",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "May",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "June",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "July",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "August",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "September",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "October",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "November",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   },
+   {
+    "label": "December",
+    "href": "/reports/monthly_purchases_detaiils/{id}/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/daily_purchases",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/monthly_purchases"
+  ]
+ },
+ "other_add_links": []
+}

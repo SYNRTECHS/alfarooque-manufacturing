@@ -1,0 +1,346 @@
+{
+ "id": "S102",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Units"
+ ],
+ "screen": "Units",
+ "screen_ar": "الوحدات",
+ "path": "/system_settings/units",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/units",
+  "page_titles": [
+   "Units"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit Code",
+    "type": "text",
+    "placeholder": "Unit Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit Name",
+    "type": "text",
+    "placeholder": "Unit Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Base Unit",
+    "type": "text",
+    "placeholder": "Base Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Operator",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Operator",
+     "-",
+     "+",
+     "/",
+     "*"
+    ]
+   },
+   {
+    "label": "Operation Value",
+    "type": "text",
+    "placeholder": "Operation Value",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/unit_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Unit Code",
+     "Unit Name",
+     "Base Unit",
+     "Operator",
+     "Operation Value",
+     "Actions"
+    ],
+    "column_keys": [
+     "unit_code",
+     "unit_name",
+     "base_unit",
+     "operator",
+     "operation_value",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getUnits",
+     "row_link": "",
+     "name": "system_settings_units",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add Unit",
+    "href": "/system_settings/add_unit",
+    "modal": true
+   },
+   {
+    "label": "Import Units",
+    "href": "/system_settings/import_units",
+    "modal": true
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_unit"
+   },
+   {
+    "label": "",
+    "href": "/system_settings/import_units"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/units"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_unit",
+  "http_status": 200,
+  "final_path": "/system_settings/add_unit",
+  "page_titles": [
+   "Add Unit"
+  ],
+  "sections": [
+   "Add Unit"
+  ],
+  "fields": [
+   {
+    "label": "Unit Code",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Unit Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Base Unit",
+    "name": "base_unit",
+    "id": "base_unit",
+    "type": "select",
+    "options": [
+     "Select Unit",
+     "حبة (#)",
+     "جرام (#)",
+     "متر (#)",
+     "جالون (#)",
+     "برميل (#)",
+     "طقم (#)",
+     "جوز (#)",
+     "كرتونه (#)",
+     "باكت (#)",
+     "علبة (#)",
+     "حبة (#)",
+     "كيس (#)"
+    ]
+   },
+   {
+    "label": "Operator",
+    "name": "operator",
+    "id": "operator",
+    "type": "select",
+    "options": [
+     "Multiply (*)",
+     "Divide (/)",
+     "Plus (+)",
+     "Minus (-)"
+    ]
+   },
+   {
+    "label": "Operation Value",
+    "name": "operation_value",
+    "id": "operation_value",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "add_unit",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_unit",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Unit",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "system_settings/add_unit"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_unit/{id}"
+  }
+ ],
+ "detail_note": "no view/detail link in first row",
+ "edit_form": {
+  "path": "/system_settings/edit_unit/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_unit/{id}",
+  "page_titles": [
+   "Edit Unit"
+  ],
+  "sections": [
+   "Edit Unit"
+  ],
+  "fields": [
+   {
+    "label": "Unit Code",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Unit Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Base Unit",
+    "name": "base_unit",
+    "id": "base_unit",
+    "type": "select",
+    "options": [
+     "Select Unit",
+     "حبة (#)",
+     "جرام (#)",
+     "متر (#)",
+     "جالون (#)",
+     "برميل (#)",
+     "طقم (#)",
+     "جوز (#)",
+     "كرتونه (#)",
+     "باكت (#)",
+     "علبة (#)",
+     "حبة (#)",
+     "كيس (#)"
+    ]
+   },
+   {
+    "label": "Operator",
+    "name": "operator",
+    "id": "operator",
+    "type": "select",
+    "options": [
+     "Multiply (*)",
+     "Divide (/)",
+     "Plus (+)",
+     "Minus (-)"
+    ]
+   },
+   {
+    "label": "Operation Value",
+    "name": "operation_value",
+    "id": "operation_value",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "edit_unit",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_unit/{id}",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Unit",
+    "type": "submit"
+   }
+  ]
+ }
+}

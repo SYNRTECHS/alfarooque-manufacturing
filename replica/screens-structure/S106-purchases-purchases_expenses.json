@@ -1,0 +1,130 @@
+{
+ "id": "S106",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Purchases expenses"
+ ],
+ "screen": "Purchases expenses",
+ "screen_ar": "مصروفات المشتريات",
+ "path": "/purchases/purchases_expenses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/purchases_expenses",
+  "page_titles": [
+   "Purchases expenses"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchase No.",
+    "type": "text",
+    "placeholder": "Purchase No.",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name_select",
+    "type": "text",
+    "in_table_header": true,
+    "title": "Product Name"
+   },
+   {
+    "label": "Expense item",
+    "id": "expense_item_select",
+    "type": "text",
+    "in_table_header": true,
+    "title": "Expense item"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Purchase No.",
+     "Product Code",
+     "Product Name",
+     "Expense item",
+     "Total",
+     "bond id"
+    ],
+    "column_keys": [
+     "id",
+     "purchase_id",
+     "product_code",
+     "product_name",
+     "expense_item",
+     "total",
+     "bond_id"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/getpurchases_expenses",
+     "row_link": "/purchases/modal_view",
+     "name": "purchases_purchases_expenses",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/expense_items",
+   "ajax/products",
+   "accounting/view_bond",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/purchases_expenses"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

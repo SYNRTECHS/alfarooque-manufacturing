@@ -1,0 +1,152 @@
+{
+ "id": "S147",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Adjustments Report"
+ ],
+ "screen": "Adjustments Report",
+ "screen_ar": "تقرير تسوية المخزون",
+ "path": "/reports/adjustments",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/adjustments",
+  "page_titles": [
+   "Adjustments"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "id": "created-by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created-by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference Number",
+     "Warehouse",
+     "Product Code",
+     "Product Name",
+     "Quantity",
+     "Unit",
+     "Note",
+     "Created by"
+    ],
+    "column_keys": [
+     "id",
+     "s_date",
+     "reference_no",
+     "warehouse",
+     "product_code",
+     "product_name",
+     "quantity",
+     "unit",
+     "note",
+     "created_by"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getAdjustmentReport/",
+     "row_link": "products/view_adjustment",
+     "name": "reports_report_adjustment",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/adjustments"
+  ]
+ },
+ "other_add_links": []
+}

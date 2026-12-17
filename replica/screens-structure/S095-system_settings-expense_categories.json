@@ -1,0 +1,298 @@
+{
+ "id": "S095",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Expense Categories"
+ ],
+ "screen": "Expense Categories",
+ "screen_ar": "فئات المصروفات",
+ "path": "/system_settings/expense_categories",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/expense_categories",
+  "page_titles": [
+   "Expense Categories"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Category Code",
+    "type": "text",
+    "placeholder": "Category Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Category Name",
+    "type": "text",
+    "placeholder": "Category Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "All",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "submit",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/expense_category_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Category Code",
+     "Category Name",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "category_code",
+     "category_name",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getExpenseCategories",
+     "row_link": "/system_settings/edit_expense_category",
+     "name": "system_settings_expense_categories",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "/system_settings/add_expense_category",
+    "modal": true
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Import Expense Categories",
+    "href": "/system_settings/import_expense_categories",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "submit",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_expense_category"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/expense_categories"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_expense_category",
+  "http_status": 200,
+  "final_path": "/system_settings/add_expense_category",
+  "page_titles": [
+   "Add Expense Category"
+  ],
+  "sections": [
+   "Add Expense Category"
+  ],
+  "fields": [
+   {
+    "label": "Category Code",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Category Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Account",
+    "name": "account",
+    "id": "account",
+    "type": "text"
+   },
+   {
+    "label": "User",
+    "name": "users[]",
+    "id": "category_users",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: users",
+    "option_count": 12
+   },
+   {
+    "label": "Status",
+    "name": "active",
+    "id": "active",
+    "type": "select",
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "add_expense_category",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_expense_category",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Expense Category",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_account"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_expense_category/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/system_settings/edit_expense_category/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_expense_category/{id}",
+  "page_titles": [
+   "Edit Expense Category"
+  ],
+  "sections": [
+   "Edit Expense Category"
+  ],
+  "fields": [
+   {
+    "label": "Category Code",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Category Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Account",
+    "name": "account",
+    "id": "account",
+    "type": "text"
+   },
+   {
+    "label": "User",
+    "name": "users[]",
+    "id": "category_users",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: users",
+    "option_count": 12
+   },
+   {
+    "label": "Status",
+    "name": "active",
+    "id": "active",
+    "type": "select",
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "edit_expense_category",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "id"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_expense_category/{id}",
+    "method": "post",
+    "id": {},
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Expense Category",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_account"
+  ]
+ }
+}

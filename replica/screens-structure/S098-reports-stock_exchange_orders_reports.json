@@ -1,0 +1,227 @@
+{
+ "id": "S098",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Stock Exchange Orders Report"
+ ],
+ "screen": "Stock Exchange Orders Report",
+ "screen_ar": "تقرير أوامر الصرف المخزنية",
+ "path": "/reports/stock_exchange_orders_reports",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/stock_exchange_orders_reports",
+  "page_titles": [
+   "Stock Exchange Orders Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Product No.",
+    "id": "product_id",
+    "type": "text",
+    "placeholder": "Product No.",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Category",
+    "option_count": 16
+   },
+   {
+    "label": "Date",
+    "id": "date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "branch",
+    "type": "text",
+    "placeholder": "Branch",
+    "in_table_header": true
+   },
+   {
+    "label": "Recipient",
+    "id": "recipient",
+    "type": "text",
+    "placeholder": "Recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Cost Center",
+    "option_count": 217
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "text",
+    "placeholder": "Created by",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Net Unit Cost",
+    "id": "net_unit_cost",
+    "type": "text",
+    "placeholder": "Net Unit Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit Cost",
+    "id": "unit_cost",
+    "type": "text",
+    "placeholder": "Unit Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "id": "total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "id": "note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Product No.",
+     "Product Name",
+     "Category",
+     "Date",
+     "Reference Number",
+     "Unit",
+     "Branch",
+     "Recipient",
+     "Cost Center",
+     "Created by",
+     "Quantity",
+     "Net Unit Cost",
+     "Unit Cost",
+     "Total",
+     "Note"
+    ],
+    "column_keys": [
+     "product_id",
+     "product_name",
+     "category",
+     "date",
+     "reference_no",
+     "unit",
+     "branch",
+     "recipient",
+     "cost_center",
+     "created_by",
+     "quantity",
+     "net_unit_cost",
+     "unit_cost",
+     "total",
+     "note"
+    ],
+    "smart_table": {
+     "data_url": "/reports/stock_exchange_orders_reports",
+     "row_link": "products/modal_stock_exchange_order",
+     "name": "reports_stock_exchange_orders_reports",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/stock_exchange_orders_reports"
+  ]
+ },
+ "other_add_links": []
+}

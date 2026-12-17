@@ -1,0 +1,2047 @@
+{
+ "id": "S016",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "System Settings"
+ ],
+ "screen": "System Settings",
+ "screen_ar": "إعدادات النظام",
+ "path": "/system_settings/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/index",
+  "page_titles": [
+   "System Settings"
+  ],
+  "tabs": [
+   {
+    "label": "General",
+    "target": "#home"
+   },
+   {
+    "label": "Default Items",
+    "target": "#menu7"
+   },
+   {
+    "label": "Sales Settings",
+    "target": "#sales"
+   },
+   {
+    "label": "Purchase Settings",
+    "target": "#purchases"
+   },
+   {
+    "label": "Delivery Settings",
+    "target": "#delivery_tax"
+   },
+   {
+    "label": "Products",
+    "target": "#menu1"
+   },
+   {
+    "label": "Product Operations",
+    "target": "#menu2"
+   },
+   {
+    "label": "Display settings",
+    "target": "#menu8"
+   },
+   {
+    "label": "Reference Numbers",
+    "target": "#menu3"
+   },
+   {
+    "label": "Money and Number Format",
+    "target": "#menu4"
+   },
+   {
+    "label": "Location Tracking Settings",
+    "target": "#menu5"
+   },
+   {
+    "label": "Linking with ZATCA",
+    "target": "/system_settings/zatca_settings"
+   }
+  ],
+  "sections": [
+   "System Settings",
+   "Delivery fees tax (Sales)",
+   "Shipping fees tax (Purchases)",
+   "Stock Count"
+  ],
+  "fields": [
+   {
+    "label": "Site Name",
+    "name": "site_name",
+    "id": "site_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Tax Number",
+    "name": "tax_number",
+    "id": "tax_number",
+    "type": "text"
+   },
+   {
+    "label": "Email",
+    "name": "email",
+    "id": "email",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Tax",
+    "name": "tax_type",
+    "id": "tax_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Product Tax",
+     "Order Tax",
+     "Both Together"
+    ]
+   },
+   {
+    "label": "Product Tax",
+    "name": "tax_rate",
+    "id": "tax_rate",
+    "type": "select",
+    "required": true,
+    "options_source": "records: tax_rate",
+    "option_count": 4
+   },
+   {
+    "label": "Order Tax",
+    "name": "tax_rate2",
+    "id": "tax_rate2",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Excise Tax",
+    "name": "enable_excise_tax",
+    "id": "enable_excise_tax",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Deduct the included VAT when a tax-inclusive item is set to #%",
+    "name": "carve_inclusive_zero_tax",
+    "id": "carve_inclusive_zero_tax",
+    "type": "select",
+    "required": true,
+    "title": "When a tax-inclusive item is switched to a #% rate its price still contains the standard VAT. Enable this to deduct that",
+    "options_source": "records: carve_inclusive_zero_tax",
+    "option_count": 2
+   },
+   {
+    "label": "Calculate Excise Tax Before Product Tax",
+    "name": "calc_excise_tax_before_tax",
+    "id": "calc_excise_tax_before_tax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: calc_excise_tax_before_tax",
+    "option_count": 2
+   },
+   {
+    "label": "Accounting Method",
+    "name": "accounting_method",
+    "id": "accounting_method",
+    "type": "select",
+    "required": true,
+    "options_source": "records: accounting_method",
+    "option_count": 3
+   },
+   {
+    "label": "Login Captcha",
+    "name": "captcha",
+    "id": "captcha",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Number of days to disable editing",
+    "name": "disable_editing",
+    "id": "disable_editing",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Cost Center Required When Adding Expenses",
+    "name": "selecting_costcenter_expenses_mandatory",
+    "id": "selecting_costcenter_expenses_mandatory",
+    "type": "select",
+    "required": true,
+    "options_source": "records: selecting_costcenter_expenses_mandatory",
+    "option_count": 2
+   },
+   {
+    "label": "Maintenance Mode",
+    "name": "mmode",
+    "id": "mmode",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Require supplier phone",
+    "name": "require_supplier_phone",
+    "id": "require_supplier_phone",
+    "type": "select",
+    "required": true,
+    "options_source": "records: require_supplier_phone",
+    "option_count": 2
+   },
+   {
+    "label": "Require customer tax number (# digits) on add/edit",
+    "name": "require_customer_vat_no",
+    "id": "require_customer_vat_no",
+    "type": "select",
+    "options_source": "records: require_customer_vat_no",
+    "option_count": 2
+   },
+   {
+    "label": "Share report details with the smart-reports assistant",
+    "name": "ai_reports_share_data",
+    "id": "ai_reports_share_data",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Hide names when sharing smart-report details",
+    "name": "ai_reports_redact_names",
+    "id": "ai_reports_redact_names",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Theme",
+    "name": "theme",
+    "id": "theme",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default",
+     "New"
+    ]
+   },
+   {
+    "label": "Language",
+    "name": "language",
+    "id": "language",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Arabic",
+     "English",
+     "Turkish",
+     "Indonesian"
+    ]
+   },
+   {
+    "label": "Beginning of the Week",
+    "name": "start_day",
+    "id": "start_day",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Saturday",
+     "Sunday",
+     "Monday",
+     "Tuesday",
+     "Wednesday",
+     "Thursday",
+     "Friday"
+    ]
+   },
+   {
+    "label": "RTL Support",
+    "name": "rtl",
+    "id": "rtl",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Rows per page",
+    "name": "rows_per_page",
+    "id": "rows_per_page",
+    "type": "select",
+    "required": true,
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Date Format",
+    "name": "dateformat",
+    "id": "dateformat",
+    "type": "select",
+    "required": true,
+    "options": [
+     "mm-dd-yyyy",
+     "mm/dd/yyyy",
+     "mm.dd.yyyy",
+     "dd-mm-yyyy",
+     "dd/mm/yyyy",
+     "dd.mm.yyyy"
+    ]
+   },
+   {
+    "label": "Timezone",
+    "name": "timezone",
+    "id": "timezone",
+    "type": "select",
+    "required": true,
+    "options_source": "records: timezone",
+    "option_count": 419
+   },
+   {
+    "label": "Calendar",
+    "name": "restrict_calendar",
+    "id": "restrict_calendar",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Private",
+     "Shared"
+    ]
+   },
+   {
+    "label": "PDF Library",
+    "name": "pdf_lib",
+    "id": "pdf_lib",
+    "type": "select",
+    "required": true,
+    "options": [
+     "mPDF",
+     "Dompdf"
+    ]
+   },
+   {
+    "label": "Default Logo",
+    "name": "branch_logo_option",
+    "id": "branch_logo_option",
+    "type": "select",
+    "required": true,
+    "options_source": "records: branch_logo_option",
+    "option_count": 2
+   },
+   {
+    "label": "Default Name",
+    "name": "branch_name_option",
+    "id": "branch_name_option",
+    "type": "select",
+    "required": true,
+    "options_source": "records: branch_name_option",
+    "option_count": 2
+   },
+   {
+    "label": "Default Customer Group",
+    "name": "customer_group",
+    "id": "customer_group",
+    "type": "select",
+    "required": true,
+    "options_source": "records: customer_group",
+    "option_count": 4
+   },
+   {
+    "label": "Default Price Group",
+    "name": "price_group",
+    "id": "price_group",
+    "type": "select",
+    "required": true,
+    "options_source": "records: price_group",
+    "option_count": 1
+   },
+   {
+    "label": "Default Warehouse",
+    "name": "warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Default Cashier",
+    "name": "biller",
+    "id": "biller",
+    "type": "select",
+    "required": true,
+    "options_source": "records: biller",
+    "option_count": 1
+   },
+   {
+    "label": "Default Country",
+    "name": "default_country",
+    "id": "country",
+    "type": "select",
+    "options_source": "records: default_country",
+    "option_count": 232
+   },
+   {
+    "label": "Default State",
+    "name": "default_state",
+    "id": "state",
+    "type": "select",
+    "options": [
+     "المنطقة الشرقية"
+    ]
+   },
+   {
+    "label": "Default City",
+    "name": "default_city",
+    "id": "city",
+    "type": "select",
+    "options_source": "records: default_city",
+    "option_count": 1
+   },
+   {
+    "label": "Default External Purchase Status",
+    "name": "default_external_purchases_status",
+    "id": "default_external_purchases_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Ordered",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Default Transfer Status",
+    "name": "default_transfers_status",
+    "id": "default_transfers_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Completed",
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "Default Brand",
+    "name": "default_brand",
+    "id": "default_brand",
+    "type": "select",
+    "required": true,
+    "options_source": "records: default_brand",
+    "option_count": 2
+   },
+   {
+    "label": "default category",
+    "name": "default_category",
+    "id": "default_category",
+    "type": "select",
+    "required": true,
+    "options_source": "records: default_category",
+    "option_count": 11
+   },
+   {
+    "label": "Default Unit",
+    "name": "default_unit",
+    "id": "default_unit",
+    "type": "select",
+    "required": true,
+    "options": [
+     "حبة",
+     "جرام",
+     "متر",
+     "جالون",
+     "برميل",
+     "طقم",
+     "جوز",
+     "كرتونه",
+     "باكت",
+     "علبة",
+     "حبة",
+     "كيس"
+    ]
+   },
+   {
+    "label": "Default Calling Code",
+    "name": "default_calling_code",
+    "id": "default_calling_code",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Require Sales Representative",
+    "name": "require_sale_representative",
+    "id": "require_sale_representative",
+    "type": "select",
+    "required": true,
+    "options_source": "records: require_sale_representative",
+    "option_count": 2
+   },
+   {
+    "label": "Restrict sales rep to linked user only",
+    "name": "restrict_representative_to_user",
+    "id": "restrict_representative_to_user",
+    "type": "select",
+    "options_source": "records: restrict_representative_to_user",
+    "option_count": 2
+   },
+   {
+    "label": "Days to Disable Invoice Return",
+    "name": "disable_returns",
+    "id": "disable_returns",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Allow returning an invoice of another branch",
+    "name": "return_other_branch",
+    "id": "return_other_branch",
+    "type": "select",
+    "help": "Note: for returns from another branch to work correctly, your items must match by barcode across all branches (the same ",
+    "options_source": "records: return_other_branch",
+    "option_count": 2
+   },
+   {
+    "label": "Distribute discount proportionally in returns",
+    "name": "return_discount_proportional",
+    "id": "return_discount_proportional",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Cost Center Level (Sales+Purchases)",
+    "name": "cost_center_level",
+    "id": "cost_center_level",
+    "type": "select",
+    "required": true,
+    "options_source": "records: cost_center_level",
+    "option_count": 2
+   },
+   {
+    "label": "Require Cost Centers",
+    "name": "require_cost_centers",
+    "id": "require_cost_centers",
+    "type": "select",
+    "required": true,
+    "options_source": "records: require_cost_centers",
+    "option_count": 2
+   },
+   {
+    "label": "Maximum Invoice Print Count",
+    "name": "invoice_max_print_count",
+    "id": "invoice_max_print_count",
+    "type": "number",
+    "placeholder": "Leave empty for unlimited",
+    "min": "0",
+    "step": "1"
+   },
+   {
+    "label": "Choose currency (Sales)",
+    "name": "choose_currency",
+    "id": "choose_currency",
+    "type": "select",
+    "required": true,
+    "options": [
+     "On bill level",
+     "On product level"
+    ]
+   },
+   {
+    "label": "Default sale status",
+    "name": "default_sale_status",
+    "id": "default_sale_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Completed",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Set Deferred Payment Method as Default",
+    "name": "deferred_default_sale",
+    "id": "deferred_default_sale",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Longest sales due date allowed (days)",
+    "name": "sales_max_debt_days",
+    "id": "sales_max_debt_days",
+    "type": "number",
+    "required": true,
+    "placeholder": "From # to # days",
+    "title": "The longest payment term, in days, allowed on a sales invoice. A whole number from # to # Invoices saved before a change",
+    "min": "1",
+    "max": "365",
+    "step": "1"
+   },
+   {
+    "label": "Save tax according to the current system decimals",
+    "name": "tax_by_system_decimals",
+    "id": "tax_by_system_decimals",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Page After Selling",
+    "name": "page_after_selling",
+    "id": "page_after_selling",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Sales",
+     "receipt"
+    ]
+   },
+   {
+    "label": "Owner Exception for Highest and Lowest Price",
+    "name": "owner_exception_for_highest_and_lowest_price",
+    "id": "owner_exception_for_highest_and_lowest_price",
+    "type": "select",
+    "required": true,
+    "options_source": "records: owner_exception_for_highest_and_lowest_p",
+    "option_count": 4
+   },
+   {
+    "label": "New recurring invoices are issued only with the user's approval",
+    "name": "recurring_invoice_alert",
+    "id": "recurring_invoice_alert",
+    "type": "select",
+    "required": true,
+    "title": "Applies to recurring invoices created after this setting is changed. When enabled, their invoices are not issued automat",
+    "help": "Applies to recurring invoices created after this setting is changed. When enabled, their invoices are not issued automat",
+    "options_source": "records: recurring_invoice_alert",
+    "option_count": 2
+   },
+   {
+    "label": "Require complete customer tax data before selling",
+    "name": "enforce_customer_tax_data",
+    "id": "customer_vat",
+    "type": "select",
+    "required": true,
+    "options_source": "records: enforce_customer_tax_data",
+    "option_count": 2
+   },
+   {
+    "label": "Allow Selecting Product Status",
+    "name": "allow_select_item_status",
+    "id": "allow_select_item_status",
+    "type": "select",
+    "required": true,
+    "options_source": "records: allow_select_item_status",
+    "option_count": 2
+   },
+   {
+    "label": "Default Purchase Status",
+    "name": "default_purchases_status",
+    "id": "default_purchases_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Received",
+     "Partial",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Set Deferred Payment Method as Default",
+    "name": "deferred_default_purchase",
+    "id": "deferred_default_purchase",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Save purchase tax according to the current system decimals",
+    "name": "purchase_tax_by_system_decimals",
+    "id": "purchase_tax_by_system_decimals",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Page After Purchasing",
+    "name": "page_after_purchasing",
+    "id": "page_after_purchasing",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Purchases",
+     "receipt"
+    ]
+   },
+   {
+    "label": "Longest purchase due date allowed (days)",
+    "name": "purchases_max_due_days",
+    "id": "purchases_max_due_days",
+    "type": "number",
+    "required": true,
+    "placeholder": "From # to # days",
+    "title": "From # to # days",
+    "min": "1",
+    "max": "365",
+    "step": "1"
+   },
+   {
+    "label": "Setting purchase entry dates",
+    "name": "purchases_date_entrance_allowance",
+    "id": "purchases_date_entrance_allowance",
+    "type": "select",
+    "options": [
+     "Disable",
+     "previous",
+     "Later",
+     "both"
+    ]
+   },
+   {
+    "label": "Previous Days Allowed (Purchases)",
+    "name": "purchases_previous_days_allowed",
+    "id": "purchases_previous_days_allowed",
+    "type": "text"
+   },
+   {
+    "label": "Later Days Allowed (Purchases)",
+    "name": "purchases_later_days_allowed",
+    "id": "purchases_later_days_allowed",
+    "type": "text"
+   },
+   {
+    "label": "Allow a purchase payment dated before the invoice",
+    "name": "allow_purchase_payment_before_invoice_date",
+    "id": "allow_purchase_payment_before_invoice_date",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Allow Purchasing Service Products",
+    "name": "allowing_purchase_service_items",
+    "id": "allowing_purchase_service_items",
+    "type": "select",
+    "required": true,
+    "options_source": "records: allowing_purchase_service_items",
+    "option_count": 2
+   },
+   {
+    "label": "Choose currency (Purchases)",
+    "name": "purchase_currency_selection_level",
+    "id": "purchase_currency_selection_level",
+    "type": "select",
+    "required": true,
+    "options": [
+     "On bill level",
+     "On product level"
+    ]
+   },
+   {
+    "label": "Mandatory fields in purchase invoice",
+    "name": "purchase_mandatory_fields[]",
+    "id": "purchase_mandatory_fields",
+    "type": "select",
+    "multiple": true,
+    "widget": "select2",
+    "options": [
+     "Reference No",
+     "Cost Center",
+     "Payment Terms",
+     "Attach Document",
+     "Note"
+    ]
+   },
+   {
+    "label": "Auto-link supplier to product from purchase invoices",
+    "name": "auto_link_product_supplier",
+    "id": "auto_link_product_supplier",
+    "type": "select",
+    "required": true,
+    "options_source": "records: auto_link_product_supplier",
+    "option_count": 2
+   },
+   {
+    "label": "OCR Invoice Scanning (Purchases)",
+    "name": "ocr_enabled",
+    "id": "ocr_enabled",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Enable",
+     "Disable"
+    ]
+   },
+   {
+    "label": "Show all item units in purchase invoices",
+    "name": "purchase_show_all_units",
+    "id": "purchase_show_all_units",
+    "type": "select",
+    "required": true,
+    "options_source": "records: purchase_show_all_units",
+    "option_count": 2
+   },
+   {
+    "label": "Show all units linked to the base unit in purchase invoices",
+    "name": "purchase_show_base_unit_family",
+    "id": "purchase_show_base_unit_family",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Enable delivery fees tax",
+    "name": "sales_shipping_tax_enabled",
+    "id": "sales_shipping_tax_enabled",
+    "type": "select",
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Delivery tax rate",
+    "name": "sales_shipping_tax_rate_id",
+    "id": "sales_shipping_tax_rate_id",
+    "type": "select",
+    "options": [
+     "Disable",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Delivery tax method",
+    "name": "sales_shipping_tax_method",
+    "id": "sales_shipping_tax_method",
+    "type": "select",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Enable shipping fees tax",
+    "name": "purchases_shipping_tax_enabled",
+    "id": "purchases_shipping_tax_enabled",
+    "type": "select",
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Shipping tax rate",
+    "name": "purchases_shipping_tax_rate_id",
+    "id": "purchases_shipping_tax_rate_id",
+    "type": "select",
+    "options": [
+     "Disable",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Shipping tax method",
+    "name": "purchases_shipping_tax_method",
+    "id": "purchases_shipping_tax_method",
+    "type": "select",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Item search results shown (sales, purchases and quotes)",
+    "name": "item_search_limit",
+    "id": "item_search_limit",
+    "type": "number",
+    "title": "# = show every matching item with no limit. Default # in sales and quotes, # in purchases",
+    "help": "# = show every matching item with no limit. Default # in sales and quotes, # in purchases",
+    "min": "0",
+    "step": "1"
+   },
+   {
+    "label": "Item search fields in sales and POS",
+    "name": "sales_search_fields",
+    "id": "sales_search_fields",
+    "type": "select",
+    "help": "All = the current search over name, code and symbol together. Barcode = exact item code or unit barcode, added straight ",
+    "options_source": "records: sales_search_fields",
+    "option_count": 8
+   },
+   {
+    "label": "Show the search-mode choice beside the sales and POS search box",
+    "name": "sales_search_fields_picker",
+    "id": "sales_search_fields_picker",
+    "type": "select",
+    "options_source": "records: sales_search_fields_picker",
+    "option_count": 2
+   },
+   {
+    "label": "Item search fields in purchases",
+    "name": "purchases_search_fields",
+    "id": "purchases_search_fields",
+    "type": "select",
+    "help": "All = the current search over name, code and symbol together. Barcode = exact item code or unit barcode, added straight ",
+    "options_source": "records: purchases_search_fields",
+    "option_count": 8
+   },
+   {
+    "label": "Show the search-mode choice beside the purchases search box",
+    "name": "purchases_search_fields_picker",
+    "id": "purchases_search_fields_picker",
+    "type": "select",
+    "options_source": "records: purchases_search_fields_picker",
+    "option_count": 2
+   },
+   {
+    "label": "Tax Method",
+    "name": "default_tax_method",
+    "id": "default_tax_method",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Tax Method (Purchases)",
+    "name": "default_tax_method_purchases",
+    "id": "default_tax_method_purchases",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Racks",
+    "name": "racks",
+    "id": "racks",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Product Variants",
+    "name": "attributes",
+    "id": "attributes",
+    "type": "select",
+    "required": true,
+    "options_source": "records: attributes",
+    "option_count": 2
+   },
+   {
+    "label": "Append variant name to product name in stock count file",
+    "name": "append_variant_to_product_name_in_stock_count_file",
+    "id": "append_variant_to_product_name_in_stock_count_file",
+    "type": "select",
+    "required": true,
+    "options_source": "records: append_variant_to_product_name_in_stock_",
+    "option_count": 2
+   },
+   {
+    "label": "Product Expiry",
+    "name": "product_expiry",
+    "id": "product_expiry",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_expiry",
+    "option_count": 2
+   },
+   {
+    "label": "Days Before Product Expiry Alert",
+    "name": "expiration_alert_days",
+    "id": "expiration_alert_days",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Remove expired products from stock",
+    "name": "remove_expired",
+    "id": "remove_expired",
+    "type": "select",
+    "required": true,
+    "options_source": "records: remove_expired",
+    "option_count": 2
+   },
+   {
+    "label": "Image Size (Width : Height) *",
+    "name": "iwidth",
+    "id": "iwidth",
+    "type": "text",
+    "required": true,
+    "placeholder": "image width"
+   },
+   {
+    "label": "Image Size (Width : Height) *",
+    "name": "iheight",
+    "id": "iheight",
+    "type": "text",
+    "required": true,
+    "placeholder": "image height"
+   },
+   {
+    "label": "Thumbnail Size (Width : Height) *",
+    "name": "twidth",
+    "id": "twidth",
+    "type": "text",
+    "required": true,
+    "placeholder": "thumbnail width"
+   },
+   {
+    "label": "Thumbnail Size (Width : Height) *",
+    "name": "theight",
+    "id": "theight",
+    "type": "text",
+    "required": true,
+    "placeholder": "thumbnail height"
+   },
+   {
+    "label": "Watermark",
+    "name": "watermark",
+    "id": "watermark",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Display warehouse products",
+    "name": "display_all_products",
+    "id": "display_all_products",
+    "type": "select",
+    "required": true,
+    "options_source": "records: display_all_products",
+    "option_count": 2
+   },
+   {
+    "label": "Barcode separator",
+    "name": "barcode_separator",
+    "id": "barcode_separator",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Minus (-)",
+     "Dot ( . )",
+     "Tilde ( ~ )",
+     "Underscore ( _ )"
+    ]
+   },
+   {
+    "label": "Generated product code pattern (random button)",
+    "name": "product_barcode_chars",
+    "id": "product_barcode_chars",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_barcode_chars",
+    "option_count": 3
+   },
+   {
+    "label": "Generated product code pattern (random button)",
+    "name": "product_barcode_length",
+    "id": "product_barcode_length",
+    "type": "number",
+    "required": true,
+    "placeholder": "Barcode length",
+    "title": "Barcode length",
+    "min": "6",
+    "max": "50"
+   },
+   {
+    "label": "Generated barcode pattern (pricing in other units)",
+    "name": "unit_price_barcode_chars",
+    "id": "unit_price_barcode_chars",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Derived from product code (code-u#unit)",
+     "Digits only",
+     "Letters only",
+     "Digits and letters"
+    ]
+   },
+   {
+    "label": "Generated barcode pattern (pricing in other units)",
+    "name": "unit_price_barcode_length",
+    "id": "unit_price_barcode_length",
+    "type": "number",
+    "required": true,
+    "placeholder": "Barcode length",
+    "title": "Barcode length",
+    "min": "6",
+    "max": "50"
+   },
+   {
+    "label": "Barcode Renderer",
+    "name": "barcode_renderer",
+    "id": "barcode_renderer",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Image"
+    ]
+   },
+   {
+    "label": "Update cost with purchase",
+    "name": "update_cost",
+    "id": "update_cost",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Effect of stock exchange orders on average cost",
+    "name": "stock_exchange_orders_average_cost",
+    "id": "stock_exchange_orders_average_cost",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Effect of stock supply orders on average cost",
+    "name": "stock_supply_orders_average_cost",
+    "id": "stock_supply_orders_average_cost",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Value stock exchange/supply order journals at average cost",
+    "name": "stock_orders_journal_avg_cost",
+    "id": "stock_orders_journal_avg_cost",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Stock exchange/supply order cost is entered net, without tax (also for tax-inclusive items)",
+    "name": "stock_orders_cost_excludes_tax",
+    "id": "stock_orders_cost_excludes_tax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: stock_orders_cost_excludes_tax",
+    "option_count": 2
+   },
+   {
+    "label": "Effect of Discount on Average Cost in Purchases",
+    "name": "avg_costing_after_discount",
+    "id": "avg_costing_after_discount",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Post purchase discounts to the inventory (or purchases) account instead of discount received",
+    "name": "purchase_discount_to_cost_account",
+    "id": "purchase_discount_to_cost_account",
+    "type": "select",
+    "required": true,
+    "options_source": "records: purchase_discount_to_cost_account",
+    "option_count": 2
+   },
+   {
+    "label": "expense distribution method",
+    "name": "expense_distribution_method",
+    "id": "expense_distribution_method",
+    "type": "select",
+    "required": true,
+    "options": [
+     "by cost",
+     "by quantity",
+     "Manual"
+    ]
+   },
+   {
+    "label": "Price as a percentage of the cost",
+    "name": "_price_percent",
+    "id": "_price_percent",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Percentage of Product Price Compared to Cost",
+    "name": "price_percent",
+    "id": "price_percent",
+    "type": "text",
+    "required": true,
+    "placeholder": "#"
+   },
+   {
+    "label": "Average Cost by Branch",
+    "name": "avg_costing_by_branches",
+    "id": "avg_costing_by_branches",
+    "type": "select",
+    "required": true,
+    "options_source": "records: avg_costing_by_branches",
+    "option_count": 2
+   },
+   {
+    "label": "Decimals of Product Average Cost",
+    "name": "cost_decimals",
+    "id": "cost_decimals",
+    "type": "select",
+    "required": true,
+    "options_source": "records: cost_decimals",
+    "option_count": 2
+   },
+   {
+    "label": "Cost center level for supply orders",
+    "name": "cost_center_purchase_level",
+    "id": "cost_center_purchase_level",
+    "type": "select",
+    "required": true,
+    "options_source": "records: cost_center_purchase_level",
+    "option_count": 2
+   },
+   {
+    "label": "Cost center level for issue orders",
+    "name": "cost_center_expense_level",
+    "id": "cost_center_expense_level",
+    "type": "select",
+    "required": true,
+    "options_source": "records: cost_center_expense_level",
+    "option_count": 2
+   },
+   {
+    "label": "Items order (Affects all pages that have a basket)",
+    "name": "products_sort",
+    "id": "products_sort",
+    "type": "select",
+    "required": true,
+    "options_source": "records: products_sort",
+    "option_count": 2
+   },
+   {
+    "label": "Allow selling zero quantities",
+    "name": "restrict_sale",
+    "id": "overselling",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Allowed warehouses to oversell",
+    "name": "overselling_warehouses[]",
+    "id": "overselling_warehouses",
+    "type": "select",
+    "required": true,
+    "multiple": true,
+    "widget": "select2",
+    "options_source": "records: overselling_warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Disallow Selling Below Cost",
+    "name": "disallow_selling_below_cost",
+    "id": "disallow_selling_below_cost",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Show the cost column in the quotation cart",
+    "name": "show_cost_column_in_quotes",
+    "id": "show_cost_column_in_quotes",
+    "type": "select",
+    "help": "Shown only on the add and edit quotation screens, to users allowed to see costs. Never printed.",
+    "options_source": "records: show_cost_column_in_quotes",
+    "option_count": 2
+   },
+   {
+    "label": "Product Level Discount",
+    "name": "product_discount",
+    "id": "product_discount",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_discount",
+    "option_count": 2
+   },
+   {
+    "label": "Distribute Invoice Discount on Products",
+    "name": "discount_distribution",
+    "id": "discount_distribution",
+    "type": "select",
+    "required": true,
+    "options_source": "records: discount_distribution",
+    "option_count": 2
+   },
+   {
+    "label": "Product Serial",
+    "name": "product_serial",
+    "id": "product_serial",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_serial",
+    "option_count": 2
+   },
+   {
+    "label": "Auto Detect Barcode",
+    "name": "detect_barcode",
+    "id": "detect_barcode",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Products count to fix barcode input",
+    "name": "bc_fix",
+    "id": "bc_fix",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Default Order Page Focus",
+    "name": "set_focus",
+    "id": "set_focus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Add item input",
+     "Quantity input for last order item"
+    ]
+   },
+   {
+    "label": "Cart Item Addition Method",
+    "name": "item_addition",
+    "id": "item_addition",
+    "type": "select",
+    "required": true,
+    "options_source": "records: item_addition",
+    "option_count": 2
+   },
+   {
+    "label": "Price the base unit from the product price",
+    "name": "base_unit_uses_product_price",
+    "id": "base_unit_uses_product_price",
+    "type": "select",
+    "required": true,
+    "title": "Scanning the item's own barcode bills the sale price on the product card, even when the item also has a \"pricing by othe",
+    "options_source": "records: base_unit_uses_product_price",
+    "option_count": 2
+   },
+   {
+    "label": "Cart Item Addition Method (Purchases)",
+    "name": "item_addition_purchases",
+    "id": "item_addition_purchases",
+    "type": "select",
+    "required": true,
+    "options_source": "records: item_addition_purchases",
+    "option_count": 2
+   },
+   {
+    "label": "Cart Item Addition Method (Stock Supply/Exchange Orders)",
+    "name": "item_addition_stock_orders",
+    "id": "item_addition_stock_orders",
+    "type": "select",
+    "required": true,
+    "options_source": "records: item_addition_stock_orders",
+    "option_count": 2
+   },
+   {
+    "label": "Price by Total (Add Sale | Add Purchase)",
+    "name": "price_by_total",
+    "id": "price_by_total",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Invoice View",
+    "name": "invoice_view",
+    "id": "invoice_view",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Tax Invoice",
+     "Standard"
+    ]
+   },
+   {
+    "label": "Default State",
+    "name": "state",
+    "id": "state",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Andaman & Nicobar",
+     "Andhra Pradesh",
+     "Arunachal Pradesh",
+     "Assam",
+     "Bihar",
+     "Chandigarh",
+     "Chhattisgarh",
+     "Dadra and Nagar Haveli",
+     "Daman & Diu",
+     "Delhi",
+     "Goa",
+     "Gujarat",
+     "Haryana",
+     "Himachal Pradesh",
+     "Jammu & Kashmir",
+     "Jharkhand",
+     "Karnataka",
+     "Kerala",
+     "Lakshadweep",
+     "Madhya Pradesh",
+     "Maharashtra",
+     "Manipur",
+     "Meghalaya",
+     "Mizoram",
+     "Nagaland",
+     "Odisha",
+     "Puducherry",
+     "Punjab",
+     "Rajasthan",
+     "Sikkim",
+     "Tamil Nadu",
+     "Tripura",
+     "Uttarakhand",
+     "Uttar Pradesh",
+     "West Bengal"
+    ]
+   },
+   {
+    "label": "Do not allow changing the product's branch (If the product has operations)",
+    "name": "not_allow_changing_product_branch",
+    "id": "not_allow_changing_product_branch",
+    "type": "select",
+    "required": true,
+    "options_source": "records: not_allow_changing_product_branch",
+    "option_count": 2
+   },
+   {
+    "label": "Stock adjustment type default",
+    "name": "default_type_adjustments",
+    "id": "default_type_adjustments",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Add",
+     "Subtraction"
+    ]
+   },
+   {
+    "label": "Update combo products when updating a raw product",
+    "name": "update_combo_when_update_product",
+    "id": "update_combo_when_update_product",
+    "type": "select",
+    "required": true,
+    "options_source": "records: update_combo_when_update_product",
+    "option_count": 2
+   },
+   {
+    "label": "Update manufactured products when updating a raw product",
+    "name": "update_industrial_when_update_product",
+    "id": "update_industrial_when_update_product",
+    "type": "select",
+    "required": true,
+    "options_source": "records: update_industrial_when_update_product",
+    "option_count": 2
+   },
+   {
+    "label": "Allow saving a combo item that costs more than its sale price (after confirmation)",
+    "name": "allow_combo_cost_above_price",
+    "id": "allow_combo_cost_above_price",
+    "type": "select",
+    "options_source": "records: allow_combo_cost_above_price",
+    "option_count": 2
+   },
+   {
+    "label": "Combo Products Cost",
+    "name": "combo_industrial_cost",
+    "id": "combo_industrial_cost",
+    "type": "select",
+    "required": true,
+    "options_source": "records: combo_industrial_cost",
+    "option_count": 2
+   },
+   {
+    "label": "Stock Count for Product Components",
+    "name": "product_components_count",
+    "id": "product_components_count",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_components_count",
+    "option_count": 2
+   },
+   {
+    "label": "Reference Format",
+    "name": "reference_format",
+    "id": "reference_format",
+    "type": "select",
+    "required": true,
+    "options": [
+     "YEAR/Sequence Number (SL/#)",
+     "YEAR/MONTH/Sequence Number (SL/#)",
+     "Sequence Number",
+     "Random Number"
+    ]
+   },
+   {
+    "label": "Reference Number Digits",
+    "name": "reference_number_digits",
+    "id": "reference_number_digits",
+    "type": "select",
+    "required": true,
+    "options_source": "records: reference_number_digits",
+    "option_count": 12
+   },
+   {
+    "label": "Allow Duplicate Reference Number",
+    "name": "duplicate_reference_number",
+    "id": "duplicate_reference_number",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Allow duplicate reference numbers in purchases",
+    "name": "duplicate_reference_number_purchases",
+    "id": "duplicate_reference_number_purchases",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Reference sequence for purchase returns without an invoice",
+    "name": "purchase_return_reference_follows_purchases",
+    "id": "purchase_return_reference_follows_purchases",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Continue the purchases sequence",
+     "Separate purchase-returns sequence"
+    ]
+   },
+   {
+    "label": "Reference number for a sale return created from an invoice",
+    "name": "sale_return_reference_from_invoice",
+    "id": "sale_return_reference_from_invoice",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Separate sale-returns sequence (returns prefix)",
+     "The same reference as the original invoice"
+    ]
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_pos",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "pos_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_sales",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "sales_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_insurance_refund",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "insurance_refund_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_quote",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "quote_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_return",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "return_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_payment",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "payment_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_purchase",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "purchase_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_purchase_requisition",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "purchase_requisition_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_purchase_order",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "purchase_order_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_ppayment",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "ppayment_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "transfer_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_expense",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "expense_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_adjustments",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "qa_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_delivery",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "delivery_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_exchange",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "exchange_prefix",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sequence_numbers_supply",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "",
+    "name": "supply_prefix",
+    "type": "text"
+   },
+   {
+    "label": "Decimals",
+    "name": "decimals",
+    "id": "decimals",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "POS Decimals",
+    "name": "decimals_pos",
+    "id": "decimals_pos",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Quantity Decimals",
+    "name": "qty_decimals",
+    "id": "qty_decimals",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Quantity Decimals",
+    "name": "qty_decimals_pos",
+    "id": "qty_decimals",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Sub-unit decimals in amount-to-words",
+    "name": "tafqeet_subunit_decimals",
+    "id": "tafqeet_subunit_decimals",
+    "type": "select",
+    "options": [
+     "default",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Round product prices according to the number of decimals in the system",
+    "name": "decimals_prices",
+    "id": "decimals_prices",
+    "type": "select",
+    "required": true,
+    "options_source": "records: decimals_prices",
+    "option_count": 2
+   },
+   {
+    "label": "Decimals Separator",
+    "name": "decimals_sep",
+    "id": "decimals_sep",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Dot",
+     "Comma"
+    ]
+   },
+   {
+    "label": "Thousands Separator",
+    "name": "thousands_sep",
+    "id": "thousands_sep",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Dot",
+     "Comma",
+     "Space"
+    ]
+   },
+   {
+    "label": "Display Currency Symbol",
+    "name": "display_symbol",
+    "id": "display_symbol",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "Before",
+     "After"
+    ]
+   },
+   {
+    "label": "Currency Symbol",
+    "name": "symbol",
+    "id": "symbol",
+    "type": "text"
+   },
+   {
+    "label": "Login Captcha",
+    "name": "pervent_location",
+    "id": "captcha",
+    "type": "select",
+    "required": true,
+    "options_source": "records: pervent_location",
+    "option_count": 2
+   },
+   {
+    "label": "Customer Award Points",
+    "name": "each_spent",
+    "type": "text"
+   },
+   {
+    "label": "Customer Award Points",
+    "name": "ca_point",
+    "type": "text"
+   },
+   {
+    "label": "Staff Award Points",
+    "name": "each_sale",
+    "type": "text"
+   },
+   {
+    "label": "Staff Award Points",
+    "name": "sa_point",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "update_settings",
+    "id": "update_settings",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "sac"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings",
+    "method": "post",
+    "id": "settings_form",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Sequence of numbers by warehouse",
+     "Prefix"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "SAR",
+    "href": "/accounting/default_currency",
+    "modal": true
+   },
+   {
+    "label": "Apply the Percentage to Existing Products",
+    "href": "/products/apply_price_percent"
+   },
+   {
+    "label": "Update Settings",
+    "type": "submit",
+    "id": "update_settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/index"
+  ],
+  "info_texts": [
+   "Note: for returns from another branch to work correctly, your items must match by barcode across all branches (the same ",
+   "Applies to recurring invoices created after this setting is changed. When enabled, their invoices are not issued automat",
+   "# = show every matching item with no limit. Default # in sales and quotes, # in purchases",
+   "All = the current search over name, code and symbol together. Barcode = exact item code or unit barcode, added straight ",
+   "Open the tool to apply this percentage to a group of products you choose",
+   "Shown only on the add and edit quotation screens, to users allowed to see costs. Never printed."
+  ]
+ },
+ "other_add_links": []
+}

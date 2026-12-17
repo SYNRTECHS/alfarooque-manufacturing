@@ -1,0 +1,154 @@
+{
+ "id": "S042",
+ "module": "coupons",
+ "menu_path": [
+  "Coupons",
+  "Coupons Report"
+ ],
+ "screen": "Coupons Report",
+ "screen_ar": "تقرير الكوبونات",
+ "path": "/coupons/coupons_report",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/coupons/coupons_report",
+  "page_titles": [
+   "Coupons Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference No",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer",
+    "id": "s_customer",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: s_customer",
+    "option_count": 308
+   },
+   {
+    "label": "Coupon number",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Coupon number",
+    "in_table_header": true
+   },
+   {
+    "label": "Coupon name",
+    "id": "title",
+    "type": "text",
+    "placeholder": "Coupon name",
+    "in_table_header": true
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Percent",
+     "Fixed amount"
+    ]
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Reference No",
+     "Customer",
+     "Coupon number",
+     "Coupon name",
+     "Type",
+     "Value",
+     "Grand Total",
+     "Date",
+     "Created by"
+    ],
+    "column_keys": [
+     "id",
+     "reference_no",
+     "customer",
+     "name",
+     "title",
+     "type",
+     "value",
+     "grand_total",
+     "date",
+     "created_by"
+    ],
+    "smart_table": {
+     "data_url": "/coupons/getCouponsSalesReport/",
+     "row_link": "/sales/modal_view",
+     "name": "coupons_coupons_sales",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "coupons/coupons_report"
+  ]
+ },
+ "other_add_links": []
+}

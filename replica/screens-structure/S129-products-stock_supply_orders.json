@@ -1,0 +1,640 @@
+{
+ "id": "S129",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Stock supply orders"
+ ],
+ "screen": "Stock supply orders",
+ "screen_ar": "أوامر التوريد المخزنية",
+ "path": "/products/stock_supply_orders",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/stock_supply_orders",
+  "page_titles": [
+   "Stock supply orders"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Order status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Order status",
+     "Pending",
+     "Completed"
+    ]
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "recipient",
+    "type": "text",
+    "placeholder": "recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Total Tax included",
+    "type": "text",
+    "placeholder": "Total Tax included",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Created at",
+    "type": "text",
+    "placeholder": "Created at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Updated by",
+    "type": "select",
+    "placeholder": "Updated by",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Updated at",
+    "type": "text",
+    "placeholder": "Updated at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/sales/stock_exchange_orders",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Order status",
+     "Reference No",
+     "recipient",
+     "Warehouse",
+     "Total",
+     "Total Tax included",
+     "Note",
+     "Created by",
+     "Created at",
+     "Updated by",
+     "Updated at",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "status",
+     "reference_no",
+     "recipient",
+     "warehouse",
+     "total",
+     "total_with_tax",
+     "note",
+     "created_by",
+     "created_at",
+     "updated_by",
+     "update_at",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/products/stock_supply_orders",
+     "row_link": "/products/modal_stock_supply_order",
+     "name": "products_stock_supply_orders",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "10",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/products/add_stock_supply_order"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/stock_supply_orders"
+  ]
+ },
+ "add_form": {
+  "path": "/products/add_stock_supply_order",
+  "http_status": 200,
+  "final_path": "/products/add_stock_supply_order",
+  "page_titles": [
+   "Add Stock Supply Order"
+  ],
+  "sections": [
+   "Add Stock Supply Order"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "exchwarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Cost Center",
+    "name": "cost_center_id",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Account Name",
+    "name": "account_id",
+    "id": "account_id",
+    "type": "text"
+   },
+   {
+    "label": "recipient",
+    "name": "recipient",
+    "id": "recipient",
+    "type": "text"
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "exchdate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "exchref",
+    "type": "text"
+   },
+   {
+    "label": "Order status",
+    "name": "status",
+    "id": "exchstatus",
+    "type": "select",
+    "options": [
+     "Completed",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Attach Document",
+    "name": "document",
+    "id": "document",
+    "type": "file"
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Please add products to order list"
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "exchnote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_exchange_order",
+    "id": "add_exchange_order",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "count_id"
+  ],
+  "forms": [
+   {
+    "action": "/products/add_stock_supply_order",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Product Name (Product Code)",
+     "Unit",
+     "Unit Cost (tax included for tax-inclusive items)",
+     "Quantity",
+     "Subtotal",
+     ""
+    ],
+    "id": "exchTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_exchange_order"
+   },
+   {
+    "label": "Cancel",
+    "id": "cancel_adj"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "ajax/get_accounts",
+   "products/stock_supply_orders",
+   "products/qa_exchange_order",
+   "n/a",
+   "products/stock_",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/add_stock_supply_order"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/products/edit_stock_supply_order/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/products/modal_stock_supply_order/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/products/modal_stock_supply_order/{id}",
+  "page_titles": [
+   "[company name]",
+   "Stock Supply Order #"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Number",
+     "Code",
+     "Product",
+     "Warehouse",
+     "Unit",
+     "Unit Cost (tax included for tax-inclusive items)",
+     "Price",
+     "Quantity"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "Download as Excel",
+    "href": "/products/stock_supply_order_excel/{id}"
+   },
+   {
+    "label": "Edit",
+    "href": "/products/edit_stock_supply_order/{id}"
+   },
+   {
+    "label": "Delete",
+    "href": "#"
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "/products/edit_stock_supply_order/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/",
+  "page_titles": [
+   "[record text]"
+  ],
+  "tabs": [
+   {
+    "label": "Quick Links",
+    "target": "#quick_links-tab"
+   },
+   {
+    "label": "Sales",
+    "target": "#sales-tab"
+   },
+   {
+    "label": "[record text]",
+    "target": "#last5-tab"
+   },
+   {
+    "label": "Best Sellers",
+    "target": "#best_sellers1-tab"
+   },
+   {
+    "label": "Sales",
+    "target": "#sales"
+   },
+   {
+    "label": "Quotations",
+    "target": "#quotes"
+   },
+   {
+    "label": "Purchases",
+    "target": "#purchases"
+   },
+   {
+    "label": "Transfers",
+    "target": "#transfers"
+   },
+   {
+    "label": "Customers",
+    "target": "#customers"
+   },
+   {
+    "label": "Suppliers",
+    "target": "#suppliers"
+   }
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "Customer",
+     "Status",
+     "Total",
+     "Payment Status",
+     "Paid"
+    ],
+    "id": "sales-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "Customer",
+     "Status",
+     "Amount"
+    ],
+    "id": "quotes-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "Supplier",
+     "Status",
+     "Amount"
+    ],
+    "id": "purchases-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "From",
+     "To",
+     "Status"
+    ],
+    "id": "transfers-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Company",
+     "Name",
+     "Email",
+     "Phone",
+     "Address"
+    ],
+    "id": "customers-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Company",
+     "Name",
+     "Email",
+     "Phone",
+     "Address"
+    ],
+    "id": "suppliers-tbl"
+   }
+  ],
+  "links": [
+   {
+    "href": "/accounting"
+   },
+   {
+    "href": "/import_wizard"
+   },
+   {
+    "href": "/bank_reconciliation"
+   },
+   {
+    "href": "/credits"
+   },
+   {
+    "href": "/products"
+   },
+   {
+    "href": "/pos"
+   },
+   {
+    "href": "/sales"
+   },
+   {
+    "href": "/offers"
+   },
+   {
+    "href": "/quotes"
+   },
+   {
+    "href": "/purchases"
+   },
+   {
+    "href": "/returns"
+   },
+   {
+    "href": "/transfers"
+   },
+   {
+    "href": "/reportdesigner"
+   },
+   {
+    "href": "/financial"
+   },
+   {
+    "href": "/ai_reports"
+   },
+   {
+    "href": "/zid"
+   },
+   {
+    "href": "/ai_integration"
+   },
+   {
+    "href": "/matjrah"
+   },
+   {
+    "href": "/reports"
+   },
+   {
+    "href": "/salla"
+   },
+   {
+    "href": "/users"
+   },
+   {
+    "href": "/sales_representative"
+   },
+   {
+    "href": "/system_settings"
+   },
+   {
+    "href": "/coupons"
+   },
+   {
+    "href": "/messages"
+   },
+   {
+    "href": "/templates/index"
+   },
+   {
+    "href": "/customers"
+   },
+   {
+    "href": "/suppliers"
+   },
+   {
+    "href": "/notifications"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "welcome/index",
+   "orders/view",
+   "quotes/view",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ }
+}

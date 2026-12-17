@@ -1,0 +1,385 @@
+{
+ "id": "S109",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Print Barcode/Label"
+ ],
+ "screen": "Print Barcode/Label",
+ "screen_ar": "طباعة ملصقات الباركود",
+ "path": "/products/print_barcodes",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/print_barcodes",
+  "page_titles": [
+   "Print Barcode/Label"
+  ],
+  "sections": [
+   "Print Barcode/Label"
+  ],
+  "fields": [
+   {
+    "label": "Add Product",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Add Item"
+   },
+   {
+    "label": "Style",
+    "name": "style",
+    "id": "style",
+    "type": "select",
+    "required": true,
+    "help": "Please don't forget to set correct page size and margin for your printer. You can set right and bottom to # while left a",
+    "options": [
+     "Select Style",
+     "# per sheet (a#) (#\" x #\")",
+     "# per sheet (#\" x #\")",
+     "# per sheet (a#) (#\" x #\")",
+     "# per sheet (#\" x #\")",
+     "# per sheet (a#) (#\" x #\")",
+     "# per sheet (#\" x #\")",
+     "# per sheet (a#) (#\" x #\")",
+     "# per sheet (#\" x #\")",
+     "Continuous feed"
+    ]
+   },
+   {
+    "label": "",
+    "name": "cf_width",
+    "id": "cf_width",
+    "type": "text",
+    "placeholder": "Width"
+   },
+   {
+    "label": "",
+    "name": "cf_height",
+    "id": "cf_height",
+    "type": "text",
+    "placeholder": "Height"
+   },
+   {
+    "label": "",
+    "name": "cf_orientation",
+    "id": "cf_orientation",
+    "type": "select",
+    "placeholder": "Orientation",
+    "options": [
+     "Portrait",
+     "Landscape"
+    ]
+   },
+   {
+    "label": "Company",
+    "name": "site_name",
+    "id": "site_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "Custom Field",
+    "name": "nameWarehouse",
+    "id": "nameWarehouse",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Name",
+    "name": "product_name",
+    "id": "product_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "English Name",
+    "name": "english_name",
+    "id": "english_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "Symbol",
+    "name": "symbol",
+    "id": "symbol",
+    "type": "checkbox"
+   },
+   {
+    "label": "Price",
+    "name": "price",
+    "id": "price",
+    "type": "checkbox"
+   },
+   {
+    "label": "Company",
+    "name": "price_group_id",
+    "id": "price_group_id",
+    "type": "select",
+    "options_source": "records: price_group_id",
+    "option_count": 2
+   },
+   {
+    "label": "Currencies",
+    "name": "currencies",
+    "id": "currencies",
+    "type": "checkbox"
+   },
+   {
+    "label": "Unit",
+    "name": "unit",
+    "id": "unit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "checkbox"
+   },
+   {
+    "label": "Variants",
+    "name": "variants",
+    "id": "variants",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Image",
+    "name": "product_image",
+    "id": "product_image",
+    "type": "checkbox"
+   },
+   {
+    "label": "Check promotional price",
+    "name": "check_promo",
+    "id": "check_promo",
+    "type": "checkbox"
+   },
+   {
+    "label": "The price includes tax For products whose tax method is exclusive",
+    "name": "include_tax",
+    "id": "include_tax",
+    "type": "checkbox"
+   },
+   {
+    "label": "Custom Field",
+    "name": "name_warehouse",
+    "id": "name_warehouse",
+    "type": "text"
+   },
+   {
+    "label": "Custom Fields",
+    "name": "show_custom_fields",
+    "id": "show_custom_fields",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show production and expiry dates",
+    "name": "dateShow",
+    "id": "dateShow",
+    "type": "checkbox"
+   },
+   {
+    "label": "Start date",
+    "name": "start_date",
+    "id": "start_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "End date",
+    "name": "end_date22",
+    "id": "end_date22",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "print",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/products/print_barcodes",
+    "method": "post",
+    "id": "barcode-print-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product Name (Product Code)",
+     "Quantity",
+     "Unit",
+     ""
+    ],
+    "id": "bcTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Custom Template",
+    "href": "/products/print_barcodes_new",
+    "type": "button"
+   },
+   {
+    "label": "Update",
+    "type": "submit"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   }
+  ],
+  "links": [
+   {
+    "label": "Custom Fields in settings",
+    "href": "/products/add_custom_fields"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/get_suggestions",
+   "products/print_barcodes",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "info_texts": [
+   "Please don't forget to set correct page size and margin for your printer. You can set right and bottom to # while left a"
+  ]
+ },
+ "add_form": {
+  "path": "/products/add_custom_fields",
+  "http_status": 200,
+  "final_path": "/products/add_custom_fields",
+  "page_titles": [
+   "Custom Field",
+   "Custom field value"
+  ],
+  "sections": [
+   "Custom Field"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "custom_field_type",
+    "type": "select",
+    "options": [
+     "Text",
+     "Date",
+     "Drop list",
+     "Multiple checkbox",
+     "Single checkbox",
+     "Textarea"
+    ]
+   },
+   {
+    "label": "Order",
+    "name": "order_val",
+    "id": "order_val",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "auto",
+    "name": "auto_width",
+    "id": "auto_width",
+    "type": "checkbox"
+   },
+   {
+    "label": "Width",
+    "name": "width",
+    "id": "width",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "100",
+    "step": "any"
+   },
+   {
+    "label": "Module",
+    "name": "module",
+    "id": "module",
+    "type": "select",
+    "options": [
+     "Sales",
+     "POS (Desktop)",
+     "Deliveries",
+     "Quotations",
+     "Customers",
+     "Purchases",
+     "Suppliers",
+     "Sales representatives",
+     "Journal Entries",
+     "Receipt Vouchers",
+     "Receipts",
+     "Products",
+     "Stock exchange orders",
+     "Stock supply orders",
+     "Expenses",
+     "Return Purchases"
+    ]
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "save",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "id"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/custom_field/{id}",
+    "method": "post",
+    "id": {},
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Value",
+     ""
+    ],
+    "id": "unitsTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Save",
+    "type": "submit"
+   },
+   {
+    "label": "Cancel",
+    "href": "/system_settings/custom_fields",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/add_custom_fields"
+  ]
+ },
+ "other_add_links": []
+}

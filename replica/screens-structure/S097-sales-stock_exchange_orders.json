@@ -1,0 +1,383 @@
+{
+ "id": "S097",
+ "module": "sales",
+ "menu_path": [
+  "Sales",
+  "Stock exchange orders"
+ ],
+ "screen": "Stock exchange orders",
+ "screen_ar": "أوامر الصرف المخزنية",
+ "path": "/sales/stock_exchange_orders",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales/stock_exchange_orders",
+  "page_titles": [
+   "Stock exchange orders"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "recipient",
+    "type": "text",
+    "placeholder": "recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Created at",
+    "type": "text",
+    "placeholder": "Created at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Updated by",
+    "type": "select",
+    "placeholder": "Updated by",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Updated at",
+    "type": "text",
+    "placeholder": "Updated at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/sales/stock_exchange_orders",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "recipient",
+     "Warehouse",
+     "Note",
+     "Created by",
+     "Created at",
+     "Updated by",
+     "Updated at",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "recipient",
+     "warehouse",
+     "note",
+     "created_by",
+     "created_at",
+     "updated_by",
+     "update_at",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales/stock_exchange_orders",
+     "row_link": "/sales/modal_stock_exchange_order",
+     "name": "sales_stock_exchange_orders",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/sales/add_stock_exchange_order",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales/stock_exchange_orders"
+  ]
+ },
+ "add_form": {
+  "path": "/sales/add_stock_exchange_order",
+  "http_status": 200,
+  "final_path": "/sales/stock_exchange_orders",
+  "page_titles": [
+   "Stock exchange orders"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "recipient",
+    "type": "text",
+    "placeholder": "recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Created at",
+    "type": "text",
+    "placeholder": "Created at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Updated by",
+    "type": "select",
+    "placeholder": "Updated by",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Updated at",
+    "type": "text",
+    "placeholder": "Updated at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/sales/stock_exchange_orders",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "recipient",
+     "Warehouse",
+     "Note",
+     "Created by",
+     "Created at",
+     "Updated by",
+     "Updated at",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "recipient",
+     "warehouse",
+     "note",
+     "created_by",
+     "created_at",
+     "updated_by",
+     "update_at",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales/stock_exchange_orders",
+     "row_link": "/sales/modal_stock_exchange_order",
+     "name": "sales_stock_exchange_orders",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/sales/add_stock_exchange_order",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales/stock_exchange_orders"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,164 @@
+{
+ "id": "S069",
+ "module": "credits",
+ "menu_path": [
+  "Credits",
+  "Installments due"
+ ],
+ "screen": "Installments due",
+ "screen_ar": "الأقساط المستحقة",
+ "path": "/credits/alerts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/credits/alerts",
+  "page_titles": [
+   "Installments due"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Installment Number",
+    "type": "text",
+    "placeholder": "Installment Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Due Date",
+    "type": "text",
+    "placeholder": "Due Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Account Name",
+    "type": "text",
+    "placeholder": "Account Name",
+    "in_table_header": true,
+    "title": "Account Name"
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Payment installments",
+     "Receivable installments"
+    ]
+   },
+   {
+    "label": "Amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Total Paid",
+    "type": "text",
+    "placeholder": "Total Paid",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference",
+    "type": "text",
+    "placeholder": "Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Approved by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Approved by",
+    "option_count": 10
+   },
+   {
+    "label": "Branch",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Branch",
+    "option_count": 4
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Installment Number",
+     "Due Date",
+     "Account Name",
+     "Type",
+     "Amount",
+     "Total Paid",
+     "Balance",
+     "Reference",
+     "Approved by",
+     "Branch"
+    ],
+    "column_keys": [
+     "installment_number",
+     "number",
+     "date",
+     "company_id",
+     "operation",
+     "amount",
+     "paid_amount",
+     "balance",
+     "reference",
+     "user",
+     "branch"
+    ],
+    "smart_table": {
+     "data_url": "/credits/alerts/",
+     "row_link": "/credits/view_installment",
+     "name": "credits_alerts_",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "credits/alerts"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

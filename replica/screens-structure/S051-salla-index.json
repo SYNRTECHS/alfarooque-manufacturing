@@ -1,0 +1,157 @@
+{
+ "id": "S051",
+ "module": "salla",
+ "menu_path": [
+  "Salla integration",
+  "Salla orders center"
+ ],
+ "screen": "Salla orders center",
+ "screen_ar": "مركز طلبات سلة",
+ "path": "/salla/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/salla/index",
+  "page_titles": [
+   "Salla orders center"
+  ],
+  "tabs": [
+   {
+    "label": "Pending invoices cancelled in Salla#",
+    "target": "#salla_tab_decisions"
+   },
+   {
+    "label": "Reactivation requests waiting for approval#",
+    "target": "#salla_tab_approvals"
+   },
+   {
+    "label": "Failed Salla events#",
+    "target": "#salla_tab_failed"
+   },
+   {
+    "label": "Latest Salla order decisions#",
+    "target": "#salla_tab_log"
+   },
+   {
+    "label": "Link policy",
+    "target": "#salla_tab_policy"
+   }
+  ],
+  "sections": [
+   "Salla orders center"
+  ],
+  "fields": [
+   {
+    "label": "Rows shown",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "id": "salla-resync-id",
+    "type": "text",
+    "placeholder": "Salla order id"
+   },
+   {
+    "label": "",
+    "name": "salla_order_id",
+    "type": "text",
+    "placeholder": "Salla order id"
+   }
+  ],
+  "hidden_inputs": [
+   "rows_decisions",
+   "rows_approvals",
+   "rows_failed",
+   "rows_log"
+  ],
+  "forms": [
+   {
+    "action": "/salla",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Salla order",
+     "Pending invoice",
+     "Invoice date",
+     "Total",
+     "Requested Salla status",
+     "Requested at",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Salla order",
+     "Current document",
+     "ERP state",
+     "Requested Salla status",
+     "Document to create",
+     "Reactivations / limit",
+     "Requested at",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Event",
+     "Salla order",
+     "Attempts",
+     "Error",
+     "Updated at",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Time",
+     "Salla order",
+     "Salla: from → to",
+     "State before",
+     "Result",
+     "Document",
+     "Reason",
+     "Source"
+    ]
+   },
+   {
+    "columns": [
+     "Topic",
+     "Rule"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Resync the order from Salla",
+    "type": "button",
+    "id": "salla-resync"
+   },
+   {
+    "label": "Show log",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "salla/index"
+  ],
+  "info_texts": [
+   "These invoices were pending when their order was cancelled in Salla, and their journal is posted. For each one choose: k",
+   "Fetches the order from Salla now and applies the same rules to it."
+  ]
+ },
+ "other_add_links": []
+}

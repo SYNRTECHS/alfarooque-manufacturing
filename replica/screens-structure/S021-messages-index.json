@@ -1,0 +1,177 @@
+{
+ "id": "S021",
+ "module": "messages",
+ "menu_path": [
+  "Messages",
+  "Messages"
+ ],
+ "screen": "Messages",
+ "screen_ar": "الرسائل",
+ "path": "/messages/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/messages/index",
+  "page_titles": [
+   "Messages"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Number",
+    "type": "text",
+    "placeholder": "Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Title",
+    "type": "text",
+    "placeholder": "Title",
+    "in_table_header": true
+   },
+   {
+    "label": "Sent Date",
+    "type": "text",
+    "placeholder": "Sent Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "type": "select",
+    "placeholder": "Type",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "sms"
+    ]
+   },
+   {
+    "label": "Message Text",
+    "type": "text",
+    "placeholder": "Message Text",
+    "in_table_header": true
+   },
+   {
+    "label": "User",
+    "type": "select",
+    "placeholder": "User",
+    "in_table_header": true,
+    "options_source": "records: User",
+    "option_count": 10
+   },
+   {
+    "label": "Notes",
+    "type": "text",
+    "placeholder": "Notes",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Number",
+     "Title",
+     "Sent Date",
+     "Type",
+     "Message Text",
+     "Total Messages",
+     "Sent",
+     "Failed Attempts",
+     "User",
+     "Notes",
+     "Actions"
+    ],
+    "column_keys": [
+     "number",
+     "title",
+     "sent_date",
+     "type",
+     "text_message",
+     "total_messages",
+     "total_sent",
+     "total_failed",
+     "user",
+     "notes",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/messages/index",
+     "row_link": "/messages/view",
+     "name": "messages_index",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "type": "button"
+   },
+   {
+    "label": "Email",
+    "href": "/messages//add",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "sms",
+    "href": "/messages//add",
+    "in_dropdown": true,
+    "modal": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "messages/check_messages",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "messages/index"
+  ],
+  "modals": [
+   {
+    "id": "create_bond",
+    "title": ""
+   },
+   {
+    "id": "credite_win",
+    "title": ""
+   }
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

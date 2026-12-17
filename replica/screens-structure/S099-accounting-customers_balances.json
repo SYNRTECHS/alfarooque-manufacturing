@@ -1,0 +1,218 @@
+{
+ "id": "S099",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Customers Balances"
+ ],
+ "screen": "Customers Balances",
+ "screen_ar": "أرصدة العملاء",
+ "path": "/accounting/customers_balances",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/customers_balances",
+  "page_titles": [
+   "Customers Balances"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Branch",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "id": "company_id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Account No",
+    "id": "account_number_val",
+    "type": "text",
+    "placeholder": "Account No",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Name",
+    "id": "account_name_val",
+    "type": "text",
+    "placeholder": "Account Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Email Address",
+    "type": "text",
+    "placeholder": "Email Address",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "id": "phone_val",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Address",
+    "type": "text",
+    "placeholder": "Address",
+    "in_table_header": true
+   },
+   {
+    "label": "City",
+    "id": "select_city",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: select_city",
+    "option_count": 13
+   },
+   {
+    "label": "State",
+    "id": "select_state",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "State",
+     "المنطقة الشرقية",
+     "منطقة مكة المكرمة",
+     "منطقة الرياض",
+     "منطقة المدينة المنورة",
+     "منطقة تبوك"
+    ]
+   },
+   {
+    "label": "Country",
+    "id": "select_country",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Country",
+     "Saudi Arabia"
+    ]
+   },
+   {
+    "label": "VAT Number",
+    "type": "text",
+    "placeholder": "VAT Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer Group",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Customer Group",
+    "option_count": 5
+   },
+   {
+    "label": "Sales Representative",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Sales Representative",
+    "option_count": 4
+   },
+   {
+    "label": "Branch",
+    "id": "select_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: select_warehouse",
+    "option_count": 4
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Account No",
+     "Account Name",
+     "Email Address",
+     "Phone",
+     "Address",
+     "City",
+     "State",
+     "Country",
+     "VAT Number",
+     "Customer Group",
+     "Sales Representative",
+     "Branch",
+     "Opening Balance",
+     "Previous balance",
+     "Debit",
+     "Credit",
+     "Balance"
+    ],
+    "column_keys": [
+     "company_id",
+     "account_number",
+     "account_name",
+     "email_address",
+     "phone",
+     "address",
+     "city",
+     "state",
+     "country",
+     "vat_no",
+     "customer_group",
+     "representative",
+     "branch_id",
+     "opening_balance",
+     "beginning_Balance",
+     "debit",
+     "credite",
+     "balance"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/customers_balances",
+     "row_link": "/accounting/details",
+     "name": "accountingbalancescustomers",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/details",
+   "accounting/customers_balances",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

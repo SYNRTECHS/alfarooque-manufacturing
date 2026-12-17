@@ -1,0 +1,183 @@
+{
+ "id": "S178",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Stock Exchange Report"
+ ],
+ "screen": "Stock Exchange Report",
+ "screen_ar": "تقرير حركة المخزون",
+ "path": "/reports/stock_exchange",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/stock_exchange",
+  "page_titles": [
+   "Stock Exchange Report-Opening Balance"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "options": [
+     "Opening Balance",
+     "Stock Supply",
+     "Stock Transfer",
+     "Stock Issue",
+     "Stock Return"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "id": "date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true
+   },
+   {
+    "label": "Operation Type",
+    "id": "operation_type",
+    "type": "text",
+    "placeholder": "Operation Type",
+    "in_table_header": true
+   },
+   {
+    "label": "Item",
+    "id": "product",
+    "type": "text",
+    "placeholder": "Item",
+    "in_table_header": true
+   },
+   {
+    "label": "Code",
+    "id": "code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "supply",
+    "id": "supply",
+    "type": "text",
+    "placeholder": "supply",
+    "in_table_header": true
+   },
+   {
+    "label": "discharge",
+    "id": "discharge",
+    "type": "text",
+    "placeholder": "discharge",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "warehouse",
+    "type": "text",
+    "placeholder": "Branch",
+    "in_table_header": true
+   }
+  ],
+  "forms": [
+   {
+    "action": "/reports/stock_exchange",
+    "method": "post",
+    "id": "typeForm"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Date",
+     "Operation Type",
+     "Item",
+     "Code",
+     "Unit",
+     "supply",
+     "discharge",
+     "Branch"
+    ],
+    "column_keys": [
+     "date",
+     "operation_type",
+     "product",
+     "code",
+     "unit",
+     "supply",
+     "discharge",
+     "warehouse"
+    ],
+    "smart_table": {
+     "data_url": "/reports/stock_exchange",
+     "row_link": "",
+     "name": "reports_stock_exchange",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales_representative/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/stock_exchange"
+  ]
+ },
+ "other_add_links": []
+}

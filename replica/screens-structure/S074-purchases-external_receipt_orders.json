@@ -1,0 +1,215 @@
+{
+ "id": "S074",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "External Purchases Receipt Orders"
+ ],
+ "screen": "External Purchases Receipt Orders",
+ "screen_ar": "أوامر استلام المشتريات الخارجية",
+ "path": "/purchases/external_receipt_orders",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/external_receipt_orders",
+  "page_titles": [
+   "External Purchases Receipt Orders"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Receipt order reference",
+    "type": "text",
+    "placeholder": "Receipt order reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchase reference",
+    "type": "text",
+    "placeholder": "Purchase reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Recipient",
+    "type": "text",
+    "placeholder": "Recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Receipt order reference",
+     "Purchase reference",
+     "Supplier",
+     "Warehouse",
+     "Total received quantity",
+     "Recipient",
+     "Note",
+     "Created by",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "purchase_reference",
+     "supplier",
+     "warehouse_name",
+     "total_quantity",
+     "recipient",
+     "note",
+     "created_by",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/external_receipt_orders",
+     "row_link": "/purchases/modal_external_receipt_orders",
+     "name": "purchases_external_receipt_orders",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add External Purchase Receipt Order",
+    "href": "/purchases/external_receipt_order",
+    "modal": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/external_receipt_order_files",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/external_receipt_orders"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/purchases/external_receipt_order",
+  "via_button": "Add External Purchase Receipt Order",
+  "http_status": 200,
+  "final_path": "/purchases/external_receipt_order",
+  "page_titles": [
+   "Add External Purchase Receipt Order"
+  ],
+  "sections": [
+   "Add External Purchase Receipt Order"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "id": "sel_warehouse_id",
+    "type": "select",
+    "options_source": "records: sel_warehouse_id",
+    "option_count": 2
+   },
+   {
+    "label": "Select external purchase",
+    "id": "sel_purchase_id",
+    "type": "select",
+    "help": "No open external purchases are awaiting receipt",
+    "options_source": "dynamic/empty"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add External Purchase Receipt Order",
+    "id": "add_receipt"
+   }
+  ],
+  "script_action_paths": [
+   "purchases/external_receipt_order"
+  ]
+ },
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,97 @@
+{
+ "id": "S159",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Monthly Expenses"
+ ],
+ "screen": "Monthly Expenses",
+ "screen_ar": "المصروفات الشهرية",
+ "path": "/reports/monthly_expenses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/monthly_expenses",
+  "page_titles": [
+   "Monthly Expenses (All Warehouses)"
+  ],
+  "sections": [
+   "Monthly Expenses (All Warehouses)"
+  ],
+  "fields": [
+   {
+    "label": "Filter by User",
+    "name": "user_id",
+    "id": "monthly-user-filter",
+    "type": "select",
+    "options_source": "records: user_id",
+    "option_count": 12
+   }
+  ],
+  "forms": [
+   {
+    "action": "/reports/monthly_expenses/{id}/{id}",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "<<",
+     "#",
+     ">>"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/monthly_expenses/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[warehouse record]",
+    "href": "/reports/monthly_expenses/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[record] #",
+    "href": "/reports/monthly_expenses/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "",
+    "href": "/reports/monthly_xls/expenses/{id}/"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/reports/monthly_xls/expenses/{id}/"
+   },
+   {
+    "label": "<<",
+    "href": "/reports/monthly_expenses/{id}/{id}"
+   },
+   {
+    "label": ">>",
+    "href": "/reports/monthly_expenses/{id}/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/monthly_expenses",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

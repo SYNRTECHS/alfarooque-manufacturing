@@ -1,0 +1,689 @@
+{
+ "id": "S018",
+ "module": "offers",
+ "menu_path": [
+  "Offers",
+  "Offers"
+ ],
+ "screen": "Offers",
+ "screen_ar": "العروض والتخفيضات",
+ "path": "/offers/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/offers/index",
+  "page_titles": [
+   "Offers",
+   "Bulk Edit Offers"
+  ],
+  "sections": [
+   "Bulk Edit Offers"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "text",
+    "placeholder": "Search by product (name or barcode)",
+    "title": "Search by product (name or barcode)"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Offer Name",
+    "id": "offer_name",
+    "type": "text",
+    "placeholder": "Offer Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Invoice Offers",
+     "Products Offers",
+     "Single product offer",
+     "Quantity offers"
+    ]
+   },
+   {
+    "label": "Discount type",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Discount type",
+    "option_count": 5
+   },
+   {
+    "label": "Offer quantity",
+    "id": "offer_qunatity",
+    "type": "text",
+    "placeholder": "Offer quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Offer quantity status",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Offer quantity status",
+    "option_count": 3
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive",
+     "Offer Has Ended",
+     "Offer Is Pending"
+    ]
+   },
+   {
+    "label": "Created",
+    "id": "created",
+    "type": "text",
+    "placeholder": "Created",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Modified By",
+    "type": "select",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Modified",
+    "id": "modified",
+    "type": "text",
+    "placeholder": "Modified",
+    "in_table_header": true
+   },
+   {
+    "label": "Change End Date",
+    "id": "bulk-end-date",
+    "type": "text",
+    "placeholder": "No change",
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "id": "bulk-end-hour",
+    "type": "select",
+    "options": [
+     "No change",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": ":",
+    "id": "bulk-end-minute",
+    "type": "select",
+    "options_source": "records: bulk-end-minute",
+    "option_count": 61
+   },
+   {
+    "label": "Change Status",
+    "id": "bulk-status",
+    "type": "select",
+    "options": [
+     "No change",
+     "Active",
+     "Inactive"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Offer Name",
+     "Type",
+     "Start Time",
+     "Start Date",
+     "End Time",
+     "End Date",
+     "Branch",
+     "Discount type",
+     "Offer quantity",
+     "Offer quantity status",
+     "Status",
+     "Created",
+     "Created by",
+     "Modified By",
+     "Modified",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "offer_name",
+     "type",
+     "start_time",
+     "start_date",
+     "end_time",
+     "end_date",
+     "branch",
+     "offer_type",
+     "offer_qunatity",
+     "offer_qunatity_status",
+     "status",
+     "created",
+     "created_by",
+     "modified_by",
+     "modified",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/offers/index",
+     "row_link": "offers/modal_view",
+     "name": "offers_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Bulk Edit",
+    "id": "bulk-edit-offers-btn"
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Invoice Offers",
+    "href": "/offers/add",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Products Offers",
+    "href": "/offers/add",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Single product offer",
+    "href": "/offers/add",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Quantity offers",
+    "href": "/offers/add",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "bulk-offers-save"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "offers/bulk_update",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "offers/index"
+  ],
+  "modals": [
+   {
+    "id": "details_offer",
+    "title": ""
+   },
+   {
+    "id": "bulkOffersModal",
+    "title": "Bulk Edit Offers"
+   }
+  ]
+ },
+ "add_form": {
+  "path": "/offers/add",
+  "http_status": 200,
+  "final_path": "/offers/add",
+  "fields": [
+   {
+    "label": "",
+    "name": "title",
+    "id": "offer_title",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "status",
+    "id": "status_offer",
+    "type": "select",
+    "options_source": "records: status",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "branch_id[]",
+    "id": "branch_id",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: branch_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "customers",
+    "id": "customers",
+    "type": "text",
+    "placeholder": "All Customers"
+   },
+   {
+    "label": "",
+    "name": "with_payment",
+    "id": "with_payment",
+    "type": "select",
+    "options": [
+     "Paid and unpaid",
+     "Paid",
+     "Unpaid"
+    ]
+   },
+   {
+    "label": "",
+    "name": "weeks_days[]",
+    "id": "weeks_days",
+    "type": "select",
+    "multiple": true,
+    "options": [
+     "All days",
+     "Saturday",
+     "Sunday",
+     "Monday",
+     "Tuesday",
+     "Wednesday",
+     "Thursday",
+     "Friday"
+    ]
+   },
+   {
+    "label": "",
+    "name": "discount_type",
+    "id": "discount_type",
+    "type": "select",
+    "options": [
+     "Discount",
+     "Discount amount",
+     "Free items"
+    ]
+   },
+   {
+    "label": "",
+    "name": "minimum_invoice_value",
+    "id": "minimum_invoice_value",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.0000",
+    "max": "500000",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "offer_qunatity",
+    "id": "_offer_qunatity",
+    "type": "text",
+    "placeholder": "# = no limit",
+    "title": "# = no limit"
+   },
+   {
+    "label": "Enable tiers",
+    "name": "enable_tiers",
+    "id": "enable_tiers",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Order tiers ascending",
+    "name": "enable_tiers_acesnding",
+    "id": "enable_tiers_acesnding",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "On the whole invoice",
+    "name": "all_invoice",
+    "id": "all_invoice",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "discount_percentage",
+    "id": "discount_percentage",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.0000",
+    "max": "100",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "start_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "hour1",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": ":",
+    "name": "minute1",
+    "type": "select",
+    "options_source": "records: minute1",
+    "option_count": 60
+   },
+   {
+    "label": "",
+    "name": "end_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "hour2",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": ":",
+    "name": "minute2",
+    "type": "select",
+    "options_source": "records: minute2",
+    "option_count": 60
+   },
+   {
+    "label": "",
+    "name": "list_products[]",
+    "id": "list_products",
+    "type": "text",
+    "multiple": true,
+    "ajax_source": "list_products"
+   },
+   {
+    "label": "",
+    "name": "list_categories[]",
+    "id": "list_categories",
+    "type": "text",
+    "multiple": true,
+    "ajax_source": "list_categories"
+   },
+   {
+    "label": "",
+    "name": "list_brands[]",
+    "id": "list_brands",
+    "type": "text",
+    "multiple": true,
+    "ajax_source": "list_brands"
+   },
+   {
+    "label": "Notes",
+    "name": "notes",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_bond",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "operation_type"
+  ],
+  "forms": [
+   {
+    "action": "/offers/add/{id}",
+    "method": "post",
+    "id": "save_data_0"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product",
+     "Quantity",
+     "Unit",
+     "",
+     "Minimum Invoice Value",
+     "Maximum invoice value",
+     "Discount",
+     ""
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    }
+   },
+   {
+    "columns": [
+     "Product",
+     "Quantity",
+     "Unit",
+     ""
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "free_items_table"
+   },
+   {
+    "columns": [
+     "Minimum Invoice Value",
+     "Maximum invoice value",
+     "Discount",
+     ""
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "tiers_table"
+   },
+   {
+    "columns": [
+     "Start Date",
+     "Start Time",
+     "End Date",
+     "End Time"
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    }
+   },
+   {
+    "columns": [
+     "Products",
+     "Categories",
+     "Brands"
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "offer_products_container"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "type": "submit",
+    "id": "insert_bond"
+   },
+   {
+    "label": "Close"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "offers/list_units",
+   "offers/add",
+   "customers/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,253 @@
+{
+ "id": "S176",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Stock Movement Report"
+ ],
+ "screen": "Stock Movement Report",
+ "screen_ar": "تقرير حركة المخزون",
+ "path": "/reports/stock_movement",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/stock_movement",
+  "page_titles": [
+   "Stock Movement Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "Users",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchases In",
+    "id": "purchases_in",
+    "type": "text",
+    "placeholder": "Purchases In",
+    "in_table_header": true
+   },
+   {
+    "label": "Sales Returns In",
+    "id": "sales_returns_in",
+    "type": "text",
+    "placeholder": "Sales Returns In",
+    "in_table_header": true
+   },
+   {
+    "label": "Transfers In",
+    "id": "transfers_in",
+    "type": "text",
+    "placeholder": "Transfers In",
+    "in_table_header": true
+   },
+   {
+    "label": "Supply Orders In",
+    "id": "supply_orders_in",
+    "type": "text",
+    "placeholder": "Supply Orders In",
+    "in_table_header": true
+   },
+   {
+    "label": "Adjustments In",
+    "id": "adjustments_in",
+    "type": "text",
+    "placeholder": "Adjustments In",
+    "in_table_header": true
+   },
+   {
+    "label": "Sales Qty",
+    "id": "sales_out",
+    "type": "text",
+    "placeholder": "Sales Qty",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchase Returns Out",
+    "id": "purchase_returns_out",
+    "type": "text",
+    "placeholder": "Purchase Returns Out",
+    "in_table_header": true
+   },
+   {
+    "label": "Transfers Out",
+    "id": "transfers_out",
+    "type": "text",
+    "placeholder": "Transfers Out",
+    "in_table_header": true
+   },
+   {
+    "label": "Exchange Orders Out",
+    "id": "exchange_orders_out",
+    "type": "text",
+    "placeholder": "Exchange Orders Out",
+    "in_table_header": true
+   },
+   {
+    "label": "Adjustments Out",
+    "id": "adjustments_out",
+    "type": "text",
+    "placeholder": "Adjustments Out",
+    "in_table_header": true
+   },
+   {
+    "label": "Net Movement",
+    "id": "net_movement",
+    "type": "text",
+    "placeholder": "Net Movement",
+    "in_table_header": true
+   },
+   {
+    "label": "Avg Incoming Cost",
+    "id": "avg_incoming_cost",
+    "type": "text",
+    "placeholder": "Avg Incoming Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Net Movement Value",
+    "id": "net_movement_value",
+    "type": "text",
+    "placeholder": "Net Movement Value",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Product Code",
+     "Product Name",
+     "Unit",
+     "Purchases In",
+     "Sales Returns In",
+     "Transfers In",
+     "Supply Orders In",
+     "Adjustments In",
+     "Sales Qty",
+     "Purchase Returns Out",
+     "Transfers Out",
+     "Exchange Orders Out",
+     "Adjustments Out",
+     "Net Movement",
+     "Avg Incoming Cost",
+     "Net Movement Value"
+    ],
+    "column_keys": [
+     "id",
+     "product_code",
+     "product_name",
+     "unit",
+     "purchases_in",
+     "sales_returns_in",
+     "transfers_in",
+     "supply_orders_in",
+     "adjustments_in",
+     "sales_out",
+     "purchase_returns_out",
+     "transfers_out",
+     "exchange_orders_out",
+     "adjustments_out",
+     "net_movement",
+     "avg_incoming_cost",
+     "net_movement_value"
+    ],
+    "smart_table": {
+     "data_url": "/reports/stock_movement",
+     "row_link": "",
+     "name": "reports_stock_movement",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/stock_movement"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,582 @@
+{
+ "id": "S059",
+ "module": "credits",
+ "menu_path": [
+  "Credits",
+  "Receivable installments"
+ ],
+ "screen": "Receivable installments",
+ "screen_ar": "أقساط القبض",
+ "path": "/credits/debit",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/credits/debit",
+  "page_titles": [
+   "Receivable installments"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference",
+    "type": "text",
+    "placeholder": "Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Date of the First Installment",
+    "type": "text",
+    "placeholder": "Date of the First Installment",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Account Name",
+    "type": "text",
+    "placeholder": "Account Name",
+    "in_table_header": true,
+    "title": "Account Name"
+   },
+   {
+    "label": "Guarantor Name",
+    "type": "text",
+    "placeholder": "Guarantor Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Number of Installments",
+    "type": "text",
+    "placeholder": "Number of Installments",
+    "in_table_header": true
+   },
+   {
+    "label": "Installment Amount",
+    "type": "text",
+    "placeholder": "Installment Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Total Paid",
+    "type": "text",
+    "placeholder": "Total Paid",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Schedule",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Schedule",
+     "Manual",
+     "weekly",
+     "Fortnightly",
+     "monthly",
+     "Bimonthly",
+     "Quarterly",
+     "Semi-Annual",
+     "Yearly"
+    ]
+   },
+   {
+    "label": "Approved by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Approved by",
+    "option_count": 10
+   },
+   {
+    "label": "Branch",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Branch",
+    "option_count": 4
+   },
+   {
+    "label": "Notes",
+    "type": "text",
+    "placeholder": "Notes",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Reference",
+     "Date of the First Installment",
+     "Account Name",
+     "Guarantor Name",
+     "Number of Installments",
+     "Installment Amount",
+     "Amount",
+     "Total Paid",
+     "Balance",
+     "Payment Schedule",
+     "Approved by",
+     "Branch",
+     "Notes",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "number",
+     "reference",
+     "date",
+     "company_id",
+     "guarantor",
+     "installments_count",
+     "installment_amount",
+     "amount",
+     "total_paid",
+     "balance",
+     "credit_type",
+     "user",
+     "branch",
+     "notes",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/credits/debit",
+     "row_link": "/credits/view",
+     "name": "credits_debit",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print/Download",
+    "type": "button",
+    "id": "bulk-pdf-btn"
+   },
+   {
+    "label": "Print contracts",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Download contracts PDF",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print vouchers",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Download vouchers PDF",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Add",
+    "href": "/credits/add",
+    "modal": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "credits/bulk_print",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "credits/debit"
+  ]
+ },
+ "add_form": {
+  "path": "/credits/add",
+  "http_status": 200,
+  "final_path": "/credits/add",
+  "page_titles": [
+   "Receivable installments | Add"
+  ],
+  "sections": [
+   "Receivable installments | Add"
+  ],
+  "fields": [
+   {
+    "label": "Account Name",
+    "name": "company_id",
+    "id": "company_id",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Reference",
+    "name": "reference",
+    "id": "reference",
+    "type": "text"
+   },
+   {
+    "label": "Exchange rate",
+    "name": "amount",
+    "id": "amount",
+    "type": "number",
+    "placeholder": "#",
+    "disabled": true,
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Exchange rate",
+    "name": "sys_exchange_rate",
+    "id": "sys_exchange_rate",
+    "type": "number",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "installment_type",
+    "id": "installment_type",
+    "type": "select",
+    "disabled": true,
+    "widget": "select2",
+    "options": [
+     "Installment Amount",
+     "Number of Installments"
+    ]
+   },
+   {
+    "label": "",
+    "name": "installment_amount",
+    "id": "installment_amount",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "",
+    "name": "installments_count",
+    "id": "installments_count",
+    "type": "number",
+    "required": true,
+    "disabled": true,
+    "min": "1",
+    "max": "10",
+    "step": "1"
+   },
+   {
+    "label": "Guarantor Name",
+    "name": "guarantor",
+    "type": "text"
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "disabled": true,
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "Automatic Installment",
+    "name": "auto_install",
+    "id": "auto_install",
+    "type": "checkbox"
+   },
+   {
+    "label": "Payment Schedule",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "disabled": true,
+    "options": [
+     "weekly",
+     "Fortnightly",
+     "monthly",
+     "Bimonthly",
+     "Quarterly",
+     "Semi-Annual",
+     "Yearly"
+    ]
+   },
+   {
+    "label": "Date of the First Installment",
+    "name": "start_date",
+    "id": "start_date",
+    "type": "text",
+    "required": true,
+    "disabled": true,
+    "widget": "date"
+   },
+   {
+    "label": "Attachment",
+    "name": "attachment",
+    "id": "attachment",
+    "type": "file"
+   },
+   {
+    "label": "Notes",
+    "name": "notes",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_credit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "operation",
+   "currency_rate"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_bond/",
+    "method": "post",
+    "id": "save_credit"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Amount",
+     ""
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add",
+    "type": "submit",
+    "id": "insert_credit"
+   },
+   {
+    "label": "Close"
+   }
+  ],
+  "script_action_paths": [
+   "credits/sales",
+   "credits/accounts",
+   "accounting/edit_bond",
+   "credits/view",
+   "credits/get_intervals",
+   "credits/edit"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/credits//edit/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/credits/view/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/credits/view/{id}",
+  "page_titles": [
+   "Receivable installments | View # #"
+  ],
+  "sections": [
+   "Receivable installments | View # #"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Amount",
+     "Paid",
+     "Balance",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Amount"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "[record text]",
+    "href": "/sales/modal_view/{id}"
+   },
+   {
+    "label": "Edit",
+    "href": "/credits/edit/{id}"
+   },
+   {
+    "label": "Print"
+   },
+   {
+    "label": "Delete",
+    "href": "/credits/delete/{id}"
+   },
+   {
+    "label": "sync payments",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/repair_installment_payments"
+  ]
+ },
+ "edit_form": {
+  "path": "/credits//edit/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/credits//edit/{id}",
+  "page_titles": [
+   "Receivable installments | View # #"
+  ],
+  "sections": [
+   "Receivable installments | View # #"
+  ],
+  "fields": [
+   {
+    "label": "Guarantor Name",
+    "name": "guarantor",
+    "type": "text"
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "disabled": true,
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "Attachment",
+    "name": "attachment",
+    "id": "attachment",
+    "type": "file"
+   },
+   {
+    "label": "Notes",
+    "name": "notes",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_credit",
+    "id": "insert_credit",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/credits/edit/{id}",
+    "method": "post",
+    "id": "save_credit"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Amount",
+     "Paid",
+     "Balance",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Amount"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "[record text]",
+    "href": "/sales/modal_view/{id}"
+   },
+   {
+    "label": "Save",
+    "type": "submit",
+    "id": "insert_credit"
+   },
+   {
+    "label": "Print"
+   },
+   {
+    "label": "Delete",
+    "href": "/credits/delete/{id}"
+   },
+   {
+    "label": "sync payments",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/repair_installment_payments"
+  ]
+ }
+}

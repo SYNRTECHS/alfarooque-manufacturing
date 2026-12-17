@@ -1,0 +1,26 @@
+{
+ "id": "S116",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Excise Tax Report"
+ ],
+ "screen": "Excise Tax Report",
+ "screen_ar": "تقرير الضريبة الانتقائية",
+ "path": "/reports/excise_tax_report",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/excise_tax_report",
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/excise_tax_report"
+  ],
+  "info_texts": [
+   "The excise tax report requires enabling the excise tax setting from system settings"
+  ]
+ },
+ "other_add_links": []
+}

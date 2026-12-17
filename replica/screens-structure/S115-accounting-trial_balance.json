@@ -1,0 +1,222 @@
+{
+ "id": "S115",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Trial balance"
+ ],
+ "screen": "Trial balance",
+ "screen_ar": "ميزان المراجعة",
+ "path": "/accounting/trial_balance",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/trial_balance",
+  "page_titles": [
+   "[company name]",
+   "Level Trial balance For the Fiscal Year Branch",
+   "Total",
+   "Trial balance For the Fiscal Year #"
+  ],
+  "fields": [
+   {
+    "label": "Level Trial balance For the Fiscal Year Branch",
+    "type": "button",
+    "in_table_header": true
+   },
+   {
+    "label": "Level Trial balance For the Fiscal Year Branch",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options_source": "records: year",
+    "option_count": 3
+   },
+   {
+    "label": "Level Trial balance For the Fiscal Year Branch",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "placeholder": "All Warehouses",
+    "multiple": true,
+    "in_table_header": true,
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "Period",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Period",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "search",
+    "name": "search_accounts",
+    "id": "search_accounts",
+    "type": "text",
+    "placeholder": "Account Number or Account Name"
+   },
+   {
+    "label": "Period",
+    "name": "type",
+    "id": "select_type",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "All",
+     "Assets",
+     "Liabilities and Equity",
+     "Cost of goods sold",
+     "Net Sales",
+     "Expenses",
+     "Income",
+     "Zakah"
+    ]
+   },
+   {
+    "label": "Period",
+    "name": "cost_center",
+    "id": "cost_center",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Show parent accounts",
+    "name": "show_parents",
+    "id": "show_parents",
+    "type": "checkbox"
+   },
+   {
+    "label": "All Accounts",
+    "name": "show_all",
+    "id": "show_all",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Customers",
+    "name": "show_customers",
+    "id": "show_customers",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Suppliers",
+    "name": "show_suppliers",
+    "id": "show_suppliers",
+    "type": "checkbox"
+   },
+   {
+    "label": "Beginning of Period",
+    "name": "show_beginning",
+    "id": "show_beginning",
+    "type": "checkbox"
+   },
+   {
+    "label": "Period Balance",
+    "name": "show_debit_credite",
+    "id": "show_debit_credite",
+    "type": "checkbox"
+   },
+   {
+    "label": "Current Balance",
+    "name": "show_current_balance",
+    "id": "show_current_balance",
+    "type": "checkbox"
+   },
+   {
+    "label": "Balance",
+    "name": "show_total",
+    "id": "show_total",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show zero-balance accounts",
+    "name": "show_zero_accounts",
+    "id": "show_zero_accounts",
+    "type": "checkbox"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Level Trial balance For the Fiscal Year Branch"
+    ]
+   },
+   {
+    "columns": [
+     "Account Number",
+     "Account Name",
+     "Beginning of Period",
+     "Period Balance",
+     "Current Balance",
+     "Balance",
+     "debit",
+     "Credit",
+     "debit",
+     "Credit",
+     "debit",
+     "Credit"
+    ],
+    "footer_labels": [
+     "Total",
+     "Beginning of Period",
+     "Period Balance",
+     "Current Balance",
+     "Balance",
+     "debit",
+     "Credit",
+     "debit",
+     "Credit",
+     "debit",
+     "Credit",
+     "Total debit",
+     "Total Credit"
+    ]
+   },
+   {
+    "columns": [
+     "Trial balance For the Fiscal Year #"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "filter",
+    "type": "button "
+   },
+   {
+    "label": "#",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   }
+  ],
+  "links": [
+   {
+    "label": "Last Sync from POS",
+    "href": "/last_sync_from_pos"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/all_cost_centers",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/trial_balance"
+  ]
+ },
+ "other_add_links": []
+}

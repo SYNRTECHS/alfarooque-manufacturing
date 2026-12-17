@@ -1,0 +1,642 @@
+{
+ "id": "S137",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Stock Counts"
+ ],
+ "screen": "Stock Counts",
+ "screen_ar": "قائمة جرد المخزون",
+ "path": "/products/stock_counts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/stock_counts",
+  "page_titles": [
+   "Stock Counts"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Branch",
+    "option_count": 3
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Full",
+     "Partial"
+    ]
+   },
+   {
+    "label": "Brands",
+    "id": "brands",
+    "type": "text",
+    "placeholder": "Brands",
+    "in_table_header": true
+   },
+   {
+    "label": "Categories",
+    "id": "categories",
+    "type": "text",
+    "placeholder": "Categories",
+    "in_table_header": true
+   },
+   {
+    "label": "Sub Categories",
+    "id": "subcategories",
+    "type": "text",
+    "placeholder": "Sub Categories",
+    "in_table_header": true
+   },
+   {
+    "label": "count category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: count category",
+    "option_count": 3
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Pending",
+     "Stock Counted",
+     "Completed"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Branch",
+     "Type",
+     "Brands",
+     "Categories",
+     "Sub Categories",
+     "count category",
+     "Initial File",
+     "Final File",
+     "Created by",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "wh_name",
+     "type",
+     "brands",
+     "categories",
+     "subcategories",
+     "count_category",
+     "initial_file",
+     "final_file",
+     "created_by",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/products/stock_counts",
+     "row_link": "/products/view_stock_count",
+     "name": "products_stock_counts",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "type": "button"
+   },
+   {
+    "label": "Count Stock",
+    "href": "/products/add_stock_count",
+    "in_dropdown": true
+   },
+   {
+    "label": "Add Stock Count for Product Components",
+    "href": "/products/add_stock_count_for_Product_components",
+    "in_dropdown": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/stock_counts"
+  ]
+ },
+ "add_form": {
+  "path": "/products/add_stock_count",
+  "http_status": 200,
+  "final_path": "/products/add_stock_count",
+  "sections": [
+   "Count Stock"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "date",
+    "type": "text",
+    "required": true,
+    "readonly": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "reference_no",
+    "type": "text"
+   },
+   {
+    "label": "Unit *",
+    "name": "unit_type",
+    "id": "unit",
+    "type": "radio",
+    "required": true,
+    "value": "unit"
+   },
+   {
+    "label": "Unit *",
+    "name": "unit_type",
+    "id": "sale_unit",
+    "type": "radio",
+    "required": true,
+    "value": "sale_unit"
+   },
+   {
+    "label": "Unit *",
+    "name": "unit_type",
+    "id": "purchase_unit",
+    "type": "radio",
+    "required": true,
+    "value": "purchase_unit"
+   },
+   {
+    "label": "Product Unit",
+    "name": "type",
+    "id": "full",
+    "type": "radio",
+    "required": true,
+    "value": "full"
+   },
+   {
+    "label": "Default Sale Unit",
+    "name": "type",
+    "id": "partial",
+    "type": "radio",
+    "required": true,
+    "value": "partial"
+   },
+   {
+    "label": "Brands",
+    "name": "brand[]",
+    "id": "brand",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: brand",
+    "option_count": 1
+   },
+   {
+    "label": "Categories",
+    "name": "category[]",
+    "id": "category",
+    "type": "select",
+    "multiple": true,
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Sub Categories",
+    "name": "subcategory[]",
+    "id": "_subcategory",
+    "type": "select",
+    "multiple": true,
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "qanote",
+    "type": "textarea"
+   }
+  ],
+  "hidden_inputs": [
+   "id",
+   "copy_from"
+  ],
+  "forms": [
+   {
+    "action": "/products/count_stock/",
+    "method": "post",
+    "id": {},
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "next",
+    "id": "count_stock"
+   },
+   {
+    "label": "Reset",
+    "type": "reset",
+    "id": "reset"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/count_stock",
+   "products/finalize_count",
+   "products/get_categories_by_warehouse",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/add_stock_count"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Download",
+   "href": "/welcome/download/{token}.csv"
+  },
+  {
+   "label": "Download",
+   "href": "/welcome/download/{token}.csv/{id}"
+  },
+  {
+   "label": "Edit",
+   "href": "products/edit_stock_count/{id}"
+  },
+  {
+   "label": "Add Adjustment",
+   "href": "products/adjustment_for_count_stock/{id}"
+  },
+  {
+   "label": "Duplicate Stock Count",
+   "href": "products/count_stock"
+  }
+ ],
+ "detail_view": {
+  "path": "/products/view_stock_count/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/products/view_stock_count/{id}",
+  "page_titles": [
+   "Stock Counts",
+   "[company name]"
+  ],
+  "sections": [
+   "Stock Counts"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "id": "limit",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "id": "search",
+    "type": "text",
+    "placeholder": "search"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Code",
+     "Name (Arabic)",
+     "Name (English)",
+     "Unit",
+     "[record text]",
+     "quantity in warehouse",
+     "Difference"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "Initial File",
+    "href": "/welcome/download/{token}.csv"
+   },
+   {
+    "label": "Final File",
+    "href": "/welcome/download/{token}.csv/{id}"
+   },
+   {
+    "label": "previous",
+    "id": "prevBtn"
+   },
+   {
+    "label": "next",
+    "id": "nextBtn"
+   },
+   {
+    "label": "Add Adjustment",
+    "href": "/products/adjustment_for_count_stock/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/view_stock_count"
+  ]
+ },
+ "edit_form": {
+  "path": "products/edit_stock_count/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/products/edit_stock_count/{id}",
+  "page_titles": [
+   "Edit Stock Count"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "name": "wh",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Date",
+    "name": "updated_at",
+    "id": "date",
+    "type": "text",
+    "required": true,
+    "readonly": true
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "ref",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Unit *",
+    "name": "unit_type",
+    "id": "unit",
+    "type": "radio",
+    "required": true,
+    "disabled": true,
+    "value": "unit"
+   },
+   {
+    "label": "Unit *",
+    "name": "unit_type",
+    "id": "sale_unit",
+    "type": "radio",
+    "required": true,
+    "disabled": true,
+    "value": "sale_unit"
+   },
+   {
+    "label": "Unit *",
+    "name": "unit_type",
+    "id": "purchase_unit",
+    "type": "radio",
+    "required": true,
+    "disabled": true,
+    "value": "purchase_unit"
+   },
+   {
+    "label": "Product Unit",
+    "id": "full",
+    "type": "radio",
+    "required": true,
+    "disabled": true,
+    "value": "full"
+   },
+   {
+    "label": "Default Sale Unit",
+    "id": "partial",
+    "type": "radio",
+    "required": true,
+    "disabled": true,
+    "value": "partial"
+   },
+   {
+    "label": "Brands",
+    "name": "br",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Categories",
+    "name": "cat",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Sub Categories",
+    "name": "pcate",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "note",
+    "type": "textarea"
+   },
+   {
+    "label": "Add Product",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Add Item"
+   },
+   {
+    "label": "",
+    "id": "limit",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "id": "search",
+    "type": "text",
+    "placeholder": "search"
+   }
+  ],
+  "hidden_inputs": [
+   "id",
+   "count_id",
+   "edit"
+  ],
+  "forms": [
+   {
+    "action": "/products/finalize_count/{id}",
+    "method": "post",
+    "id": {}
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Product Code",
+     "Product Name",
+     "English Name",
+     "Unit",
+     "Quantity in System",
+     "Equal Quantities",
+     "Quantity in Stock",
+     "[record text]",
+     "action"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update Products List"
+   },
+   {
+    "label": "Update Products Quantity"
+   },
+   {
+    "label": "Import from CSV",
+    "href": "/products/finalize_count_from_csv/{id}"
+   },
+   {
+    "label": "Export to CSV",
+    "id": "export_ex"
+   },
+   {
+    "label": "previous",
+    "id": "prevBtn"
+   },
+   {
+    "label": "next",
+    "id": "nextBtn"
+   },
+   {
+    "label": "Submit"
+   },
+   {
+    "label": "Reset",
+    "type": "reset",
+    "id": "reset"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/stock_counts",
+   "welcome/download",
+   "products/finalize_count",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/edit_stock_count"
+  ]
+ }
+}

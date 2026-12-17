@@ -1,0 +1,946 @@
+{
+ "id": "S169",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Accounting settings"
+ ],
+ "screen": "Accounting settings",
+ "screen_ar": "إعدادات النظام المحاسبي",
+ "path": "/accounting/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/settings",
+  "page_titles": [
+   "Settings",
+   "علامات مختصرة"
+  ],
+  "tabs": [
+   {
+    "label": "Settings",
+    "target": "#setting-tab"
+   },
+   {
+    "label": "Basic Account Settings",
+    "target": "#setting_main-tab"
+   },
+   {
+    "label": "General",
+    "target": "#general"
+   },
+   {
+    "label": "Assets",
+    "target": "#assets"
+   },
+   {
+    "label": "Documentary Cycle",
+    "target": "#documentary"
+   },
+   {
+    "label": "Automatic Descriptions of Journal Entries",
+    "target": "#quotes"
+   },
+   {
+    "label": "Payment, Receipt and Transfer Vouchers",
+    "target": "#cashing"
+   },
+   {
+    "label": "Journal entries",
+    "target": "#restrictions"
+   },
+   {
+    "label": "Cost Centers",
+    "target": "#cost_centers"
+   },
+   {
+    "label": "Authorized Signatories of the Trial Balance",
+    "target": "#storing"
+   },
+   {
+    "label": "Account Statements",
+    "target": "#account_statements_settings"
+   },
+   {
+    "label": "Sales",
+    "target": "#sales"
+   },
+   {
+    "label": "Purchases",
+    "target": "#purchases"
+   },
+   {
+    "label": "Expenses",
+    "target": "#expense"
+   },
+   {
+    "label": "Accounts",
+    "target": "#calculations"
+   }
+  ],
+  "sections": [
+   "Settings",
+   "Fiscal Year",
+   "Assets",
+   "Automatic Descriptions of Journal Entries",
+   "Bonds",
+   "Journal Entries",
+   "Cost Centers",
+   "Authorized Signatories of the Trial Balance",
+   "Documentary Cycle",
+   "Sales",
+   "Purchases",
+   "Expenses",
+   "Accounting",
+   "Distribution accounts"
+  ],
+  "fields": [
+   {
+    "label": "Impact of customer list changes on customer account numbers",
+    "name": "modifications_accounts_customers",
+    "type": "select",
+    "options_source": "records: modifications_accounts_customers",
+    "option_count": 2
+   },
+   {
+    "label": "Enable Zakat and Income Tax",
+    "name": "enable_zakah",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Transfer profit to multiple accounts",
+    "name": "multi_profit_transfer",
+    "type": "select",
+    "options_source": "records: multi_profit_transfer",
+    "option_count": 2
+   },
+   {
+    "label": "Depreciation period",
+    "name": "depreciation_period_format",
+    "type": "select",
+    "options": [
+     "Integer",
+     "Fractional Number"
+    ]
+   },
+   {
+    "label": "Depreciation Calculation Period",
+    "name": "calc_period",
+    "type": "select",
+    "options": [
+     "Yearly",
+     "Monthly"
+    ]
+   },
+   {
+    "label": "Depreciation Calculation Period",
+    "name": "no_calc_assets_after_15",
+    "type": "select",
+    "options_source": "records: no_calc_assets_after_15",
+    "option_count": 2
+   },
+   {
+    "label": "Depreciation Calculation Period",
+    "name": "calc_month_full",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Depreciation Calculation Period",
+    "name": "assets_report_use_posted",
+    "type": "select",
+    "options_source": "records: assets_report_use_posted",
+    "option_count": 2
+   },
+   {
+    "label": "Receipt Vouchers (Sales)",
+    "name": "automatic_statements_sales_bonds",
+    "type": "text"
+   },
+   {
+    "label": "Receipts (Sales Returns)",
+    "name": "automatic_statements_return_sales_bonds",
+    "type": "text"
+   },
+   {
+    "label": "Receipts (Purchases)",
+    "name": "automatic_statements_purchases_bonds",
+    "type": "text"
+   },
+   {
+    "label": "Receipt Vouchers (Purchases returns)",
+    "name": "automatic_statements_return_purchases_bonds",
+    "type": "text"
+   },
+   {
+    "label": "Customer/supplier receivable statement (credit)",
+    "name": "automatic_statements_defer_credit",
+    "type": "text"
+   },
+   {
+    "label": "Customer/supplier receivable statement (debit)",
+    "name": "automatic_statements_defer_debit",
+    "type": "text"
+   },
+   {
+    "label": "Append the payment method name to the voucher's journal statement",
+    "name": "automatic_statements_add_payment_method",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Sequence of numbers by warehouse",
+    "name": "sequence_numbers_bonds",
+    "type": "select",
+    "options_source": "records: sequence_numbers_bonds",
+    "option_count": 2
+   },
+   {
+    "label": "Print bonds immediately after saving them",
+    "name": "print_bonds_after_saved",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Show the logo at the top of the bond",
+    "name": "print_bonds_show_company_logo",
+    "type": "select",
+    "options_source": "records: print_bonds_show_company_logo",
+    "option_count": 2
+   },
+   {
+    "label": "Show the title of the bond at the top of the bond",
+    "name": "print_bonds_show_bond_title",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Show the trade name at the top of the bond",
+    "name": "print_bonds_show_company_name",
+    "type": "select",
+    "options_source": "records: print_bonds_show_company_name",
+    "option_count": 2
+   },
+   {
+    "label": "Paper size",
+    "name": "print_bonds_paper_size",
+    "type": "select",
+    "options": [
+     "A#",
+     "A#"
+    ]
+   },
+   {
+    "label": "Font-size",
+    "name": "print_bonds_font_size",
+    "type": "select",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Allow editing the commission on vouchers (default taken from the payment method)",
+    "name": "allow_edit_bond_commission",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "The branch that will appear in the journal entry of the destination account in transfer vouchers",
+    "name": "default_branch_to_account_transfers_bonds",
+    "type": "select",
+    "options_source": "records: default_branch_to_account_transfers_bond",
+    "option_count": 2
+   },
+   {
+    "label": "Disallow editing bonds after (days)",
+    "name": "disable_editing_bonds_days",
+    "id": "disable_editing_bonds_days",
+    "type": "number",
+    "min": "0"
+   },
+   {
+    "label": "Disallow deleting bonds after (days)",
+    "name": "disable_deleting_bonds_days",
+    "id": "disable_deleting_bonds_days",
+    "type": "number",
+    "min": "0"
+   },
+   {
+    "label": "Enable manual bond approval",
+    "name": "enable_manual_bond_approval",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Allow multiple payment methods",
+    "name": "allow_multiple_payment_methods",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Enable invoice payment by default",
+    "name": "default_invoice_payment_enabled",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Restrict bond accounts to payment methods",
+    "name": "restrict_bond_accounts_to_payment_methods",
+    "type": "select",
+    "options_source": "records: restrict_bond_accounts_to_payment_method",
+    "option_count": 2
+   },
+   {
+    "label": "Allow multiple credit parties in receipt vouchers",
+    "name": "allow_multiple_bond_parties",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Show tax in vouchers",
+    "name": "show_tax_in_bonds",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Allow re-linking a voucher to another bill",
+    "name": "allow_bond_bill_relink",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Mandatory Fields for Payment Vouchers",
+    "name": "receipts_mandatory_fields[]",
+    "id": "receipts_mandatory_fields",
+    "type": "select",
+    "multiple": true,
+    "widget": "select2",
+    "options": [
+     "Reference",
+     "Cost Center",
+     "statement",
+     "Recipient Name",
+     "notes",
+     "Attachment"
+    ]
+   },
+   {
+    "label": "Mandatory Fields for Receipt Vouchers",
+    "name": "catch_receipts_mandatory_fields[]",
+    "id": "catch_receipts_mandatory_fields",
+    "type": "select",
+    "multiple": true,
+    "widget": "select2",
+    "options": [
+     "Reference",
+     "Cost Center",
+     "statement",
+     "Recipient Name",
+     "notes",
+     "Attachment"
+    ]
+   },
+   {
+    "label": "Mandatory Fields for Transfer Vouchers",
+    "name": "transfer_bonds_mandatory_fields[]",
+    "id": "transfer_bonds_mandatory_fields",
+    "type": "select",
+    "multiple": true,
+    "widget": "select2",
+    "options": [
+     "Reference",
+     "Cost Center",
+     "notes",
+     "Attachment"
+    ]
+   },
+   {
+    "label": "Filter invoices by date when settling all invoices",
+    "name": "enable_bond_invoice_payment_period",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Sequence of numbers by warehouse",
+    "name": "sequence_numbers_daily",
+    "type": "select",
+    "options_source": "records: sequence_numbers_daily",
+    "option_count": 2
+   },
+   {
+    "label": "Journal Entry Numbering Sequence Type",
+    "name": "sequence_numbers_daily_type",
+    "type": "select",
+    "options": [
+     "Year - Sequence Number",
+     "Year - Month - Sequence Number"
+    ]
+   },
+   {
+    "label": "Print bonds immediately after saving them",
+    "name": "print_journal_entry_after_saved",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Show the trade name at the top of the bond",
+    "name": "print_journal_entry_show_company_name",
+    "type": "select",
+    "options_source": "records: print_journal_entry_show_company_name",
+    "option_count": 2
+   },
+   {
+    "label": "Paper size",
+    "name": "print_journal_entry_paper_size",
+    "type": "select",
+    "options": [
+     "A#",
+     "A#"
+    ]
+   },
+   {
+    "label": "Show the logo at the top of the bond",
+    "name": "print_journal_entry_show_company_logo",
+    "type": "select",
+    "options_source": "records: print_journal_entry_show_company_logo",
+    "option_count": 2
+   },
+   {
+    "label": "Print the created / updated dates on the journal entry",
+    "name": "print_journal_entry_show_dates",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Auto-Generate Reference Number for Manual Journal Entries",
+    "name": "auto_generate_manual_dailymove_reference",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Exclude VAT settlement entries from the tax return",
+    "name": "exclude_tax_settlement_from_taxreturn",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Show tax on journal entry lines",
+    "name": "show_tax_in_dailymove",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Manual Journal Entry Reference Prefix",
+    "name": "dailymove_prefix",
+    "id": "dailymove_prefix",
+    "type": "text",
+    "placeholder": "M"
+   },
+   {
+    "label": "Disallow editing journal entries after (days)",
+    "name": "disable_editing_daily_moves_days",
+    "id": "disable_editing_daily_moves_days",
+    "type": "number",
+    "min": "0"
+   },
+   {
+    "label": "Disallow deleting journal entries after (days)",
+    "name": "disable_deleting_daily_moves_days",
+    "id": "disable_deleting_daily_moves_days",
+    "type": "number",
+    "min": "0"
+   },
+   {
+    "label": "Logo Height",
+    "name": "print_journal_entry_logo_height",
+    "id": "print_journal_entry_logo_height",
+    "type": "text"
+   },
+   {
+    "label": "Link cost centers by",
+    "name": "link_costs_centers",
+    "type": "select",
+    "options_source": "records: link_costs_centers",
+    "option_count": 2
+   },
+   {
+    "label": "Link cost centers by",
+    "name": "require_cost_centers",
+    "type": "select",
+    "options_source": "records: require_cost_centers",
+    "option_count": 2
+   },
+   {
+    "label": "Filter by Cost Centers (Customers Balances)",
+    "name": "filter_by_costcenters_customers_balances",
+    "type": "select",
+    "options_source": "records: filter_by_costcenters_customers_balances",
+    "option_count": 2
+   },
+   {
+    "label": "Filter by Cost Centers (Suppliers Balances)",
+    "name": "filter_by_costcenters_suppliers_balances",
+    "type": "select",
+    "options_source": "records: filter_by_costcenters_suppliers_balances",
+    "option_count": 2
+   },
+   {
+    "label": "Filter by Cost Centers (Income Statement)",
+    "name": "filter_by_costcenters_income_statement",
+    "type": "select",
+    "options_source": "records: filter_by_costcenters_income_statement",
+    "option_count": 2
+   },
+   {
+    "label": "Link the customer line to the invoice cost centers",
+    "name": "cost_center_on_customer_lines",
+    "type": "select",
+    "options_source": "records: cost_center_on_customer_lines",
+    "option_count": 2
+   },
+   {
+    "label": "Link the cost of sales line to the invoice cost centers",
+    "name": "cost_center_on_cost_of_sales_lines",
+    "type": "select",
+    "options_source": "records: cost_center_on_cost_of_sales_lines",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "signature_of_trial_balance[]",
+    "type": "text"
+   },
+   {
+    "label": "Sales",
+    "name": "documentary_cycle_sales",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Purchases",
+    "name": "documentary_cycle_purchases",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Receipt orders for external purchases",
+    "name": "receipt_orders_external_purchases",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Transfers",
+    "name": "documentary_cycle_transfers",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Show previous balance by default in account statements",
+    "name": "default_show_previous_balance",
+    "type": "select",
+    "options_source": "records: default_show_previous_balance",
+    "option_count": 2
+   },
+   {
+    "label": "Show previous balance by default in account statements",
+    "name": "show_dailymove_time",
+    "type": "select",
+    "options_source": "records: show_dailymove_time",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "update",
+    "type": "submit"
+   },
+   {
+    "label": "Branch",
+    "name": "branch",
+    "id": "branch",
+    "type": "select",
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "Sales account",
+    "name": "sales_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Box account",
+    "name": "box_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Sales Returns",
+    "name": "return_sales",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Sales tax account",
+    "name": "tax_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Discount account",
+    "name": "discount_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Extra Charge",
+    "name": "extra_charge",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Sales Insurance Fee Account",
+    "name": "tools_usage_insurance_account",
+    "type": "text"
+   },
+   {
+    "label": "Delivery fees tax account (Sales)",
+    "name": "sales_shipping_tax_account",
+    "type": "text"
+   },
+   {
+    "label": "Purchases Account",
+    "name": "purchases_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Purchase Returns Account",
+    "name": "return_purchases",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "VAT on Purchases",
+    "name": "purchases_tax_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Shipping fees tax account (Purchases)",
+    "name": "purchases_shipping_tax_account",
+    "type": "text"
+   },
+   {
+    "label": "Received discount",
+    "name": "discount_received",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "External Purchases",
+    "name": "external_purchases",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Internal purchases",
+    "name": "internal_purchases",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "VAT on Expenses",
+    "name": "expenses_tax_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Shipping account",
+    "name": "shipping_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Transfer shipping account",
+    "name": "transfer_shipping_account",
+    "type": "text"
+   },
+   {
+    "label": "Operating expenses",
+    "name": "operating_expenses",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Marketing expenses",
+    "name": "marketing_expenses",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "General expenses",
+    "name": "general_expenses",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Inventory",
+    "name": "inventory",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Service Supplies",
+    "name": "service_supplies",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "damaged account number",
+    "name": "damaged_account_number",
+    "type": "text"
+   },
+   {
+    "label": "Customers Account",
+    "name": "customers_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Suppliers Account",
+    "name": "suppliers_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Main Cash Boxes Account",
+    "name": "funds_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Main Banks Account",
+    "name": "banks_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Advance Account",
+    "name": "advances_account",
+    "type": "text"
+   },
+   {
+    "label": "Gift Cards",
+    "name": "gift_cards",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Bank account",
+    "name": "bank_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Ready money account",
+    "name": "ready_money",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Asset Depreciation",
+    "name": "assets_depreciation",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Equity",
+    "name": "equity",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Current Liabilities",
+    "name": "current_liabilities",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Loans",
+    "name": "loans",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Undistributed profits - opening balance",
+    "name": "undistributed_profits_first_balance",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Management bonus",
+    "name": "management_bonus",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Reserves",
+    "name": "reserves",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Undistributed profits",
+    "name": "undistributed_profits",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Shareholders distributions",
+    "name": "shareholders_Distributions",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "update_settings",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "main_tab",
+   "tab"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/settings",
+    "method": "post",
+    "id": "accounting_setting"
+   },
+   {
+    "action": "/accounting/settings",
+    "method": "get"
+   },
+   {
+    "action": "/accounting/settings",
+    "method": "post",
+    "id": "accounting_setting"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update",
+    "type": "submit"
+   },
+   {
+    "label": "Show",
+    "type": "submit",
+    "id": "select_branch"
+   },
+   {
+    "label": "Update Settings",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/get_settings_account",
+   "accounting/settings",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "info_texts": [
+   "When enabled, manually created bonds stay pending until an authorized user approves them.",
+   "When manual bond approval is enabled, manually created bonds (payment / receipt / transfer) stay pending and their journ",
+   "When enabled, the payment account on a payment or receipt voucher is locked to the account linked to the selected paymen",
+   "When enabled a receipt voucher can be split across several credit parties; total debit must equal total credit before sa",
+   "When enabled, a tax rate and tax account can be set on the lines of manual payment and receipt vouchers; the tax is adde",
+   "When enabled, a voucher issued by a bill can be re-pointed at another bill or switched to \"pay all bills\": the previous ",
+   "When enabled, start and end date fields appear when selecting \"Pay all invoices\" on a receipt or payment voucher, limiti"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,331 @@
+{
+ "id": "S066",
+ "module": "transfers",
+ "menu_path": [
+  "Transfers",
+  "List Transfers"
+ ],
+ "screen": "List Transfers",
+ "screen_ar": "قائمة تحويل المخزون",
+ "path": "/transfers/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/transfers/index",
+  "page_titles": [
+   "Transfers"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse (From)",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse (From)",
+    "option_count": 3
+   },
+   {
+    "label": "Warehouse (To)",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse (To)",
+    "option_count": 3
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "placeholder": "Status",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Completed",
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/transfers/transfer_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Warehouse (From)",
+     "Warehouse (To)",
+     "Status",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "ref_no",
+     "from_warehouse",
+     "to_warehouse",
+     "status",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/transfers/getTransfers",
+     "row_link": "/transfers/view",
+     "name": "transfers_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "10",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/transfers/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "transfers/index"
+  ]
+ },
+ "add_form": {
+  "path": "/transfers/add",
+  "http_status": 200,
+  "final_path": "/transfers/add",
+  "page_titles": [
+   "Add Transfer Quantity"
+  ],
+  "sections": [
+   "Add Transfer Quantity",
+   "Please select these before adding any product"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "todate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "ref",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "tostatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Completed",
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "Shipping",
+    "name": "shipping",
+    "id": "toshipping",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "document",
+    "id": "document",
+    "type": "file"
+   },
+   {
+    "label": "From warehouse",
+    "name": "from_warehouse",
+    "id": "from_warehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: from_warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "To warehouse",
+    "name": "to_warehouse",
+    "id": "to_warehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: to_warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Please add products to order list"
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "tonote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_inv",
+    "id": "add_inv",
+    "type": "submit"
+   },
+   {
+    "label": "Quantity",
+    "id": "pquantity",
+    "type": "text"
+   },
+   {
+    "label": "Cost",
+    "id": "pprice",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/transfers/add/",
+    "method": "post",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product (Code - Name)",
+     "Unit",
+     "Quantity",
+     ""
+    ],
+    "id": "toTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_inv"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editItem"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "transfers/suggestions",
+   "n/a",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "transfers/add"
+  ],
+  "modals": [
+   {
+    "id": "prModal",
+    "title": ""
+   }
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,75 @@
+{
+ "id": "S152",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Daily Sales"
+ ],
+ "screen": "Daily Sales",
+ "screen_ar": "المبيعات اليومية",
+ "path": "/reports/daily_sales",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/daily_sales",
+  "page_titles": [
+   "Daily Sales (All Warehouses)"
+  ],
+  "sections": [
+   "Daily Sales (All Warehouses)"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "December #"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/daily_sales/{id}/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[warehouse record]",
+    "href": "/reports/daily_sales/{id}/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[record] #",
+    "href": "/reports/daily_sales/{id}/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "",
+    "href": "/reports/daily_xls/sales/{id}/{id}/"
+   },
+   {
+    "label": "Print"
+   },
+   {
+    "label": "",
+    "href": "/reports/daily_sales/{id}/{id}/{id}"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/reports/daily_xls/sales/{id}/{id}/"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/sales_details",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/daily_sales"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,119 @@
+{
+ "id": "S020",
+ "module": "credits",
+ "menu_path": [
+  "Credits",
+  "Credits calendar"
+ ],
+ "screen": "Credits calendar",
+ "screen_ar": "تقويم الأقساط",
+ "path": "/credits/dashboard",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/credits/dashboard",
+  "page_titles": [
+   "Credits calendar"
+  ],
+  "sections": [
+   "Credits calendar"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "operation",
+    "id": "get_by_operation",
+    "type": "select",
+    "placeholder": "Type",
+    "options": [
+     "Type",
+     "Payment installments",
+     "Receivable installments"
+    ]
+   },
+   {
+    "label": "",
+    "name": "branch",
+    "id": "get_by_branch_id",
+    "type": "select",
+    "placeholder": "Branch",
+    "options_source": "records: branch",
+    "option_count": 4
+   },
+   {
+    "label": "",
+    "id": "get_by_com_id",
+    "type": "text",
+    "title": "Account Name"
+   },
+   {
+    "label": "Title",
+    "name": "title",
+    "id": "title",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Start",
+    "name": "start",
+    "id": "start",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "End",
+    "name": "end",
+    "id": "end",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Event Color",
+    "name": "color",
+    "id": "color",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   }
+  ],
+  "hidden_inputs": [
+   "eid"
+  ],
+  "forms": [
+   {
+    "action": "",
+    "method": "get"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "credits/dashboard",
+   "ajax/accounts",
+   "credits/view_installment",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "title": ""
+   },
+   {
+    "id": "receipt_win",
+    "title": ""
+   }
+  ]
+ },
+ "other_add_links": []
+}

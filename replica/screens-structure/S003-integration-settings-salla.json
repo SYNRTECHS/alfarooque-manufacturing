@@ -1,0 +1,310 @@
+{
+ "id": "S003",
+ "module": "salla",
+ "menu_path": [
+  "Salla integration",
+  "Settings"
+ ],
+ "screen": "Settings",
+ "screen_ar": "الإعدادات",
+ "path": "/integration/settings/salla",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/integration/settings/salla",
+  "page_titles": [
+   "Salla link settings",
+   "Settings"
+  ],
+  "tabs": [
+   {
+    "label": "General settings",
+    "target": "#store_tab_general"
+   },
+   {
+    "label": "Default items",
+    "target": "#store_tab_defaults"
+   },
+   {
+    "label": "Link settings",
+    "target": "#store_tab_link"
+   }
+  ],
+  "sections": [
+   "Settings",
+   "Data sync",
+   "Orders and returns",
+   "Activation Code",
+   "Store Settings"
+  ],
+  "fields": [
+   {
+    "label": "Sync quantities",
+    "name": "sync_quantities",
+    "id": "sync_quantities",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Catalog source of truth",
+    "name": "salla_catalog_source",
+    "id": "salla_catalog_source",
+    "type": "select",
+    "help": "Covers categories, brands and products. With the ERP, the categories, brands and products sync buttons push to Salla, pu",
+    "options": [
+     "Salla (default)",
+     "The ERP"
+    ]
+   },
+   {
+    "label": "Salla store prices",
+    "name": "salla_vat_mode",
+    "id": "salla_vat_mode",
+    "type": "select",
+    "help": "How a product price is sent by the push to Salla, so the customer pays in Salla what they pay in the ERP. «Automatic» re",
+    "options_source": "records: salla_vat_mode",
+    "option_count": 3
+   },
+   {
+    "label": "Default exemption reason in Salla",
+    "name": "salla_tax_exempt_reason",
+    "id": "salla_tax_exempt_reason",
+    "type": "select",
+    "help": "Salla needs a reason code for a product without tax. It is taken from the exemption code of the product's tax rate, else",
+    "options": [
+     "None (an exempt product without a reason is not sent)",
+     "Financial services",
+     "Life insurance",
+     "Real estate supplies exempt from VAT",
+     "Export of goods",
+     "Export of services",
+     "International transport of goods",
+     "International transport of passengers",
+     "Services directly connected and incidental to international passenger transport",
+     "Supply of a qualifying means of transport",
+     "Services relating to goods or passenger transportation (Article # of the VAT Implementing Regulations)",
+     "Medicines and medical equipment",
+     "Qualifying metals",
+     "Private education to citizens",
+     "Private healthcare to citizens",
+     "Supply of qualified military goods"
+    ]
+   },
+   {
+    "label": "Delete Products When Deactivated",
+    "name": "enable_delete",
+    "id": "enable_delete",
+    "type": "select",
+    "options_source": "records: enable_delete",
+    "option_count": 2
+   },
+   {
+    "label": "Fields Not Allowed to Be Modified",
+    "name": "forbidden_fields[]",
+    "id": "forbidden_fields",
+    "type": "select",
+    "multiple": true,
+    "widget": "select2",
+    "options": [
+     "Name",
+     "Barcode",
+     "Quantity",
+     "Price",
+     "Cost",
+     "Unit",
+     "Sale Unit",
+     "purchase unit",
+     "Tax Rate",
+     "Tax Method",
+     "Warehouses"
+    ]
+   },
+   {
+    "label": "Return delivery fees with Salla returns",
+    "name": "salla_return_delivery_fees",
+    "id": "salla_return_delivery_fees",
+    "type": "select",
+    "help": "When an order is cancelled or refunded in Salla, should the sales return give back the delivery fee and its tax? Default",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Sync paid Salla orders as completed invoices",
+    "name": "salla_paid_as_completed",
+    "id": "salla_paid_as_completed",
+    "type": "select",
+    "help": "Yes: any order paid in Salla becomes a completed invoice (journal, stock, receipt) whatever its Salla status (under revi",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Salla cancel before the order was completed",
+    "name": "salla_cancel_before_complete",
+    "id": "salla_cancel_before_complete",
+    "type": "select",
+    "help": "When a Salla order that is still a quote or draft is cancelled or refunded: \"No change\" leaves the document as it is and",
+    "options": [
+     "No change",
+     "Complete then return"
+    ]
+   },
+   {
+    "label": "Reactivation limit of a returned order",
+    "name": "salla_reactivation_limit",
+    "id": "salla_reactivation_limit",
+    "type": "number",
+    "placeholder": "No limit",
+    "help": "If a returned Salla order comes back to an active status, neither the return nor the invoice is changed: an approval req",
+    "min": "1",
+    "step": "1"
+   },
+   {
+    "label": "Default Warehouse",
+    "name": "default_warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "options_source": "records: default_warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Default Customer",
+    "name": "default_customer",
+    "id": "customer1",
+    "type": "text"
+   },
+   {
+    "label": "Default Biller",
+    "name": "default_biller",
+    "id": "default_biller",
+    "type": "select",
+    "options_source": "records: default_biller",
+    "option_count": 1
+   },
+   {
+    "label": "Default Unit",
+    "name": "default_unit",
+    "id": "default_unit",
+    "type": "select",
+    "options": [
+     "حبة (#)",
+     "حبة (#)",
+     "جرام (#)",
+     "متر (#)",
+     "جالون (#)",
+     "برميل (#)",
+     "طقم (#)",
+     "جوز (#)",
+     "كرتونه (#)",
+     "باكت (#)",
+     "كرتونه # حبات (كرتونه # ح)",
+     "crton# (#)",
+     "علبة (#)",
+     "حبة (#)",
+     "كيس (#)"
+    ]
+   },
+   {
+    "label": "Default Tax Rate",
+    "name": "default_tax_rate",
+    "id": "default_tax_rate",
+    "type": "select",
+    "options": [
+     "#% (#)",
+     "صفريه (#)",
+     "#% (tax)"
+    ]
+   },
+   {
+    "label": "Delete Products When Deactivated",
+    "name": "default_payment_method",
+    "id": "default_payment_method",
+    "type": "select",
+    "options_source": "records: default_payment_method",
+    "option_count": 9
+   },
+   {
+    "label": "Default category",
+    "name": "salla_default_category",
+    "id": "salla_default_category",
+    "type": "select",
+    "required": true,
+    "help": "A product that comes from Salla without a category, or with one not linked to an ERP category, goes to this main categor",
+    "options_source": "records: salla_default_category",
+    "option_count": 11
+   },
+   {
+    "label": "",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Status",
+    "name": "enable_salla",
+    "id": "enable_salla",
+    "type": "select",
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Store URL",
+    "name": "api_url",
+    "id": "api_url",
+    "type": "text"
+   }
+  ],
+  "hidden_inputs": [
+   "save_store"
+  ],
+  "forms": [
+   {
+    "action": "/integration/settings/salla",
+    "method": "post",
+    "id": "accounting_setting"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update",
+    "type": "submit",
+    "id": "update_settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "integration/salla_renew_token",
+   "integration/salla_push_categories",
+   "integration/salla_push_customers",
+   "integration/salla_push_brands",
+   "integration/salla_push_products",
+   "integration/sync_quantities",
+   "salla_callback/salla_sync",
+   "accounting/get_settings_account",
+   "customers/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "integration/settings"
+  ],
+  "info_texts": [
+   "Covers categories, brands and products. With the ERP, the categories, brands and products sync buttons push to Salla, pu",
+   "How a product price is sent by the push to Salla, so the customer pays in Salla what they pay in the ERP. «Automatic» re",
+   "Salla needs a reason code for a product without tax. It is taken from the exemption code of the product's tax rate, else",
+   "To show «Tax exempt» and its reason on the Salla product card: set «Tax type» to «Tax exempt» by hand on one exempt prod",
+   "When an order is cancelled or refunded in Salla, should the sales return give back the delivery fee and its tax? Default",
+   "Yes: any order paid in Salla becomes a completed invoice (journal, stock, receipt) whatever its Salla status (under revi",
+   "When a Salla order that is still a quote or draft is cancelled or refunded: \"No change\" leaves the document as it is and",
+   "If a returned Salla order comes back to an active status, neither the return nor the invoice is changed: an approval req",
+   "A product that comes from Salla without a category, or with one not linked to an ERP category, goes to this main categor",
+   "Important: avoid reporting invoices twice If your Salla store is linked to the «Fatoora» platform (ZATCA), the same invo"
+  ]
+ },
+ "other_add_links": []
+}

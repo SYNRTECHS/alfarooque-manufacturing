@@ -1,0 +1,197 @@
+{
+ "id": "S180",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Statistical Total Profits"
+ ],
+ "screen": "Statistical Total Profits",
+ "screen_ar": "إجمالي الأرباح الإحصائي",
+ "path": "/reports/statistical_total_profits",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/statistical_total_profits",
+  "page_titles": [
+   "Statistical Total Profits"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "options": [
+     "Profits by Warehouses",
+     "Profits by Products",
+     "Profits by Customers",
+     "Profit by Categories",
+     "Profits by Representatives"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "warehouse",
+    "type": "text",
+    "placeholder": "Branch",
+    "in_table_header": true
+   },
+   {
+    "label": "Invoices Count",
+    "id": "count_bills",
+    "type": "text",
+    "placeholder": "Invoices Count",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "id": "total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Discount",
+    "id": "discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "id": "tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Grand Total",
+    "id": "grand_total",
+    "type": "text",
+    "placeholder": "Grand Total",
+    "in_table_header": true
+   },
+   {
+    "label": "total paid amount",
+    "id": "total_paid_amount",
+    "type": "text",
+    "placeholder": "total paid amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Total Cost",
+    "id": "total_cost",
+    "type": "text",
+    "placeholder": "Total Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Profit",
+    "id": "profit",
+    "type": "text",
+    "placeholder": "Profit",
+    "in_table_header": true
+   }
+  ],
+  "forms": [
+   {
+    "action": "/reports/statistical_total_profits",
+    "method": "post",
+    "id": "typeForm"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Branch",
+     "Invoices Count",
+     "Total",
+     "Discount",
+     "Tax",
+     "Grand Total",
+     "total paid amount",
+     "Total Cost",
+     "Profit"
+    ],
+    "column_keys": [
+     "id",
+     "warehouse",
+     "count_bills",
+     "total",
+     "discount",
+     "tax",
+     "grand_total",
+     "total_paid_amount",
+     "total_cost",
+     "profit"
+    ],
+    "smart_table": {
+     "data_url": "/reports/statistical_total_profits",
+     "row_link": "",
+     "name": "reports_statistical_total_profits",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales_representative/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/statistical_total_profits"
+  ]
+ },
+ "other_add_links": []
+}

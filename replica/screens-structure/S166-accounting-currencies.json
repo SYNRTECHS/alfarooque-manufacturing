@@ -1,0 +1,345 @@
+{
+ "id": "S166",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Currencies"
+ ],
+ "screen": "Currencies",
+ "screen_ar": "العملات",
+ "path": "/accounting/currencies",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/currencies",
+  "page_titles": [
+   "Currencies"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchase Price",
+    "type": "text",
+    "placeholder": "Purchase Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Selling Price",
+    "type": "text",
+    "placeholder": "Selling Price",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/accounting\\brand_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Code",
+     "Name",
+     "Title",
+     "Symbol",
+     "Purchase Price",
+     "Selling Price",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "Code",
+     "name",
+     "title",
+     "Symbol",
+     "Buy_rate",
+     "Sale_rate",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/currencies",
+     "row_link": "/accounting/edit_currency/",
+     "name": "accounting_currencies",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add Currency",
+    "href": "/accounting/edit_currency",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/edit_currency"
+   },
+   {
+    "label": "",
+    "href": "/accounting/currencies_exchange_rates"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/currencies"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_currency",
+  "via_button": "Add Currency",
+  "http_status": 200,
+  "final_path": "/accounting/edit_currency",
+  "page_titles": [
+   "Edit"
+  ],
+  "sections": [
+   "Edit"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "currency",
+    "id": "currency",
+    "type": "text"
+   },
+   {
+    "label": "Symbol",
+    "name": "symbol",
+    "id": "symbol_currenncy",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Title",
+    "name": "title",
+    "id": "title",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Code",
+    "name": "code1",
+    "id": "code_currenncy",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Auto Update",
+    "name": "auto_update",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Not Selected",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Selling Price",
+    "name": "sale",
+    "id": "sale",
+    "type": "number",
+    "required": true,
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Purchase Price",
+    "name": "buy",
+    "id": "buy",
+    "type": "number",
+    "required": true,
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "edit_",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "name",
+   "code"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_currency/",
+    "method": "post",
+    "id": "save_data",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit",
+    "type": "submit",
+    "id": "edit_"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_currency_rate",
+   "accounting/get_all_currencies"
+  ]
+ },
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/accounting/edit_currency/{id}"
+  }
+ ],
+ "detail_note": "no view/detail link in first row",
+ "edit_form": {
+  "path": "/accounting/edit_currency/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/accounting/edit_currency/{id}",
+  "page_titles": [
+   "Edit"
+  ],
+  "sections": [
+   "Edit"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "currency",
+    "id": "currency",
+    "type": "text"
+   },
+   {
+    "label": "Symbol",
+    "name": "symbol",
+    "id": "symbol_currenncy",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Title",
+    "name": "title",
+    "id": "title",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Code",
+    "name": "code1",
+    "id": "code_currenncy",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Auto Update",
+    "name": "auto_update",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Not Selected",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Selling Price",
+    "name": "sale",
+    "id": "sale",
+    "type": "number",
+    "required": true,
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Purchase Price",
+    "name": "buy",
+    "id": "buy",
+    "type": "number",
+    "required": true,
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "edit_",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "name",
+   "code"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_currency/{id}",
+    "method": "post",
+    "id": "save_data",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit",
+    "type": "submit",
+    "id": "edit_"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_currency_rate",
+   "accounting/get_all_currencies"
+  ]
+ }
+}

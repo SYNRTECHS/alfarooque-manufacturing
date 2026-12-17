@@ -1,0 +1,264 @@
+{
+ "id": "S093",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Add Purchase by CSV"
+ ],
+ "screen": "Add Purchase by CSV",
+ "screen_ar": "إضافة شراء من ملف CSV",
+ "path": "/purchases/purchase_by_csv",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/purchase_by_csv",
+  "page_titles": [
+   "Add Purchase by CSV"
+  ],
+  "sections": [
+   "Add Purchase by CSV"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "podate_csv",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "name": "reference_no",
+    "id": "poref_csv",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "powarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Link items to this supplier automatically",
+    "name": "link_items_supplier",
+    "id": "link_items_supplier",
+    "type": "checkbox"
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "bill_currency_rate",
+    "id": "currency_rate",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "postatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Received",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Purchase Type",
+    "name": "purchase_type",
+    "id": "purchase_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "External Purchase",
+     "Internal Purchase",
+     "Direct Purchase Invoice"
+    ]
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Due in (days)",
+    "name": "due_days",
+    "id": "podue_days",
+    "type": "number",
+    "min": "0",
+    "step": "1"
+   },
+   {
+    "label": "Due Date",
+    "id": "podue_date",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "CSV File",
+    "name": "userfile",
+    "id": "csv_file",
+    "type": "file",
+    "required": true
+   },
+   {
+    "label": "Attach Document",
+    "name": "document",
+    "id": "document",
+    "type": "file"
+   },
+   {
+    "label": "More Options",
+    "id": "extras",
+    "type": "checkbox"
+   },
+   {
+    "label": "Tax Exempt",
+    "name": "is_tax_exempt",
+    "id": "po_is_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "Discount (#%)",
+    "name": "discount",
+    "id": "podiscount",
+    "type": "text"
+   },
+   {
+    "label": "Discount Type",
+    "name": "discount_type",
+    "id": "podiscount_type",
+    "type": "select",
+    "options": [
+     "Fixed Value",
+     "Percentage"
+    ]
+   },
+   {
+    "label": "Shipping",
+    "name": "shipping",
+    "id": "poshipping",
+    "type": "text"
+   },
+   {
+    "label": "Shipping Bearer",
+    "id": "shipping_bearer",
+    "type": "select",
+    "disabled": true,
+    "options": [
+     "Supplier",
+     "Company"
+    ]
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "ponote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_pruchase",
+    "id": "add_pruchase",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "supplier",
+   "supplier_id",
+   "link_items_supplier",
+   "due_date",
+   "total_items",
+   "is_tax_exempt",
+   "shipping_bearer"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/purchase_by_csv",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "costCenterTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Import Multiple Purchases by CSV",
+    "href": "/purchases/purchases_by_csv"
+   },
+   {
+    "label": "",
+    "href": "/suppliers/add",
+    "modal": true,
+    "id": "add-customer"
+   },
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter",
+    "modal": true,
+    "id": "add-cost-center"
+   },
+   {
+    "label": "Download Sample File",
+    "href": "/assets/../releases/v1.1.3/assets/csv/sample_purchase_products.csv"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_pruchase"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/suppliers/add"
+   },
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/purchase_by_csv"
+  ]
+ },
+ "other_add_links": [
+  "/suppliers/add",
+  "/accounting/add_costcenter"
+ ]
+}

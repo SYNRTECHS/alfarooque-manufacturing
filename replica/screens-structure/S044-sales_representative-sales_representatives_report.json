@@ -1,0 +1,109 @@
+{
+ "id": "S044",
+ "module": "sales_representative",
+ "menu_path": [
+  "Sales representatives",
+  "Sales Representatives Report"
+ ],
+ "screen": "Sales Representatives Report",
+ "screen_ar": "تقرير مندوبي المبيعات",
+ "path": "/sales_representative/sales_representatives_report",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales_representative/sales_representatives_report",
+  "page_titles": [
+   "Sales Representatives Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Sale representative",
+    "type": "text",
+    "placeholder": "Sale representative",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Sale representative",
+     "Cashier",
+     "sales number",
+     "Commission fee",
+     "Total",
+     "Tax",
+     "Discount",
+     "Grand Total",
+     "Paid",
+     "Balance",
+     "Actions"
+    ],
+    "column_keys": [
+     "sale_representative",
+     "biller",
+     "sales_number",
+     "comission_fee",
+     "total",
+     "tax",
+     "discount",
+     "grand_total",
+     "paid",
+     "balance",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales_representative/sales_representatives_report",
+     "row_link": "/sales_representative/sales_representatives_report",
+     "name": "sales_representative_sales_representatives_report",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/sales_representatives_report"
+  ]
+ },
+ "other_add_links": []
+}

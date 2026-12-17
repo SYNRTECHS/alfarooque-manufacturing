@@ -1,0 +1,133 @@
+{
+ "id": "S142",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Email Templates"
+ ],
+ "screen": "Email Templates",
+ "screen_ar": "قوالب البريد الإلكتروني",
+ "path": "/system_settings/email_templates",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/email_templates",
+  "page_titles": [
+   "Email Templates",
+   "Short tags"
+  ],
+  "tabs": [
+   {
+    "label": "Add User",
+    "target": "#credentials"
+   },
+   {
+    "label": "Activation Email",
+    "target": "#activate_email"
+   },
+   {
+    "label": "Forgot Password",
+    "target": "#forgot_password"
+   },
+   {
+    "label": "Sale",
+    "target": "#sale"
+   },
+   {
+    "label": "Quotation",
+    "target": "#quote"
+   },
+   {
+    "label": "Purchase",
+    "target": "#purchase"
+   },
+   {
+    "label": "Purchase Order",
+    "target": "#purchase_order"
+   },
+   {
+    "label": "Transfer",
+    "target": "#transfer"
+   },
+   {
+    "label": "Payment",
+    "target": "#payment"
+   },
+   {
+    "label": "invoice",
+    "target": "#invoice"
+   }
+  ],
+  "sections": [
+   "Email Templates"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "mail_body",
+    "id": "comment",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "submit",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/email_templates",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/activate_email",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/forgot_password",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/sale",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/quote",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/purchase",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/purchase_order",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/transfer",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/payment",
+    "method": "post"
+   },
+   {
+    "action": "/system_settings/email_templates/invoice",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/email_templates"
+  ]
+ },
+ "other_add_links": []
+}

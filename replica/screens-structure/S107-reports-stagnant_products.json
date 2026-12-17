@@ -1,0 +1,161 @@
+{
+ "id": "S107",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Stagnant Products"
+ ],
+ "screen": "Stagnant Products",
+ "screen_ar": "الأصناف الراكدة",
+ "path": "/reports/stagnant_products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/stagnant_products",
+  "page_titles": [
+   "Stagnant Products"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "operations",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "By Operation",
+    "options_source": "records: operations",
+    "option_count": 8
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Code",
+    "id": "code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Symbol",
+    "id": "symbol",
+    "type": "text",
+    "placeholder": "Symbol",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "English Name",
+    "id": "english_name",
+    "type": "text",
+    "placeholder": "English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Image",
+     "Code",
+     "Symbol",
+     "Name",
+     "English Name",
+     "Unit",
+     "Quantity"
+    ],
+    "column_keys": [
+     "id",
+     "image",
+     "code",
+     "symbol",
+     "name",
+     "english_name",
+     "unit",
+     "quantity"
+    ],
+    "smart_table": {
+     "data_url": "/reports/stagnant_products",
+     "row_link": "products/modal_view",
+     "name": "reports_stagnant_products",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/stagnant_products"
+  ]
+ },
+ "other_add_links": []
+}

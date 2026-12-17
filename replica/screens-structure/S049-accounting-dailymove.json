@@ -1,0 +1,580 @@
+{
+ "id": "S049",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Journal entry"
+ ],
+ "screen": "Journal entry",
+ "screen_ar": "القيود اليومية",
+ "path": "/accounting/dailymove",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/dailymove",
+  "page_titles": [
+   "Journal Entries"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouses",
+    "id": "warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "id": "bulk-select-all",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Entry Number",
+    "type": "text",
+    "placeholder": "Entry Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "name": "branch",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options_source": "records: branch",
+    "option_count": 4
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Manual",
+     "Opening journal entry",
+     "receipt",
+     "Receipt Voucher",
+     "Expenses",
+     "Expense Return",
+     "Transfer bond",
+     "Exchange Orders",
+     "Insurance Voucher",
+     "Sales",
+     "POS Sales",
+     "Sales Returns",
+     "Stock Exchange Order",
+     "Credit notes - Sales",
+     "Debit notes - Sales",
+     "Purchases",
+     "Purchases returns",
+     "Direct Purchases",
+     "External Purchases",
+     "Internal purchases",
+     "Credit notes - Purchases",
+     "Debit notes - Purchases",
+     "Shipping Expenses",
+     "Return Shipping Expense",
+     "Returns",
+     "Adjustments",
+     "Transfers",
+     "Asset Depreciation",
+     "Adjustment of exchange differences",
+     "Stock exchange orders",
+     "Stock supply orders",
+     "Gift Cards",
+     "Gift Cards Balance",
+     "Received Cheque"
+    ]
+   },
+   {
+    "label": "Entry Type",
+    "name": "entry_type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Entry Type",
+     "Manual",
+     "Auto"
+    ]
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Accounts",
+    "type": "text",
+    "placeholder": "Account Name / Account Number",
+    "in_table_header": true
+   },
+   {
+    "label": "debit",
+    "type": "text",
+    "placeholder": "debit",
+    "in_table_header": true
+   },
+   {
+    "label": "Credit",
+    "type": "text",
+    "placeholder": "Credit",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "name": "tax",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax",
+     "With tax rate",
+     "Without tax"
+    ]
+   },
+   {
+    "label": "Cost Center",
+    "name": "cost_center",
+    "id": "cost_center_filter",
+    "type": "select",
+    "placeholder": "Cost Center",
+    "in_table_header": true,
+    "options_source": "records: cost_center",
+    "option_count": 194
+   },
+   {
+    "label": "statement",
+    "type": "text",
+    "placeholder": "statement",
+    "in_table_header": true
+   },
+   {
+    "label": "Notes",
+    "type": "text",
+    "placeholder": "Notes",
+    "in_table_header": true
+   },
+   {
+    "label": "by",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "option_count": 10,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "placeholder": "Status",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "approved",
+     "Not Approved"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Entry Number",
+     "Date",
+     "Branch",
+     "Type",
+     "Entry Type",
+     "Reference Number",
+     "Accounts",
+     "debit",
+     "Credit",
+     "Tax",
+     "Cost Center",
+     "statement",
+     "Notes",
+     "Attachment",
+     "by",
+     "Status",
+     "Created at",
+     "Created by",
+     "Modified by",
+     "Updated at"
+    ],
+    "column_keys": [
+     "checkbox",
+     "record_number",
+     "date",
+     "branch",
+     "type",
+     "entry_type",
+     "bone_number",
+     "accounts",
+     "debit",
+     "credite",
+     "tax",
+     "cost_center",
+     "statement",
+     "notes",
+     "attachment",
+     "confirm_by",
+     "status",
+     "created_at",
+     "created_by_name",
+     "modified_by_name",
+     "updated_at"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/dailymove",
+     "row_link": "/accounting/detailsdailymove",
+     "name": "accountingdaily_move",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "record_number DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print/Download",
+    "type": "button",
+    "id": "bulk-pdf-btn"
+   },
+   {
+    "label": "Download PDF",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Bulk Approve",
+    "id": "bulk-approve-btn"
+   },
+   {
+    "label": "bulk delete",
+    "id": "bulk-delete-btn"
+   },
+   {
+    "label": "Add Journal Entry",
+    "href": "/accounting/edit_dailymove",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/edit_dailymove"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/bulk_print_dailymove",
+   "accounting/detailsdailymove",
+   "accounting/get_base_accounts",
+   "accounting/accounts",
+   "accounting/bulk_confirm_dailymove",
+   "accounting/bulk_delete_dailymove",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/dailymove"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_dailymove",
+  "via_button": "Add Journal Entry",
+  "http_status": 200,
+  "final_path": "/accounting/edit_dailymove",
+  "page_titles": [
+   "Add Journal Entry #"
+  ],
+  "sections": [
+   "Add Journal Entry #"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "edit_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference",
+    "name": "bone_number",
+    "id": "bone_number_daily",
+    "type": "text"
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "Entry Number",
+    "id": "edit_record_number",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_1",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_1_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_1_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "branch[]",
+    "type": "select",
+    "options_source": "records: branch",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_1",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_1",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_2",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_2_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_2_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_2",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_2",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "id": "total_all_debit",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "",
+    "id": "total_all_credite",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Upload File",
+    "name": "csv_file",
+    "id": "csv_file",
+    "type": "file"
+   },
+   {
+    "label": "CSV File",
+    "name": "set_csv_file",
+    "id": "set_csv_file",
+    "type": "checkbox"
+   },
+   {
+    "label": "Attachment",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Notes",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_dailymove",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "cc_split[]"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_dailymove/",
+    "method": "post",
+    "id": "save_data"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Account Number or Account Name",
+     "debit",
+     "Credit",
+     "Branch",
+     "Cost Center",
+     "statement",
+     ""
+    ],
+    "footer_labels": [
+     "Total",
+     "F#"
+    ],
+    "id": "_table_date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Download Sample File",
+    "href": "/assets/csv/dailymove.csv"
+   },
+   {
+    "label": "Add",
+    "type": "submit",
+    "id": "insert_dailymove"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/dailymove_line_tax_info",
+   "ajax/get_accounts",
+   "accounting/get_cost_centers",
+   "ajax/convert_currency",
+   "ajax/set_currency",
+   "accounting/edit_dailymove",
+   "accounting/detailsdailymove"
+  ]
+ },
+ "row_actions": [],
+ "detail_view": {
+  "path": "/accounting/detailsdailymove/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/accounting/detailsdailymove/{id}",
+  "tables": [
+   {
+    "columns": [
+     "Account Number",
+     "Account",
+     "debit",
+     "Credit",
+     "Cost Center",
+     "statement"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Copy",
+    "href": "/accounting/copy_dailymove/{id}",
+    "modal": true
+   },
+   {
+    "label": "Delete",
+    "href": "#"
+   },
+   {
+    "label": "Edit",
+    "href": "/accounting/edit_dailymove/{id}",
+    "modal": true
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "href": "/accounting/details/{id}"
+   }
+  ]
+ }
+}

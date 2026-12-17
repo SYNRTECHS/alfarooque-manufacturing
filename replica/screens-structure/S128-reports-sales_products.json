@@ -1,0 +1,320 @@
+{
+ "id": "S128",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Sales Products"
+ ],
+ "screen": "Sales Products",
+ "screen_ar": "مبيعات الأصناف",
+ "path": "/reports/sales_products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/sales_products",
+  "page_titles": [
+   "Sales Products Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouses",
+    "id": "warehouses",
+    "type": "select",
+    "placeholder": "Branch",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Cashier",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Cashier",
+    "option_count": 2
+   },
+   {
+    "label": "Customer",
+    "id": "customer_",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Sales Representative",
+    "type": "text",
+    "placeholder": "Sales Representative",
+    "in_table_header": true
+   },
+   {
+    "label": "Symbol",
+    "type": "text",
+    "placeholder": "Symbol",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Product English Name",
+    "id": "product_english_name",
+    "type": "text",
+    "placeholder": "Product English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Variants",
+    "id": "variants",
+    "type": "text",
+    "placeholder": "Variants",
+    "in_table_header": true
+   },
+   {
+    "label": "Category",
+    "id": "category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: category",
+    "option_count": 16
+   },
+   {
+    "label": "Quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Unit",
+     "حبة",
+     "جرام",
+     "متر",
+     "جالون",
+     "برميل",
+     "طقم",
+     "جوز",
+     "كرتونه",
+     "باكت",
+     "علبة",
+     "حبة",
+     "كيس",
+     "حبة",
+     "كرتونه # حبات",
+     "crton#"
+    ]
+   },
+   {
+    "label": "Cost",
+    "type": "text",
+    "placeholder": "Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit Price",
+    "type": "text",
+    "placeholder": "Unit Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax Method",
+    "id": "tax_method",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax Method",
+     "Inclusive",
+     "Exclusive",
+     "Tax Exempt"
+    ]
+   },
+   {
+    "label": "Discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Status",
+    "id": "payment_status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Paid",
+     "Partial",
+     "Credit"
+    ]
+   },
+   {
+    "label": "Status",
+    "id": "status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Completed",
+     "Returned",
+     "Pending",
+     "Debit Note",
+     "Credit Note"
+    ]
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Image",
+     "Date",
+     "Reference Number",
+     "Cashier",
+     "Customer",
+     "Sales Representative",
+     "Serial Number",
+     "Symbol",
+     "Product Code",
+     "Product Name",
+     "Product English Name",
+     "Variants",
+     "Category",
+     "Quantity",
+     "Unit",
+     "Cost",
+     "Unit Price",
+     "Tax",
+     "Tax Method",
+     "Discount",
+     "Total",
+     "Payment Status",
+     "Status",
+     "Created by"
+    ],
+    "column_keys": [
+     "id",
+     "image",
+     "date",
+     "reference_no",
+     "biller_id",
+     "customer",
+     "representative_name",
+     "serial_no",
+     "symbol",
+     "product_code",
+     "product_name",
+     "product_english_name",
+     "variants",
+     "category",
+     "quantity",
+     "unit",
+     "cost",
+     "unit_price",
+     "tax",
+     "tax_method",
+     "discount",
+     "total",
+     "payment_status",
+     "status",
+     "created_by"
+    ],
+    "smart_table": {
+     "data_url": "/reports/get_sales_products/",
+     "row_link": "/sales/modal_view",
+     "name": "_report_sales_products",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/sales_products"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,190 @@
+{
+ "id": "S045",
+ "module": "users",
+ "menu_path": [
+  "People",
+  "User Logs"
+ ],
+ "screen": "User Logs",
+ "screen_ar": "سجلات المستخدمين",
+ "path": "/users/users_logs",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/users/users_logs",
+  "page_titles": [
+   "User Logs",
+   "Operation details"
+  ],
+  "sections": [
+   "Operation details"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "placeholder": "Date",
+    "options": [
+     "Date: All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "log_action",
+    "id": "log_action",
+    "type": "select",
+    "placeholder": "Action",
+    "options": [
+     "Action: All",
+     "Add",
+     "Edit",
+     "Delete",
+     "WhatsApp send",
+     "Other / unspecified"
+    ]
+   },
+   {
+    "label": "",
+    "name": "document_type",
+    "id": "document_type",
+    "type": "select",
+    "placeholder": "Document type",
+    "options": [
+     "Document type: All",
+     "Receipt voucher",
+     "Payment voucher",
+     "Transfer voucher",
+     "Journal entry",
+     "Sales invoice",
+     "Sales return",
+     "Purchase invoice",
+     "Purchase return",
+     "Expense",
+     "Expense return",
+     "Payment",
+     "Quotation",
+     "Purchase order",
+     "Delivery note",
+     "Purchase receipt order",
+     "External purchase receipt order",
+     "Stock transfer receipt order",
+     "Purchase draft",
+     "Stock receipt",
+     "Stock issue",
+     "Stock transfer",
+     "Stock adjustment",
+     "Product",
+     "Customer",
+     "Supplier",
+     "Cost center",
+     "Expense category",
+     "Unspecified type"
+    ]
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "User",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "User",
+    "id": "username",
+    "type": "text",
+    "placeholder": "User",
+    "in_table_header": true
+   },
+   {
+    "label": "Action",
+    "id": "log_action_label",
+    "type": "text",
+    "placeholder": "Action",
+    "in_table_header": true
+   },
+   {
+    "label": "Description",
+    "id": "description",
+    "type": "text",
+    "placeholder": "Description",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "User",
+     "Action",
+     "Document type",
+     "Description",
+     "details"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "username",
+     "log_action_label",
+     "document_type",
+     "description",
+     "log_details_actions"
+    ],
+    "smart_table": {
+     "data_url": "/auth/users_logs",
+     "row_link": "",
+     "name": "auth_users_logs_details_v2",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "auth/users_logs"
+  ],
+  "modals": [
+   {
+    "title": "Operation details"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

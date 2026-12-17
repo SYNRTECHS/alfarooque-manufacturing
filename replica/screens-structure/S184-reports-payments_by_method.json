@@ -1,0 +1,131 @@
+{
+ "id": "S184",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Payments by Method"
+ ],
+ "screen": "Payments by Method",
+ "screen_ar": "المدفوعات بحسب طرق الدفع",
+ "path": "/reports/payments_by_method",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/payments_by_method",
+  "page_titles": [
+   "Payments by Method"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "Users",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Method",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Method",
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Payment Method",
+     "Records Count",
+     "Total",
+     "Sales Payments",
+     "Purchase Payments",
+     "Sales Returns",
+     "Purchase Returns"
+    ],
+    "column_keys": [
+     "paid_by",
+     "records",
+     "total",
+     "sales_payments",
+     "pur2_payments",
+     "sales_returns",
+     "pur_returns"
+    ],
+    "smart_table": {
+     "data_url": "/reports/payments_by_method",
+     "row_link": "",
+     "name": "reports_payments_by_method",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/payments_by_method"
+  ]
+ },
+ "other_add_links": []
+}

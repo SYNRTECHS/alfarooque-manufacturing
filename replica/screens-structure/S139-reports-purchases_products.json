@@ -1,0 +1,325 @@
+{
+ "id": "S139",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Purchases products"
+ ],
+ "screen": "Purchases products",
+ "screen_ar": "مشتريات الأصناف",
+ "path": "/reports/purchases_products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/purchases_products",
+  "page_titles": [
+   "Purchases Products Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 4
+   },
+   {
+    "label": "",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "options_source": "records: category",
+    "option_count": 16
+   },
+   {
+    "label": "",
+    "name": "brand",
+    "id": "brand",
+    "type": "select",
+    "options_source": "records: brand",
+    "option_count": 2
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "id": "supplier_",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: supplier_",
+    "option_count": 189
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Variants",
+    "id": "variants",
+    "type": "text",
+    "placeholder": "Variants",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Last Purchase Price (Tax Incl.)",
+    "id": "last_cost",
+    "type": "text",
+    "placeholder": "Last Purchase Price (Tax Incl.)",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit Cost",
+    "id": "unit_cost",
+    "type": "text",
+    "placeholder": "Unit Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "id": "tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax Method",
+    "id": "tax_method",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax Method",
+     "Inclusive",
+     "Exclusive",
+     "Tax Exempt"
+    ]
+   },
+   {
+    "label": "Discount",
+    "id": "discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "id": "total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "comment",
+    "id": "comment",
+    "type": "text",
+    "placeholder": "comment",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Status",
+    "id": "payment_status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Paid",
+     "Partial",
+     "Credit"
+    ]
+   },
+   {
+    "label": "Status",
+    "id": "status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Received",
+     "Ordered",
+     "Partial",
+     "Pending",
+     "Returned",
+     "Credit Note",
+     "Debit Note"
+    ]
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 12
+   },
+   {
+    "label": "Category",
+    "id": "category_name",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: category_name",
+    "option_count": 12
+   },
+   {
+    "label": "Subcategory",
+    "id": "subcategory_name",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: subcategory_name",
+    "option_count": 5
+   },
+   {
+    "label": "Brand",
+    "id": "brand_name",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: brand_name",
+    "option_count": 2
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference Number",
+     "Supplier",
+     "Product Code",
+     "Product Name",
+     "Variants",
+     "Serial Number",
+     "Quantity",
+     "Unit",
+     "Last Purchase Price (Tax Incl.)",
+     "Unit Cost",
+     "Tax",
+     "Tax Method",
+     "Discount",
+     "Total before expenses",
+     "Distributed expenses",
+     "Total",
+     "comment",
+     "Payment Status",
+     "Status",
+     "Created by",
+     "Category",
+     "Subcategory",
+     "Brand"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "supplier",
+     "product_code",
+     "product_name",
+     "variants",
+     "serial_no",
+     "quantity",
+     "unit",
+     "last_cost",
+     "unit_cost",
+     "tax",
+     "tax_method",
+     "discount",
+     "total_before_expenses",
+     "distributed_expenses",
+     "total",
+     "comment",
+     "payment_status",
+     "status",
+     "created_by",
+     "category_name",
+     "subcategory_name",
+     "brand_name"
+    ],
+    "smart_table": {
+     "data_url": "/reports/get_purchases_products/",
+     "row_link": "/purchases/modal_view",
+     "name": "reports_report_purchases_products",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/get_categories_by_warehouse",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/purchases_products"
+  ]
+ },
+ "other_add_links": []
+}

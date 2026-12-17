@@ -1,0 +1,258 @@
+{
+ "id": "S080",
+ "module": "sales_representative",
+ "menu_path": [
+  "Sales representatives",
+  "Items Commission Report"
+ ],
+ "screen": "Items Commission Report",
+ "screen_ar": "تقرير عمولات الأصناف",
+ "path": "/sales_representative/products_report",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales_representative/products_report",
+  "page_titles": [
+   "Items Commission Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference",
+    "type": "text",
+    "placeholder": "Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Sale representative",
+    "type": "text",
+    "placeholder": "Sale representative",
+    "in_table_header": true
+   },
+   {
+    "label": "commissions from all bills",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "commissions from all bills",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Commission amount with tax",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Commission amount with tax",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "User",
+    "type": "text",
+    "placeholder": "User",
+    "in_table_header": true
+   },
+   {
+    "label": "Commission percentage",
+    "type": "text",
+    "placeholder": "Commission percentage",
+    "in_table_header": true
+   },
+   {
+    "label": "Commission fee",
+    "type": "text",
+    "placeholder": "Commission fee",
+    "in_table_header": true
+   },
+   {
+    "label": "Product",
+    "type": "text",
+    "placeholder": "Product",
+    "in_table_header": true
+   },
+   {
+    "label": "due quantity",
+    "type": "text",
+    "placeholder": "due quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Sale Unit Quantity",
+    "type": "text",
+    "placeholder": "Sale Unit Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Price",
+    "type": "text",
+    "placeholder": "Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Subtotal",
+    "type": "text",
+    "placeholder": "Subtotal",
+    "in_table_header": true
+   },
+   {
+    "label": "Sale status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Sale status",
+     "Completed",
+     "Pending",
+     "Returned",
+     "Credit note",
+     "Debit note"
+    ]
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Pending",
+     "Credit",
+     "Partial",
+     "Paid"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference",
+     "Sale representative",
+     "commissions from all bills",
+     "Commission amount with tax",
+     "User",
+     "Commission percentage",
+     "Commission fee",
+     "Product",
+     "due quantity",
+     "Quantity",
+     "Sale Unit Quantity",
+     "Unit",
+     "Price",
+     "Tax",
+     "Discount",
+     "Subtotal",
+     "Sale status",
+     "Payment Status"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference",
+     "sale_representative",
+     "commissions_from_all_bills",
+     "comission_tax",
+     "user",
+     "comission_percent",
+     "comission_fee",
+     "product",
+     "due_quantity",
+     "quantity",
+     "Sale_quantity",
+     "unit",
+     "price",
+     "tax",
+     "discount",
+     "subtotal",
+     "sale_status",
+     "payment_status"
+    ],
+    "smart_table": {
+     "data_url": "/sales_representative/products_report",
+     "row_link": "/sales/modal_view",
+     "name": "sales_representative_products_report",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/products_report"
+  ]
+ },
+ "other_add_links": []
+}

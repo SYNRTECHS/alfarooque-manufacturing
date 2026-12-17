@@ -1,0 +1,396 @@
+{
+ "id": "S076",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Price Groups"
+ ],
+ "screen": "Price Groups",
+ "screen_ar": "أسعار المجموعات",
+ "path": "/system_settings/price_groups",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/price_groups",
+  "page_titles": [
+   "Price Groups"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Branches",
+    "type": "text",
+    "placeholder": "Branches",
+    "in_table_header": true
+   },
+   {
+    "label": "Show in sales",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Show in sales",
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/price_group_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Name",
+     "Branches",
+     "Show in sales",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "name",
+     "branches",
+     "show_in_sales"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getPriceGroups",
+     "row_link": "/system_settings/group_product_prices",
+     "name": "system_settings_price_groups",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/add_price_group",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_price_group"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/price_groups"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_price_group",
+  "http_status": 200,
+  "final_path": "/system_settings/add_price_group",
+  "page_titles": [
+   "Add Price Group"
+  ],
+  "sections": [
+   "Add Price Group"
+  ],
+  "fields": [
+   {
+    "label": "Group Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Branches",
+    "name": "branches[]",
+    "id": "branches",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: branches",
+    "option_count": 2
+   },
+   {
+    "label": "Show in sales",
+    "name": "show_in_sales",
+    "id": "show_in_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "add_price_group",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_price_group",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Price Group",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Group Products Prices",
+   "href": "/system_settings/group_product_prices/{id}"
+  },
+  {
+   "label": "Show Group Products",
+   "href": "/system_settings/group_products_prices/{id}"
+  },
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_price_group/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/system_settings/group_product_prices/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/system_settings/group_product_prices/{id}",
+  "page_titles": [
+   "Group Products Prices (Default)",
+   "Add"
+  ],
+  "sections": [
+   "Group Products Prices (Default)",
+   "Add"
+  ],
+  "fields": [
+   {
+    "label": "Hide zero price items",
+    "id": "hide_zero_price",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "check",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "submit",
+    "id": "action-form-submit",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "save",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action",
+   "product_id"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/product_group_price_actions/{id}",
+    "method": "post",
+    "id": "action-form"
+   },
+   {
+    "action": "/system_settings/save_units_prices/{id}",
+    "method": "post",
+    "id": "units-form",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Product Code",
+     "Product Name",
+     "Price",
+     "Price Group",
+     "Update",
+     "Other Units"
+    ],
+    "id": "CGData"
+   },
+   {
+    "columns": [
+     "Product Name",
+     "Unit Name",
+     "Price",
+     "Price Group"
+    ],
+    "id": "uTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "Update Price",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "update_price"
+   },
+   {
+    "label": "Update Prices with CSV",
+    "href": "/system_settings/update_prices_csv/{id}",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "Export all to CSV",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "export_excel_all"
+   },
+   {
+    "label": "Delete",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "delete"
+   },
+   {
+    "label": "submit",
+    "type": "submit",
+    "id": "action-form-submit"
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "system_settings/get_product_units",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/group_product_prices"
+  ],
+  "modals": [
+   {
+    "id": "uModal",
+    "title": "Add"
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "/system_settings/edit_price_group/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_price_group/{id}",
+  "page_titles": [
+   "Edit Price Group"
+  ],
+  "sections": [
+   "Edit Price Group"
+  ],
+  "fields": [
+   {
+    "label": "Group Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Branches",
+    "name": "branches[]",
+    "id": "branches",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: branches",
+    "option_count": 2
+   },
+   {
+    "label": "Show in sales",
+    "name": "show_in_sales",
+    "id": "show_in_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "edit_price_group",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_price_group/{id}",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Price Group",
+    "type": "submit"
+   }
+  ]
+ }
+}

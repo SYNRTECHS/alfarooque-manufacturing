@@ -1,0 +1,100 @@
+{
+ "id": "S125",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Income Statement"
+ ],
+ "screen": "Income Statement",
+ "screen_ar": "قائمة الدخل",
+ "path": "/accounting/income_statement",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/income_statement",
+  "page_titles": [
+   "[company name]",
+   "Income Statement For the Fiscal Year Branch Cost Center Compare with previous year"
+  ],
+  "sections": [
+   "Income Statement For the Fiscal Year Branch Cost Center Compare with previous year"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "#",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "placeholder": "All Warehouses",
+    "multiple": true,
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "id": "select_cost_center",
+    "type": "text",
+    "placeholder": "Cost Center",
+    "title": "Cost Center"
+   },
+   {
+    "label": "Compare with previous year",
+    "id": "compare_years",
+    "type": "checkbox"
+   },
+   {
+    "label": "Period",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "#",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "According to IFRS #",
+    "id": "ifrs18",
+    "type": "checkbox"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Excel",
+    "href": "#",
+    "id": "export_to_excel"
+   },
+   {
+    "label": "Print"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/income_statement_list",
+   "ajax/all_cost_centers",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/income_statement"
+  ]
+ },
+ "other_add_links": []
+}

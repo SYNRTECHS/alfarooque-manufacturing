@@ -1,0 +1,159 @@
+{
+ "id": "S105",
+ "module": "financial",
+ "menu_path": [
+  "Financial Reports",
+  "Purchase Invoice Debts"
+ ],
+ "screen": "Purchase Invoice Debts",
+ "screen_ar": "أعمار ديون فواتير المشتريات",
+ "path": "/financial/purchases_invoice_debts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/financial/purchases_invoice_debts",
+  "page_titles": [
+   "[company name]",
+   "Purchase Invoice Debts"
+  ],
+  "fields": [
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "select_account",
+    "type": "text",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "report_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_warehouse",
+    "option_count": 4
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "report_period_pick",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Invoice dates",
+    "options": [
+     "All",
+     "Fiscal year",
+     "Custom date"
+    ]
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "report_from",
+    "type": "text",
+    "placeholder": "From",
+    "in_table_header": true,
+    "title": "From",
+    "widget": "date"
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "report_to",
+    "type": "text",
+    "placeholder": "To",
+    "in_table_header": true,
+    "title": "To",
+    "widget": "date"
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "report_state",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "State",
+     "المنطقة الشرقية",
+     "منطقة مكة المكرمة",
+     "منطقة الرياض",
+     "منطقة المدينة المنورة",
+     "منطقة تبوك"
+    ]
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "report_city",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_city",
+    "option_count": 13
+   },
+   {
+    "label": "Purchase Invoice Debts -",
+    "id": "age_of_debt",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Age of Debt",
+    "options": [
+     "Age of Debt By Last Payment",
+     "Age of Debt By Invoice Date",
+     "Age of Debt By due date"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Purchase Invoice Debts -"
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Supplier",
+     "Invoice number",
+     "Invoice date",
+     "Due Date",
+     "Balance",
+     "Age of Debt",
+     "Not yet due",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "Greater Than #",
+     "Total"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   },
+   {
+    "columns": [
+     "Ages of debt",
+     "Due Amount"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print",
+    "type": "button "
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "financial/purchases_invoice_debts",
+   "purchases/modal_view",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,100 @@
+{
+ "id": "S151",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Brands Report"
+ ],
+ "screen": "Brands Report",
+ "screen_ar": "تقرير العلامات التجارية",
+ "path": "/reports/brands",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/brands",
+  "page_titles": [
+   "Brands"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Brand",
+    "id": "brand-name",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: brand-name",
+    "option_count": 2
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Brand",
+     "Purchased",
+     "Sold",
+     "Purchased Amount",
+     "Sold Amount",
+     "Profit and/or Loss"
+    ],
+    "column_keys": [
+     "brand",
+     "purchased",
+     "sold",
+     "purchased_amount",
+     "sold_amount",
+     "profit_loss"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getBrandsReport/",
+     "row_link": "",
+     "name": "reports_report_brands",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/brands"
+  ]
+ },
+ "other_add_links": []
+}

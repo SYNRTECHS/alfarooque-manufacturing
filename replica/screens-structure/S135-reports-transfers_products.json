@@ -1,0 +1,177 @@
+{
+ "id": "S135",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Product Transfers"
+ ],
+ "screen": "Product Transfers",
+ "screen_ar": "التحويلات المخزنية للأصناف",
+ "path": "/reports/transfers_products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/transfers_products",
+  "page_titles": [
+   "Product Stock Transfers"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse (From)",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse (From)",
+    "option_count": 3
+   },
+   {
+    "label": "Warehouse (To)",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse (To)",
+    "option_count": 3
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Variants",
+    "id": "variants",
+    "type": "text",
+    "placeholder": "Variants",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "placeholder": "Status",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Completed",
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference Number",
+     "Warehouse (From)",
+     "Warehouse (To)",
+     "Product Code",
+     "Product Name",
+     "Variants",
+     "Quantity",
+     "Unit",
+     "Unit Cost",
+     "Total",
+     "Status",
+     "Created by"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "from_warehouse",
+     "to_warehouse",
+     "product_code",
+     "product_name",
+     "variants",
+     "quantity",
+     "unit",
+     "unit_cost",
+     "total",
+     "status",
+     "created_by"
+    ],
+    "smart_table": {
+     "data_url": "/reports/get_transfers_products/",
+     "row_link": "/transfers/view",
+     "name": "reports_report_transfers_products",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/transfers_products"
+  ]
+ },
+ "other_add_links": []
+}

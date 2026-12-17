@@ -1,0 +1,285 @@
+{
+ "id": "S071",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Custom Fields"
+ ],
+ "screen": "Custom Fields",
+ "screen_ar": "حقول مخصصة",
+ "path": "/system_settings/custom_fields",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/custom_fields",
+  "page_titles": [
+   "Custom Fields"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Order",
+    "type": "text",
+    "placeholder": "Order",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Text",
+     "Date",
+     "Drop list",
+     "Multiple checkbox",
+     "Single checkbox",
+     "Textarea"
+    ]
+   },
+   {
+    "label": "Module",
+    "name": "module",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Module",
+     "Sales",
+     "POS (Desktop)",
+     "Deliveries",
+     "Quotations",
+     "Sales representatives",
+     "Purchases",
+     "Purchases returns",
+     "Suppliers",
+     "Journal Entries",
+     "Stock exchange orders",
+     "Stock supply orders",
+     "Expenses"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   }
+  ],
+  "forms": [
+   {
+    "action": "/sales/sale_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Order",
+     "Name",
+     "Type",
+     "Module",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "order_vale",
+     "name",
+     "type",
+     "module",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/custom_fields",
+     "row_link": "/system_settings/custom_field",
+     "name": "system_settings_custom_fields",
+     "print": "false",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/custom_field"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/custom_fields"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/system_settings/custom_field",
+  "via_button": "Add",
+  "http_status": 200,
+  "final_path": "/system_settings/custom_field",
+  "page_titles": [
+   "Custom Field",
+   "Custom field value"
+  ],
+  "sections": [
+   "Custom Field"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "custom_field_type",
+    "type": "select",
+    "options": [
+     "Text",
+     "Date",
+     "Drop list",
+     "Multiple checkbox",
+     "Single checkbox",
+     "Textarea"
+    ]
+   },
+   {
+    "label": "Order",
+    "name": "order_val",
+    "id": "order_val",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "auto",
+    "name": "auto_width",
+    "id": "auto_width",
+    "type": "checkbox"
+   },
+   {
+    "label": "Width",
+    "name": "width",
+    "id": "width",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "100",
+    "step": "any"
+   },
+   {
+    "label": "Module",
+    "name": "module",
+    "id": "module",
+    "type": "select",
+    "options": [
+     "Sales",
+     "POS (Desktop)",
+     "Deliveries",
+     "Quotations",
+     "Customers",
+     "Purchases",
+     "Suppliers",
+     "Sales representatives",
+     "Journal Entries",
+     "Receipt Vouchers",
+     "Receipts",
+     "Products",
+     "Stock exchange orders",
+     "Stock supply orders",
+     "Expenses",
+     "Purchases returns"
+    ]
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "save",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "id"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/custom_field/{id}",
+    "method": "post",
+    "id": {},
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Value",
+     ""
+    ],
+    "id": "unitsTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Save",
+    "type": "submit"
+   },
+   {
+    "label": "Cancel",
+    "href": "/system_settings/custom_fields",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/custom_field"
+  ]
+ },
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

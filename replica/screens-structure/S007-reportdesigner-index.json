@@ -1,0 +1,283 @@
+{
+ "id": "S007",
+ "module": "reportdesigner",
+ "menu_path": [
+  "Smart Reports",
+  "Report Designer"
+ ],
+ "screen": "Report Designer",
+ "screen_ar": "مصمم التقارير",
+ "path": "/reportdesigner/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reportdesigner/index",
+  "page_titles": [
+   "Report Designer"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Display Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Display Type",
+     "Charts",
+     "Datatable",
+     "Grouping Datatable"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Name",
+     "Display Type",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "name",
+     "show_style",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/reportdesigner/index",
+     "row_link": "reportdesigner/view",
+     "name": "reportdesigner_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/reportdesigner/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reportdesigner/index"
+  ]
+ },
+ "add_form": {
+  "path": "/reportdesigner/add",
+  "http_status": 200,
+  "final_path": "/reportdesigner/add",
+  "page_titles": [
+   "Add Report ( {{ report_object.report_name }} )"
+  ],
+  "sections": [
+   "Datatable",
+   "Grouping Datatable",
+   "Charts",
+   "Ascending",
+   "Descending"
+  ],
+  "fields": [
+   {
+    "label": "Report Name",
+    "name": "name",
+    "id": "name",
+    "type": "text"
+   },
+   {
+    "label": "Datatable",
+    "name": "show_styles",
+    "id": "card1",
+    "type": "radio",
+    "value": "datatable"
+   },
+   {
+    "label": "Grouping Datatable",
+    "name": "show_styles",
+    "id": "card3",
+    "type": "radio",
+    "value": "grouping_datatable"
+   },
+   {
+    "label": "Charts",
+    "name": "show_styles",
+    "id": "card2",
+    "type": "radio",
+    "value": "charts"
+   },
+   {
+    "label": "Show on sidebar",
+    "id": "show_on_sidebar",
+    "type": "checkbox"
+   },
+   {
+    "label": "Groups permissions",
+    "id": "rolePermission",
+    "type": "checkbox"
+   },
+   {
+    "label": "Users permissions",
+    "id": "userPermission",
+    "type": "checkbox"
+   },
+   {
+    "label": "Reference Module",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Reference Module",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Show date filter",
+    "id": "show_date_filter",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show warehouse filter",
+    "id": "show_warehouse_filter",
+    "type": "checkbox"
+   },
+   {
+    "label": "Column Values Aggregation",
+    "id": "charts_grouping",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "type": "text"
+   },
+   {
+    "label": "Show chart labels",
+    "id": "show_charts_labels",
+    "type": "checkbox"
+   },
+   {
+    "label": "Ascending",
+    "type": "radio",
+    "value": "ASC"
+   },
+   {
+    "label": "Descending",
+    "type": "radio",
+    "value": "DESC"
+   },
+   {
+    "label": "Group summaries",
+    "name": "apartments[][aggr_new_col]",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/reportdesigner/add",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "column",
+     "Order"
+    ]
+   },
+   {
+    "columns": [
+     "",
+     ""
+    ],
+    "id": "dtHorizontalExample"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Preview",
+    "type": "button",
+    "id": "submit_button"
+   },
+   {
+    "label": "Apply Aggregate",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "submit_button"
+   },
+   {
+    "label": "Cancel",
+    "type": "button",
+    "id": "cancelForm"
+   },
+   {
+    "label": "‹‹First"
+   },
+   {
+    "label": "{{item}}"
+   },
+   {
+    "label": "Last ››"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "welcome/download",
+   "ajax/accounts",
+   "reportdesigner/add",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "info_texts": [
+   "Please select reference module",
+   "Please insert Report Name",
+   "Please select a column to group by",
+   "Please enter the column name",
+   "Columns names must be different"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,728 @@
+{
+ "id": "S101",
+ "module": "users",
+ "menu_path": [
+  "People",
+  "List Suppliers"
+ ],
+ "screen": "List Suppliers",
+ "screen_ar": "قائمة الموردين",
+ "path": "/suppliers/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/suppliers/index",
+  "page_titles": [
+   "Suppliers"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Number",
+    "type": "text",
+    "placeholder": "Account Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Company",
+    "type": "text",
+    "placeholder": "Company",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Email Address",
+    "type": "text",
+    "placeholder": "Email Address",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Address",
+    "type": "text",
+    "placeholder": "Address",
+    "in_table_header": true
+   },
+   {
+    "label": "City",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: City",
+    "option_count": 6
+   },
+   {
+    "label": "State",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "State",
+     "المنطقة الشرقية",
+     "منطقة مكة المكرمة",
+     "منطقة الرياض",
+     "منطقة المدينة المنورة",
+     "منطقة تبوك"
+    ]
+   },
+   {
+    "label": "Country",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Country",
+     "Saudi Arabia"
+    ]
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 4
+   },
+   {
+    "label": "VAT Number",
+    "type": "text",
+    "placeholder": "VAT Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "type": "text",
+    "placeholder": "Supplier Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/suppliers/supplier_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Account Number",
+     "Company",
+     "Name",
+     "Email Address",
+     "Phone",
+     "Address",
+     "City",
+     "State",
+     "Country",
+     "Warehouse",
+     "VAT Number",
+     "Balance",
+     "Supplier Custom Field #",
+     "Supplier Custom Field #",
+     "Supplier Custom Field #",
+     "Supplier Custom Field #",
+     "Supplier Custom Field #",
+     "Supplier Custom Field #",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "account_num",
+     "company",
+     "name",
+     "email_address",
+     "phone",
+     "address",
+     "city",
+     "state",
+     "country",
+     "warehouse",
+     "vat_no",
+     "balance",
+     "cf1",
+     "cf2",
+     "cf3",
+     "cf4",
+     "cf5",
+     "cf6",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/suppliers/getSuppliers",
+     "row_link": "/suppliers/view",
+     "name": "suppliers_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "/suppliers/add",
+    "modal": true,
+    "id": "add"
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Add Suppliers by CSV",
+    "href": "/suppliers/import_csv",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/suppliers/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "suppliers/index"
+  ]
+ },
+ "add_form": {
+  "path": "/suppliers/add",
+  "http_status": 200,
+  "final_path": "/suppliers/add",
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base0"
+   },
+   {
+    "label": "Additional details",
+    "target": "#tab-cf1"
+   },
+   {
+    "label": "Custom Fields",
+    "target": "#tab-cf"
+   },
+   {
+    "label": "files (#)",
+    "target": "#tab-attachments"
+   }
+  ],
+  "fields": [
+   {
+    "label": "Company",
+    "name": "company",
+    "id": "company",
+    "type": "text"
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "mobile_code",
+    "id": "mobile-code",
+    "type": "tel"
+   },
+   {
+    "label": "Country",
+    "name": "country",
+    "id": "country",
+    "type": "select",
+    "options_source": "records: country",
+    "option_count": 232
+   },
+   {
+    "label": "State",
+    "name": "state",
+    "id": "state",
+    "type": "select",
+    "options": [
+     "المنطقة الشرقية"
+    ]
+   },
+   {
+    "label": "City",
+    "name": "city",
+    "id": "city",
+    "type": "select",
+    "options_source": "records: city",
+    "option_count": 1
+   },
+   {
+    "label": "Address",
+    "name": "address",
+    "id": "address",
+    "type": "text"
+   },
+   {
+    "label": "neighborhood",
+    "name": "neighborhood",
+    "id": "neighborhood",
+    "type": "text"
+   },
+   {
+    "label": "Street",
+    "name": "street",
+    "id": "street",
+    "type": "text"
+   },
+   {
+    "label": "building number",
+    "name": "building_number",
+    "id": "building_number",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Show in all warehouses",
+    "name": "always_show",
+    "id": "always_show",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show in sales",
+    "name": "multiple_account",
+    "id": "multiple_account",
+    "type": "checkbox"
+   },
+   {
+    "label": "Active",
+    "name": "status",
+    "id": "status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Email Address",
+    "name": "email",
+    "id": "email_address",
+    "type": "email"
+   },
+   {
+    "label": "VAT Number",
+    "name": "vat_no",
+    "id": "vat_no",
+    "type": "text"
+   },
+   {
+    "label": "commercial registration no",
+    "name": "commercial_registration_no",
+    "id": "commercial_registration_no",
+    "type": "text"
+   },
+   {
+    "label": "National Number",
+    "name": "national_number",
+    "id": "national_number",
+    "type": "text"
+   },
+   {
+    "label": "Postal Code",
+    "name": "postal_code",
+    "id": "postal_code",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Please fill in the information below. The field labels marked with * are required input fields.",
+    "name": "add_supplier",
+    "type": "submit",
+    "required": true
+   }
+  ],
+  "hidden_inputs": [
+   "status_field"
+  ],
+  "forms": [
+   {
+    "action": "/suppliers/add",
+    "method": "post",
+    "id": "supplierAddForm",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "suppliers/edit/{id}"
+  },
+  {
+   "label": "Delete",
+   "href": "suppliers/delete/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/suppliers/view/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/suppliers/view/{id}",
+  "page_titles": [
+   "[record text]"
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   },
+   {
+    "label": "Suppliers report",
+    "href": "/reports/supplier_report/{id}"
+   },
+   {
+    "label": "Edit Supplier",
+    "href": "/suppliers/edit/{id}",
+    "modal": true
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "suppliers/edit/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/suppliers/edit/{id}",
+  "page_titles": [
+   "Edit Supplier"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base476"
+   },
+   {
+    "label": "Additional details",
+    "target": "#tab-cf1"
+   },
+   {
+    "label": "Custom Fields",
+    "target": "#tab-cf"
+   },
+   {
+    "label": "files (#)",
+    "target": "#tab-attachments"
+   }
+  ],
+  "sections": [
+   "Edit Supplier"
+  ],
+  "fields": [
+   {
+    "label": "Company",
+    "name": "company",
+    "id": "company",
+    "type": "text"
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Show in sales",
+    "name": "multiple_account",
+    "id": "multiple_account",
+    "type": "checkbox"
+   },
+   {
+    "label": "Active",
+    "name": "status",
+    "id": "status",
+    "type": "checkbox"
+   },
+   {
+    "label": "VAT Number",
+    "name": "vat_no",
+    "id": "vat_no",
+    "type": "text"
+   },
+   {
+    "label": "commercial registration no",
+    "name": "commercial_registration_no",
+    "id": "commercial_registration_no",
+    "type": "text"
+   },
+   {
+    "label": "National Number",
+    "name": "national_number",
+    "id": "national_number",
+    "type": "text"
+   },
+   {
+    "label": "Email Address",
+    "name": "email",
+    "id": "email_address",
+    "type": "email"
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "mobile_code",
+    "id": "mobile-code",
+    "type": "tel"
+   },
+   {
+    "label": "Address",
+    "name": "address",
+    "id": "address",
+    "type": "text"
+   },
+   {
+    "label": "City",
+    "name": "city",
+    "id": "city",
+    "type": "text"
+   },
+   {
+    "label": "State",
+    "name": "state",
+    "id": "state",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Show in all warehouses",
+    "name": "always_show",
+    "id": "always_show",
+    "type": "checkbox"
+   },
+   {
+    "label": "Postal Code",
+    "name": "postal_code",
+    "id": "postal_code",
+    "type": "text"
+   },
+   {
+    "label": "Country",
+    "name": "country",
+    "id": "country",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Supplier Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "",
+    "name": "edit_supplier",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "status_field",
+   "always_show_field"
+  ],
+  "forms": [
+   {
+    "action": "/suppliers/edit/{id}",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Supplier",
+    "type": "submit"
+   }
+  ]
+ }
+}

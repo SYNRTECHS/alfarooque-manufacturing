@@ -1,0 +1,78 @@
+{
+ "id": "S055",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Warehouse Stock Chart"
+ ],
+ "screen": "Warehouse Stock Chart",
+ "screen_ar": "الرسم البياني للمخزون بالفرع",
+ "path": "/reports/warehouse_stock",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/warehouse_stock",
+  "page_titles": [
+   "Warehouse Stock Chart",
+   "#"
+  ],
+  "sections": [
+   "Warehouse Stock Chart"
+  ],
+  "fields": [
+   {
+    "label": "Period:",
+    "name": "period",
+    "id": "stock_period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year",
+     "Custom date"
+    ]
+   },
+   {
+    "label": "",
+    "id": "stock_from_date",
+    "type": "text",
+    "placeholder": "From Date",
+    "widget": "date"
+   },
+   {
+    "label": "-",
+    "id": "stock_to_date",
+    "type": "text",
+    "placeholder": "To Date",
+    "widget": "date"
+   },
+   {
+    "label": "Warehouse:",
+    "name": "warehouse_id",
+    "id": "stock_warehouse_id",
+    "type": "select",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Curve",
+    "name": "eliminate_decimals",
+    "id": "sales_line",
+    "type": "checkbox"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/warehouse_stock",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

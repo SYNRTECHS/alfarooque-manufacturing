@@ -1,0 +1,218 @@
+{
+ "id": "S177",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Stock Transfer Report"
+ ],
+ "screen": "Stock Transfer Report",
+ "screen_ar": "تقرير التحويلات المخزنية",
+ "path": "/reports/stock_transfer",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/stock_transfer",
+  "page_titles": [
+   "Stock Transfer Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Transfer Number",
+    "id": "transfer_no",
+    "type": "text",
+    "placeholder": "Transfer Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "id": "date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Item",
+    "id": "product",
+    "type": "text",
+    "placeholder": "Item",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost",
+    "id": "cost",
+    "type": "text",
+    "placeholder": "Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Total Cost",
+    "id": "total_cost",
+    "type": "text",
+    "placeholder": "Total Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Sale Price",
+    "id": "sale_price",
+    "type": "text",
+    "placeholder": "Sale Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Total Sale Price",
+    "id": "total_sale_price",
+    "type": "text",
+    "placeholder": "Total Sale Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "id": "total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "from warehouse",
+    "id": "from_warehouse",
+    "type": "text",
+    "placeholder": "from warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "to warehouse",
+    "id": "to_warehouse",
+    "type": "text",
+    "placeholder": "to warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "id": "note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Transfer Number",
+     "Date",
+     "Item",
+     "Unit",
+     "Cost",
+     "Quantity",
+     "Total Cost",
+     "Sale Price",
+     "Total Sale Price",
+     "Total",
+     "from warehouse",
+     "to warehouse",
+     "Note"
+    ],
+    "column_keys": [
+     "id",
+     "transfer_no",
+     "date",
+     "product",
+     "unit",
+     "cost",
+     "quantity",
+     "total_cost",
+     "sale_price",
+     "total_sale_price",
+     "total",
+     "from_warehouse",
+     "to_warehouse",
+     "note"
+    ],
+    "smart_table": {
+     "data_url": "/reports/stock_transfer",
+     "row_link": "",
+     "name": "reports_stock_transfer",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/stock_transfer"
+  ]
+ },
+ "other_add_links": []
+}

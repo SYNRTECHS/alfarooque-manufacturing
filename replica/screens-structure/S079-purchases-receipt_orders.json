@@ -1,0 +1,475 @@
+{
+ "id": "S079",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Receipt orders"
+ ],
+ "screen": "Receipt orders",
+ "screen_ar": "أوامر الاستلام",
+ "path": "/purchases/receipt_orders",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/receipt_orders",
+  "page_titles": [
+   "Receipt orders"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Recipient",
+    "type": "text",
+    "placeholder": "Recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Created at",
+    "type": "text",
+    "placeholder": "Created at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Updated by",
+    "type": "select",
+    "placeholder": "Updated by",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Updated at",
+    "type": "text",
+    "placeholder": "Updated at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/purchase_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Recipient",
+     "Supplier",
+     "Note",
+     "Created by",
+     "Created at",
+     "Updated by",
+     "Updated at",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "recipient",
+     "supplier",
+     "note",
+     "created_by",
+     "created_at",
+     "updated_by",
+     "update_at",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/receipt_orders",
+     "row_link": "/purchases/modal_receipt_orders",
+     "name": "purchases_receipt_orders",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/purchases/add_receipt_orders",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/receipt_order_files",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/receipt_orders"
+  ]
+ },
+ "add_form": {
+  "path": "/purchases/add_receipt_orders",
+  "http_status": 200,
+  "final_path": "/purchases/add_receipt_orders",
+  "page_titles": [
+   "Add Receipt order"
+  ],
+  "sections": [
+   "Add Receipt order"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "id": "sel_warehouse_id",
+    "type": "select",
+    "options_source": "records: sel_warehouse_id",
+    "option_count": 2
+   },
+   {
+    "label": "Purchase Order Number",
+    "id": "sel_order_id",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Receipt order",
+    "id": "add_order"
+   }
+  ],
+  "script_action_paths": [
+   "purchases/receipt_order"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/purchases/edit_receipt_orders/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/purchases/modal_receipt_orders/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/purchases/modal_receipt_orders/{id}",
+  "page_titles": [
+   "[company name]",
+   "Receipt order #",
+   "[record text]"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Number",
+     "Code",
+     "Item",
+     "Unit",
+     "Quantity",
+     "Received"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "/purchases/edit_receipt_orders/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/purchases/receipt_orders",
+  "page_titles": [
+   "Receipt orders"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Recipient",
+    "type": "text",
+    "placeholder": "Recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "Created at",
+    "type": "text",
+    "placeholder": "Created at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Updated by",
+    "type": "select",
+    "placeholder": "Updated by",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Updated at",
+    "type": "text",
+    "placeholder": "Updated at",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/purchase_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Recipient",
+     "Supplier",
+     "Note",
+     "Created by",
+     "Created at",
+     "Updated by",
+     "Updated at",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "recipient",
+     "supplier",
+     "note",
+     "created_by",
+     "created_at",
+     "updated_by",
+     "update_at",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/receipt_orders",
+     "row_link": "/purchases/modal_receipt_orders",
+     "name": "purchases_receipt_orders",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/purchases/add_receipt_orders",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/receipt_order_files",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/receipt_orders"
+  ]
+ }
+}

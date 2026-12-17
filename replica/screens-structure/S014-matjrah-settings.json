@@ -1,0 +1,215 @@
+{
+ "id": "S014",
+ "module": "matjrah",
+ "menu_path": [
+  "Matjrah Integration",
+  "Settings"
+ ],
+ "screen": "Settings",
+ "screen_ar": "الإعدادات",
+ "path": "/matjrah/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/matjrah/settings",
+  "page_titles": [
+   "Matjrah Settings",
+   "Store Connection",
+   "ERP Defaults",
+   "Primary data source",
+   "Product linking"
+  ],
+  "sections": [
+   "Matjrah Settings",
+   "Store Connection",
+   "ERP Defaults",
+   "Primary data source",
+   "Product linking"
+  ],
+  "fields": [
+   {
+    "label": "Default Warehouse *",
+    "name": "default_warehouse_id",
+    "type": "select",
+    "required": true,
+    "widget": "select2",
+    "options_source": "records: default_warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Default Biller *",
+    "name": "default_biller_id",
+    "type": "select",
+    "required": true,
+    "widget": "select2",
+    "options_source": "records: default_biller_id",
+    "option_count": 2
+   },
+   {
+    "label": "Default Payment Method",
+    "name": "default_payment_method",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "Select...",
+     "بطاقة بنك الانماء #",
+     "نقدا cash صندوق رقم #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "تحويل بنكي",
+     "بطاقة بنك الانماء #",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Default Tax Rate *",
+    "name": "default_tax_rate_id",
+    "type": "select",
+    "required": true,
+    "help": "Kept on a new product that has no tax in Matjrah; when its class there is «not taxable» it is marked tax-exempt in Smart",
+    "widget": "select2",
+    "options": [
+     "Select...",
+     "#% (#%)",
+     "صفريه (#%)",
+     "#% (#%)"
+    ]
+   },
+   {
+    "label": "Default Unit",
+    "name": "default_unit_id",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "Select...",
+     "حبة",
+     "جرام",
+     "متر",
+     "جالون",
+     "برميل",
+     "طقم",
+     "جوز",
+     "كرتونه",
+     "باكت",
+     "علبة",
+     "حبة",
+     "كيس"
+    ]
+   },
+   {
+    "label": "Default category *",
+    "name": "default_category_id",
+    "type": "select",
+    "required": true,
+    "help": "Used for a new product that has no category in Matjrah. A product with a category in Matjrah takes its own category.",
+    "widget": "select2",
+    "options_source": "records: default_category_id",
+    "option_count": 12
+   },
+   {
+    "label": "Invoice sync scope",
+    "name": "invoice_creation_mode",
+    "type": "select",
+    "help": "Paid invoices only: an order becomes an invoice once it is paid (in full or in part) or completed in Matjrah. All invoic",
+    "options": [
+     "Paid invoices only",
+     "All invoices"
+    ]
+   },
+   {
+    "label": "Invoice status sync",
+    "name": "paid_as_completed",
+    "type": "select",
+    "help": "A pending invoice is completed automatically once the order is completed in Matjrah, and an order already completed in M",
+    "options": [
+     "All pending, except paid ones are completed",
+     "All pending"
+    ]
+   },
+   {
+    "label": "Fields not allowed to be modified",
+    "name": "protected_fields[]",
+    "id": "protected_fields",
+    "type": "select",
+    "multiple": true,
+    "help": "Fields the Matjrah product sync must never overwrite in SmartERP.",
+    "widget": "select2",
+    "options": [
+     "Barcode",
+     "Symbol",
+     "Name",
+     "English name",
+     "Categories",
+     "Sale price",
+     "Cost",
+     "Tax rate",
+     "Image",
+     "Description"
+    ]
+   },
+   {
+    "label": "Products — source of truth",
+    "name": "product_source",
+    "type": "select",
+    "help": "This choice sets the direction of the product, category and brand syncs together; there is no separate source for each.",
+    "options_source": "records: product_source",
+    "option_count": 2
+   },
+   {
+    "label": "SKU prefix",
+    "name": "sku_prefix",
+    "type": "text",
+    "help": "Used when generating a missing SKU from a product's barcode. Default: SKU-"
+   },
+   {
+    "label": "Barcode prefix",
+    "name": "barcode_prefix",
+    "type": "text",
+    "help": "Used when generating a missing barcode from a product's SKU. Default: BC-"
+   },
+   {
+    "label": "Enable Matjrah connection",
+    "name": "is_active",
+    "type": "checkbox"
+   }
+  ],
+  "forms": [
+   {
+    "action": "",
+    "method": "get",
+    "id": "matjrah-settings-form"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Save settings",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "matjrah/save_settings",
+   "matjrah/unpair_store",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "matjrah/settings"
+  ],
+  "info_texts": [
+   "Important: avoid sending invoices twice If your Matjrah store is connected to the “Fatoora” platform (ZATCA, the Zakat, ",
+   "To link your store: install the SmartERP app from the Matjrah App Center, press \"Connect\" on the app page in your Matjra",
+   "Kept on a new product that has no tax in Matjrah; when its class there is «not taxable» it is marked tax-exempt in Smart",
+   "Used for a new product that has no category in Matjrah. A product with a category in Matjrah takes its own category.",
+   "Paid invoices only: an order becomes an invoice once it is paid (in full or in part) or completed in Matjrah. All invoic",
+   "A pending invoice is completed automatically once the order is completed in Matjrah, and an order already completed in M",
+   "Fields the Matjrah product sync must never overwrite in SmartERP.",
+   "This choice sets the direction of the product, category and brand syncs together; there is no separate source for each.",
+   "Note: product quantities always sync one-way — from the system to Matjrah. Matjrah never overwrites your stock; the syst",
+   "Used when generating a missing SKU from a product's barcode. Default: SKU-",
+   "Used when generating a missing barcode from a product's SKU. Default: BC-",
+   "When disabled, all synchronisation between Matjrah and the system stops."
+  ]
+ },
+ "other_add_links": []
+}

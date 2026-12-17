@@ -1,0 +1,1012 @@
+{
+ "id": "S053",
+ "module": "pos",
+ "menu_path": [
+  "POS",
+  "POS Settings"
+ ],
+ "screen": "POS Settings",
+ "screen_ar": "إعدادات نقاط البيع",
+ "path": "/pos/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/pos/settings",
+  "page_titles": [
+   "POS Settings",
+   "Payment Method Shortcuts"
+  ],
+  "tabs": [
+   {
+    "label": "General",
+    "target": "#home"
+   },
+   {
+    "label": "Customers Settings",
+    "target": "#customers_settings"
+   },
+   {
+    "label": "Default items",
+    "target": "#menu1"
+   },
+   {
+    "label": "Products",
+    "target": "#menu3"
+   },
+   {
+    "label": "Shortcuts",
+    "target": "#menu2"
+   },
+   {
+    "label": "POS Printing",
+    "target": "#menu4"
+   },
+   {
+    "label": "Custom fields for receipt",
+    "target": "#menu5"
+   },
+   {
+    "label": "Display settings",
+    "target": "/newpos/slides"
+   },
+   {
+    "label": "display settings",
+    "target": "#menu6"
+   },
+   {
+    "label": "General",
+    "target": "#d_home"
+   },
+   {
+    "label": "Sales Cart",
+    "target": "#d_cart"
+   },
+   {
+    "label": "Categories",
+    "target": "#d_cats"
+   }
+  ],
+  "sections": [
+   "POS Settings"
+  ],
+  "fields": [
+   {
+    "label": "Pos style",
+    "name": "add4",
+    "id": "add4",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default",
+     "Style with multiple payment methods",
+     "Restaurant style"
+    ]
+   },
+   {
+    "label": "Pos style",
+    "name": "style",
+    "id": "pos_style",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default Style",
+     "Style Without Header and Footer",
+     "Invoice Without Tax",
+     "Arabic Style",
+     "HTML style",
+     "Default Style #",
+     "Custom Style",
+     "Custom Style #",
+     "Custom Style #",
+     "Tax-Inclusive Style",
+     "General style",
+     "General Tax Style",
+     "Turkish Style"
+    ]
+   },
+   {
+    "label": "After Sale Page",
+    "name": "after_sale_page",
+    "id": "after_sale_page",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Receipt",
+     "POS"
+    ]
+   },
+   {
+    "label": "Cost Center",
+    "name": "cost_center",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Show Sale Type",
+    "name": "local",
+    "id": "local",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "POS Pin Code",
+    "name": "pin_code",
+    "id": "pin_code",
+    "type": "password"
+   },
+   {
+    "label": "On-Screen Keyboard",
+    "name": "keyboard",
+    "id": "keyboard",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Allow changing the customer after adding items to the cart",
+    "name": "allow_change_customer",
+    "id": "allow_change_customer",
+    "type": "select",
+    "required": true,
+    "options_source": "records: allow_change_customer",
+    "option_count": 2
+   },
+   {
+    "label": "Update item prices automatically when the customer is changed",
+    "name": "update_price_on_customer_change",
+    "id": "update_price_on_customer_change",
+    "type": "select",
+    "required": true,
+    "options_source": "records: update_price_on_customer_change",
+    "option_count": 2
+   },
+   {
+    "label": "Allow Selection of Sales Representative",
+    "name": "selecting_sales_representative",
+    "id": "selecting_sales_representative",
+    "type": "select",
+    "required": true,
+    "options_source": "records: selecting_sales_representative",
+    "option_count": 2
+   },
+   {
+    "label": "Display Time",
+    "name": "display_time",
+    "id": "display_time",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Display name",
+    "name": "display_name",
+    "id": "display_name",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Arabic",
+     "English",
+     "Arabic and English"
+    ]
+   },
+   {
+    "label": "Allow Selecting Invoice Status",
+    "name": "allow_status",
+    "id": "allow_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Tool tips",
+    "name": "tooltips",
+    "id": "tooltips",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Rounding",
+    "name": "rounding",
+    "id": "rounding",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Disable",
+     "To nearest #",
+     "To nearest #",
+     "To nearest number (integer)",
+     "To next number (integer)"
+    ]
+   },
+   {
+    "label": "Item Order",
+    "name": "item_order",
+    "id": "item_order",
+    "type": "select",
+    "required": true,
+    "options_source": "records: item_order",
+    "option_count": 2
+   },
+   {
+    "label": "Number of Tables in the Restaurant",
+    "name": "table_number",
+    "id": "table_number",
+    "type": "text"
+   },
+   {
+    "label": "Show Logo on Invoice",
+    "name": "add18",
+    "id": "add18",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Number of tables delivery",
+    "name": "table_number_delivary",
+    "id": "table_number_delivary",
+    "type": "text"
+   },
+   {
+    "label": "Number of tables order",
+    "name": "table_number_order",
+    "id": "table_number_order",
+    "type": "text"
+   },
+   {
+    "label": "Cost Invoices and Quantity Adjustment with Purchase",
+    "name": "add5",
+    "id": "add5",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Show stamp in invoice",
+    "name": "add3",
+    "id": "add3",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Maximum Pending Sales (up to # invoices)",
+    "name": "max_pending_sales",
+    "id": "max_pending_sales",
+    "type": "number",
+    "required": true,
+    "min": "0",
+    "max": "100"
+   },
+   {
+    "label": "Automatically select the first product matching the search term if more than one product matches",
+    "name": "auto_select",
+    "id": "auto_select",
+    "type": "select",
+    "required": true,
+    "options_source": "records: auto_select",
+    "option_count": 2
+   },
+   {
+    "label": "Enter Discount with PIN Code",
+    "name": "discount_pin",
+    "id": "discount_pin",
+    "type": "password"
+   },
+   {
+    "label": "Number of Attempts to Enter Discount Code",
+    "name": "discount_pin_try_count",
+    "id": "discount_pin_try_count",
+    "type": "number",
+    "min": "0"
+   },
+   {
+    "label": "Block Period After Exceeding Wrong Entry Attempts (Hours)",
+    "name": "block_duration",
+    "id": "block_duration",
+    "type": "number",
+    "min": "0",
+    "step": "0.01"
+   },
+   {
+    "label": "Allow changing the customer after adding items to the cart",
+    "name": "default_payment",
+    "id": "allow_change_customer",
+    "type": "select",
+    "required": true,
+    "options_source": "records: default_payment",
+    "option_count": 2
+   },
+   {
+    "label": "Allow defer",
+    "name": "allow_defer",
+    "id": "allow_defer",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Manual Entry of Invoice Date",
+    "name": "bill_date_change",
+    "id": "bill_date_change",
+    "type": "select",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Display Customer Details on Receipt",
+    "name": "customer_details",
+    "id": "customer_details",
+    "type": "select",
+    "required": true,
+    "options_source": "records: customer_details",
+    "option_count": 2
+   },
+   {
+    "label": "Show client signature in invoice",
+    "name": "add2",
+    "id": "add2",
+    "type": "select",
+    "required": true,
+    "options_source": "records: add2",
+    "option_count": 2
+   },
+   {
+    "label": "Allow Duplicate Customer Mobile and Email",
+    "name": "add13",
+    "id": "add13",
+    "type": "select",
+    "required": true,
+    "options_source": "records: add13",
+    "option_count": 2
+   },
+   {
+    "label": "Default Customer",
+    "name": "customer",
+    "id": "customer1",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Default Biller",
+    "name": "biller",
+    "id": "default_biller",
+    "type": "select",
+    "required": true,
+    "options_source": "records: biller",
+    "option_count": 1
+   },
+   {
+    "label": "Default Category",
+    "name": "category",
+    "id": "default_category",
+    "type": "select",
+    "required": true,
+    "options_source": "records: category",
+    "option_count": 6
+   },
+   {
+    "label": "Default Sale Status",
+    "name": "default_sale_status",
+    "id": "default_sale_status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Completed",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Focus Add Item Input",
+    "name": "focus_add_item",
+    "id": "focus_add_item",
+    "type": "text"
+   },
+   {
+    "label": "Add Manual Item to Sale",
+    "name": "add_manual_product",
+    "id": "add_manual_product",
+    "type": "text"
+   },
+   {
+    "label": "Customer Input",
+    "name": "customer_selection",
+    "id": "customer_selection",
+    "type": "text"
+   },
+   {
+    "label": "Add Customer",
+    "name": "add_customer",
+    "id": "add_customer",
+    "type": "text"
+   },
+   {
+    "label": "Toggle Categories Slider",
+    "name": "toggle_category_slider",
+    "id": "toggle_category_slider",
+    "type": "text"
+   },
+   {
+    "label": "Toggle Subcategories Slider",
+    "name": "toggle_subcategory_slider",
+    "id": "toggle_subcategory_slider",
+    "type": "text"
+   },
+   {
+    "label": "Toggle Brands Slider",
+    "name": "toggle_brands_slider",
+    "id": "toggle_brands_slider",
+    "type": "text"
+   },
+   {
+    "label": "Cancel Sale",
+    "name": "cancel_sale",
+    "id": "cancel_sale",
+    "type": "text"
+   },
+   {
+    "label": "Suspend Sale",
+    "name": "suspend_sale",
+    "id": "suspend_sale",
+    "type": "text"
+   },
+   {
+    "label": "Print items list",
+    "name": "print_items_list",
+    "id": "print_items_list",
+    "type": "text"
+   },
+   {
+    "label": "Finalize Sale",
+    "name": "finalize_sale",
+    "id": "finalize_sale",
+    "type": "text"
+   },
+   {
+    "label": "Today's Sale",
+    "name": "today_sale",
+    "id": "today_sale",
+    "type": "text"
+   },
+   {
+    "label": "Open Suspended Sales",
+    "name": "open_hold_bills",
+    "id": "open_hold_bills",
+    "type": "text"
+   },
+   {
+    "label": "Close Register",
+    "name": "close_register",
+    "id": "close_register",
+    "type": "text"
+   },
+   {
+    "label": "Close Print Window",
+    "name": "close_print_win",
+    "id": "close_print_win",
+    "type": "text"
+   },
+   {
+    "label": "Pay Without Printing",
+    "name": "pay_without_print",
+    "id": "pay_without_print",
+    "type": "text"
+   },
+   {
+    "label": "Change Unit",
+    "name": "change_unit",
+    "id": "change_unit",
+    "type": "text"
+   },
+   {
+    "label": "Close Window (Any Open Window)",
+    "name": "close_win",
+    "id": "close_win",
+    "type": "text"
+   },
+   {
+    "label": "Add Expense",
+    "name": "add_expense",
+    "id": "add_expense",
+    "type": "text"
+   },
+   {
+    "label": "Open Register Report",
+    "name": "open_reg_report",
+    "id": "open_reg_report",
+    "type": "text"
+   },
+   {
+    "label": "Open Products List",
+    "name": "open_products",
+    "id": "open_products",
+    "type": "text"
+   },
+   {
+    "label": "Open Sales List",
+    "name": "sale_list",
+    "id": "sale_list",
+    "type": "text"
+   },
+   {
+    "label": "Open Canceled Invoices List",
+    "name": "canceled_bills_list",
+    "id": "canceled_bills_list",
+    "type": "text"
+   },
+   {
+    "label": "Navigate Products in Side View",
+    "name": "change_selected_product",
+    "id": "change_selected_product",
+    "type": "text"
+   },
+   {
+    "label": "تحويل بنكي",
+    "name": "payment_method5",
+    "id": "payment_method5",
+    "type": "text"
+   },
+   {
+    "label": "نقدا cash صندوق رقم #",
+    "name": "payment_method2",
+    "id": "payment_method2",
+    "type": "text"
+   },
+   {
+    "label": "بطاقة بنك الانماء #",
+    "name": "payment_method6",
+    "id": "payment_method6",
+    "type": "text"
+   },
+   {
+    "label": "بطاقة بنك الانماء #",
+    "name": "payment_method1",
+    "id": "payment_method1",
+    "type": "text"
+   },
+   {
+    "label": "فيزا كارد",
+    "name": "payment_method3",
+    "id": "payment_method3",
+    "type": "text"
+   },
+   {
+    "label": "ماستر كارد",
+    "name": "payment_method4",
+    "id": "payment_method4",
+    "type": "text"
+   },
+   {
+    "label": "نقدا cash صندوق المشتريات",
+    "name": "payment_method7",
+    "id": "payment_method7",
+    "type": "text"
+   },
+   {
+    "label": "تحويل بنكي الاهلي",
+    "name": "payment_method8",
+    "id": "payment_method8",
+    "type": "text"
+   },
+   {
+    "label": "نقدا cash صندوق الادارة",
+    "name": "payment_method9",
+    "id": "payment_method9",
+    "type": "text"
+   },
+   {
+    "label": "Display Products",
+    "name": "pro_limit",
+    "id": "limit",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Button Color",
+    "name": "product_button_color",
+    "id": "product_button_color",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_button_color",
+    "option_count": 5
+   },
+   {
+    "label": "Product code number",
+    "name": "add15",
+    "id": "add15",
+    "type": "select",
+    "required": true,
+    "options_source": "records: add15",
+    "option_count": 9
+   },
+   {
+    "label": "Weighted product codes start with",
+    "name": "add1",
+    "id": "add1",
+    "type": "text"
+   },
+   {
+    "label": "Product Icon Size",
+    "name": "product_icon_width",
+    "id": "product_icon_width",
+    "type": "range"
+   },
+   {
+    "label": "Product Icon Size",
+    "name": "product_icon_height",
+    "id": "product_icon_height",
+    "type": "range"
+   },
+   {
+    "label": "Image Format",
+    "name": "product_icon_format",
+    "id": "product_icon_format",
+    "type": "select",
+    "options_source": "records: product_icon_format",
+    "option_count": 3
+   },
+   {
+    "label": "Number of Products to Display in POS Screen",
+    "name": "products_page_size",
+    "id": "products_page_size",
+    "type": "range"
+   },
+   {
+    "label": "Default Product Order",
+    "name": "products_order",
+    "id": "products_order",
+    "type": "select",
+    "options_source": "records: products_order",
+    "option_count": 2
+   },
+   {
+    "label": "Order By",
+    "name": "products_order_by",
+    "id": "products_order_by",
+    "type": "select",
+    "options_source": "records: products_order_by",
+    "option_count": 4
+   },
+   {
+    "label": "Show Product Images",
+    "name": "show_product_icon",
+    "id": "show_product_icon",
+    "type": "checkbox"
+   },
+   {
+    "label": "Always Show Product Name on Product Icon",
+    "name": "show_product_name",
+    "id": "show_product_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Price on Product Icon",
+    "name": "show_product_price",
+    "id": "show_product_price",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Name on Hover over Product Icon",
+    "name": "show_product_tooltip",
+    "id": "show_product_tooltip",
+    "type": "checkbox"
+   },
+   {
+    "label": "Printing",
+    "name": "remote_printing",
+    "id": "remote_printing",
+    "type": "select",
+    "required": true,
+    "help": "For local single machine installation: PHP Server will be the best choice and for live server or local server setup (LAN",
+    "widget": "select2",
+    "options": [
+     "PHP Server (only for local installation)",
+     "Web Browser",
+     "PHP POS Print Server (live or local server)"
+    ]
+   },
+   {
+    "label": "Auto Print Receipt",
+    "name": "auto_print",
+    "id": "auto_print",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Use local printer setup (POS Print Server)",
+    "name": "local_printers",
+    "id": "local_printers",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Receipt Printer",
+    "name": "receipt_printer",
+    "id": "receipt_printer",
+    "type": "select",
+    "widget": "select2",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Order Printers",
+    "name": "order_printers[]",
+    "id": "order_printers",
+    "type": "select",
+    "multiple": true,
+    "widget": "select2",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Open Cash Drawer Code",
+    "name": "cash_drawer_codes",
+    "id": "cash_drawer_codes",
+    "type": "text",
+    "placeholder": "\\x#C"
+   },
+   {
+    "label": "Custom Field # Title",
+    "name": "cf_title1",
+    "id": "tcf1",
+    "type": "text"
+   },
+   {
+    "label": "Custom Field # Value",
+    "name": "cf_value1",
+    "id": "vcf1",
+    "type": "text"
+   },
+   {
+    "label": "Custom Field # Title",
+    "name": "cf_title2",
+    "id": "tcf2",
+    "type": "text"
+   },
+   {
+    "label": "Custom Field # Value",
+    "name": "cf_value2",
+    "id": "vcf2",
+    "type": "text"
+   },
+   {
+    "label": "Font Size",
+    "name": "g_font_size",
+    "id": "g_font_size",
+    "type": "range"
+   },
+   {
+    "label": "Number of Products to Show in Search",
+    "name": "product_num",
+    "id": "product_num",
+    "type": "range"
+   },
+   {
+    "label": "Product Name Display Format in Search List",
+    "name": "product_in_search",
+    "id": "product_in_search",
+    "type": "select",
+    "options_source": "records: product_in_search",
+    "option_count": 8
+   },
+   {
+    "label": "Product Name Display Format",
+    "name": "product_display",
+    "id": "product_display",
+    "type": "select",
+    "options_source": "records: product_display",
+    "option_count": 8
+   },
+   {
+    "label": "Method of Adding Products to Cart",
+    "name": "product_mode",
+    "id": "product_mode",
+    "type": "select",
+    "options_source": "records: product_mode",
+    "option_count": 2
+   },
+   {
+    "label": "Cart items order",
+    "name": "cart_sort_direction",
+    "id": "cart_sort_direction",
+    "type": "select",
+    "options_source": "records: cart_sort_direction",
+    "option_count": 2
+   },
+   {
+    "label": "Always put scale items on a new line",
+    "name": "scale_item_new_line",
+    "id": "scale_item_new_line",
+    "type": "checkbox"
+   },
+   {
+    "label": "Alert sound when the product is not found",
+    "name": "pos_sound_set",
+    "id": "pos_sound_set",
+    "type": "select",
+    "options_source": "records: pos_sound_set",
+    "option_count": 3
+   },
+   {
+    "label": "Upload Custom Sound",
+    "name": "pos_sound_file",
+    "id": "pos_sound_file",
+    "type": "file"
+   },
+   {
+    "label": "Selected Customer After Each Sale",
+    "name": "specific_client",
+    "id": "specific_client",
+    "type": "select",
+    "options_source": "records: specific_client",
+    "option_count": 2
+   },
+   {
+    "label": "Show Quick Cash",
+    "name": "show_quick_cash",
+    "id": "show_quick_cash",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Categories and Brands Box",
+    "name": "show_cats_brands",
+    "id": "show_cats_brands",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Categories and Brands Box Vertically",
+    "name": "show_cats_brands_v",
+    "id": "show_cats_brands_v",
+    "type": "checkbox"
+   },
+   {
+    "label": "Category and Brand Icon Size",
+    "name": "cat_brand_width",
+    "id": "cat_brand_width",
+    "type": "range",
+    "disabled": true
+   },
+   {
+    "label": "auto",
+    "name": "cat_brand_width_auto",
+    "id": "cat_brand_width_auto",
+    "type": "checkbox"
+   },
+   {
+    "label": "Category and Brand Icon Size",
+    "name": "cat_brand_height",
+    "id": "cat_brand_height",
+    "type": "range",
+    "disabled": true
+   },
+   {
+    "label": "auto",
+    "name": "cat_brand_height_auto",
+    "id": "cat_brand_height_auto",
+    "type": "checkbox"
+   },
+   {
+    "label": "Image Format",
+    "name": "image_format",
+    "id": "image_format",
+    "type": "select",
+    "options": [
+     "Stretch to Icon Size",
+     "Stretch While Keeping Image Proportions"
+    ]
+   },
+   {
+    "label": "Show Category and Brand Images",
+    "name": "show_cats_brands_pics",
+    "id": "show_cats_brands_pics",
+    "type": "checkbox"
+   },
+   {
+    "label": "Always Show Name on Category and Brand Icons",
+    "name": "show_cats_brands_name",
+    "id": "show_cats_brands_name",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Name on Hover over Category and Brand Icons",
+    "name": "show_cats_brands_hname",
+    "id": "show_cats_brands_hname",
+    "type": "checkbox",
+    "disabled": true
+   },
+   {
+    "label": "Show Empty Categories",
+    "name": "show_empty_cats",
+    "id": "show_empty_cats",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Empty Brands",
+    "name": "show_empty_brands",
+    "id": "show_empty_brands",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "update_settings",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "add12",
+   "add14",
+   "scale_item_new_line_present"
+  ],
+  "forms": [
+   {
+    "action": "/pos/update_settings",
+    "method": "post",
+    "id": "pos_setting",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update Settings",
+    "type": "submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "PHP Pos Print Server",
+    "href": "external:github.com"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "customers/suggestions",
+   "ajax/get_cost_centers",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "pos/settings"
+  ],
+  "info_texts": [
+   "For local single machine installation: PHP Server will be the best choice and for live server or local server setup (LAN",
+   "Download: PHP Pos Print Server",
+   "Scale items get their own cart line per weighed package, while every other product keeps following the general «Item add"
+  ]
+ },
+ "other_add_links": []
+}

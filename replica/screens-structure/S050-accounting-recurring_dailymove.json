@@ -1,0 +1,1256 @@
+{
+ "id": "S050",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Recurring Journal Entries"
+ ],
+ "screen": "Recurring Journal Entries",
+ "screen_ar": "القيود الدورية",
+ "path": "/accounting/recurring_dailymove",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/recurring_dailymove",
+  "page_titles": [
+   "Recurring Journal Entries"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "id": "date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "statement",
+    "id": "statement",
+    "type": "text",
+    "placeholder": "statement",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "branch",
+    "type": "text",
+    "placeholder": "Branch",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "id": "amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "id": "line_tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Recurrence",
+    "id": "recurrence",
+    "type": "text",
+    "placeholder": "Recurrence",
+    "in_table_header": true
+   },
+   {
+    "label": "Number of Repetitions",
+    "id": "repetitions",
+    "type": "text",
+    "placeholder": "Number of Repetitions",
+    "in_table_header": true
+   },
+   {
+    "label": "Generated",
+    "id": "generated_count",
+    "type": "text",
+    "placeholder": "Generated",
+    "in_table_header": true
+   },
+   {
+    "label": "Start Date",
+    "id": "start_date",
+    "type": "text",
+    "placeholder": "Start Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "End Date",
+    "id": "end_date",
+    "type": "text",
+    "placeholder": "End Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Next date",
+    "id": "next_date",
+    "type": "text",
+    "placeholder": "Next date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "User",
+    "id": "user",
+    "type": "text",
+    "placeholder": "User",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "statement",
+     "Branch",
+     "Amount",
+     "Tax",
+     "Recurrence",
+     "Number of Repetitions",
+     "Generated",
+     "Start Date",
+     "End Date",
+     "Next date",
+     "User",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "statement",
+     "branch",
+     "amount",
+     "line_tax",
+     "recurrence",
+     "repetitions",
+     "generated_count",
+     "start_date",
+     "end_date",
+     "next_date",
+     "user",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/recurring_dailymove",
+     "row_link": "accounting/recurring_dailymove_note",
+     "name": "accounting_recurring_dailymove",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/accounting/add_recurring_dailymove",
+    "modal": true
+   },
+   {
+    "label": "Print/Download",
+    "type": "button",
+    "id": "bulk-pdf-btn"
+   },
+   {
+    "label": "Download PDF",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print",
+    "href": "#",
+    "in_dropdown": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_recurring_dailymove"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/bulk_print_recurring_dailymove",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/recurring_dailymove"
+  ]
+ },
+ "add_form": {
+  "path": "/accounting/add_recurring_dailymove",
+  "http_status": 200,
+  "final_path": "/accounting/add_recurring_dailymove",
+  "page_titles": [
+   "Add Recurring Journal Entry"
+  ],
+  "sections": [
+   "Add Recurring Journal Entry"
+  ],
+  "fields": [
+   {
+    "label": "Recurrence Start Date",
+    "name": "date",
+    "id": "edit_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "Repeat Every",
+    "name": "period_val",
+    "id": "recurrence_period_val",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "1000",
+    "step": "1"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "recurrence_period",
+    "type": "select",
+    "options": [
+     "Day",
+     "Week",
+     "Month",
+     "Year"
+    ]
+   },
+   {
+    "label": "Number of Repetitions",
+    "name": "repetitions",
+    "id": "recurrence_repetitions",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "1000",
+    "step": "1"
+   },
+   {
+    "label": "Approve entry automatically",
+    "name": "auto_confirm",
+    "id": "recurrence_auto_confirm",
+    "type": "checkbox"
+   },
+   {
+    "label": "Sunday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Monday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Tuesday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Wednesday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Thursday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Friday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Saturday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "#",
+    "name": "monthdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_1",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_1_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_1_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "branch[]",
+    "type": "select",
+    "options_source": "records: branch",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_1",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_1",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_2",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_2_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_2_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_2",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_2",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "id": "total_all_debit",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "",
+    "id": "total_all_credite",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Upload File",
+    "name": "csv_file",
+    "id": "csv_file",
+    "type": "file"
+   },
+   {
+    "label": "CSV File",
+    "name": "set_csv_file",
+    "id": "set_csv_file",
+    "type": "checkbox"
+   },
+   {
+    "label": "Attachment",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Notes",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_dailymove",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "cc_split[]"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/add_recurring_dailymove",
+    "method": "post",
+    "id": "save_data"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Status"
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Account Number or Account Name",
+     "debit",
+     "Credit",
+     "Branch",
+     "Cost Center",
+     "statement",
+     ""
+    ],
+    "footer_labels": [
+     "Total",
+     "F#"
+    ],
+    "id": "_table_date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Download Sample File",
+    "href": "/assets/csv/dailymove.csv"
+   },
+   {
+    "label": "Add",
+    "type": "submit",
+    "id": "insert_dailymove"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_dailymove_intervals",
+   "accounting/dailymove_line_tax_info",
+   "ajax/get_accounts",
+   "accounting/get_cost_centers",
+   "ajax/convert_currency",
+   "ajax/set_currency",
+   "accounting/add_recurring_dailymove",
+   "accounting/detailsdailymove"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "View",
+   "href": "/accounting/recurring_dailymove_note/{id}"
+  },
+  {
+   "label": "Edit",
+   "href": "/accounting/edit_recurring_dailymove/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/accounting/recurring_dailymove_note/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/accounting/recurring_dailymove_note/{id}",
+  "page_titles": [
+   "[record text]"
+  ],
+  "sections": [
+   "Journal Entries",
+   "[record text]"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Date",
+     "Branch"
+    ],
+    "row_labels": [
+     "Date",
+     "Branch",
+     "Recurrence Start Date",
+     "End Date",
+     "Repeat Every",
+     "Number of Repetitions",
+     "Approve entry automatically",
+     "Notes",
+     "Created by"
+    ]
+   },
+   {
+    "columns": [
+     "Account",
+     "Cost Center",
+     "statement",
+     "debit",
+     "Credit"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Status",
+     "Journal Entries"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "#",
+    "href": "/accounting/detailsdailymove/{id}",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "href": "/accounting/detailsdailymove/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/recurring_dailymove_note"
+  ]
+ },
+ "edit_form": {
+  "path": "/accounting/edit_recurring_dailymove/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/accounting/edit_recurring_dailymove/{id}",
+  "page_titles": [
+   "Edit Recurring Journal Entry"
+  ],
+  "sections": [
+   "Edit Recurring Journal Entry"
+  ],
+  "fields": [
+   {
+    "label": "Recurrence Start Date",
+    "name": "date",
+    "id": "edit_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "Repeat Every",
+    "name": "period_val",
+    "id": "recurrence_period_val",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "1000",
+    "step": "1"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "recurrence_period",
+    "type": "select",
+    "options": [
+     "Day",
+     "Week",
+     "Month",
+     "Year"
+    ]
+   },
+   {
+    "label": "Number of Repetitions",
+    "name": "repetitions",
+    "id": "recurrence_repetitions",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "1000",
+    "step": "1"
+   },
+   {
+    "label": "Approve entry automatically",
+    "name": "auto_confirm",
+    "id": "recurrence_auto_confirm",
+    "type": "checkbox"
+   },
+   {
+    "label": "Sunday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Monday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Tuesday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Wednesday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Thursday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Friday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "Saturday",
+    "name": "weekdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "#",
+    "name": "monthdays[]",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_1",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_1_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_1_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "branch[]",
+    "type": "select",
+    "options_source": "records: branch",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_1",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_1",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_2",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_2_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_2_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_2",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_2",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_3",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_3_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_3_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_3",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_3",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_4",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_4_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_4_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_4",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_4",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_5",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_5_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_5_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_5",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_5",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_6",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_6_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_6_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_6",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_6",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_7",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_7_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_7_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_7",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_7",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_8",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_8_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_8_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_8",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_8",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_9",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_9_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_9_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_9",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_9",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_10",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_10_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_10_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_10",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_10",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_11",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_11_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_11_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_11",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_11",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_12",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_12_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_12_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_12",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_12",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_13",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_13_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_13_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_13",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_13",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "account[]",
+    "id": "choose_account_14",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "debit[]",
+    "id": "amount_14_debit",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "credite[]",
+    "id": "amount_14_credite",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center[]",
+    "id": "choose_cost_center_14",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "statement[]",
+    "id": "statement_14",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "id": "total_all_debit",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "",
+    "id": "total_all_credite",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Upload File",
+    "name": "csv_file",
+    "id": "csv_file",
+    "type": "file"
+   },
+   {
+    "label": "CSV File",
+    "name": "set_csv_file",
+    "id": "set_csv_file",
+    "type": "checkbox"
+   },
+   {
+    "label": "Attachment",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Notes",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_dailymove",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "cc_split[]"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_recurring_dailymove/{id}",
+    "method": "post",
+    "id": "save_data"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Status"
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Account Number or Account Name",
+     "debit",
+     "Credit",
+     "Branch",
+     "Cost Center",
+     "statement",
+     ""
+    ],
+    "footer_labels": [
+     "Total",
+     "[record text]"
+    ],
+    "id": "_table_date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Download Sample File",
+    "href": "/assets/csv/dailymove.csv"
+   },
+   {
+    "label": "Save",
+    "type": "submit",
+    "id": "insert_dailymove"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_dailymove_intervals",
+   "accounting/dailymove_line_tax_info",
+   "ajax/get_accounts",
+   "accounting/get_cost_centers",
+   "ajax/convert_currency",
+   "ajax/set_currency",
+   "accounting/detailsdailymove"
+  ]
+ }
+}

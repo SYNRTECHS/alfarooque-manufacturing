@@ -1,0 +1,57 @@
+{
+ "id": "S023",
+ "module": "ai_reports",
+ "menu_path": [
+  "AI Reports",
+  "AI Credits"
+ ],
+ "screen": "AI Credits",
+ "screen_ar": "رصيد الذكاء الاصطناعي",
+ "path": "/ai_reports/usage",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/ai_reports/usage",
+  "page_titles": [
+   "AI Credits"
+  ],
+  "sections": [
+   "AI Credits"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "id": "ai-user-cap-input",
+    "type": "number",
+    "min": "1",
+    "max": "150000",
+    "step": "1000"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Refresh",
+    "type": "button",
+    "id": "ai-usage-refresh"
+   },
+   {
+    "label": "Back",
+    "href": "/ai_reports"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "ai-user-cap-save"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ai_reports/save_user_daily_cap",
+   "ai_reports/usage_data",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "ai_reports/usage"
+  ]
+ },
+ "other_add_links": []
+}

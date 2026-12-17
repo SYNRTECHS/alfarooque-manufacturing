@@ -1,0 +1,977 @@
+{
+ "id": "S085",
+ "module": "users",
+ "menu_path": [
+  "People",
+  "List Customers"
+ ],
+ "screen": "List Customers",
+ "screen_ar": "قائمة العملاء",
+ "path": "/customers/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/customers/index",
+  "page_titles": [
+   "Customers"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Number",
+    "type": "text",
+    "placeholder": "Account Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Company",
+    "type": "text",
+    "placeholder": "Company",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Email Address",
+    "type": "text",
+    "placeholder": "Email Address",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Address",
+    "type": "text",
+    "placeholder": "Address",
+    "in_table_header": true
+   },
+   {
+    "label": "City",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: City",
+    "option_count": 13
+   },
+   {
+    "label": "State",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "State",
+     "المنطقة الشرقية",
+     "منطقة مكة المكرمة",
+     "منطقة الرياض",
+     "منطقة المدينة المنورة",
+     "منطقة تبوك"
+    ]
+   },
+   {
+    "label": "Country",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Country",
+     "Saudi Arabia"
+    ]
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 4
+   },
+   {
+    "label": "Customer Group",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Customer Group",
+    "option_count": 5
+   },
+   {
+    "label": "Price Group",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Price Group",
+    "option_count": 2
+   },
+   {
+    "label": "VAT Number",
+    "type": "text",
+    "placeholder": "VAT Number",
+    "in_table_header": true
+   },
+   {
+    "label": "commercial registration no",
+    "type": "text",
+    "placeholder": "commercial registration no",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer Custom Field #",
+    "type": "text",
+    "placeholder": "Customer Custom Field #",
+    "in_table_header": true
+   },
+   {
+    "label": "Sales Representative",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Sales Representative",
+    "option_count": 4
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/customers/customer_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Account Number",
+     "Company",
+     "Name",
+     "Email Address",
+     "Phone",
+     "Address",
+     "City",
+     "State",
+     "Country",
+     "Warehouse",
+     "Customer Group",
+     "Price Group",
+     "VAT Number",
+     "commercial registration no",
+     "Balance",
+     "Customer Custom Field #",
+     "Customer Custom Field #",
+     "Customer Custom Field #",
+     "Customer Custom Field #",
+     "Customer Custom Field #",
+     "Customer Custom Field #",
+     "Award Points",
+     "Sales Representative",
+     "Created by",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "account_num",
+     "company",
+     "name",
+     "email_address",
+     "phone",
+     "address",
+     "city",
+     "state",
+     "country",
+     "warehouse_id",
+     "customer_group",
+     "price_group",
+     "vat_no",
+     "commercial_registration_no",
+     "balance",
+     "cf1",
+     "cf2",
+     "cf3",
+     "cf4",
+     "cf5",
+     "cf6",
+     "award_points",
+     "representative_name",
+     "created_by",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/customers/getCustomers",
+     "row_link": "/customers/view",
+     "name": "customers_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/customers/add",
+    "modal": true
+   },
+   {
+    "label": "Edit Customers by CSV",
+    "href": "/customers/customers/edit_customers_by_csv"
+   },
+   {
+    "label": "import csv",
+    "href": "/customers/customers/import_csv",
+    "modal": true
+   },
+   {
+    "label": "Bulk price group",
+    "href": "/customers/price_group_bulk",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "customers/index"
+  ]
+ },
+ "add_form": {
+  "path": "/customers/add",
+  "http_status": 200,
+  "final_path": "/customers/add",
+  "page_titles": [
+   "Add Customer"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base_"
+   },
+   {
+    "label": "Additional details",
+    "target": "#tab-cf1"
+   },
+   {
+    "label": "Custom Fields",
+    "target": "#tab-cf"
+   },
+   {
+    "label": "files (#)",
+    "target": "#tab-attachments"
+   }
+  ],
+  "sections": [
+   "Add Customer"
+  ],
+  "fields": [
+   {
+    "label": "Company",
+    "name": "company",
+    "id": "company",
+    "type": "text"
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true,
+    "help": ""
+   },
+   {
+    "label": "Phone",
+    "name": "mobile_code",
+    "id": "mobile-code",
+    "type": "tel",
+    "help": ""
+   },
+   {
+    "label": "Country",
+    "name": "country",
+    "id": "country",
+    "type": "select",
+    "options_source": "records: country",
+    "option_count": 232
+   },
+   {
+    "label": "State",
+    "name": "state",
+    "id": "state",
+    "type": "select",
+    "options": [
+     "المنطقة الشرقية"
+    ]
+   },
+   {
+    "label": "City",
+    "name": "city",
+    "id": "city",
+    "type": "select",
+    "options_source": "records: city",
+    "option_count": 1
+   },
+   {
+    "label": "Address",
+    "name": "address",
+    "id": "address",
+    "type": "text"
+   },
+   {
+    "label": "Neighborhood",
+    "name": "neighborhood",
+    "id": "neighborhood",
+    "type": "text"
+   },
+   {
+    "label": "Street",
+    "name": "street",
+    "id": "street",
+    "type": "text"
+   },
+   {
+    "label": "Building Number",
+    "name": "building_number",
+    "id": "building_number",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Enable Clients Points",
+    "name": "enable_clients_points",
+    "id": "enable_clients_points",
+    "type": "checkbox"
+   },
+   {
+    "label": "default customer program",
+    "name": "card_program",
+    "id": "card_program",
+    "type": "text"
+   },
+   {
+    "label": "customer programs",
+    "name": "card_programs",
+    "id": "card_programs",
+    "type": "text"
+   },
+   {
+    "label": "card barcode",
+    "name": "card_barcode",
+    "id": "card_no",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse_id",
+    "id": "_warehouse_id",
+    "type": "select",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "branches",
+    "name": "warehouses[]",
+    "id": "_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Representative",
+    "name": "representative_id",
+    "id": "representative_id",
+    "type": "select",
+    "options_source": "records: representative_id",
+    "option_count": 4
+   },
+   {
+    "label": "Sales Representatives",
+    "name": "sales_represenatives[]",
+    "id": "sales_represenatives",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: sales_represenatives",
+    "option_count": 3
+   },
+   {
+    "label": "Show in all warehouses",
+    "name": "always_show",
+    "id": "always_show",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show in Purchases",
+    "name": "multiple_account",
+    "id": "multiple_account",
+    "type": "checkbox"
+   },
+   {
+    "label": "Debit limit",
+    "name": "without_limit",
+    "id": "without_limit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Warehouse",
+    "name": "debit_limit",
+    "id": "debit_limit",
+    "type": "debit_limit"
+   },
+   {
+    "label": "Enable in POS",
+    "name": "enable_in_pos",
+    "id": "enable_in_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Tick «Deferred» automatically for this customer",
+    "name": "default_defer",
+    "id": "default_defer",
+    "type": "checkbox"
+   },
+   {
+    "label": "Email Address",
+    "name": "email",
+    "id": "email_address",
+    "type": "email"
+   },
+   {
+    "label": "Customer tax number",
+    "name": "vat_no",
+    "id": "vat_no",
+    "type": "text"
+   },
+   {
+    "label": "commercial registration no",
+    "name": "commercial_registration_no",
+    "id": "commercial_registration_no",
+    "type": "text"
+   },
+   {
+    "label": "National Number",
+    "name": "national_number",
+    "id": "national_number",
+    "type": "text"
+   },
+   {
+    "label": "Customer Group",
+    "name": "customer_group",
+    "id": "customer_group",
+    "type": "select",
+    "required": true,
+    "options_source": "records: customer_group",
+    "option_count": 4
+   },
+   {
+    "label": "Price Group",
+    "name": "price_group",
+    "id": "price_group",
+    "type": "select",
+    "options_source": "records: price_group",
+    "option_count": 2
+   },
+   {
+    "label": "Postal Code",
+    "name": "postal_code",
+    "id": "postal_code",
+    "type": "text"
+   },
+   {
+    "label": "Shipping Address",
+    "name": "shipping_address",
+    "id": "shipping_address",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "",
+    "name": "add_customer",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/customers/add/",
+    "method": "post",
+    "id": "customerAddForm",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "customers/check_unique_phone",
+   "clients_points/suggestions"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "customers/edit/{id}"
+  },
+  {
+   "label": "Delete",
+   "href": "customers/delete/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/customers/view/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/customers/view/{id}",
+  "page_titles": [
+   "[record text]"
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "Customers report",
+    "href": "/reports/customer_report/{id}"
+   },
+   {
+    "label": "Print customer invoices PDF",
+    "href": "/sales/customer_invoices_pdf/{id}/I"
+   },
+   {
+    "label": "Save customer invoices PDF",
+    "href": "/sales/customer_invoices_pdf/{id}/D"
+   },
+   {
+    "label": "Edit",
+    "href": "/customers/edit/{id}",
+    "modal": true
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "customers/edit/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/customers/edit/{id}",
+  "page_titles": [
+   "Edit Customer"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base_"
+   },
+   {
+    "label": "Additional details",
+    "target": "#tab-cf1"
+   },
+   {
+    "label": "Custom Fields",
+    "target": "#tab-cf"
+   },
+   {
+    "label": "files (#)",
+    "target": "#tab-attachments"
+   }
+  ],
+  "sections": [
+   "Edit Customer"
+  ],
+  "fields": [
+   {
+    "label": "Company",
+    "name": "company",
+    "id": "company",
+    "type": "text"
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "mobile_code",
+    "id": "mobile-code",
+    "type": "tel"
+   },
+   {
+    "label": "Country",
+    "name": "country",
+    "id": "country",
+    "type": "select",
+    "options_source": "records: country",
+    "option_count": 232
+   },
+   {
+    "label": "State",
+    "name": "state",
+    "id": "state",
+    "type": "select",
+    "options": [
+     "منطقة مكة المكرمة"
+    ]
+   },
+   {
+    "label": "City",
+    "name": "city",
+    "id": "city",
+    "type": "select",
+    "options_source": "records: city",
+    "option_count": 1
+   },
+   {
+    "label": "Address",
+    "name": "address",
+    "id": "address",
+    "type": "text"
+   },
+   {
+    "label": "Neighborhood",
+    "name": "neighborhood",
+    "id": "neighborhood",
+    "type": "text"
+   },
+   {
+    "label": "Street",
+    "name": "street",
+    "id": "street",
+    "type": "text"
+   },
+   {
+    "label": "Building Number",
+    "name": "building_number",
+    "id": "building_number",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse_id",
+    "id": "_warehouse_id",
+    "type": "select",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "branches",
+    "name": "warehouses[]",
+    "id": "_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Representative",
+    "name": "representative_id",
+    "id": "representative_id",
+    "type": "select",
+    "options_source": "records: representative_id",
+    "option_count": 4
+   },
+   {
+    "label": "Sales Representatives",
+    "name": "sales_represenatives[]",
+    "id": "sales_represenatives",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: sales_represenatives",
+    "option_count": 3
+   },
+   {
+    "label": "Show in all warehouses",
+    "name": "always_show",
+    "id": "always_show",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show in Purchases",
+    "name": "multiple_account",
+    "id": "multiple_account",
+    "type": "checkbox"
+   },
+   {
+    "label": "Debit limit",
+    "name": "without_limit",
+    "id": "without_limit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Warehouse",
+    "name": "debit_limit",
+    "id": "debit_limit",
+    "type": "debit_limit"
+   },
+   {
+    "label": "Enable in POS",
+    "name": "enable_in_pos",
+    "id": "enable_in_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Tick «Deferred» automatically for this customer",
+    "name": "default_defer",
+    "id": "default_defer",
+    "type": "checkbox"
+   },
+   {
+    "label": "Email Address",
+    "name": "email",
+    "id": "email_address",
+    "type": "email"
+   },
+   {
+    "label": "Customer tax number",
+    "name": "vat_no",
+    "id": "vat_no",
+    "type": "text"
+   },
+   {
+    "label": "commercial registration no",
+    "name": "commercial_registration_no",
+    "id": "commercial_registration_no",
+    "type": "text"
+   },
+   {
+    "label": "National Number",
+    "name": "national_number",
+    "id": "national_number",
+    "type": "text"
+   },
+   {
+    "label": "Customer Group",
+    "name": "customer_group",
+    "id": "customer_group",
+    "type": "select",
+    "required": true,
+    "options_source": "records: customer_group",
+    "option_count": 4
+   },
+   {
+    "label": "Price Group",
+    "name": "price_group",
+    "id": "price_group",
+    "type": "select",
+    "options_source": "records: price_group",
+    "option_count": 2
+   },
+   {
+    "label": "Postal Code",
+    "name": "postal_code",
+    "id": "postal_code",
+    "type": "text"
+   },
+   {
+    "label": "Shipping Address",
+    "name": "shipping_address",
+    "id": "shipping_address",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Customer Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "",
+    "name": "edit_customer",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/customers/edit/{id}",
+    "method": "post",
+    "id": "customerEditForm",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ]
+ }
+}

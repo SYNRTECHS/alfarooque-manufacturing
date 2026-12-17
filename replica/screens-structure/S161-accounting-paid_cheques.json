@@ -1,0 +1,336 @@
+{
+ "id": "S161",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Paid Cheques"
+ ],
+ "screen": "Paid Cheques",
+ "screen_ar": "الشيكات المدفوعة",
+ "path": "/accounting/paid_cheques",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/paid_cheques",
+  "page_titles": [
+   "Paid Cheques"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "Users",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Cheque Number",
+    "id": "cheque_number",
+    "type": "text",
+    "placeholder": "Cheque Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Cheque Book Number",
+    "id": "book_number",
+    "type": "text",
+    "placeholder": "Cheque Book Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Bank",
+    "id": "bank",
+    "type": "text",
+    "placeholder": "Bank",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "id": "amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Currency",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Currency",
+     "SAR"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Issued",
+     "Delivered",
+     "Rejected",
+     "Collected"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Cheque Number",
+     "Cheque Book Number",
+     "Bank",
+     "release date",
+     "Due Date",
+     "Amount",
+     "Currency",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "cheque_number",
+     "book_number",
+     "bank",
+     "release_date",
+     "due_date",
+     "amount",
+     "currency",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/paid_cheques",
+     "row_link": "/accounting/view_paid_cheque",
+     "name": "accounting_paid_cheques",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/accounting/add_paid_cheque",
+    "modal": true
+   },
+   {
+    "label": "Cheque Books Management",
+    "href": "/accounting/cheque_books"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_paid_cheque"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/paid_cheques"
+  ]
+ },
+ "add_form": {
+  "path": "/accounting/add_paid_cheque",
+  "http_status": 200,
+  "final_path": "/accounting/add_paid_cheque",
+  "page_titles": [
+   "Issue a Cheque"
+  ],
+  "sections": [
+   "Issue a Cheque"
+  ],
+  "fields": [
+   {
+    "label": "Amount",
+    "name": "amount",
+    "id": "amount",
+    "type": "number",
+    "required": true,
+    "min": "0",
+    "step": "any"
+   },
+   {
+    "label": "Cheque Book Number",
+    "name": "book_id",
+    "id": "book_id",
+    "type": "select",
+    "required": true,
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Currency",
+    "id": "__currency",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "release date",
+    "name": "release_date",
+    "id": "release_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Recipient Account",
+    "name": "delivered_account",
+    "id": "choose_supplier",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Name on Cheque",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Attachment",
+    "name": "file",
+    "id": "attachment",
+    "type": "file"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Cheque Number",
+    "name": "cheque_number",
+    "id": "_cheque_number",
+    "type": "number",
+    "required": true
+   },
+   {
+    "label": "Exchange rate",
+    "name": "currency_rate",
+    "id": "currency_rate",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "Due Date",
+    "name": "due_date",
+    "id": "due_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Notes Payable Account",
+    "name": "notes_payable_account",
+    "id": "payable_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Bank account",
+    "name": "bank_account",
+    "id": "bank_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "save_cheque",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/accounting/add_paid_cheque/",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/get_accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/add_paid_cheque"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

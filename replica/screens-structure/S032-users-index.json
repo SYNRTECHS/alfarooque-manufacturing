@@ -1,0 +1,452 @@
+{
+ "id": "S032",
+ "module": "users",
+ "menu_path": [
+  "People",
+  "List Users"
+ ],
+ "screen": "List Users",
+ "screen_ar": "قائمة الأعضاء",
+ "path": "/users/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/users/index",
+  "page_titles": [
+   "Users"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Username",
+    "type": "text",
+    "placeholder": "Username",
+    "in_table_header": true
+   },
+   {
+    "label": "First Name",
+    "type": "text",
+    "placeholder": "First Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Last Name",
+    "type": "text",
+    "placeholder": "Last Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Email Address",
+    "type": "text",
+    "placeholder": "Email Address",
+    "in_table_header": true
+   },
+   {
+    "label": "Company",
+    "type": "text",
+    "placeholder": "Company",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "id": "select_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: select_warehouse",
+    "option_count": 4
+   },
+   {
+    "label": "Award Points",
+    "type": "text",
+    "placeholder": "Award Points",
+    "in_table_header": true
+   },
+   {
+    "label": "Group",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Group",
+    "option_count": 11
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/auth/user_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Username",
+     "First Name",
+     "Last Name",
+     "Email Address",
+     "Company",
+     "Warehouse",
+     "Award Points",
+     "Group",
+     "Status",
+     "Sign Out",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "username",
+     "first_name",
+     "last_name",
+     "email_address",
+     "company",
+     "warehouses_id",
+     "award_points",
+     "group",
+     "status",
+     "logout",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/auth/getUsers",
+     "row_link": "",
+     "name": "auth_users",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id ASC",
+     "page_limit": "10",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Log Out All Users",
+    "href": "/auth/logout_all_users",
+    "in_dropdown": true,
+    "id": "logout"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/auth/create_user"
+   },
+   {
+    "label": "",
+    "href": "/auth/logout_all_users"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "auth/users"
+  ]
+ },
+ "other_add_links": [
+  "/auth/create_user"
+ ],
+ "row_actions": [
+  {
+   "label": "Sign Out",
+   "href": "/auth/user_sign_out/{id}"
+  },
+  {
+   "label": "Edit User",
+   "href": "/users/profile/{id}"
+  }
+ ],
+ "edit_form": {
+  "path": "/users/profile/{id}",
+  "from": "row action: Edit User",
+  "http_status": 200,
+  "final_path": "/users/profile/{id}",
+  "page_titles": [
+   "Edit Profile",
+   "Change Password",
+   "Change Avatar",
+   "[record text]"
+  ],
+  "tabs": [
+   {
+    "label": "Edit",
+    "target": "#edit"
+   },
+   {
+    "label": "Change Password",
+    "target": "#cpassword"
+   },
+   {
+    "label": "Avatar",
+    "target": "#avatar"
+   },
+   {
+    "label": "[record text]",
+    "target": "#google_auth"
+   }
+  ],
+  "sections": [
+   "Edit Profile",
+   "Change Password",
+   "Change Avatar",
+   "[record text]"
+  ],
+  "fields": [
+   {
+    "label": "First Name",
+    "name": "first_name",
+    "id": "first_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Last Name",
+    "name": "last_name",
+    "id": "last_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Company",
+    "name": "com",
+    "id": "company",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Email",
+    "name": "email",
+    "id": "email",
+    "type": "email",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "label": "Gender",
+    "name": "gender",
+    "id": "gender",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Male",
+     "Female"
+    ]
+   },
+   {
+    "label": "Save User Filters and Preferences",
+    "name": "save_filters",
+    "id": "save_filters",
+    "type": "select",
+    "required": true,
+    "options_source": "records: save_filters",
+    "option_count": 2
+   },
+   {
+    "label": "Archive Online POS Register After Closing",
+    "name": "archive_online_pos_reg",
+    "id": "archive_online_pos_reg",
+    "type": "select",
+    "options_source": "records: archive_online_pos_reg",
+    "option_count": 2
+   },
+   {
+    "label": "Auto-Close POS Register",
+    "name": "auto_close_reg",
+    "id": "auto_close_reg",
+    "type": "select",
+    "options_source": "records: auto_close_reg",
+    "option_count": 2
+   },
+   {
+    "label": "POS Register Auto-Close Time",
+    "name": "auto_close_reg_time",
+    "id": "auto_close_reg_time",
+    "type": "text"
+   },
+   {
+    "label": "Display Quantities Sold in the Register",
+    "name": "registry_quantities",
+    "id": "registry_quantities",
+    "type": "select",
+    "required": true,
+    "options_source": "records: registry_quantities",
+    "option_count": 2
+   },
+   {
+    "label": "Show Quantities By",
+    "name": "registry_quantities_type",
+    "id": "registry_quantities_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Products",
+     "Categories"
+    ]
+   },
+   {
+    "label": "",
+    "name": "update",
+    "type": "submit"
+   },
+   {
+    "label": "Old Password",
+    "name": "old_password",
+    "id": "curr_password",
+    "type": "password",
+    "required": true
+   },
+   {
+    "label": "New Password",
+    "name": "new_password",
+    "id": "new_password",
+    "type": "password",
+    "required": true,
+    "help": ""
+   },
+   {
+    "label": "Confirm Password",
+    "name": "new_password_confirm",
+    "id": "new_password_confirm",
+    "type": "password",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "change_password",
+    "type": "submit"
+   },
+   {
+    "label": "Change Avatar",
+    "name": "avatar",
+    "id": "product_image",
+    "type": "file",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "update_avatar",
+    "type": "submit"
+   },
+   {
+    "label": "Enable Google Authenticator",
+    "name": "enable_google_auth",
+    "id": "enable_google_auth",
+    "type": "checkbox"
+   }
+  ],
+  "hidden_inputs": [
+   "id",
+   "LYNnjqgF",
+   "user_id",
+   "otp_auth",
+   "otp_auth_name"
+  ],
+  "forms": [
+   {
+    "action": "/auth/edit_user/{id}",
+    "method": "post",
+    "id": {}
+   },
+   {
+    "action": "/auth/change_password",
+    "method": "post",
+    "id": "change-password-form"
+   },
+   {
+    "action": "/auth/update_avatar",
+    "method": "post",
+    "id": {},
+    "multipart": true
+   },
+   {
+    "action": "/auth/google_auth/{id}",
+    "method": "post",
+    "id": {
+     "0": {},
+     "1": {}
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update",
+    "type": "submit"
+   },
+   {
+    "label": "Change Password",
+    "type": "submit"
+   },
+   {
+    "label": "Update Avatar",
+    "type": "submit"
+   },
+   {
+    "label": "Save"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "auth/profile"
+  ]
+ }
+}

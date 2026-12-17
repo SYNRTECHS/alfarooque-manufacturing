@@ -1,0 +1,160 @@
+{
+ "id": "S172",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Suppliers Report"
+ ],
+ "screen": "Suppliers Report",
+ "screen_ar": "تقرير الموردين",
+ "path": "/reports/suppliers",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/suppliers",
+  "page_titles": [
+   "Suppliers report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouses",
+    "id": "select_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Company",
+    "type": "text",
+    "placeholder": "Company",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Email Address",
+    "type": "text",
+    "placeholder": "Email Address",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/suppliers/supplier_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Company",
+     "Name",
+     "Phone",
+     "Email Address",
+     "Total Purchases",
+     "Grand Total",
+     "Paid",
+     "Balance",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "id",
+     "company",
+     "name",
+     "phone",
+     "email_address",
+     "total_purchases",
+     "grand_total",
+     "paid",
+     "balance",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getSuppliers",
+     "row_link": "",
+     "name": "_suppliers",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/suppliers"
+  ]
+ },
+ "other_add_links": []
+}

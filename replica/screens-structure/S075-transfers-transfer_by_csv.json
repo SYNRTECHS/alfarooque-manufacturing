@@ -1,0 +1,136 @@
+{
+ "id": "S075",
+ "module": "transfers",
+ "menu_path": [
+  "Transfers",
+  "Add Transfer by CSV"
+ ],
+ "screen": "Add Transfer by CSV",
+ "screen_ar": "إضافة نقل من قبل CSV",
+ "path": "/transfers/transfer_by_csv",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/transfers/transfer_by_csv",
+  "page_titles": [
+   "Add Transfer by CSV"
+  ],
+  "sections": [
+   "Add Transfer by CSV",
+   "Please select these before adding any product"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "todate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "toref",
+    "type": "text"
+   },
+   {
+    "label": "To warehouse",
+    "name": "to_warehouse",
+    "id": "to_warehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: to_warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "tostatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Completed",
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "Shipping",
+    "name": "shipping",
+    "id": "toshipping",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "calculate_tax",
+    "id": "tostatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Enable",
+     "Disable"
+    ]
+   },
+   {
+    "label": "From warehouse",
+    "name": "from_warehouse",
+    "id": "from_warehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: from_warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "CSV File",
+    "name": "userfile",
+    "id": "csv_file",
+    "type": "file",
+    "required": true
+   },
+   {
+    "label": "Attach Document",
+    "name": "document",
+    "id": "document",
+    "type": "file"
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "tonote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_transfer",
+    "id": "add_transfer",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/transfers/transfer_by_csv",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Download Sample File",
+    "href": "/assets/csv/sample_transfer_products.csv"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_transfer"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "transfers/transfer_by_csv"
+  ]
+ },
+ "other_add_links": []
+}

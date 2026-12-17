@@ -1,0 +1,429 @@
+{
+ "id": "S046",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "ZATCA Settings"
+ ],
+ "screen": "ZATCA Settings",
+ "screen_ar": "إعدادات الفاتورة الإلكترونية (ZATCA)",
+ "path": "/system_settings/zatca_settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/zatca_settings",
+  "page_titles": [
+   "Configure the electronic invoice",
+   "Electronic educational materials from the Zakat Authority",
+   "Linking settings",
+   "Seller Info in the invoice",
+   "certificate settings CSR",
+   "Certificate",
+   "compliance steps"
+  ],
+  "tabs": [
+   {
+    "label": "General",
+    "target": "#menu1"
+   },
+   {
+    "label": "Digital Certificate",
+    "target": "#menu2"
+   },
+   {
+    "label": "E-Invoicing (ZATCA)",
+    "target": "/sales/zatca_e_invoicing"
+   }
+  ],
+  "sections": [
+   "Configure the electronic invoice",
+   "Electronic educational materials from the Zakat Authority",
+   "Linking settings",
+   "Seller Info in the invoice",
+   "certificate settings CSR",
+   "Certificate",
+   "compliance steps"
+  ],
+  "fields": [
+   {
+    "label": "Cashier",
+    "name": "biller",
+    "id": "biller",
+    "type": "select",
+    "options_source": "records: biller",
+    "option_count": 2
+   },
+   {
+    "label": "mode",
+    "name": "mode",
+    "id": "mode",
+    "type": "select",
+    "required": true,
+    "options": [
+     "test",
+     "simulation",
+     "production"
+    ]
+   },
+   {
+    "label": "auto send",
+    "name": "auto_send",
+    "id": "auto_send",
+    "type": "select",
+    "required": true,
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "ZATCA Integration Start Date (تاريخ الفواتير التي ستظهر في واجهة الفاتورة الإلكترونية (ZATCA) )",
+    "name": "link_start_date",
+    "id": "link_start_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "auto send & auto send user",
+    "name": "auto_send_user",
+    "id": "auto_send_user",
+    "type": "select",
+    "required": true,
+    "options_source": "records: auto_send_user",
+    "option_count": 3
+   },
+   {
+    "label": "start sending date (فقط الفواتير التي أكبر او تساوي هذا التاريخ سيتم مزامنتها بشكل آلي)",
+    "name": "start_sending_date",
+    "id": "start_sending_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Post Box",
+    "name": "postbox",
+    "id": "postbox",
+    "type": "text"
+   },
+   {
+    "label": "Street Name",
+    "name": "street_name",
+    "id": "street_name",
+    "type": "text"
+   },
+   {
+    "label": "Additional Street Name",
+    "name": "additional_street_name",
+    "id": "additional_street_name",
+    "type": "text"
+   },
+   {
+    "label": "Building Number",
+    "name": "building_number",
+    "id": "building_number",
+    "type": "text"
+   },
+   {
+    "label": "Seller address number",
+    "name": "PlotIdentification",
+    "id": "PlotIdentification",
+    "type": "text"
+   },
+   {
+    "label": "City Name",
+    "name": "city_name",
+    "id": "city_name",
+    "type": "text"
+   },
+   {
+    "label": "Postal Zone",
+    "name": "postal_zone",
+    "id": "postal_zone",
+    "type": "text"
+   },
+   {
+    "label": "Country Subentity Code",
+    "name": "country_subentity_code",
+    "id": "country_subentity_code",
+    "type": "text"
+   },
+   {
+    "label": "Country (C)",
+    "name": "csr_country",
+    "id": "country",
+    "type": "select",
+    "required": true,
+    "options_source": "records: csr_country",
+    "option_count": 245
+   },
+   {
+    "label": "Organization (O)",
+    "name": "organization_name",
+    "id": "organization_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Common Name (CN)",
+    "name": "common_name",
+    "id": "common_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Organizational Unit (OU)",
+    "name": "organization_unit_name",
+    "id": "organization_unit_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Registered Address",
+    "name": "location",
+    "id": "location",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Business Category",
+    "name": "industry",
+    "id": "industry",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "update_settings",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "name[]",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "",
+    "name": "sname[]",
+    "type": "text",
+    "placeholder": "PosName",
+    "title": "#Manufacturer or Solution Provider Name"
+   },
+   {
+    "label": "",
+    "name": "smodel[]",
+    "type": "text",
+    "placeholder": "G#",
+    "title": "#Model or Version"
+   },
+   {
+    "label": "",
+    "name": "uuid[]",
+    "type": "text",
+    "placeholder": "xxxxxxxx",
+    "title": "#SerialNumber"
+   },
+   {
+    "label": "",
+    "name": "otp[]",
+    "type": "text",
+    "placeholder": "#"
+   },
+   {
+    "label": "",
+    "name": "tin[]",
+    "type": "number"
+   },
+   {
+    "label": "",
+    "name": "username",
+    "id": "username",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "",
+    "name": "compliance",
+    "id": "compliance",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "",
+    "name": "username",
+    "id": "username",
+    "type": "text",
+    "readonly": true,
+    "disabled": true
+   },
+   {
+    "label": "",
+    "name": "compliance",
+    "id": "compliance",
+    "type": "text",
+    "readonly": true,
+    "disabled": true
+   },
+   {
+    "label": "",
+    "name": "generate_csr",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "renew_zatca_digital_certificate",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "generate_CSID",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "ctl00$ContentPlaceHolder1$ButtonStand1",
+    "id": "ButtonStand1",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "name": "ctl00$ContentPlaceHolder1$ButtonStand2",
+    "id": "ButtonStand2",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "name": "ctl00$ContentPlaceHolder1$ButtonStand3",
+    "id": "ButtonStand3",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "name": "ctl00$ContentPlaceHolder1$ButtonStand4",
+    "id": "ButtonStand4",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "name": "ctl00$ContentPlaceHolder1$ButtonStand5",
+    "id": "ButtonStand5",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "name": "ctl00$ContentPlaceHolder1$ButtonStand6",
+    "id": "ButtonStand6",
+    "type": "button"
+   }
+  ],
+  "hidden_inputs": [
+   "users[]",
+   "compliance[]"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/zatca_settings/{id}/{id}",
+    "method": "post",
+    "multipart": true
+   },
+   {
+    "action": "/system_settings/generate_csr/{id}",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "User",
+     "Device ID",
+     "OTP",
+     "TIN",
+     "Compliance CSID",
+     "cryptographic stamp for Sign XML",
+     "compliance steps"
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "_list_pro_offer"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Electronic educational materials from the Zakat Authority",
+    "href": "external:zatca.gov.sa"
+   },
+   {
+    "label": "Update Settings",
+    "type": "submit"
+   },
+   {
+    "label": "Generate the certificate",
+    "type": "submit"
+   },
+   {
+    "label": "Re-new the certificate",
+    "type": "submit"
+   },
+   {
+    "label": "Generate CSID",
+    "type": "submit"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "# Compliance XML Now(Standard_Invoice.xml)",
+    "type": "button",
+    "id": "ButtonStand1"
+   },
+   {
+    "label": "# Compliance XML Now(Standard_Debit_Note.xml)",
+    "type": "button",
+    "id": "ButtonStand2"
+   },
+   {
+    "label": "# Compliance XML Now(Standard_Credit_Note.xml)",
+    "type": "button",
+    "id": "ButtonStand3"
+   },
+   {
+    "label": "# Compliance XML Now(Simplified_Invoice.xml)",
+    "type": "button",
+    "id": "ButtonStand4"
+   },
+   {
+    "label": "# Compliance XML Now(Simplified_Debit_Note.xml)",
+    "type": "button",
+    "id": "ButtonStand5"
+   },
+   {
+    "label": "# Compliance XML Now(Simplified_Credit_Note.xml)",
+    "type": "button",
+    "id": "ButtonStand6"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/zatca_settings"
+  ],
+  "modals": [
+   {
+    "id": "prModal",
+    "title": "compliance steps"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

@@ -1,0 +1,282 @@
+{
+ "id": "S170",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Expenses Report"
+ ],
+ "screen": "Expenses Report",
+ "screen_ar": "تقرير المصروفات",
+ "path": "/reports/expenses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/expenses",
+  "page_titles": [
+   "Expenses"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "payment_status",
+    "id": "payment_status",
+    "type": "select",
+    "options": [
+     "Payment Status",
+     "Paid",
+     "Partially paid",
+     "Credit"
+    ]
+   },
+   {
+    "label": "",
+    "name": "supplier_id",
+    "id": "supplier_id",
+    "type": "select",
+    "options_source": "records: supplier_id",
+    "option_count": 185
+   },
+   {
+    "label": "",
+    "name": "due_period",
+    "id": "due_period",
+    "type": "select",
+    "placeholder": "Due Date",
+    "options": [
+     "Due Date",
+     "Custom date",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "due_from",
+    "id": "due_from",
+    "type": "text",
+    "placeholder": "From",
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "due_to",
+    "id": "due_to",
+    "type": "text",
+    "placeholder": "To",
+    "widget": "date"
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Category",
+    "id": "category-name",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: category-name",
+    "option_count": 3
+   },
+   {
+    "label": "Account",
+    "type": "text",
+    "placeholder": "Account",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center",
+    "id": "choose_cost_center",
+    "type": "text",
+    "placeholder": "Cost Center",
+    "in_table_header": true,
+    "title": "Cost Center"
+   },
+   {
+    "label": "Total Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Paying by",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options": [
+     "Paying by",
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Paid",
+     "Partially paid",
+     "Credit"
+    ]
+   },
+   {
+    "label": "Beneficiary account",
+    "type": "text",
+    "placeholder": "Beneficiary account",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "id": "note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "id": "created-by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created-by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Reference",
+     "Category",
+     "Account",
+     "Warehouse",
+     "Cost Center",
+     "Amount",
+     "Total Tax",
+     "Total",
+     "Paying by",
+     "Payment Status",
+     "Beneficiary account",
+     "Due Date",
+     "Note",
+     "Created by",
+     "Attachment"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference",
+     "category",
+     "account",
+     "warehouse",
+     "cost_center",
+     "amount",
+     "total_tax",
+     "total",
+     "paying_by",
+     "payment_status",
+     "beneficiary_account",
+     "due_date",
+     "note",
+     "created_by",
+     "attachment"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getExpensesReport/",
+     "row_link": "purchases/expense_note",
+     "name": "reports_report_expenses",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "10",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Ok",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "assets/uploads",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/expenses"
+  ]
+ },
+ "other_add_links": []
+}

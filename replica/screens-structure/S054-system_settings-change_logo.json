@@ -1,0 +1,98 @@
+{
+ "id": "S054",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Change Logo"
+ ],
+ "screen": "Change Logo",
+ "screen_ar": "تغيير الشعار",
+ "path": "/system_settings/change_logo",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/change_logo",
+  "page_titles": [
+   "Change Logo",
+   "logo",
+   "Site Logo"
+  ],
+  "fields": [
+   {
+    "label": "Site Logo",
+    "name": "site_logo",
+    "id": "site_logo",
+    "type": "file"
+   },
+   {
+    "label": "Invoice stamp",
+    "name": "login_logo",
+    "id": "login_logo",
+    "type": "file"
+   },
+   {
+    "label": "Cashier Logo",
+    "name": "biller_logo",
+    "id": "biller_logo",
+    "type": "file"
+   },
+   {
+    "label": "instagram",
+    "name": "instagram",
+    "id": "instagram",
+    "type": "file"
+   },
+   {
+    "label": "Snapchat",
+    "name": "snapchat",
+    "id": "snapchat",
+    "type": "file"
+   },
+   {
+    "label": "Site Logo",
+    "name": "w_logo_1",
+    "id": "myFile_1",
+    "type": "file"
+   },
+   {
+    "label": "Site Logo",
+    "name": "w_logo_2",
+    "id": "myFile_2",
+    "type": "file"
+   },
+   {
+    "label": "",
+    "name": "upload_logo",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/change_logo",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Change Logo",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/change_logo"
+  ],
+  "info_texts": [
+   "Instagram Logo at Invoice Footer",
+   "Snapchat Logo in Invoices"
+  ]
+ },
+ "other_add_links": []
+}

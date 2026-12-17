@@ -1,0 +1,152 @@
+{
+ "id": "S149",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Categories Report"
+ ],
+ "screen": "Categories Report",
+ "screen_ar": "تقرير عن الفئات",
+ "path": "/reports/categories",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/categories",
+  "page_titles": [
+   "Categories Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "unit",
+    "id": "unit_filter",
+    "type": "select",
+    "placeholder": "Unit",
+    "options": [
+     "All Units",
+     "حبة",
+     "جرام",
+     "متر",
+     "جالون",
+     "برميل",
+     "طقم",
+     "جوز",
+     "كرتونه",
+     "باكت",
+     "علبة",
+     "حبة",
+     "كيس"
+    ]
+   },
+   {
+    "label": "",
+    "name": "user",
+    "id": "user",
+    "type": "select",
+    "options_source": "records: user",
+    "option_count": 12
+   },
+   {
+    "label": "Category Code",
+    "id": "category-code",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: category-code",
+    "option_count": 16
+   },
+   {
+    "label": "Category Name",
+    "id": "category-name",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: category-name",
+    "option_count": 16
+   },
+   {
+    "label": "Parent Category",
+    "id": "category-parent",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: category-parent",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Category Code",
+     "Category Name",
+     "Parent Category",
+     "Purchased (Value)",
+     "Purchased (Qty)",
+     "Sold (Value)",
+     "Sold (Qty)",
+     "Profit"
+    ],
+    "column_keys": [
+     "cid",
+     "category_code",
+     "category_name",
+     "parent_category",
+     "purchased_value",
+     "purchased_qyt",
+     "sold_value",
+     "sold_qyt",
+     "profit_loss"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getCategoriesReport/",
+     "row_link": "/reports/products",
+     "name": "_report_categories",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/categories"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,1254 @@
+{
+ "id": "S029",
+ "module": "quotes",
+ "menu_path": [
+  "Quotations",
+  "List Quotation"
+ ],
+ "screen": "List Quotation",
+ "screen_ar": "قائمة عروض الأسعار",
+ "path": "/quotes/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/quotes/index",
+  "page_titles": [
+   "Quotations"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Cashier",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Cashier",
+    "option_count": 2
+   },
+   {
+    "label": "Customer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "delivery fee",
+    "type": "text",
+    "placeholder": "delivery fee",
+    "in_table_header": true
+   },
+   {
+    "label": "Delivery fees tax",
+    "type": "text",
+    "placeholder": "Delivery fees tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Grand Total",
+    "type": "text",
+    "placeholder": "Grand Total",
+    "in_table_header": true
+   },
+   {
+    "label": "End Date",
+    "type": "text",
+    "placeholder": "End Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Pending",
+     "Sent",
+     "Completed"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/quotes/quote_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "Cashier",
+     "Customer",
+     "Phone",
+     "Supplier",
+     "Total",
+     "Discount",
+     "Tax",
+     "delivery fee",
+     "Delivery fees tax",
+     "Grand Total",
+     "End Date",
+     "Status",
+     "Note",
+     "Attachment",
+     "multi attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "biller",
+     "customer",
+     "phone",
+     "supplier",
+     "total",
+     "product_discount",
+     "tax",
+     "shipping",
+     "shipping_tax",
+     "grand_total",
+     "end_date",
+     "status",
+     "note",
+     "attachment",
+     "multi_attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/quotes/getQuotes",
+     "row_link": "/quotes/modal_view",
+     "name": "quotes_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/quotes/add"
+   },
+   {
+    "label": "Add Quote by CSV",
+    "href": "/quotes/quote_by_csv"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "quotes/index"
+  ]
+ },
+ "add_form": {
+  "path": "/quotes/add",
+  "http_status": 200,
+  "final_path": "/quotes/add",
+  "page_titles": [
+   "Add Quotation",
+   "Add Product Manually",
+   "Change Tax Method for All Items",
+   "Change Tax Rate for All Items"
+  ],
+  "sections": [
+   "Add Quotation",
+   "Add Product Manually",
+   "Change Tax Method for All Items",
+   "Change Tax Rate for All Items"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "quwarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Customer",
+    "name": "customer",
+    "id": "qucustomer",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "bill_currency_rate",
+    "id": "currency_rate",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Cashier",
+    "name": "biller",
+    "id": "qubiller",
+    "type": "select",
+    "required": true,
+    "options_source": "records: biller",
+    "option_count": 1
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "qustatus",
+    "type": "select",
+    "options": [
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "qudate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "quref",
+    "type": "text"
+   },
+   {
+    "label": "End Date",
+    "name": "end_date",
+    "id": "quend_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Scan/Search product by name/code"
+   },
+   {
+    "label": "",
+    "name": "sortDirection",
+    "id": "sortDirection",
+    "type": "select",
+    "options": [
+     "Newest on top",
+     "Newest on bottom"
+    ]
+   },
+   {
+    "label": "Order Discount",
+    "name": "order_discount",
+    "id": "qudiscount",
+    "type": "text"
+   },
+   {
+    "label": "delivery fee",
+    "name": "shipping",
+    "id": "qushipping",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "qunote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_quote",
+    "id": "add_quote",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "ptax",
+    "id": "ptax",
+    "type": "select",
+    "options": [
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Unit Price",
+    "id": "pprice",
+    "type": "text"
+   },
+   {
+    "label": "Quantity",
+    "id": "pquantity",
+    "type": "text"
+   },
+   {
+    "label": "Product Discount",
+    "id": "pdiscount",
+    "type": "text"
+   },
+   {
+    "label": "From",
+    "id": "ptype_discount",
+    "type": "select",
+    "options": [
+     "Total",
+     "Unit Price"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "id": "pprice_rate",
+    "type": "text"
+   },
+   {
+    "label": "Bill discount",
+    "id": "bill_discount_prod",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Product Code",
+    "name": "code",
+    "id": "mcode",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Name",
+    "name": "name",
+    "id": "mname",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Unit Price",
+    "name": "price",
+    "id": "mprice",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Cost",
+    "name": "cost",
+    "id": "cost",
+    "type": "text"
+   },
+   {
+    "label": "Tax Method *",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax *",
+    "name": "mtax",
+    "id": "mtax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: mtax",
+    "option_count": 3
+   },
+   {
+    "label": "Product Unit *",
+    "name": "product_unit",
+    "id": "product_unit",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_unit",
+    "option_count": 12
+   },
+   {
+    "label": "Note",
+    "name": "comment",
+    "id": "icomment",
+    "type": "textarea"
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "all_tax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax",
+    "name": "all_tax_rate",
+    "id": "all_tax_rate",
+    "type": "select",
+    "options_source": "records: all_tax_rate",
+    "option_count": 3
+   }
+  ],
+  "hidden_inputs": [
+   "supplier",
+   "supplier_id",
+   "discount_distribution",
+   "total_discount",
+   "total_net_price",
+   "total_items"
+  ],
+  "forms": [
+   {
+    "action": "/quotes/add",
+    "method": "post",
+    "id": "submit_data",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   },
+   {
+    "action": "/products/add_from_pos",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product (Code - Name)",
+     "Unit (Code)",
+     "Net Unit Price",
+     "Quantity",
+     "Discount",
+     "Product Tax",
+     "Subtotal ( )",
+     ""
+    ],
+    "id": "quTable"
+   },
+   {
+    "columns": [
+     "Net Unit Price",
+     "Discount",
+     "Product Tax",
+     "Price",
+     "Quantity",
+     "Total"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Change Tax Method for All Items",
+    "type": "button",
+    "id": "change_tax_method"
+   },
+   {
+    "label": "Change Tax Rate for All Items",
+    "type": "button",
+    "id": "change_tax_rate"
+   },
+   {
+    "label": "",
+    "href": "#",
+    "modal": true,
+    "id": "view-supplier"
+   },
+   {
+    "label": "",
+    "href": "/suppliers/add",
+    "modal": true,
+    "id": "add-supplier"
+   },
+   {
+    "label": "",
+    "href": "#",
+    "modal": true,
+    "id": "view-customer"
+   },
+   {
+    "label": "",
+    "href": "/customers/add",
+    "modal": true,
+    "id": "add-customer"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_quote"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editItem"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "addItemManually"
+   },
+   {
+    "label": "× Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "editComment"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "change_tax_method_btn"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "change_tax_rate_btn"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/suppliers/add"
+   },
+   {
+    "label": "",
+    "href": "/customers/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "offers/edit",
+   "quotes/suggestions",
+   "ajax/get_cost_centers",
+   "quotes/add",
+   "customers/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "preview_quote",
+    "title": ""
+   },
+   {
+    "id": "prModal",
+    "title": ""
+   },
+   {
+    "id": "mModal",
+    "title": "Add Product Manually"
+   },
+   {
+    "id": "cmModal",
+    "title": ""
+   },
+   {
+    "id": "details_offer",
+    "title": ""
+   },
+   {
+    "id": "change_tax_method_modal",
+    "title": "Change Tax Method for All Items"
+   },
+   {
+    "id": "change_tax_rate_modal",
+    "title": "Change Tax Rate for All Items"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Quotation Details",
+   "href": "/quotes/view/{id}"
+  },
+  {
+   "label": "duplicate",
+   "href": "/quotes/add"
+  },
+  {
+   "label": "Edit Quotation",
+   "href": "/quotes/edit/{id}"
+  },
+  {
+   "label": "Create Sale",
+   "href": "/sales/add/{id}"
+  },
+  {
+   "label": "Create Purchase",
+   "href": "/purchases/add/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/quotes/view/{id}",
+  "from": "row action: Quotation Details",
+  "http_status": 200,
+  "final_path": "/quotes/view/{id}",
+  "page_titles": [
+   "Quotation Number. #",
+   "Quote invoice",
+   "[record text]",
+   "[company name]",
+   "Reference:"
+  ],
+  "sections": [
+   "Quotation Number. #"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "No",
+     "Description",
+     "Quantity",
+     "Unit Price",
+     "Subtotal before tax",
+     "Tax",
+     "Subtotal"
+    ],
+    "footer_labels": [
+     "Total ()",
+     "Total Amount ()"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "Edit Quotation",
+    "href": "/quotes/edit/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Create Sale",
+    "href": "/sales/add/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Send Email",
+    "href": "/quotes/email/{id}",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Export to PDF file",
+    "href": "/quotes/pdf/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "/quotes/excel/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Create Sale",
+    "href": "/sales/add/{id}"
+   },
+   {
+    "label": "PDF",
+    "href": "/quotes/pdf/{id}"
+   },
+   {
+    "label": "Email",
+    "href": "/quotes/email/{id}",
+    "modal": true
+   },
+   {
+    "label": "Edit",
+    "href": "/quotes/edit/{id}"
+   },
+   {
+    "label": "Delete",
+    "href": "#"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "quotes/view"
+  ]
+ },
+ "edit_form": {
+  "path": "/quotes/edit/{id}",
+  "from": "row action: Edit Quotation",
+  "http_status": 200,
+  "final_path": "/quotes/edit/{id}",
+  "page_titles": [
+   "Edit Quotation",
+   "Add Product Manually",
+   "Change Tax Method for All Items",
+   "Change Tax Rate for All Items"
+  ],
+  "sections": [
+   "Edit Quotation",
+   "Add Product Manually",
+   "Change Tax Method for All Items",
+   "Change Tax Rate for All Items"
+  ],
+  "fields": [
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "quwarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Customer",
+    "name": "customer",
+    "id": "qucustomer",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "bill_currency_rate",
+    "id": "currency_rate",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Cashier",
+    "name": "biller",
+    "id": "qubiller",
+    "type": "select",
+    "required": true,
+    "options_source": "records: biller",
+    "option_count": 1
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "qustatus",
+    "type": "select",
+    "options": [
+     "Pending",
+     "Sent"
+    ]
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "qudate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "quref",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "End Date",
+    "name": "end_date",
+    "id": "quend_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Scan/Search product by name/code"
+   },
+   {
+    "label": "",
+    "name": "sortDirection",
+    "id": "sortDirection",
+    "type": "select",
+    "options": [
+     "Newest on top",
+     "Newest on bottom"
+    ]
+   },
+   {
+    "label": "Order Discount",
+    "name": "order_discount",
+    "id": "qudiscount",
+    "type": "text"
+   },
+   {
+    "label": "delivery fee",
+    "name": "shipping",
+    "id": "qushipping",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "qunote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_quote",
+    "id": "edit_quote",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "ptax",
+    "id": "ptax",
+    "type": "select",
+    "options": [
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Unit Price",
+    "id": "pprice",
+    "type": "text"
+   },
+   {
+    "label": "Quantity",
+    "id": "pquantity",
+    "type": "text"
+   },
+   {
+    "label": "Product Discount",
+    "id": "pdiscount",
+    "type": "text"
+   },
+   {
+    "label": "From",
+    "id": "ptype_discount",
+    "type": "select",
+    "options": [
+     "Total",
+     "Unit Price"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "id": "pprice_rate",
+    "type": "text"
+   },
+   {
+    "label": "Bill discount",
+    "id": "bill_discount_prod",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Product Code *",
+    "name": "code",
+    "id": "mcode",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Name *",
+    "name": "name",
+    "id": "mname",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Unit Price *",
+    "name": "price",
+    "id": "mprice",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Cost",
+    "name": "cost",
+    "id": "cost",
+    "type": "text"
+   },
+   {
+    "label": "Tax Method *",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax *",
+    "name": "mtax",
+    "id": "mtax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: mtax",
+    "option_count": 3
+   },
+   {
+    "label": "Product Unit *",
+    "name": "product_unit",
+    "id": "product_unit",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_unit",
+    "option_count": 12
+   },
+   {
+    "label": "Note",
+    "name": "icomment",
+    "id": "icomment",
+    "type": "textarea"
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "all_tax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax",
+    "name": "all_tax_rate",
+    "id": "all_tax_rate",
+    "type": "select",
+    "options_source": "records: all_tax_rate",
+    "option_count": 3
+   }
+  ],
+  "hidden_inputs": [
+   "supplier",
+   "supplier_id",
+   "discount_distribution",
+   "total_discount",
+   "total_net_price",
+   "total_items"
+  ],
+  "forms": [
+   {
+    "action": "/quotes/edit/{id}",
+    "method": "post",
+    "id": "submit_data",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   },
+   {
+    "action": "/products/add_from_pos",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product (Code - Name)",
+     "Unit (Code)",
+     "Net Unit Price",
+     "Quantity",
+     "Discount",
+     "Product Tax",
+     "Subtotal ( )",
+     ""
+    ],
+    "id": "quTable"
+   },
+   {
+    "columns": [
+     "Net Unit Price",
+     "Discount",
+     "Product Tax",
+     "Price",
+     "Quantity",
+     "Total"
+    ],
+    "row_labels": [
+     "Net Unit Price",
+     "Discount",
+     "Product Tax",
+     "Price",
+     "Quantity",
+     "Total",
+     "#",
+     "#",
+     "#",
+     "#"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Change Tax Method for All Items",
+    "type": "button",
+    "id": "change_tax_method"
+   },
+   {
+    "label": "Change Tax Rate for All Items",
+    "type": "button",
+    "id": "change_tax_rate"
+   },
+   {
+    "label": "",
+    "href": "#",
+    "modal": true,
+    "id": "view-supplier"
+   },
+   {
+    "label": "",
+    "href": "/suppliers/add",
+    "modal": true,
+    "id": "add-supplier"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "edit_quote"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editItem"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "addItemManually"
+   },
+   {
+    "label": "× Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "editComment"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "change_tax_method_btn"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "change_tax_rate_btn"
+   }
+  ],
+  "links": [
+   {
+    "href": "/suppliers/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "offers/edit",
+   "quotes/add",
+   "quotes/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "prModal",
+    "title": ""
+   },
+   {
+    "id": "mModal",
+    "title": "Add Product Manually"
+   },
+   {
+    "id": "cmModal",
+    "title": ""
+   },
+   {
+    "id": "details_offer",
+    "title": ""
+   },
+   {
+    "id": "preview_quote",
+    "title": ""
+   },
+   {
+    "id": "change_tax_method_modal",
+    "title": "Change Tax Method for All Items"
+   },
+   {
+    "id": "change_tax_rate_modal",
+    "title": "Change Tax Rate for All Items"
+   }
+  ]
+ }
+}

@@ -1,0 +1,381 @@
+{
+ "id": "S057",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Multiple product adjustment"
+ ],
+ "screen": "Multiple product adjustment",
+ "screen_ar": "تعديل بيانات الأصناف",
+ "path": "/products/multiple_edit",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/multiple_edit",
+  "page_titles": [
+   "Pricing in Other Units ( )",
+   "Adjust All Prices",
+   "Filter Products",
+   "Multiple product adjustment"
+  ],
+  "sections": [
+   "Pricing in Other Units ( )",
+   "Adjust All Prices",
+   "Equation Formula"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "id": "val_type",
+    "type": "select",
+    "options": [
+     "Plus +",
+     "Minus -"
+    ]
+   },
+   {
+    "label": "Old price",
+    "id": "percent",
+    "type": "number",
+    "min": "0",
+    "max": "100",
+    "step": "any"
+   },
+   {
+    "label": "Eliminate Decimals",
+    "name": "eliminate_decimals",
+    "id": "eliminate_decimals",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "id": "rounding_type",
+    "type": "select",
+    "options": [
+     "Rounding Up to the Nearest Whole Number",
+     "Rounding Down to the Nearest Whole Number"
+    ]
+   },
+   {
+    "label": "",
+    "id": "old_price",
+    "type": "text"
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Select Tax Method",
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Tax Rate",
+    "name": "tax_rate",
+    "id": "tax_rate",
+    "type": "select",
+    "placeholder": "Select Tax Rate",
+    "options": [
+     "Select Tax Rate",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "placeholder": "Select Category",
+    "options_source": "records: category",
+    "option_count": 12
+   },
+   {
+    "label": "Brand",
+    "name": "brand",
+    "id": "brand",
+    "type": "select",
+    "placeholder": "Select Brand",
+    "options_source": "records: brand",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Symbol",
+    "type": "text",
+    "placeholder": "Symbol",
+    "in_table_header": true
+   },
+   {
+    "label": "English Name",
+    "type": "text",
+    "placeholder": "English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Brand",
+    "id": "main_brand",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: main_brand",
+    "option_count": 2
+   },
+   {
+    "label": "Category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Category",
+    "option_count": 12
+   },
+   {
+    "label": "Sub Category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Sub Category",
+    "option_count": 5
+   },
+   {
+    "label": "Cost",
+    "type": "text",
+    "placeholder": "Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Price",
+    "type": "text",
+    "placeholder": "Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Min Price",
+    "type": "text",
+    "placeholder": "Min Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Max Price",
+    "type": "text",
+    "placeholder": "Max Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax Rate",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax Rate",
+     "#%",
+     "صفريه",
+     "#%",
+     "Tax Exempt"
+    ]
+   },
+   {
+    "label": "Tax Method",
+    "type": "select",
+    "placeholder": "Tax Method",
+    "in_table_header": true,
+    "options": [
+     "Tax Method",
+     "Inclusive",
+     "Exclusive",
+     "Tax Exempt"
+    ]
+   },
+   {
+    "label": "Tax Exempt",
+    "type": "select",
+    "placeholder": "Tax Exempt",
+    "in_table_header": true,
+    "options": [
+     "Tax Exempt",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Show at point of sale",
+    "type": "select",
+    "placeholder": "Show at point of sale",
+    "in_table_header": true,
+    "options": [
+     "Show at point of sale",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Alert Quantity",
+    "type": "text",
+    "placeholder": "Alert Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouses",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouses",
+    "option_count": 4
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Unit",
+     "Cost",
+     "Price(retail)",
+     "Product Code",
+     "Actions"
+    ],
+    "id": "unitsTable"
+   },
+   {
+    "columns": [
+     "------",
+     "Old price",
+     "New price"
+    ]
+   },
+   {
+    "columns": [
+     "Code",
+     "Name",
+     "Old price",
+     "New price",
+     "Price difference"
+    ],
+    "id": "_list_products"
+   },
+   {
+    "columns": [
+     "ID",
+     "Code",
+     "Name",
+     "Symbol",
+     "English Name",
+     "Brand",
+     "Category",
+     "Sub Category",
+     "Cost",
+     "Price",
+     "Min Price",
+     "Max Price",
+     "Tax Rate",
+     "Tax Method",
+     "Tax Exempt",
+     "Show at point of sale",
+     "Alert Quantity",
+     "Warehouses",
+     "",
+     ""
+    ],
+    "column_keys": [
+     "id",
+     "code",
+     "name",
+     "symbol",
+     "english_name",
+     "brand",
+     "category",
+     "subcategory_id",
+     "cost",
+     "price",
+     "min_price",
+     "max_price",
+     "tax_rate",
+     "tax_method",
+     "is_tax_exempt",
+     "show_pos",
+     "alert_quantity",
+     "warehouses",
+     "multi_prices",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "multiple_prices_btn"
+   },
+   {
+    "label": "Show Products",
+    "id": "show_products"
+   },
+   {
+    "label": "Start the Process",
+    "id": "start_process"
+   },
+   {
+    "label": "Cancel",
+    "id": "canecl_this"
+   },
+   {
+    "label": "Adjust All Prices",
+    "id": "show_params"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/products/edit_products_by_csv"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/multiple_edit",
+   "products/get_product_prices",
+   "products/save_product_prices",
+   "products/list_units",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "multiple_prices_modal",
+    "title": "Pricing in Other Units ()"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

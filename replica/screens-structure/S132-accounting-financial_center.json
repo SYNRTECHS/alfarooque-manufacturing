@@ -1,0 +1,185 @@
+{
+ "id": "S132",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Financial Position"
+ ],
+ "screen": "Financial Position",
+ "screen_ar": "المركز المالي",
+ "path": "/accounting/financial_center",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/financial_center",
+  "page_titles": [
+   "[company name]",
+   "Level Financial Position Statement For the Fiscal Year Branch Year Comparison",
+   "Total",
+   "Financial Position Statement For the Fiscal Year #"
+  ],
+  "fields": [
+   {
+    "label": "Level Financial Position Statement For the Fiscal Year Branch Year Comparison",
+    "type": "button",
+    "in_table_header": true
+   },
+   {
+    "label": "Level Financial Position Statement For the Fiscal Year Branch Year Comparison",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options_source": "records: year",
+    "option_count": 3
+   },
+   {
+    "label": "Level Financial Position Statement For the Fiscal Year Branch Year Comparison",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "placeholder": "All Warehouses",
+    "multiple": true,
+    "in_table_header": true,
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "Period",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Period",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Period",
+    "name": "type",
+    "id": "select_type",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "All",
+     "Assets",
+     "Liabilities and Equity"
+    ]
+   },
+   {
+    "label": "Show parent accounts",
+    "name": "show_parents",
+    "id": "show_parents",
+    "type": "checkbox"
+   },
+   {
+    "label": "Debit and credit",
+    "name": "show_debit_credite",
+    "id": "show_debit_credite",
+    "type": "checkbox"
+   },
+   {
+    "label": "Total",
+    "name": "show_total",
+    "id": "show_total",
+    "type": "checkbox"
+   }
+  ],
+  "hidden_inputs": [
+   "year",
+   "accounts",
+   "assets",
+   "liabilities"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/confirmcloseyear",
+    "method": "post",
+    "id": "confirmcloseyear"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Level Financial Position Statement For the Fiscal Year Branch Year Comparison"
+    ]
+   },
+   {
+    "columns": [
+     "Account Number",
+     "Account Name",
+     "Debit",
+     "Credit",
+     "Total"
+    ],
+    "footer_labels": [
+     "Total",
+     "Total debit",
+     "Total Credit",
+     "Total"
+    ]
+   },
+   {
+    "columns": [
+     "Financial Position Statement For the Fiscal Year #"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "filter",
+    "type": "button "
+   },
+   {
+    "label": "#",
+    "type": "button"
+   },
+   {
+    "label": "Fiscal year approved",
+    "id": "confirm_year"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   },
+   {
+    "label": "Year Comparison",
+    "href": "/accounting/financial_center"
+   },
+   {
+    "label": "Confirm closing the fiscal year",
+    "type": "submit"
+   },
+   {
+    "label": "Cancel",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "label": "Last Sync from POS",
+    "href": "/last_sync_from_pos"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/financial_center"
+  ],
+  "modals": [
+   {
+    "id": "exampleModal",
+    "title": ""
+   }
+  ]
+ },
+ "other_add_links": []
+}

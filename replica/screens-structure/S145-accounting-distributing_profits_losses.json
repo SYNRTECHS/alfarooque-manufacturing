@@ -1,0 +1,77 @@
+{
+ "id": "S145",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Profit and Loss Distribution"
+ ],
+ "screen": "Profit and Loss Distribution",
+ "screen_ar": "توزيع الأرباح والخسائر",
+ "path": "/accounting/distributing_profits_losses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/distributing_profits_losses",
+  "page_titles": [
+   "[company name]",
+   "Profit and Loss Distribution For the Fiscal Year Branch"
+  ],
+  "sections": [
+   "Profit and Loss Distribution For the Fiscal Year Branch"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "Period",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Excel",
+    "href": "#",
+    "id": "export_to_excel"
+   },
+   {
+    "label": "Print"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/distributing_profits_losses",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

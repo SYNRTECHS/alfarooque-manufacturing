@@ -1,0 +1,71 @@
+{
+ "id": "S143",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Cash Flow Statement"
+ ],
+ "screen": "Cash Flow Statement",
+ "screen_ar": "قائمة التدفقات النقدية",
+ "path": "/accounting/cash_flow_statement",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/cash_flow_statement",
+  "page_titles": [
+   "[company name]",
+   "Cash Flow Statement"
+  ],
+  "sections": [
+   "Cash Flow Statement"
+  ],
+  "fields": [
+   {
+    "label": "Period",
+    "name": "branch",
+    "id": "period_type",
+    "type": "select",
+    "title": "Select",
+    "options_source": "records: branch",
+    "option_count": 1
+   },
+   {
+    "label": "",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 3
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Excel",
+    "href": "#"
+   },
+   {
+    "label": "Print"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/cash_flow_statement",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

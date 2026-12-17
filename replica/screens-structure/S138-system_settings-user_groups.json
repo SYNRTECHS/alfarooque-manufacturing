@@ -1,0 +1,5264 @@
+{
+ "id": "S138",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Group Permissions"
+ ],
+ "screen": "Group Permissions",
+ "screen_ar": "ضوابط وصلاحيات المجموعات",
+ "path": "/system_settings/user_groups",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/user_groups",
+  "page_titles": [
+   "User Groups"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "User Group ID",
+    "type": "text",
+    "placeholder": "User Group ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Group Name",
+    "type": "text",
+    "placeholder": "Group Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Group Description",
+    "type": "text",
+    "placeholder": "Group Description",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/user_groups_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "User Group ID",
+     "Group Name",
+     "Group Description",
+     "Actions"
+    ],
+    "column_keys": [
+     "group_id",
+     "group_name",
+     "group_description",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getUserGroups",
+     "row_link": "",
+     "name": "system_settings_user_groups",
+     "print": "true",
+     "default_order": "group_id DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/create_group",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/create_group"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/user_groups"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/create_group",
+  "http_status": 200,
+  "final_path": "/system_settings/create_group",
+  "page_titles": [
+   "Add Group"
+  ],
+  "sections": [
+   "Add Group"
+  ],
+  "fields": [
+   {
+    "label": "Group Name",
+    "name": "group_name",
+    "id": "group_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "create_group",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/create_group",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Group",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Change Permissions",
+   "href": "/system_settings/permissions/{id}"
+  },
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_group/{id}"
+  }
+ ],
+ "detail_note": "no view/detail link in first row",
+ "edit_form": {
+  "path": "/system_settings/edit_group/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_group/{id}",
+  "page_titles": [
+   "Edit User Group"
+  ],
+  "sections": [
+   "Edit User Group"
+  ],
+  "fields": [
+   {
+    "label": "Group Name",
+    "name": "group_name",
+    "id": "group_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "edit_group",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_group/{id}",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit User Group",
+    "type": "submit"
+   }
+  ]
+ },
+ "permissions_form": {
+  "path": "/system_settings/permissions/{id}",
+  "from": "row action: Change Permissions",
+  "http_status": 200,
+  "final_path": "/system_settings/permissions/{id}",
+  "page_titles": [
+   "Group Permissions ( [record text] )"
+  ],
+  "tabs": [
+   {
+    "label": "Inventory",
+    "target": "#nav-products"
+   },
+   {
+    "label": "Accounting System",
+    "target": "#nav-contact"
+   },
+   {
+    "label": "Sales",
+    "target": "#nav-sales"
+   },
+   {
+    "label": "Purchases",
+    "target": "#nav-purchases"
+   },
+   {
+    "label": "Customers&Suppliers",
+    "target": "#nav-customers_suppliers"
+   },
+   {
+    "label": "Credits",
+    "target": "#nav-credits"
+   },
+   {
+    "label": "[record text]",
+    "target": "#nav-constructions"
+   },
+   {
+    "label": "[record text]",
+    "target": "#nav-resturant"
+   },
+   {
+    "label": "Reports",
+    "target": "#nav-repo"
+   },
+   {
+    "label": "Services",
+    "target": "#nav-home"
+   }
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "save",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "products-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Cost",
+    "name": "products-cost",
+    "id": "products-cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Price",
+    "name": "products-price",
+    "id": "products-price",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Profit in Item Card",
+    "name": "products-profit",
+    "id": "products-profit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add adjustment industrial",
+    "name": "products-add_adjustment_industrial",
+    "id": "products-add_adjustment_industrial",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print Barcodes",
+    "name": "products-print_barcodes",
+    "id": "products-print_barcodes",
+    "type": "checkbox"
+   },
+   {
+    "label": "Stock Counts",
+    "name": "products-stock_counts",
+    "id": "products-stock_counts",
+    "type": "checkbox"
+   },
+   {
+    "label": "Multiple product adjustment",
+    "name": "products-multiple_edit",
+    "id": "products-multiple_edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Pricing in Other Units",
+    "name": "products-pricing_in_other_units",
+    "id": "products-pricing_in_other_units",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add products by CSV",
+    "name": "products-import_csv",
+    "id": "products-import_csv",
+    "type": "checkbox"
+   },
+   {
+    "label": "import csv units prices",
+    "name": "products-import_csv_units_prices",
+    "id": "products-import_csv_units_prices",
+    "type": "checkbox"
+   },
+   {
+    "label": "edit products by csv",
+    "name": "products-edit_products_by_csv",
+    "id": "products-edit_products_by_csv",
+    "type": "checkbox"
+   },
+   {
+    "label": "Combo Products",
+    "name": "products-combo_products",
+    "id": "products-combo_products",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Combo Items",
+    "name": "products-import_csv_products_combo_items",
+    "id": "products-import_csv_products_combo_items",
+    "type": "checkbox"
+   },
+   {
+    "label": "Product Variants",
+    "name": "products-product_variants",
+    "id": "products-product_variants",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Product Variants via CSV",
+    "name": "products-import_csv_products_variants",
+    "id": "products-import_csv_products_variants",
+    "type": "checkbox"
+   },
+   {
+    "label": "Opening Balance",
+    "name": "products-beginning_balance",
+    "id": "products-beginning_balance",
+    "type": "checkbox"
+   },
+   {
+    "label": "Quantities in Branches",
+    "name": "products-quantities",
+    "id": "products-quantities",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Stock Quantity",
+    "name": "products-view_quantity",
+    "id": "products-view_quantity",
+    "type": "checkbox"
+   },
+   {
+    "label": "Expiry Notifications",
+    "name": "products-expiry_notifications",
+    "id": "products-expiry_notifications",
+    "type": "checkbox"
+   },
+   {
+    "label": "Toggle Product Activation",
+    "name": "products-toggle_activation",
+    "id": "products-toggle_activation",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add Custom Fields for Products",
+    "name": "products-add_custom_fields",
+    "id": "products-add_custom_fields",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Custom Field Names",
+    "name": "products-edit_custom_fields",
+    "id": "products-edit_custom_fields",
+    "type": "checkbox"
+   },
+   {
+    "label": "Delete Custom Fields",
+    "name": "products-delete_custom_fields",
+    "id": "products-delete_custom_fields",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-quantity_adjustments",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-add_quantity_adjustment",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-edit_quantity_adjustment",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-delete_quantity_adjustment",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Quantity Adjustment",
+    "name": "products-import_quantity_adjustment",
+    "id": "products-import_quantity_adjustment",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Quantity Adjustment Date",
+    "name": "products-edit_quantity_adjustment_date",
+    "id": "products-edit_quantity_adjustment_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-stock_exchange_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-add_stock_exchange_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-edit_stock_exchange_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-delete_stock_exchange_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Exchange Order Date",
+    "name": "products-show_exchange_order_date",
+    "id": "products-show_exchange_order_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Exchange Order Date",
+    "name": "products-edit_exchange_order_date",
+    "id": "products-edit_exchange_order_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit stock issue order status",
+    "name": "products-edit_stock_exchange_order_status",
+    "id": "products-edit_stock_exchange_order_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit cost centers",
+    "name": "products-edit_cc_stock_exchange_order",
+    "id": "products-edit_cc_stock_exchange_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "products-print_export_stock_exchange_orders",
+    "id": "products-print_export_stock_exchange_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-stock_supply_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-add_stock_supply_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-edit_stock_supply_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-delete_stock_supply_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Supply Order Date",
+    "name": "products-show_supply_order_date",
+    "id": "products-show_supply_order_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Supply Order Date",
+    "name": "products-edit_supply_order_date",
+    "id": "products-edit_supply_order_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit stock receive order status",
+    "name": "products-edit_stock_supply_order_status",
+    "id": "products-edit_stock_supply_order_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit cost centers",
+    "name": "products-edit_cc_stock_supply_order",
+    "id": "products-edit_cc_stock_supply_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "products-print_export_stock_supply_orders",
+    "id": "products-print_export_stock_supply_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Quantities in Other Branches",
+    "name": "transfers-show_quantities_branches",
+    "id": "transfers-show_quantities_branches",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-transfer_requisitions",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-add_transfer_requisition",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-edit_transfer_requisition",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-delete_transfer_requisition",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-add_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-edit_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "transfers-delete_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-categories",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-add_category",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-edit_category",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-delete_category",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Categories",
+    "name": "system_settings-import_categories",
+    "id": "system_settings-import_categories",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-units",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-add_unit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-edit_unit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-delete_unit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Units",
+    "name": "system_settings-import_units",
+    "id": "system_settings-import_units",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-brands",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-add_brand",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-edit_brand",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "products-delete_brand",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Brands",
+    "name": "products-import_brands",
+    "id": "products-import_brands",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "reportdesigner-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "reportdesigner-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "reportdesigner-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "reportdesigner-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "messages-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "messages-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "messages-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "messages-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Settings",
+    "name": "messages-settings",
+    "id": "messages-settings",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "templates-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "templates-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "templates-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "templates-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Export to Excel file",
+    "name": "excel-export_excel",
+    "id": "excel-export_excel",
+    "type": "checkbox"
+   },
+   {
+    "label": "Prevent changing filters",
+    "name": "global-prevent_change_filters",
+    "id": "global-prevent_change_filters",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "customers-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "customers-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "customers-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "customers-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Deposits (view, add and edit)",
+    "name": "customers-deposits",
+    "id": "customers-deposits",
+    "type": "checkbox"
+   },
+   {
+    "label": "Delete Deposit",
+    "name": "customers-delete_deposit",
+    "id": "customers-delete_deposit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Control debit limit",
+    "name": "customers-edit_debit_limit",
+    "id": "customers-edit_debit_limit",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "customers-print_export",
+    "id": "customers-print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export (document)",
+    "name": "customers-doc_print_export",
+    "id": "customers-doc_print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Phone Number",
+    "name": "customers-view_phone",
+    "id": "customers-view_phone",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Email",
+    "name": "customers-view_email",
+    "id": "customers-view_email",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "suppliers-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "suppliers-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "suppliers-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "suppliers-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "suppliers-print_export",
+    "id": "suppliers-print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Phone Number",
+    "name": "suppliers-view_phone",
+    "id": "suppliers-view_phone",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Email",
+    "name": "suppliers-view_email",
+    "id": "suppliers-view_email",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-price_groups",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-add_price_group",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-edit_price_group",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "system_settings-delete_price_group",
+    "type": "checkbox"
+   },
+   {
+    "label": "Group Products Prices",
+    "name": "system_settings-group_product_prices",
+    "id": "system_settings-group_product_prices",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Group Products",
+    "name": "system_settings-group_products_prices",
+    "id": "system_settings-group_products_prices",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "Payments",
+    "name": "purchases-payments",
+    "id": "purchases-payments",
+    "type": "checkbox"
+   },
+   {
+    "label": "Payment date",
+    "name": "purchases-payment_date",
+    "id": "purchases-payment_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit date",
+    "name": "purchases-edit_date",
+    "id": "purchases-edit_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Purchases returns",
+    "name": "purchases-return_purchases",
+    "id": "purchases-return_purchases",
+    "type": "checkbox"
+   },
+   {
+    "label": "Return purchase globally",
+    "name": "purchases-return_purchase_globally",
+    "id": "purchases-return_purchase_globally",
+    "type": "checkbox"
+   },
+   {
+    "label": "Purchases expenses",
+    "name": "purchases-purchases_expenses",
+    "id": "purchases-purchases_expenses",
+    "type": "checkbox"
+   },
+   {
+    "label": "View Received Quantities",
+    "name": "purchases-view_received_quantities",
+    "id": "purchases-view_received_quantities",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add Purchase by CSV",
+    "name": "purchases-purchase_by_csv",
+    "id": "purchases-purchase_by_csv",
+    "type": "checkbox"
+   },
+   {
+    "label": "create sales",
+    "name": "purchases-add_sale_purchase",
+    "id": "purchases-add_sale_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Convert Draft to Purchase",
+    "name": "purchases-convert_draft_to_purchase",
+    "id": "purchases-convert_draft_to_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Cost on Purchase",
+    "name": "edit_cost",
+    "id": "edit_cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Sale Price on Purchase",
+    "name": "purchases-edit_sale_price",
+    "id": "purchases-edit_sale_price",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Product Cost on Purchase Standard",
+    "name": "edit_standard_cost",
+    "id": "edit_standard_cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Product Cost on Purchase Combo",
+    "name": "edit_combo_cost",
+    "id": "edit_combo_cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Product Cost on Purchase Industrial",
+    "name": "edit_industrial_cost",
+    "id": "edit_industrial_cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Product Cost on Purchase Digital",
+    "name": "edit_digital_cost",
+    "id": "edit_digital_cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Product Cost on Purchase Service",
+    "name": "edit_service_cost",
+    "id": "edit_service_cost",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add Exchange From Purchase",
+    "name": "purchases-add_exchange_order",
+    "id": "purchases-add_exchange_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add Internal Purchases",
+    "name": "purchases-add_internal",
+    "id": "purchases-add_internal",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit cost centers",
+    "name": "purchases-edit_cost_center",
+    "id": "purchases-edit_cost_center",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Status",
+    "name": "purchases-edit_purchase_status",
+    "id": "purchases-edit_purchase_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Shipping Expenses",
+    "name": "purchases-add_shipping_expense",
+    "id": "purchases-add_shipping_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "purchases-print_export",
+    "id": "purchases-print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Send via WhatsApp Service (Cloud API)",
+    "name": "purchases-send_whatsapp_api",
+    "id": "purchases-send_whatsapp_api",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export (document)",
+    "name": "purchases-doc_print_export",
+    "id": "purchases-doc_print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Totals",
+    "name": "purchases-show_totals",
+    "id": "purchases-show_totals",
+    "type": "checkbox"
+   },
+   {
+    "label": "Change Tax Rate Permission",
+    "name": "purchases-change_tax_rate",
+    "id": "purchases-change_tax_rate",
+    "type": "checkbox"
+   },
+   {
+    "label": "Change Tax Method Permission",
+    "name": "purchases-change_tax_method",
+    "id": "purchases-change_tax_method",
+    "type": "checkbox"
+   },
+   {
+    "label": "Set Invoice Tax-Exempt",
+    "name": "purchases-set_tax_exempt",
+    "id": "purchases-set_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-credit_notes",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_credit_note",
+    "type": "checkbox"
+   },
+   {
+    "label": "Payments",
+    "name": "purchases-credit_payments",
+    "id": "purchases-credit_payments",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add payment",
+    "name": "purchases-credit_add_payment",
+    "id": "purchases-credit_add_payment",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Totals",
+    "name": "purchases-show_credit_note_totals",
+    "id": "purchases-show_credit_note_totals",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-debit_notes",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_debit_note",
+    "type": "checkbox"
+   },
+   {
+    "label": "Payments",
+    "name": "purchases-debit_payments",
+    "id": "purchases-debit_payments",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add payment",
+    "name": "purchases-debit_add_payment",
+    "id": "purchases-debit_add_payment",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Totals",
+    "name": "purchases-show_debit_note_totals",
+    "id": "purchases-show_debit_note_totals",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-view_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Close External Purchase",
+    "name": "purchases-close_external_purchase",
+    "id": "purchases-close_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add Exchange From External Purchase",
+    "name": "purchases-add_exchange_external_purchase",
+    "id": "purchases-add_exchange_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "create sales",
+    "name": "purchases-add_sale_external_purchase",
+    "id": "purchases-add_sale_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit External Cost Center",
+    "name": "purchases-edit_external_cost_center",
+    "id": "purchases-edit_external_cost_center",
+    "type": "checkbox"
+   },
+   {
+    "label": "Change External Purchase Status",
+    "name": "purchases-change_external_purchase_status",
+    "id": "purchases-change_external_purchase_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Return External Purchase",
+    "name": "purchases-return_external_purchase",
+    "id": "purchases-return_external_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Scan Invoice (OCR)",
+    "name": "purchases-scan_invoice_ocr",
+    "id": "purchases-scan_invoice_ocr",
+    "type": "checkbox"
+   },
+   {
+    "label": "External Purchases Receipt Orders",
+    "name": "purchases-external_receipt_orders",
+    "id": "purchases-external_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add External Purchase Receipt Order",
+    "name": "purchases-add_external_receipt_orders",
+    "id": "purchases-add_external_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit External Purchase Receipt Order",
+    "name": "purchases-edit_external_receipt_orders",
+    "id": "purchases-edit_external_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "Delete External Purchase Receipt Order",
+    "name": "purchases-delete_external_receipt_orders",
+    "id": "purchases-delete_external_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-view_direct_purchase_invoice",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_direct_purchase_invoice",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_direct_purchase_invoice",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_direct_purchase_invoice",
+    "type": "checkbox"
+   },
+   {
+    "label": "Shipping Expenses",
+    "name": "purchases-add_direct_shipping_expense",
+    "id": "purchases-add_direct_shipping_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "Create Stock Issue",
+    "name": "purchases-create_direct_stock_issue",
+    "id": "purchases-create_direct_stock_issue",
+    "type": "checkbox"
+   },
+   {
+    "label": "create sales",
+    "name": "purchases-add_sale_direct_purchase",
+    "id": "purchases-add_sale_direct_purchase",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Cost Centers",
+    "name": "purchases-edit_direct_cost_center",
+    "id": "purchases-edit_direct_cost_center",
+    "type": "checkbox"
+   },
+   {
+    "label": "Scan Invoice (OCR)",
+    "name": "purchases-scan_invoice_ocr_direct",
+    "id": "purchases-scan_invoice_ocr_direct",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-expenses",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-return_expense",
+    "id": "purchases-return-expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit Expenses Date",
+    "name": "purchases-edit_expenses_date",
+    "id": "purchases-edit_expenses_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Select Expense Account",
+    "name": "purchases-select_expense_account",
+    "id": "purchases-select_expense_account",
+    "type": "checkbox"
+   },
+   {
+    "label": "Change Expense Status",
+    "name": "purchases-change_expense_status",
+    "id": "purchases-change_expense_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit cost centers",
+    "name": "purchases-edit_expense_cost_center",
+    "id": "purchases-edit_expense_cost_center",
+    "type": "checkbox"
+   },
+   {
+    "label": "Import Expenses via CSV",
+    "name": "purchases-expenses_by_csv",
+    "id": "purchases-expenses_by_csv",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Totals",
+    "name": "purchases-show_expense_totals",
+    "id": "purchases-show_expense_totals",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "purchases-print_export_expenses",
+    "id": "purchases-print_export_expenses",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export (document)",
+    "name": "purchases-doc_print_export_expenses",
+    "id": "purchases-doc_print_export_expenses",
+    "type": "checkbox"
+   },
+   {
+    "label": "Expense payments",
+    "name": "purchases-expense_payments",
+    "id": "purchases-expense_payments",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-recurring_expenses",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_recurring_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_recurring_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_recurring_expense",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-purchase_requisitions",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_purchase_requisition",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_purchase_requisition",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_purchase_requisition",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "purchases-print_export_requisitions",
+    "id": "purchases-print_export_requisitions",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export (document)",
+    "name": "purchases-doc_print_export_requisitions",
+    "id": "purchases-doc_print_export_requisitions",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_receipt_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-purchase_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-add_purchase_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-edit_purchase_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "purchases-delete_purchase_order",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show Totals",
+    "name": "purchases-show_po_totals",
+    "id": "purchases-show_po_totals",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List",
+    "name": "purchases-print_export_orders",
+    "id": "purchases-print_export_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export (document)",
+    "name": "purchases-doc_print_export_orders",
+    "id": "purchases-doc_print_export_orders",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "sales-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "sales-add",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "sales-edit",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "sales-delete",
+    "type": "checkbox"
+   },
+   {
+    "label": "POS",
+    "name": "pos-index",
+    "id": "pos-index",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List (POS Sales)",
+    "name": "pos-print_export",
+    "id": "pos-print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export (document) (POS Sales)",
+    "name": "pos-doc_print_export",
+    "id": "pos-doc_print_export",
+    "type": "checkbox"
+   },
+   {
+    "label": "Send Email (POS Sales)",
+    "name": "pos-email_receipt",
+    "id": "pos-email_receipt",
+    "type": "checkbox"
+   },
+   {
+    "label": "Kitchen Display",
+    "name": "pos-kitchen_display",
+    "id": "pos-kitchen_display",
+    "type": "checkbox"
+   },
+   {
+    "label": "View POS Sales",
+    "name": "sales-view_pos_sales",
+    "id": "sales-view_pos_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "E-Invoicing (ZATCA)",
+    "name": "sales-zatca_e_invoicing",
+    "id": "sales-zatca_e_invoicing",
+    "type": "checkbox"
+   },
+   {
+    "label": "Invoice Preview",
+    "name": "sales-invoice_preview",
+    "id": "sales-invoice_preview",
+    "type": "checkbox"
+   },
+   {
+    "label": "Payments",
+    "name": "sales-payments",
+    "id": "sales-payments",
+    "type": "checkbox"
+   },
+   {
+    "label": "Send Email",
+    "name": "sales-email",
+    "id": "sales-email",
+    "type": "checkbox"
+   },
+   {
+    "label": "Update Status",
+    "name": "sales-update_status",
+    "id": "sales-update_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Restrict Choosing Sale Status",
+    "name": "sales-prevent_choose_sell_status",
+    "id": "sales-prevent_choose_sell_status",
+    "type": "checkbox"
+   },
+   {
+    "label": "Sales Returns",
+    "name": "sales-return_sales",
+    "id": "sales-return_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "Return an invoice from another branch",
+    "name": "sales-return_other_branch",
+    "id": "sales-return_other_branch",
+    "type": "checkbox"
+   },
+   {
+    "label": "Change Tax Rate Permission",
+    "name": "sales-change_tax_rate",
+    "id": "sales-change_tax_rate",
+    "type": "checkbox"
+   },
+   {
+    "label": "Change Tax Method Permission",
+    "name": "sales-change_tax_method",
+    "id": "sales-change_tax_method",
+    "type": "checkbox"
+   },
+   {
+    "label": "Set Invoice Tax-Exempt",
+    "name": "sales-set_tax_exempt",
+    "id": "sales-set_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "Print & Export List (Sales Returns)",
+    "name": "sales-print_export_returns",
+    "id": "sales-print_export_returns",
+    "type": "checkbox"
+   },
+   {
+    "label": "Sales Insurance",
+    "name": "sales-insurance",
+    "id": "sales-insurance",
+    "type": "checkbox"
+   },
+   {
+    "label": "Add Sale by CSV",
+    "name": "sales-sale_by_csv",
+    "id": "sales-sale_by_csv",
+    "type": "checkbox"
+   },
+   {
+    "label": "Zero quantity sales",
+    "name": "sales-overselling",
+    "id": "sales-overselling",
+    "type": "checkbox"
+   },
+   {
+    "label": "Allow selling below the minimum sale price (Sales / POS)",
+    "name": "sales-below_min_price",
+    "id": "sales-below_min_price",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit date",
+    "name": "sales-edit_date",
+    "id": "sales-edit_date",
+    "type": "checkbox"
+   },
+   {
+    "label": "Edit date (POS Online)",
+    "name": "pos-bill_date_change",
+    "id": "pos-bill_date_change",
+    "type": "checkbox"
+   },
+   {
+    "label": "Set Invoice Tax-Exempt (POS Online)",
+    "name": "pos-set_tax_exempt",
+    "id": "pos-set_tax_exempt",
+    "type": "checkbox"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/permissions/{id}",
+    "method": "post"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "[record text]",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "Module Name",
+     "View",
+     "Add",
+     "Edit",
+     "Delete",
+     "[record text]",
+     ""
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update",
+    "type": "submit"
+   },
+   {
+    "label": "[record text]",
+    "type": "button",
+    "id": "un_select_all"
+   },
+   {
+    "label": "Select All",
+    "type": "button",
+    "id": "select_all"
+   },
+   {
+    "label": "Inventory",
+    "type": "button",
+    "id": "nav-products-tab"
+   },
+   {
+    "label": "Accounting System",
+    "type": "button",
+    "id": "nav-contact-tab"
+   },
+   {
+    "label": "Sales",
+    "type": "button",
+    "id": "nav-sales-tab"
+   },
+   {
+    "label": "Purchases",
+    "type": "button",
+    "id": "nav-purchases-tab"
+   },
+   {
+    "label": "Customers&Suppliers",
+    "type": "button",
+    "id": "nav-customers_suppliers-tab"
+   },
+   {
+    "label": "Credits",
+    "type": "button",
+    "id": "nav-credits-tab"
+   },
+   {
+    "label": "[record text]",
+    "type": "button",
+    "id": "nav-constructions-tab"
+   },
+   {
+    "label": "[record text]",
+    "type": "button",
+    "id": "nav-resturant-tab"
+   },
+   {
+    "label": "Reports",
+    "type": "button",
+    "id": "nav-repo-tab"
+   },
+   {
+    "label": "Services",
+    "type": "button",
+    "id": "nav-home-tab"
+   },
+   {
+    "label": "Select All (Inventory)",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Services)",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Customers&Suppliers)",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Purchases)",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Sales)",
+    "type": "button"
+   },
+   {
+    "label": "[record text]",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Accounting System)",
+    "type": "button"
+   },
+   {
+    "label": "[record text]",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Reports)",
+    "type": "button"
+   },
+   {
+    "label": "Select All (Credits)",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/permissions"
+  ]
+ },
+ "permissions_matrix": {
+  "column_headers": [
+   "Module Name",
+   "View",
+   "Add",
+   "Edit",
+   "Delete",
+   "Miscellaneous",
+   "Select All (Inventory)",
+   "Select All (Services)",
+   "Select All (Customers&Suppliers)",
+   "Select All (Purchases)",
+   "Select All (Sales)",
+   "Select All (Restaurants)",
+   "Select All (Accounting System)",
+   "Select All (Constructions)",
+   "Select All (Reports)",
+   "Select All (Credits)"
+  ],
+  "rows": [
+   {
+    "row": "Products",
+    "controls": [
+     {
+      "name": "products-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-profit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add_adjustment_industrial",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-print_barcodes",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-stock_counts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-multiple_edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-pricing_in_other_units",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-import_csv",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-import_csv_units_prices",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_products_by_csv",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-combo_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-import_csv_products_combo_items",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-product_variants",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-import_csv_products_variants",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-beginning_balance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-quantities",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-view_quantity",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-expiry_notifications",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-toggle_activation",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add_custom_fields",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_custom_fields",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-delete_custom_fields",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Quantity Adjustments",
+    "controls": [
+     {
+      "name": "products-quantity_adjustments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add_quantity_adjustment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_quantity_adjustment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-delete_quantity_adjustment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-import_quantity_adjustment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_quantity_adjustment_date",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Stock exchange orders",
+    "controls": [
+     {
+      "name": "products-stock_exchange_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-delete_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-show_exchange_order_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_exchange_order_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_stock_exchange_order_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_cc_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-print_export_stock_exchange_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Stock supply orders",
+    "controls": [
+     {
+      "name": "products-stock_supply_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add_stock_supply_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_stock_supply_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-delete_stock_supply_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-show_supply_order_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_supply_order_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_stock_supply_order_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_cc_stock_supply_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-print_export_stock_supply_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Transfers",
+    "controls": [
+     {
+      "name": "transfers-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-show_quantities_branches",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Transfer Requests",
+    "controls": [
+     {
+      "name": "transfers-transfer_requisitions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-add_transfer_requisition",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-edit_transfer_requisition",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-delete_transfer_requisition",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Transfer Receipt Orders",
+    "controls": [
+     {
+      "name": "transfers-receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-add_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-edit_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfers-delete_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Categories",
+    "controls": [
+     {
+      "name": "system_settings-categories",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-add_category",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-edit_category",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-delete_category",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-import_categories",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Units",
+    "controls": [
+     {
+      "name": "system_settings-units",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-add_unit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-edit_unit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-delete_unit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-import_units",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Brands",
+    "controls": [
+     {
+      "name": "products-brands",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-add_brand",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-edit_brand",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-delete_brand",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "products-import_brands",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Report Designer",
+    "controls": [
+     {
+      "name": "reportdesigner-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reportdesigner-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reportdesigner-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reportdesigner-delete",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Messages",
+    "controls": [
+     {
+      "name": "messages-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "messages-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "messages-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "messages-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "messages-settings",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Templates",
+    "controls": [
+     {
+      "name": "templates-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "templates-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "templates-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "templates-delete",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Miscellaneous",
+    "controls": [
+     {
+      "name": "excel-export_excel",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "global-prevent_change_filters",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Customers",
+    "controls": [
+     {
+      "name": "customers-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-deposits",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-delete_deposit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-edit_debit_limit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-doc_print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-view_phone",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "customers-view_email",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Suppliers",
+    "controls": [
+     {
+      "name": "suppliers-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "suppliers-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "suppliers-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "suppliers-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "suppliers-print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "suppliers-view_phone",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "suppliers-view_email",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Price Groups",
+    "controls": [
+     {
+      "name": "system_settings-price_groups",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-add_price_group",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-edit_price_group",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-delete_price_group",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-group_product_prices",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "system_settings-group_products_prices",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Purchases",
+    "controls": [
+     {
+      "name": "purchases-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-payments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-payment_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-return_purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-return_purchase_globally",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-purchases_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-view_received_quantities",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-purchase_by_csv",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_sale_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-convert_draft_to_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_sale_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_standard_cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_combo_cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_industrial_cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_digital_cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_service_cost",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_internal",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_cost_center",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_purchase_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_shipping_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-send_whatsapp_api",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-doc_print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-show_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-change_tax_rate",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-change_tax_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-set_tax_exempt",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Credit notes",
+    "controls": [
+     {
+      "name": "purchases-credit_notes",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_credit_note",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-credit_payments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-credit_add_payment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-show_credit_note_totals",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Debit notes",
+    "controls": [
+     {
+      "name": "purchases-debit_notes",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_debit_note",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-debit_payments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-debit_add_payment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-show_debit_note_totals",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "External purchases",
+    "controls": [
+     {
+      "name": "purchases-view_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-close_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_exchange_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_sale_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_external_cost_center",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-change_external_purchase_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-return_external_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-scan_invoice_ocr",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-external_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_external_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_external_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_external_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Direct Purchase Invoice",
+    "controls": [
+     {
+      "name": "purchases-view_direct_purchase_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_direct_purchase_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_direct_purchase_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_direct_purchase_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_direct_shipping_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-create_direct_stock_issue",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_sale_direct_purchase",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_direct_cost_center",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-scan_invoice_ocr_direct",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Expenses",
+    "controls": [
+     {
+      "name": "purchases-expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-return_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_expenses_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-select_expense_account",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-change_expense_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_expense_cost_center",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-expenses_by_csv",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-show_expense_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-print_export_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-doc_print_export_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-expense_payments",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Recurring Expenses",
+    "controls": [
+     {
+      "name": "purchases-recurring_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_recurring_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_recurring_expense",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_recurring_expense",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Purchase Requisitions",
+    "controls": [
+     {
+      "name": "purchases-purchase_requisitions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_purchase_requisition",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_purchase_requisition",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_purchase_requisition",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-print_export_requisitions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-doc_print_export_requisitions",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Receipt orders",
+    "controls": [
+     {
+      "name": "purchases-receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_receipt_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Purchase Orders",
+    "controls": [
+     {
+      "name": "purchases-purchase_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-add_purchase_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-edit_purchase_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-delete_purchase_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-show_po_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-print_export_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "purchases-doc_print_export_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Sales",
+    "controls": [
+     {
+      "name": "sales-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-doc_print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-email_receipt",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-kitchen_display",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-view_pos_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-zatca_e_invoicing",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-invoice_preview",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-payments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-email",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-update_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-prevent_choose_sell_status",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-return_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-return_other_branch",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-change_tax_rate",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-change_tax_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-set_tax_exempt",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-print_export_returns",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-insurance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-sale_by_csv",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-overselling",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-below_min_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-bill_date_change",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-set_tax_exempt",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-change_representative",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-print_register",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-add_discount",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-show_total_profit_before_sale",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-edit_cart_item",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-disable_pay",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_cost_center",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-show_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-show_last_sale_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-doc_print_export",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-send_whatsapp_api",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-convert_draft_to_sale",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-debit_notes",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-credit_notes",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-show_credit_note_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-show_debit_note_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-delivery_fee",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_payment_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_standard_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_combo_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_industrial_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_digital_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_service_price",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_service_supply_price",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Deliveries",
+    "controls": [
+     {
+      "name": "sales-deliveries",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-add_delivery",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_delivery",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-delete_delivery",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Stock exchange orders (Sales)",
+    "controls": [
+     {
+      "name": "sales-stock_exchange_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-add_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-delete_stock_exchange_order",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Quotations",
+    "controls": [
+     {
+      "name": "quotes-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-email",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-show_totals",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-change_tax_rate",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-change_tax_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-delivery_fee",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "quotes-doc_print_export",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Clients points",
+    "controls": [
+     {
+      "name": "clients_points-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-re_calculate_points",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Customer Points Programs",
+    "controls": [
+     {
+      "name": "clients_points-programs",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-add_program",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-edit_program",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "clients_points-delete_program",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Sales representatives",
+    "controls": [
+     {
+      "name": "sales_representative-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-sales_representatives_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-products_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-settings",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-re_calculate_commissions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales_representative-view_map",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Gift Cards",
+    "controls": [
+     {
+      "name": "sales-gift_cards",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-add_gift_card",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_gift_card",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-delete_gift_card",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_gift_card_amount",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Coupons",
+    "controls": [
+     {
+      "name": "coupons-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "coupons-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "coupons-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "coupons-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "coupons-settings",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "coupons-coupons_report",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Offers",
+    "controls": [
+     {
+      "name": "offers-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "offers-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "offers-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "offers-delete",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Recurring Invoices",
+    "controls": [
+     {
+      "name": "sales-recurring_invoices",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-add_recurring_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-edit_recurring_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-delete_recurring_invoice",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "sales-show_recurring_totals",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Returns",
+    "controls": [
+     {
+      "name": "returns-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "returns-add",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "returns-edit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "returns-delete",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "returns-show_totals",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Sections",
+    "controls": [
+     {
+      "name": "restaurants-sections",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-add_section",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-edit_section",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-delete_section",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Tables",
+    "controls": [
+     {
+      "name": "restaurants-tables",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-add_table",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-edit_table",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-delete_table",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Delivery Drivers",
+    "controls": [
+     {
+      "name": "restaurants-drivers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-add_driver",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-edit_driver",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-delete_driver",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Miscellaneous",
+    "controls": [
+     {
+      "name": "restaurants-restaurants_app_orders",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-customers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-contact_us",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-customers_reviews",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-app_settings",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-settings",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-re_calculate_commissions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-sections_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-drivers_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-waiters_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "restaurants-delivery_orders",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Accounts",
+    "controls": [
+     {
+      "name": "accounting-accounts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_accounts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_accounts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_accounts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-details",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Journal Entries",
+    "controls": [
+     {
+      "name": "accounting-dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "dailymove-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-confirmdailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_dailymove_close",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_attachment_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-print_export_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-doc_print_export_dailymove",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Recurring Journal Entries",
+    "controls": [
+     {
+      "name": "accounting-recurring_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_recurring_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_recurring_dailymove",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_recurring_dailymove",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Receipts",
+    "controls": [
+     {
+      "name": "accounting-receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "receipt-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "receipt-view_account_balance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-approve_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_attachment_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-print_export_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-doc_print_export_receipts",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Receipt Vouchers",
+    "controls": [
+     {
+      "name": "accounting-catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "catch_receipt-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "catch_receipt-view_account_balance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-approve_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_attachment_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-print_export_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-doc_print_export_catch_receipts",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Transfer Bonds",
+    "controls": [
+     {
+      "name": "accounting-transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfer_bonds-edit_date",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "transfer_bonds-view_account_balance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-approve_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_attachment_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-print_export_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-doc_print_export_transfer_bonds",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Currencies",
+    "controls": [
+     {
+      "name": "accounting-currencies",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_currency",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_currency",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_currency",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Currencies exchange rates",
+    "controls": [
+     {
+      "name": "accounting-currency_exchange_rates",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_currency_exchange_rate",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Depreciation of assets",
+    "controls": [
+     {
+      "name": "accounting-assets",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_assets",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_assets",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_assets",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-sell_assets",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Cost Center",
+    "controls": [
+     {
+      "name": "accounting-cost_centers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_costcenter",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_costcenter",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_costcenter",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-cost_centers_details",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Payment Methods",
+    "controls": [
+     {
+      "name": "accounting-payments_methods",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-add_payment_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-edit_payment_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-delete_payment_method",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Accounting System",
+    "controls": [
+     {
+      "name": "accounting-settings",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-financial_center",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-confirmcloseyear",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-income_statement",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-transfer_net_profit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-trial_balance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-cash_flow_statement",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-distributing_profits_losses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-balance_all_branches",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Accounting System Report",
+    "controls": [
+     {
+      "name": "accounting-products_balances",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-customers_balances",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "accounting-suppliers_balances",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Bank Reconciliation",
+    "controls": [
+     {
+      "name": "bank_reconciliation-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "bank_reconciliation-connections",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "bank_reconciliation-connections_actions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "bank_reconciliation-reconcile",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "bank_reconciliation-reconcile_actions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "bank_reconciliation-audit_log",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "bank_reconciliation-balance_report",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Salla orders center",
+    "controls": [
+     {
+      "name": "salla-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "salla-approve_reactivation",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Constructions",
+    "controls": [
+     {
+      "name": "constructions-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-settings",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Construction Projects",
+    "controls": [
+     {
+      "name": "constructions-projects",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-add_project",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-edit_project",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-delete_project",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Construction Contracts",
+    "controls": [
+     {
+      "name": "constructions-contracts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-add_contract",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-edit_contract",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-delete_contract",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Construction Claims",
+    "controls": [
+     {
+      "name": "constructions-claims",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-add_claim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-edit_claim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-delete_claim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-approve_claim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-print_claim",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Subcontractors",
+    "controls": [
+     {
+      "name": "constructions-subcontractors",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-add_subcontractor",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-edit_subcontractor",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-delete_subcontractor",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Subcontracts",
+    "controls": [
+     {
+      "name": "constructions-subcontracts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-add_subcontract",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-edit_subcontract",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-delete_subcontract",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-view_subcontract",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Subclaims",
+    "controls": [
+     {
+      "name": "constructions-subclaims",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-add_subclaim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-edit_subclaim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-delete_subclaim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-approve_subclaim",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-print_subclaim",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Constructions Reports",
+    "controls": [
+     {
+      "name": "constructions-overall_performance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-report_project_performance",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-report_contracts_summary",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-report_claims_tracking",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-report_boq_analysis",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-report_receivables_aging",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "constructions-report_profitability",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Reports",
+    "controls": [
+     {
+      "name": "reports-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_best_selling",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_purchases_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_daily_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_daily_purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_monthly_purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_sales_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_monthly_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_daily_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_monthly_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_best_purchasing",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-print_export_excise_tax_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-taxreturn",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-warehouse_stock",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-quantity_alerts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-expiry_alerts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-daily_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-monthly_sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-sales",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-payments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-profit_loss",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-customers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-suppliers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-staff",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-register",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-daily_purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-monthly_purchases",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-adjustments",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-categories",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-brands",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-best_sellers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-users",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-sales_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-purchases_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-transfers_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-stock_exchange_orders_reports",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-stagnant_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-stock_count_reports",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-sales_raw_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-payments_by_method",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-statistical_total_profits",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-quotes_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-products_in_racks",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-products_not_in_racks",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-items_sold_quantities",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-best_selling_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-inactive_customers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-last_sale_prices",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-best_purchasing_products",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-stock_supply_orders_reports",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-daily_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-monthly_expenses",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-products_by_supplier",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-raw_materials_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-group_product_prices_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-excise_tax_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-stock_movement",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-combo_items",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-active_items",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "reports-branches_quantities",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Financial Reports",
+    "controls": [
+     {
+      "name": "financial-optional",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-cash_flow",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-customer_supplier_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-expense_report",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-production_costs",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-costcenters",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-ages_debt_suppliers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-ages_debt_customers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-sales_invoice_debts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-purchases_invoice_debts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-accounts_balances",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-print_export_ages_debt_suppliers",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "financial-print_export_aging_cust_details",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "AI Reports",
+    "controls": [
+     {
+      "name": "ai_reports-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "ai_reports-usage",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "ai_reports-chat",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Miscellaneous",
+    "controls": [
+     {
+      "name": "bulk_actions",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "add2",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "edit_exchange_rate",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "pos-cancel_sale",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "registers-lock",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "welcome-show_sales",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "AI Integration (MCP)",
+    "controls": [
+     {
+      "name": "ai_integration-index",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "ai_integration-connect",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "ai_integration-manage",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Payment installments",
+    "controls": [
+     {
+      "name": "credits-credite",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-add_credite",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-edit_credite",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-delete_credite",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Receivable installments",
+    "controls": [
+     {
+      "name": "credits-debit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-add_debit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-edit_debit",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-delete_debit",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "row": "Miscellaneous",
+    "controls": [
+     {
+      "name": "credits-reschedule_the_installment",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-dashboard",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-alerts",
+      "type": "checkbox",
+      "label": ""
+     },
+     {
+      "name": "credits-settings",
+      "type": "checkbox",
+      "label": ""
+     }
+    ]
+   }
+  ],
+  "controls_outside_tables": [],
+  "total_controls": 593
+ }
+}

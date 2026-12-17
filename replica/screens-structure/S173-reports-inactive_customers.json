@@ -1,0 +1,141 @@
+{
+ "id": "S173",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Inactive Customers"
+ ],
+ "screen": "Inactive Customers",
+ "screen_ar": "العملاء الخاملين",
+ "path": "/reports/inactive_customers",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/inactive_customers",
+  "page_titles": [
+   "Inactive Customers Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "min_days",
+    "id": "min_days",
+    "type": "number",
+    "placeholder": "Minimum Days Without Sales",
+    "min": "0"
+   },
+   {
+    "label": "",
+    "name": "warehouses",
+    "id": "select_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Company",
+    "type": "text",
+    "placeholder": "Company",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Email",
+    "type": "text",
+    "placeholder": "Email",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Company",
+     "Name",
+     "Phone",
+     "Email",
+     "Last Sale Date",
+     "Days Since Last Sale",
+     "Sales Count",
+     "Total Amount",
+     "Total Paid",
+     "Balance",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "company",
+     "customer_name",
+     "phone",
+     "email",
+     "last_sale_date",
+     "days_since_last_sale",
+     "count_sales",
+     "total_amount",
+     "total_paid",
+     "balance",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getInactiveCustomers",
+     "row_link": "",
+     "name": "_inactive_customers",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/inactive_customers"
+  ]
+ },
+ "other_add_links": []
+}

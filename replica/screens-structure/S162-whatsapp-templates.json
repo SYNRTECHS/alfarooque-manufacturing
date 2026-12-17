@@ -1,0 +1,178 @@
+{
+ "id": "S162",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "WhatsApp Templates"
+ ],
+ "screen": "WhatsApp Templates",
+ "screen_ar": "قوالب الواتساب",
+ "path": "/whatsapp/templates",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/whatsapp/templates",
+  "page_titles": [
+   "WhatsApp Templates"
+  ],
+  "sections": [
+   "WhatsApp Templates"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Template",
+     "Document Type",
+     "Language",
+     "PDF",
+     "default",
+     "Status",
+     "Actions"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add Template",
+    "href": "/whatsapp/add_template"
+   },
+   {
+    "label": "WhatsApp Cloud API Settings",
+    "href": "/system_settings/whatsapp_settings"
+   }
+  ],
+  "links": [
+   {
+    "label": "WhatsApp Cloud API Settings",
+    "href": "/system_settings/whatsapp_settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "whatsapp/submit_template",
+   "whatsapp/refresh_template",
+   "whatsapp/sync_templates",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "whatsapp/templates"
+  ],
+  "info_texts": [
+   "WhatsApp is not configured yet. WhatsApp Cloud API Settings",
+   "Define an approved template per document type. The default approved template is used when sending invoices over WhatsApp"
+  ]
+ },
+ "add_form": {
+  "path": "/whatsapp/add_template",
+  "http_status": 200,
+  "final_path": "/whatsapp/add_template",
+  "page_titles": [
+   "Add Template"
+  ],
+  "sections": [
+   "Add Template",
+   "Template Details",
+   "Preview"
+  ],
+  "fields": [
+   {
+    "label": "Template name (English) *",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true,
+    "placeholder": "invoice_notification",
+    "help": "Lowercase letters, numbers and underscores only."
+   },
+   {
+    "label": "Display name",
+    "name": "display_name",
+    "type": "text",
+    "placeholder": "Optional"
+   },
+   {
+    "label": "Document Type *",
+    "name": "variables_table",
+    "id": "variables_table",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Sales Invoice",
+     "Purchase Invoice",
+     "Return Invoice"
+    ]
+   },
+   {
+    "label": "Language *",
+    "name": "language",
+    "id": "language",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Arabic",
+     "English"
+    ]
+   },
+   {
+    "label": "Message body *",
+    "id": "body_editor",
+    "type": "textarea",
+    "required": true,
+    "placeholder": "Dear [[customer_name]], your invoice [[reference_no]] dated [[date]] has been issued for a total of [[grand_total]]. Tha",
+    "help": "Use the field selector to insert dynamic values. Do not start or end the message with a field."
+   },
+   {
+    "label": "Footer (optional)",
+    "name": "footer_text",
+    "id": "footer_text",
+    "type": "text",
+    "placeholder": "e.g. SmartERP automated notification"
+   },
+   {
+    "label": "Attach the invoice PDF to the message",
+    "name": "has_document_header",
+    "id": "has_document_header",
+    "type": "checkbox",
+    "help": "Recommended. Requires the Meta App ID in settings for template approval."
+   }
+  ],
+  "hidden_inputs": [
+   "body_text",
+   "variables"
+  ],
+  "forms": [
+   {
+    "action": "/whatsapp/save_template",
+    "method": "post",
+    "id": "wa_form"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Back",
+    "href": "/whatsapp/templates"
+   },
+   {
+    "label": "Save draft",
+    "type": "submit"
+   },
+   {
+    "label": "Save & submit for approval",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "whatsapp/add_template"
+  ],
+  "info_texts": [
+   "Note: after you submit a template, Meta reviews it (usually within # hours) before it is approved. The template can only",
+   "Lowercase letters, numbers and underscores only.",
+   "Use the field selector to insert dynamic values. Do not start or end the message with a field.",
+   "Recommended. Requires the Meta App ID in settings for template approval.",
+   "Variables are shown as their field names; real values are filled in when sending."
+  ]
+ },
+ "other_add_links": []
+}

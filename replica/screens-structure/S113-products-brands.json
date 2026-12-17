@@ -1,0 +1,323 @@
+{
+ "id": "S113",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Brands"
+ ],
+ "screen": "Brands",
+ "screen_ar": "العلامات التجارية",
+ "path": "/products/brands",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/brands",
+  "page_titles": [
+   "Brands"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Slug",
+    "type": "text",
+    "placeholder": "Slug",
+    "in_table_header": true
+   },
+   {
+    "label": "Show in sales",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Show in sales",
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Show at point of sale",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Show at point of sale",
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/products/brand_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Image",
+     "Code",
+     "Name",
+     "Slug",
+     "Show in sales",
+     "Show at point of sale",
+     "Actions"
+    ],
+    "column_keys": [
+     "image",
+     "code",
+     "name",
+     "slug",
+     "show_in_sales",
+     "show_pos",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/products/getBrands",
+     "row_link": "",
+     "name": "products_brands",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/products/add_brand",
+    "modal": true
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Import Brands",
+    "href": "/products/import_brands",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/products/add_brand"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/brands"
+  ]
+ },
+ "add_form": {
+  "path": "/products/add_brand",
+  "http_status": 200,
+  "final_path": "/products/add_brand",
+  "page_titles": [
+   "Add Brand"
+  ],
+  "sections": [
+   "Add Brand"
+  ],
+  "fields": [
+   {
+    "label": "Code",
+    "name": "code",
+    "id": "code",
+    "type": "text"
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Slug",
+    "name": "slug",
+    "id": "slug",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Show in sales",
+    "name": "show_in_sales",
+    "id": "show_in_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show at point of sale",
+    "name": "show_pos",
+    "id": "show_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Image",
+    "name": "userfile",
+    "id": "image",
+    "type": "file"
+   },
+   {
+    "label": "",
+    "name": "add_brand",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/products/add_brand",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "",
+   "href": "/assets/uploads/no_image.png"
+  },
+  {
+   "label": "Edit",
+   "href": "/products/edit_brand/{id}"
+  }
+ ],
+ "detail_note": "no view/detail link in first row",
+ "edit_form": {
+  "path": "/products/edit_brand/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/products/edit_brand/{id}",
+  "page_titles": [
+   "Edit"
+  ],
+  "sections": [
+   "Edit"
+  ],
+  "fields": [
+   {
+    "label": "Code",
+    "name": "code",
+    "id": "code",
+    "type": "text"
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Slug",
+    "name": "slug",
+    "id": "slug",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Show in sales",
+    "name": "show_in_sales",
+    "id": "show_in_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show at point of sale",
+    "name": "show_pos",
+    "id": "show_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Image",
+    "name": "userfile",
+    "id": "image",
+    "type": "file"
+   },
+   {
+    "label": "",
+    "name": "edit_brand",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "id"
+  ],
+  "forms": [
+   {
+    "action": "/products/edit_brand/{id}",
+    "method": "post",
+    "id": {},
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ]
+ }
+}

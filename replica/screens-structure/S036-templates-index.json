@@ -1,0 +1,215 @@
+{
+ "id": "S036",
+ "module": "templates",
+ "menu_path": [
+  "Templates",
+  "Templates"
+ ],
+ "screen": "Templates",
+ "screen_ar": "القوالب",
+ "path": "/templates/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/templates/index",
+  "fields": [
+   {
+    "label": "",
+    "id": "template-type-filter",
+    "type": "select",
+    "options": [
+     "All",
+     "Receipt Voucher",
+     "receipt",
+     "Sales",
+     "Sales Returns",
+     "Quotations"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "New",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Import",
+    "href": "/templates/import",
+    "modal": true
+   },
+   {
+    "label": "Edit",
+    "href": "/templates/edit/{id}",
+    "type": "button"
+   },
+   {
+    "label": "Copy",
+    "href": "/templates/copy/{id}",
+    "type": "button"
+   },
+   {
+    "label": "export",
+    "href": "/templates/export/{id}",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/templates/edit/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "templates/index"
+  ]
+ },
+ "add_form": {
+  "path": "/templates/add",
+  "http_status": 200,
+  "final_path": "/templates/add",
+  "links": [
+   {
+    "label": "Receipt Voucher",
+    "href": "/templates/add"
+   },
+   {
+    "label": "receipt",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Transfer Bonds",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Journal Entries",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Journal Entries HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Account Statement",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Account Statement HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Sales",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Sales HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Sales Returns",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Sales Returns HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Purchases",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Purchases HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Purchases returns",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Purchases returns HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Transfers",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Transfers HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Stock exchange orders",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Stock exchange orders HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Stock supply orders",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Stock supply orders HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Adjustments",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Adjustments HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Quotations",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Quotations HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Deliveries",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Deliveries HTML",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Products Barcodes",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Expenses",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Purchase Requisition",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Purchase Order",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Receipt order",
+    "href": "/templates/add"
+   },
+   {
+    "label": "Internal invoice HTML",
+    "href": "/templates/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "templates/add"
+  ]
+ },
+ "other_add_links": []
+}

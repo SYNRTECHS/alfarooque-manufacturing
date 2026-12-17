@@ -1,0 +1,319 @@
+{
+ "id": "S091",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Product Variants"
+ ],
+ "screen": "Product Variants",
+ "screen_ar": "بدائل الصنف",
+ "path": "/products/product_variants",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/product_variants",
+  "page_titles": [
+   "Product Variants"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "id": "supplier_id",
+    "type": "text",
+    "placeholder": "Supplier",
+    "title": "Supplier"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Barcode",
+    "id": "code",
+    "type": "text",
+    "placeholder": "Barcode",
+    "in_table_header": true
+   },
+   {
+    "label": "Symbol",
+    "id": "symbol",
+    "type": "text",
+    "placeholder": "Symbol",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "English Name",
+    "id": "english_name",
+    "type": "text",
+    "placeholder": "English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Variant Name",
+    "id": "variant_name",
+    "type": "text",
+    "placeholder": "Variant Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Variant Code",
+    "id": "variant_code",
+    "type": "text",
+    "placeholder": "Variant Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Variant Price",
+    "id": "variant_price",
+    "type": "text",
+    "placeholder": "Variant Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Variant Quantity",
+    "id": "variant_quantity",
+    "type": "text",
+    "placeholder": "Variant Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Currency",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Currency",
+     "SAR"
+    ]
+   },
+   {
+    "label": "Product Type",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Product Type",
+    "option_count": 6
+   },
+   {
+    "label": "Brand",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Brand",
+    "option_count": 2
+   },
+   {
+    "label": "Categories",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Categories",
+    "option_count": 12
+   },
+   {
+    "label": "Product Cost",
+    "id": "product_cost",
+    "type": "text",
+    "placeholder": "Product Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Price",
+    "id": "product_price",
+    "type": "text",
+    "placeholder": "Product Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Min Price",
+    "id": "min_price",
+    "type": "text",
+    "placeholder": "Min Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Max Price",
+    "id": "max_price",
+    "type": "text",
+    "placeholder": "Max Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Unit",
+    "id": "product_unit",
+    "type": "text",
+    "placeholder": "Product Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Tax Method",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Tax Method",
+     "Inclusive",
+     "Exclusive",
+     "Tax Exempt"
+    ]
+   },
+   {
+    "label": "Show at point of sale",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Show at point of sale",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Alert Quantity",
+    "id": "alert_quantity",
+    "type": "text",
+    "placeholder": "Alert Quantity",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Image",
+     "Barcode",
+     "Symbol",
+     "Product Name",
+     "English Name",
+     "Variant Name",
+     "Variant Code",
+     "Variant Price",
+     "Variant Quantity",
+     "Currency",
+     "Product Type",
+     "Brand",
+     "Categories",
+     "Product Cost",
+     "Product Price",
+     "Min Price",
+     "Max Price",
+     "Quantity",
+     "Product Unit",
+     "Tax",
+     "Tax Method",
+     "Show at point of sale",
+     "Alert Quantity",
+     "Delete variant"
+    ],
+    "column_keys": [
+     "id",
+     "image",
+     "code",
+     "symbol",
+     "product_name",
+     "english_name",
+     "variant_name",
+     "variant_code",
+     "variant_price",
+     "variant_quantity",
+     "currency",
+     "type",
+     "brand",
+     "categories",
+     "product_cost",
+     "product_price",
+     "min_price",
+     "max_price",
+     "quantity",
+     "product_unit",
+     "tax",
+     "tax_method",
+     "show_pos",
+     "alert_quantity",
+     "variant_delete"
+    ],
+    "smart_table": {
+     "data_url": "/products/product_variants",
+     "row_link": "products/modal_view",
+     "name": "products_product_variants",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Import Product Variants from External File",
+    "href": "/products/import_csv_products_variants",
+    "modal": true
+   },
+   {
+    "label": "Refresh variant quantities from stock movements",
+    "href": "/products/refresh_variant_quantities"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "products/rename_variant",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "products/delete_variant",
+   "products/print_barcodes",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/product_variants"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

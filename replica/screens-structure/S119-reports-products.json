@@ -1,0 +1,248 @@
+{
+ "id": "S119",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Products Report"
+ ],
+ "screen": "Products Report",
+ "screen_ar": "تقرير عن الأصناف",
+ "path": "/reports/products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/products",
+  "page_titles": [
+   "Products Report"
+  ],
+  "fields": [
+   {
+    "label": "Product Variants",
+    "name": "option_id",
+    "id": "option_id",
+    "type": "select",
+    "options_source": "records: option_id",
+    "option_count": 1
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "placeholder": "Select Category",
+    "options_source": "records: category",
+    "option_count": 12
+   },
+   {
+    "label": "Subcategory",
+    "name": "subcategory",
+    "id": "subcategory",
+    "type": "text",
+    "placeholder": "Please select category to load"
+   },
+   {
+    "label": "Brand",
+    "name": "brand",
+    "id": "brand",
+    "type": "select",
+    "placeholder": "Select Brand",
+    "options_source": "records: brand",
+    "option_count": 2
+   },
+   {
+    "label": "Created by",
+    "name": "created_by",
+    "id": "created_by",
+    "type": "select",
+    "placeholder": "Select Created by",
+    "options_source": "records: created_by",
+    "option_count": 12
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf1",
+    "id": "cf1",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf2",
+    "id": "cf2",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf3",
+    "id": "cf3",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf4",
+    "id": "cf4",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf5",
+    "id": "cf5",
+    "type": "text"
+   },
+   {
+    "label": "Product Custom Field #",
+    "name": "cf6",
+    "id": "cf6",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "submit_report",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "unit",
+    "id": "unit_filter",
+    "type": "select",
+    "placeholder": "Unit",
+    "options": [
+     "All Units",
+     "حبة",
+     "جرام",
+     "متر",
+     "جالون",
+     "برميل",
+     "طقم",
+     "جوز",
+     "كرتونه",
+     "باكت",
+     "علبة",
+     "حبة",
+     "كيس"
+    ]
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "name": "sproduct",
+    "id": "suggest_product10",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   }
+  ],
+  "hidden_inputs": [
+   "product"
+  ],
+  "forms": [
+   {
+    "action": "/reports/products",
+    "method": "post"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Product Code",
+     "Product Name",
+     "Purchased (Value)",
+     "Purchased (Qty)",
+     "Sold (Value)",
+     "Sold (Qty)",
+     "Profit",
+     "Stock (Qty) Amt"
+    ],
+    "column_keys": [
+     "id",
+     "product_code",
+     "product_name",
+     "purchased_value",
+     "purchased_qyt",
+     "sold_value",
+     "sold_qyt",
+     "profit_loss",
+     "quantity"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getProductsReportNew",
+     "row_link": "/accounting/product_balance",
+     "name": "_products",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Hide Form",
+    "href": "#"
+   },
+   {
+    "label": "Show Form",
+    "href": "#"
+   },
+   {
+    "label": "Submit",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/suggestions",
+   "accounting/product_balance",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/products"
+  ]
+ },
+ "other_add_links": []
+}

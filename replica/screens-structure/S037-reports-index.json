@@ -1,0 +1,107 @@
+{
+ "id": "S037",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Overview Chart"
+ ],
+ "screen": "Overview Chart",
+ "screen_ar": "نظرة عامة على الرسم البياني",
+ "path": "/reports/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/index",
+  "page_titles": [
+   "Quick Links"
+  ],
+  "sections": [
+   "Quick Links"
+  ],
+  "links": [
+   {
+    "label": "Warehouse Stock Chart",
+    "href": "/reports/warehouse_stock"
+   },
+   {
+    "label": "Product Quantities in Branches",
+    "href": "/reports/products_branches_quantities"
+   },
+   {
+    "label": "Best Sellers",
+    "href": "/reports/best_sellers"
+   },
+   {
+    "label": "Product Quantity Alerts",
+    "href": "/reports/quantity_alerts"
+   },
+   {
+    "label": "Product Expiry Alerts",
+    "href": "/reports/expiry_alerts"
+   },
+   {
+    "label": "Products Report",
+    "href": "/reports/products"
+   },
+   {
+    "label": "Last Sale Prices Report",
+    "href": "/reports/last_sale_prices"
+   },
+   {
+    "label": "Daily Sales",
+    "href": "/reports/daily_sales"
+   },
+   {
+    "label": "Monthly Sales",
+    "href": "/reports/monthly_sales"
+   },
+   {
+    "label": "Sales Report",
+    "href": "/reports/sales"
+   },
+   {
+    "label": "Sales by Supplier",
+    "href": "/reports/sales_by_supplier"
+   },
+   {
+    "label": "Payments Report",
+    "href": "/reports/payments"
+   },
+   {
+    "label": "Branch Payments Report",
+    "href": "/reports/branch_payments_summary"
+   },
+   {
+    "label": "Profit and/or Loss",
+    "href": "/reports/profit_loss"
+   },
+   {
+    "label": "Purchases Report",
+    "href": "/reports/purchases"
+   },
+   {
+    "label": "Customers report",
+    "href": "/reports/customers"
+   },
+   {
+    "label": "Inactive Customers Report",
+    "href": "/reports/inactive_customers"
+   },
+   {
+    "label": "Suppliers report",
+    "href": "/reports/suppliers"
+   },
+   {
+    "label": "Staff report",
+    "href": "/reports/staff_report"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/index"
+  ]
+ },
+ "other_add_links": []
+}

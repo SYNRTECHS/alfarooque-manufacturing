@@ -1,0 +1,264 @@
+{
+ "id": "S140",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Budgets"
+ ],
+ "screen": "Budgets",
+ "screen_ar": "الميزانيات",
+ "path": "/accounting/budgets",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/budgets",
+  "page_titles": [
+   "Budgets"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Budget Type",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Budget Type",
+    "option_count": 6
+   },
+   {
+    "label": "Budget Status",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Budget Status",
+    "option_count": 4
+   },
+   {
+    "label": "User",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: User",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Start Date",
+     "End Date",
+     "Name",
+     "Budget Type",
+     "Budget Status",
+     "User",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "start_date",
+     "end_date",
+     "name",
+     "budget_type",
+     "budget_status",
+     "user",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/budgets",
+     "row_link": "accounting/budget_note",
+     "name": "accounting_budgets",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/accounting/add_budget",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_budget"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/budgets"
+  ]
+ },
+ "add_form": {
+  "path": "/accounting/add_budget",
+  "http_status": 200,
+  "final_path": "/accounting/add_budget",
+  "page_titles": [
+   "Add Budget"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base"
+   },
+   {
+    "label": "Budget Items",
+    "target": "#tab-g"
+   }
+  ],
+  "sections": [
+   "Add Budget"
+  ],
+  "fields": [
+   {
+    "label": "Start Date",
+    "name": "start_date",
+    "id": "start_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Name",
+    "name": "budget_name",
+    "id": "budget_name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Budget Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options_source": "records: status",
+    "option_count": 3
+   },
+   {
+    "label": "End Date",
+    "name": "end_date",
+    "id": "end_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Budget Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options_source": "records: type",
+    "option_count": 5
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "document",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "",
+    "name": "save_budget",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/accounting/add_budget/",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Accounting",
+     "Cost Center",
+     "Amount",
+     ""
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "_list_pro_offer"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/add_budget"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

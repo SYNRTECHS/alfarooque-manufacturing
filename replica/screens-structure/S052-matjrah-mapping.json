@@ -1,0 +1,111 @@
+{
+ "id": "S052",
+ "module": "matjrah",
+ "menu_path": [
+  "Matjrah Integration",
+  "Entity Mapping"
+ ],
+ "screen": "Entity Mapping",
+ "screen_ar": "ربط الكيانات",
+ "path": "/matjrah/mapping",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/matjrah/mapping",
+  "page_titles": [
+   "Entity Mapping",
+   "Products"
+  ],
+  "tabs": [
+   {
+    "label": "Products",
+    "target": "/matjrah/mapping"
+   },
+   {
+    "label": "Variants",
+    "target": "/matjrah/mapping"
+   },
+   {
+    "label": "Customers",
+    "target": "/matjrah/mapping"
+   },
+   {
+    "label": "Categories",
+    "target": "/matjrah/mapping"
+   },
+   {
+    "label": "Brands",
+    "target": "/matjrah/mapping"
+   },
+   {
+    "label": "Payment methods",
+    "target": "/matjrah/mapping"
+   }
+  ],
+  "sections": [
+   "Entity Mapping"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Item name in the system",
+    "type": "text",
+    "placeholder": "Item name in the system",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Item name in the system",
+     "Item name in Matjrah",
+     "ERP ID",
+     "Matjrah ID",
+     "Created"
+    ],
+    "column_keys": [
+     "id",
+     "erp_name",
+     "matjrah_name",
+     "erp_id",
+     "matjrah_id",
+     "created_at"
+    ],
+    "smart_table": {
+     "data_url": "/matjrah/getMappings",
+     "row_link": "",
+     "name": "matjrah_mappings",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    },
+    "id": "smart-tableMatjrahMappings-table"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Matjrah Dashboard",
+    "href": "/matjrah"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "matjrah/link_mapping",
+   "matjrah/approve_category_delete",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "matjrah/mapping"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

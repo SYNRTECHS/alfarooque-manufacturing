@@ -1,0 +1,206 @@
+{
+ "id": "S175",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Stock Count Report"
+ ],
+ "screen": "Stock Count Report",
+ "screen_ar": "تقرير الجرد المخزني",
+ "path": "/reports/stock_count_reports",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/stock_count_reports",
+  "page_titles": [
+   "Stock Count Report"
+  ],
+  "tabs": [
+   {
+    "label": "Stock Count Report",
+    "target": "/reports/stock_count_reports"
+   },
+   {
+    "label": "Stock Count Surplus/Shortage Report",
+    "target": "/reports/increase_decrease_stock_count"
+   },
+   {
+    "label": "Uncounted Products Report",
+    "target": "/reports/not_counted_products_reports"
+   }
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "Users",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Stock Count Reference No.",
+    "id": "count_reference_no",
+    "type": "text",
+    "placeholder": "Stock Count Reference No.",
+    "in_table_header": true
+   },
+   {
+    "label": "Product No.",
+    "id": "product_id",
+    "type": "text",
+    "placeholder": "Product No.",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "branch",
+    "type": "text",
+    "placeholder": "Branch",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Stock Count Date",
+    "id": "count_start_date",
+    "type": "text",
+    "placeholder": "Stock Count Date",
+    "in_table_header": true
+   },
+   {
+    "label": "End Date",
+    "id": "_end_date",
+    "type": "text",
+    "placeholder": "End Date",
+    "in_table_header": true
+   },
+   {
+    "label": "System Quantity",
+    "id": "count_expected",
+    "type": "text",
+    "placeholder": "System Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Counted Quantity",
+    "id": "count_counted",
+    "type": "text",
+    "placeholder": "Counted Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Counted",
+     "Adjusted"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Stock Count Reference No.",
+     "Product No.",
+     "Product Name",
+     "Branch",
+     "Unit",
+     "Stock Count Date",
+     "End Date",
+     "System Quantity",
+     "Counted Quantity",
+     "Status"
+    ],
+    "column_keys": [
+     "count_reference_no",
+     "product_id",
+     "product_name",
+     "branch",
+     "unit",
+     "count_start_date",
+     "_end_date",
+     "count_expected",
+     "count_counted",
+     "status"
+    ],
+    "smart_table": {
+     "data_url": "/reports/stock_count_reports",
+     "row_link": "",
+     "name": "reports_stock_count_reports",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/stock_count_reports"
+  ]
+ },
+ "other_add_links": []
+}

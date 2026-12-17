@@ -1,0 +1,265 @@
+{
+ "id": "S157",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Cheque Books Management"
+ ],
+ "screen": "Cheque Books Management",
+ "screen_ar": "إدارة دفاتر الشيكات",
+ "path": "/accounting/cheque_books",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/cheque_books",
+  "page_titles": [
+   "Cheque Books Management"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Cheque Book Number",
+    "id": "cheque_book_number",
+    "type": "text",
+    "placeholder": "Cheque Book Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Bank",
+    "id": "bank",
+    "type": "text",
+    "placeholder": "Bank",
+    "in_table_header": true
+   },
+   {
+    "label": "Issued Cheques",
+    "id": "issued_cheques",
+    "type": "text",
+    "placeholder": "Issued Cheques",
+    "in_table_header": true
+   },
+   {
+    "label": "Delivered Cheques",
+    "id": "delivered_cheques",
+    "type": "text",
+    "placeholder": "Delivered Cheques",
+    "in_table_header": true
+   },
+   {
+    "label": "Collected Cheques",
+    "id": "collected_cheques",
+    "type": "text",
+    "placeholder": "Collected Cheques",
+    "in_table_header": true
+   },
+   {
+    "label": "Rejected Cheques",
+    "id": "rejected_cheques",
+    "type": "text",
+    "placeholder": "Rejected Cheques",
+    "in_table_header": true
+   },
+   {
+    "label": "Currency",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Currency",
+     "SAR"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Cheque Book Number",
+     "Bank",
+     "release date",
+     "Issued Cheques",
+     "Delivered Cheques",
+     "Collected Cheques",
+     "Rejected Cheques",
+     "Currency",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "cheque_book_number",
+     "bank",
+     "release_date",
+     "issued_cheques",
+     "delivered_cheques",
+     "collected_cheques",
+     "rejected_cheques",
+     "currency",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/cheque_books",
+     "row_link": "/accounting/view_cheque_book",
+     "name": "accounting_cheque_books",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/accounting/add_cheque_book",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_cheque_book"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/cheque_books"
+  ]
+ },
+ "add_form": {
+  "path": "/accounting/add_cheque_book",
+  "http_status": 200,
+  "final_path": "/accounting/add_cheque_book",
+  "page_titles": [
+   "AddCheque Book"
+  ],
+  "sections": [
+   "AddCheque Book"
+  ],
+  "fields": [
+   {
+    "label": "bank name",
+    "name": "bank",
+    "id": "bank",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "First Serial Number",
+    "name": "f_serial_number",
+    "id": "f_serial_number",
+    "type": "number",
+    "required": true
+   },
+   {
+    "label": "Last Serial Number",
+    "name": "l_serial_number",
+    "id": "l_serial_number",
+    "type": "number",
+    "required": true
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Cheque Book Number",
+    "name": "book_number",
+    "id": "book_number",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default Currency",
+     "الريال"
+    ]
+   },
+   {
+    "label": "notes",
+    "name": "notes",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "save_cheque_book",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/accounting/add_cheque_book/",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/add_cheque_book"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,253 @@
+{
+ "id": "S136",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Credit Notes"
+ ],
+ "screen": "Credit Notes",
+ "screen_ar": "الإشعارات الدائنة",
+ "path": "/purchases/credit_notes",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/credit_notes",
+  "page_titles": [
+   "Credit Notes"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Number",
+    "type": "text",
+    "placeholder": "Account Number",
+    "in_table_header": true
+   },
+   {
+    "label": "VAT Number",
+    "type": "text",
+    "placeholder": "VAT Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Grand Total",
+    "type": "text",
+    "placeholder": "Grand Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Paid",
+    "type": "text",
+    "placeholder": "Paid",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Pending",
+     "Credit",
+     "Partial",
+     "Paid"
+    ]
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created_by",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/purchase_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Warehouse",
+     "Supplier",
+     "Account Number",
+     "VAT Number",
+     "Phone",
+     "Note Type",
+     "Total",
+     "Tax",
+     "Grand Total",
+     "Paid",
+     "Balance",
+     "Payment Status",
+     "Note",
+     "Created by",
+     "Created at",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "warehouse_name",
+     "supplier",
+     "account_num",
+     "vat_no",
+     "phone",
+     "purchase_status",
+     "total",
+     "tax",
+     "grand_total",
+     "paid",
+     "balance",
+     "payment_status",
+     "note",
+     "created_by",
+     "created_at",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/getPurchasesNew/credit",
+     "row_link": "/purchases/modal_view",
+     "name": "purchasescredit_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/modal_view",
+   "purchases/payments",
+   "purchases/add_payment",
+   "purchases/complete_return",
+   "purchases/delete_note",
+   "purchases/purchase_files",
+   "purchases/bulk_print",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/credit_notes"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,186 @@
+{
+ "id": "S077",
+ "module": "financial",
+ "menu_path": [
+  "Financial Reports",
+  "Expense Report"
+ ],
+ "screen": "Expense Report",
+ "screen_ar": "تقرير المصروفات",
+ "path": "/financial/expense_report",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/financial/expense_report",
+  "page_titles": [
+   "[company name]",
+   "Level Expense Report For the Fiscal Year Period Type",
+   "Total"
+  ],
+  "fields": [
+   {
+    "label": "Level Expense Report For the Fiscal Year Period Type",
+    "type": "button",
+    "in_table_header": true
+   },
+   {
+    "label": "Level Expense Report For the Fiscal Year Period Type",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options": [
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Level Expense Report For the Fiscal Year Period Type",
+    "name": "warehouse",
+    "id": "select_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Warehouse",
+    "options_source": "records: warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Level Expense Report For the Fiscal Year Period Type",
+    "name": "period_type",
+    "id": "period_type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Monthly",
+     "Quarterly",
+     "Semi-Annual"
+    ]
+   },
+   {
+    "label": "Account",
+    "id": "select_account",
+    "type": "text"
+   },
+   {
+    "label": "Account",
+    "id": "select_costcenter",
+    "type": "text"
+   },
+   {
+    "label": "Show Details",
+    "name": "show_details",
+    "id": "show_details",
+    "type": "checkbox"
+   },
+   {
+    "label": "Account",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Account",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Show parent accounts",
+    "name": "show_parents",
+    "id": "show_parents",
+    "type": "checkbox"
+   },
+   {
+    "label": "All Accounts",
+    "name": "show_all",
+    "id": "show_all",
+    "type": "checkbox"
+   },
+   {
+    "label": "Hide columns without data",
+    "name": "hide_empty_columns",
+    "id": "hide_empty_columns",
+    "type": "checkbox"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Level Expense Report For the Fiscal Year Period Type"
+    ]
+   },
+   {
+    "columns": [
+     "Account Number",
+     "Account Name",
+     "",
+     "January",
+     "February",
+     "March",
+     "April",
+     "May",
+     "June",
+     "July",
+     "August",
+     "September",
+     "October",
+     "November",
+     "December",
+     "First Quarter",
+     "Second Quarter",
+     "Third Quarter",
+     "Fourth Quarter",
+     "First Half",
+     "Second Half",
+     "Total"
+    ],
+    "footer_labels": [
+     "Total",
+     "January",
+     "February",
+     "March",
+     "April",
+     "May",
+     "June",
+     "July",
+     "August",
+     "September",
+     "October",
+     "November",
+     "December",
+     "First Quarter",
+     "Second Quarter",
+     "Third Quarter",
+     "Fourth Quarter",
+     "First Half",
+     "Second Half",
+     "Total"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "#",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "financial/index",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "financial/expense_report"
+  ]
+ },
+ "other_add_links": []
+}

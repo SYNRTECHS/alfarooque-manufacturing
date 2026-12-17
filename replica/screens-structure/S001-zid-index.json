@@ -1,0 +1,171 @@
+{
+ "id": "S001",
+ "module": "zid",
+ "menu_path": [
+  "ZID Integration",
+  "ZID Dashboard"
+ ],
+ "screen": "ZID Dashboard",
+ "screen_ar": "لوحة تحكم زد",
+ "path": "/zid/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/zid/index",
+  "page_titles": [
+   "ZID Dashboard",
+   "Connection Status",
+   "Quick Actions",
+   "Recent Sync Log",
+   "Full Sync Progress"
+  ],
+  "sections": [
+   "ZID Dashboard",
+   "Connection Status",
+   "Quick Actions",
+   "Full Sync Progress"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "status",
+    "type": "select",
+    "options": [
+     "All",
+     "Success",
+     "Failed",
+     "Skipped"
+    ]
+   },
+   {
+    "label": "Event",
+    "type": "text",
+    "placeholder": "Event",
+    "in_table_header": true
+   },
+   {
+    "label": "Message",
+    "type": "text",
+    "placeholder": "Message",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Date",
+     "Event",
+     "Entity Type",
+     "Status",
+     "Message"
+    ],
+    "column_keys": [
+     "created_at",
+     "event_label",
+     "entity_type_label",
+     "status_label",
+     "message"
+    ],
+    "smart_table": {
+     "data_url": "/zid/getDashboardLogs",
+     "row_link": "",
+     "name": "zid_dashboard_logs",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    },
+    "id": "smart-tableZidDashboardLogs-table"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Settings",
+    "href": "/zid/settings"
+   },
+   {
+    "label": "Sync Center",
+    "href": "/zid/sync_center"
+   },
+   {
+    "label": "Entity Mapping",
+    "href": "/zid/mapping"
+   },
+   {
+    "label": "Push to Zid",
+    "href": "#"
+   },
+   {
+    "label": "Sync All",
+    "id": "btnSyncAll"
+   },
+   {
+    "label": "Sync",
+    "type": "button"
+   },
+   {
+    "label": "Sync Orders",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Reconcile Pending Orders",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync Products",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync Customers",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync Categories",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync Stock Quantities",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync Payment Methods",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Close",
+    "type": "button",
+    "id": "btnSyncAllClose"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "zid/index"
+  ],
+  "modals": [
+   {
+    "id": "syncAllModal",
+    "title": "Full Sync Progress"
+   }
+  ],
+  "info_texts": [
+   "# products have not been pushed to Zid yet. Push now to send them. Push to Zid"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

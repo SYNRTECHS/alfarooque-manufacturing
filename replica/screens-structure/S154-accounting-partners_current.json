@@ -1,0 +1,95 @@
+{
+ "id": "S154",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Partners' Current Accounts"
+ ],
+ "screen": "Partners' Current Accounts",
+ "screen_ar": "جاري الشركاء",
+ "path": "/accounting/partners_current",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/partners_current",
+  "page_titles": [
+   "[company name]",
+   "Partners' Current Accounts For the Fiscal Year:"
+  ],
+  "sections": [
+   "Partners' Current Accounts"
+  ],
+  "fields": [
+   {
+    "label": "For the Fiscal Year",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "title": "Select Year",
+    "options": [
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Branch",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "Period",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Period",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Profit Distribution",
+    "href": "/accounting/distributing_profits",
+    "modal": true
+   },
+   {
+    "label": "Profit Distribution"
+   },
+   {
+    "label": "filter",
+    "type": "button"
+   },
+   {
+    "label": "Excel",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "label": "Profit Distribution",
+    "href": "/accounting/distributing_profits"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/partners_current",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

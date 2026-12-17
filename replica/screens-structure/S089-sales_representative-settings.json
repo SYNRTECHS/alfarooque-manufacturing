@@ -1,0 +1,73 @@
+{
+ "id": "S089",
+ "module": "sales_representative",
+ "menu_path": [
+  "Sales representatives",
+  "Commission settings"
+ ],
+ "screen": "Commission settings",
+ "screen_ar": "إعدادات العمولات",
+ "path": "/sales_representative/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales_representative/settings",
+  "page_titles": [
+   "General"
+  ],
+  "sections": [
+   "General"
+  ],
+  "fields": [
+   {
+    "label": "Minimum commission",
+    "name": "sales_representative_comission_min",
+    "id": "comission_min",
+    "type": "number"
+   },
+   {
+    "label": "Commission amount with tax",
+    "name": "sales_representative_comission_tax",
+    "id": "sales_representative_comission_tax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: sales_representative_comission_tax",
+    "option_count": 2
+   },
+   {
+    "label": "Commission type",
+    "name": "sales_representative_comission_type",
+    "id": "sales_representative_comission_type",
+    "type": "select",
+    "required": true,
+    "options_source": "records: sales_representative_comission_type",
+    "option_count": 5
+   },
+   {
+    "label": "",
+    "name": "save",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/sales_representative/settings",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/settings"
+  ]
+ },
+ "other_add_links": []
+}

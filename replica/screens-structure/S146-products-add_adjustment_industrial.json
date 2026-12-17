@@ -1,0 +1,152 @@
+{
+ "id": "S146",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Add adjustment industrial"
+ ],
+ "screen": "Add adjustment industrial",
+ "screen_ar": "ضبط كميات الأصناف التصنيعية",
+ "path": "/products/add_adjustment_industrial",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/add_adjustment_industrial",
+  "page_titles": [
+   "Add adjustment industrial"
+  ],
+  "sections": [
+   "Add adjustment industrial"
+  ],
+  "fields": [
+   {
+    "label": "Stock adjustment type",
+    "name": "stock_adjustment_type",
+    "id": "stock_adjustment_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Quantity and Cost",
+     "Only quantity"
+    ]
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "qawarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Cost Center",
+    "name": "cost_center_id",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Stock adjustment account",
+    "name": "account_id",
+    "id": "account_id",
+    "type": "text"
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "qadate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "qaref",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "document",
+    "id": "document",
+    "type": "file"
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Please add products to order list"
+   },
+   {
+    "label": "",
+    "name": "sortDirection",
+    "id": "sortDirection",
+    "type": "select",
+    "title": "Order by last added",
+    "options": [
+     "Newest on top",
+     "Newest on bottom"
+    ]
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "qanote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_adjustment",
+    "id": "add_adjustment",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "count_id"
+  ],
+  "forms": [
+   {
+    "action": "/products/add_adjustment_industrial",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product Name (Product Code)",
+     "Unit",
+     "Current quantity",
+     "Type",
+     "Quantity",
+     ""
+    ],
+    "id": "qaTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_adjustment"
+   },
+   {
+    "label": "Cancel",
+    "id": "cancel_adj"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "ajax/get_accounts",
+   "products/quantity_adjustments",
+   "products/qa_suggestions",
+   "n/a",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/add_adjustment_industrial"
+  ]
+ },
+ "other_add_links": []
+}

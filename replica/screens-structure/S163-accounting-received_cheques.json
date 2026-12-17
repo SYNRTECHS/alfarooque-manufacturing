@@ -1,0 +1,350 @@
+{
+ "id": "S163",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Received Cheques"
+ ],
+ "screen": "Received Cheques",
+ "screen_ar": "الشيكات المستلمة",
+ "path": "/accounting/received_cheques",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/received_cheques",
+  "page_titles": [
+   "Received Cheques"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "placeholder": "Users",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Cheque Number",
+    "id": "cheque_number",
+    "type": "text",
+    "placeholder": "Cheque Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Bank",
+    "id": "bank",
+    "type": "text",
+    "placeholder": "Bank",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "id": "amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Currency",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Currency",
+     "SAR"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Rejected",
+     "Delivered",
+     "Collected",
+     "Deposited"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Cheque Number",
+     "Bank",
+     "release date",
+     "Due Date",
+     "Amount",
+     "Currency",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "cheque_number",
+     "bank",
+     "release_date",
+     "due_date",
+     "amount",
+     "currency",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/received_cheques",
+     "row_link": "/accounting/view_received_cheque",
+     "name": "accounting_received_cheques",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/accounting/add_received_cheque",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_received_cheque"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/received_cheques"
+  ]
+ },
+ "add_form": {
+  "path": "/accounting/add_received_cheque",
+  "http_status": 200,
+  "final_path": "/accounting/add_received_cheque",
+  "page_titles": [
+   "Receive a Cheque"
+  ],
+  "sections": [
+   "Receive a Cheque"
+  ],
+  "fields": [
+   {
+    "label": "Amount",
+    "name": "amount",
+    "id": "amount",
+    "type": "number",
+    "required": true,
+    "min": "0",
+    "step": "any"
+   },
+   {
+    "label": "Name on Cheque",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "release date",
+    "name": "release_date",
+    "id": "release_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Customer Account",
+    "name": "customer_account",
+    "id": "choose_customer",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Cheques Under Collection Account",
+    "name": "cheques_in_process_account",
+    "id": "pending_account",
+    "type": "text"
+   },
+   {
+    "label": "Deposit Fee",
+    "name": "deposit_fee",
+    "id": "deposit_fee",
+    "type": "number"
+   },
+   {
+    "label": "Deposit Fee Account",
+    "name": "deposit_fee_account",
+    "id": "deposit_fee_account",
+    "type": "text"
+   },
+   {
+    "label": "Endorsement",
+    "name": "endorsement",
+    "id": "endorsement",
+    "type": "text"
+   },
+   {
+    "label": "Cheque Number",
+    "name": "cheque_number",
+    "id": "_cheque_number",
+    "type": "number",
+    "required": true
+   },
+   {
+    "label": "Bank",
+    "name": "bank",
+    "id": "bank",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "__currency",
+    "type": "select",
+    "required": true,
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "currency_rate",
+    "id": "currency_rate",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "Due Date",
+    "name": "due_date",
+    "id": "due_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Notes Receivable Account",
+    "name": "notes_receivable_account",
+    "id": "payable_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Collection Account",
+    "name": "collection_account",
+    "id": "debit_account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "Attachment",
+    "name": "file",
+    "id": "attachment",
+    "type": "file"
+   },
+   {
+    "label": "",
+    "name": "save_cheque",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/accounting/add_received_cheque/",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/get_accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/add_received_cheque"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

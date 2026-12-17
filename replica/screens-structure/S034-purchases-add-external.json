@@ -1,0 +1,852 @@
+{
+ "id": "S034",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Add external purchase order"
+ ],
+ "screen": "Add external purchase order",
+ "screen_ar": "إضافة طلب شراء خارجي",
+ "path": "/purchases/add",
+ "menu_link_has_query": true,
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/add_external",
+  "page_titles": [
+   "Add external purchase order",
+   "Add Product Manually",
+   "Change Tax Method For All Items",
+   "Change Tax Rate For All Items",
+   "Add standard products",
+   "Show/Hide Columns",
+   "Scan Invoice (OCR) Beta",
+   "Search Product"
+  ],
+  "sections": [
+   "Add external purchase order",
+   "Add Product Manually",
+   "Change Tax Method For All Items",
+   "Change Tax Rate For All Items",
+   "Add standard products",
+   "Show/Hide Columns",
+   "Scan Invoice (OCR) Beta",
+   "Supplier",
+   "Confirm",
+   "Search Product"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "cost_center",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "powarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Link items to this supplier automatically",
+    "name": "link_items_supplier",
+    "id": "link_items_supplier",
+    "type": "checkbox",
+    "help": "Balance: #"
+   },
+   {
+    "label": "",
+    "name": "supplier_cost_center",
+    "id": "choose_supplier_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "bill_currency_rate",
+    "id": "currency_rate",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "postatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Ordered",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "podate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "name": "reference_no",
+    "id": "poref",
+    "type": "text"
+   },
+   {
+    "label": "Add Products by Main Categories",
+    "name": "category[]",
+    "id": "category",
+    "type": "select",
+    "placeholder": "Select Category",
+    "multiple": true,
+    "options_source": "records: category",
+    "option_count": 11
+   },
+   {
+    "label": "Subcategory",
+    "name": "subcategory",
+    "id": "subcategory",
+    "type": "text",
+    "placeholder": "select category to load"
+   },
+   {
+    "label": "Add Products by Brands",
+    "name": "brand[]",
+    "id": "brand",
+    "type": "select",
+    "placeholder": "Select Brand",
+    "multiple": true,
+    "options_source": "records: brand",
+    "option_count": 1
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Please add products to order list"
+   },
+   {
+    "label": "",
+    "name": "input_type",
+    "id": "item_input_type",
+    "type": "select",
+    "title": "Input Method",
+    "options_source": "records: input_type",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "sortDirection",
+    "id": "sortDirection",
+    "type": "select",
+    "options": [
+     "Newest on top",
+     "Newest on bottom"
+    ]
+   },
+   {
+    "label": "Tax Exempt",
+    "name": "is_tax_exempt",
+    "id": "po_is_tax_exempt",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "tax_cost_center",
+    "id": "choose_tax_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Discount Value",
+    "name": "discount",
+    "id": "podiscount",
+    "type": "text"
+   },
+   {
+    "label": "Discount Type",
+    "name": "discount_type",
+    "id": "podiscount_type",
+    "type": "select",
+    "options": [
+     "Fixed Value",
+     "Percentage"
+    ]
+   },
+   {
+    "label": "",
+    "name": "discount_cost_center",
+    "id": "choose_discount_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Payment Term",
+    "name": "payment_term",
+    "id": "popayment_term",
+    "type": "text",
+    "title": "Please type the number of days (integer) only"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true,
+    "help": "Allowed file types: .pdf, .jpg, .jpeg, .png, .doc, .docx, .xls, .xlsx, .csv | Maximum file size: # MB"
+   },
+   {
+    "label": "Distribution of discount on items",
+    "name": "discount_distribution",
+    "id": "discount_distribution",
+    "type": "checkbox"
+   },
+   {
+    "label": "Amount",
+    "name": "amount-paid",
+    "id": "amount_1",
+    "type": "text"
+   },
+   {
+    "label": "Gift Card No",
+    "name": "gift_card_no",
+    "id": "gift_card_no",
+    "type": "text"
+   },
+   {
+    "label": "Defer",
+    "name": "defer_purchases",
+    "id": "defer_purchases",
+    "type": "checkbox"
+   },
+   {
+    "label": "Due in (days)",
+    "name": "due_days",
+    "id": "podue_days",
+    "type": "number",
+    "min": "0",
+    "step": "1"
+   },
+   {
+    "label": "Due Date",
+    "id": "podue_date",
+    "type": "text"
+   },
+   {
+    "label": "Payment in installments",
+    "name": "installments_purchases",
+    "id": "installments_purchases",
+    "type": "checkbox"
+   },
+   {
+    "label": "Paying by",
+    "name": "paid_by",
+    "id": "paid_by_1",
+    "type": "select",
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "ponote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_pruchase",
+    "id": "add_pruchase",
+    "type": "submit"
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "ptax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax",
+    "name": "ptax",
+    "id": "ptax",
+    "type": "select",
+    "options_source": "records: ptax",
+    "option_count": 3
+   },
+   {
+    "label": "Quantity",
+    "id": "pquantity",
+    "type": "text"
+   },
+   {
+    "label": "Product Discount From",
+    "id": "ptype_discount",
+    "type": "select",
+    "options_source": "records: ptype_discount",
+    "option_count": 2
+   },
+   {
+    "label": "Discount",
+    "id": "pdiscount",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Unit Cost",
+    "id": "pcost",
+    "type": "text"
+   },
+   {
+    "label": "Unit Sale Price",
+    "id": "psale_price",
+    "type": "text"
+   },
+   {
+    "label": "Price as a percentage of the cost",
+    "id": "p_price_percent",
+    "type": "checkbox"
+   },
+   {
+    "label": "Percentage of product price compared to cost",
+    "id": "p_price_percent_val",
+    "type": "number",
+    "placeholder": "#",
+    "step": "any"
+   },
+   {
+    "label": "Exchange rate",
+    "id": "pprice_rate",
+    "type": "text"
+   },
+   {
+    "label": "Product Code",
+    "name": "code",
+    "id": "mcode",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Name",
+    "name": "name",
+    "id": "mname",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Unit Price",
+    "name": "price",
+    "id": "mprice",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Cost",
+    "name": "cost",
+    "id": "cost",
+    "type": "text"
+   },
+   {
+    "label": "Tax Method *",
+    "name": "tax_method",
+    "id": "tax_method",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax *",
+    "name": "mtax",
+    "id": "mtax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: mtax",
+    "option_count": 3
+   },
+   {
+    "label": "Product Unit *",
+    "name": "product_unit",
+    "id": "product_unit",
+    "type": "select",
+    "required": true,
+    "options_source": "records: product_unit",
+    "option_count": 12
+   },
+   {
+    "label": "default sale unit *",
+    "name": "default_sale_unit",
+    "id": "default_sale_unit",
+    "type": "select",
+    "required": true,
+    "options": [
+     "حبة (#)"
+    ]
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "all_tax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Product Tax",
+    "name": "all_tax_rate",
+    "id": "all_tax_rate",
+    "type": "select",
+    "options_source": "records: all_tax_rate",
+    "option_count": 3
+   },
+   {
+    "label": "Note",
+    "name": "comment",
+    "id": "icomment",
+    "type": "textarea"
+   },
+   {
+    "label": "Select invoice image or PDF",
+    "id": "ocrScanFile",
+    "type": "file",
+    "help": "Supported formats: JPG, PNG, PDF, TIFF"
+   },
+   {
+    "label": "VAT Number",
+    "id": "ocrWizVat",
+    "type": "text"
+   },
+   {
+    "label": "Reference Number *",
+    "id": "ocrWizInvoiceNo",
+    "type": "text",
+    "required": true,
+    "help": ""
+   },
+   {
+    "label": "Date",
+    "id": "ocrWizDate",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Warehouse *",
+    "id": "ocrWizWarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: ocrWizWarehouse",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "id": "ocrSearchTerm",
+    "type": "text",
+    "placeholder": "Search by product name or code"
+   }
+  ],
+  "hidden_inputs": [
+   "purchase_type",
+   "is_draft_submit",
+   "supplier",
+   "supplier_id",
+   "link_items_supplier",
+   "ocr_scan_id",
+   "total_items",
+   "deduct_returns",
+   "is_tax_exempt",
+   "default_amount[]",
+   "due_date"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/add/{id}/external",
+    "method": "post",
+    "id": "add-purchase-form",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   },
+   {
+    "action": "/products/add_from_pos",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "costCenterTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "supplierCostCenterTable"
+   },
+   {
+    "columns": [
+     "#",
+     "Item (Code - Name)",
+     "Unit (Code)",
+     "Net Unit Cost",
+     "Unit Sale Price",
+     "Quantity",
+     "Discount",
+     "Product Discount",
+     "Total After Discount",
+     "Total Sale",
+     "Total Profit",
+     "Product Tax",
+     "Total ( SAR)",
+     "Note",
+     ""
+    ],
+    "column_keys": [
+     "#",
+     "product",
+     "unit",
+     "cost",
+     "sale_price",
+     "quantity",
+     "discount",
+     "product_discount",
+     "total_after_discount",
+     "total_sale",
+     "total_profit",
+     "tax",
+     "subtotal",
+     "note",
+     "delete"
+    ],
+    "id": "poTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "taxCostCenterTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "discountCostCenterTable"
+   },
+   {
+    "columns": [
+     "Net Unit Cost",
+     "Discount",
+     "Product Tax"
+    ]
+   },
+   {
+    "columns": [
+     "Name",
+     "Quantity",
+     "Price",
+     ""
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "barcode",
+     "Description",
+     "Qty",
+     "Cost",
+     "Unit",
+     "Product Options",
+     "Match",
+     "Action"
+    ],
+    "id": "ocrItemsTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Scan Invoice (OCR) Beta",
+    "type": "button",
+    "modal": true,
+    "id": "ocr-scan-btn"
+   },
+   {
+    "label": "Change Tax Method For All Items",
+    "type": "button",
+    "id": "change_tax_method"
+   },
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter",
+    "modal": true,
+    "id": "add-cost-center"
+   },
+   {
+    "label": "",
+    "href": "#",
+    "modal": true,
+    "id": "view-supplier"
+   },
+   {
+    "label": "",
+    "href": "/suppliers/add",
+    "modal": true,
+    "id": "add-supplier"
+   },
+   {
+    "label": "Change Tax Rate For All Items",
+    "type": "button",
+    "id": "change_tax_rate"
+   },
+   {
+    "label": "Drag and drop to reorder the table",
+    "type": "button",
+    "id": "drag-and-drop-order-draggable-table-btn"
+   },
+   {
+    "label": "Cancel",
+    "type": "button",
+    "id": "drag-and-drop-order-draggable-table-cancel"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "drag-and-drop-order-draggable-table-reset"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "drag-and-drop-order-draggable-table-save"
+   },
+   {
+    "label": "Add payment method",
+    "type": "button",
+    "id": "po_add_payment_method"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_pruchase"
+   },
+   {
+    "label": "Save as Draft",
+    "type": "button",
+    "id": "save_draft_btn"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editItem"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "addItemManually"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "change_tax_method_btn"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "change_tax_rate_btn"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "add_options_pro"
+   },
+   {
+    "label": "× Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "editComment"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "showCols"
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel",
+    "type": "button"
+   },
+   {
+    "label": "Back",
+    "type": "button",
+    "id": "ocrWizBackBtn"
+   },
+   {
+    "label": "Next",
+    "type": "button",
+    "id": "ocrWizNextBtn"
+   },
+   {
+    "label": "Scan",
+    "type": "button",
+    "id": "ocrProcessBtn"
+   },
+   {
+    "label": "Confirm & Populate Form",
+    "type": "button",
+    "id": "ocrWizConfirmBtn"
+   },
+   {
+    "label": "search",
+    "type": "button",
+    "id": "ocrDoSearchBtn"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter"
+   },
+   {
+    "label": "",
+    "href": "/suppliers/add"
+   },
+   {
+    "label": "",
+    "href": "/products/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/suggestions",
+   "ajax/get_cost_centers",
+   "credits/add",
+   "products/add_from_pos",
+   "purchases/tax_change_permissions",
+   "accounting/convert",
+   "purchases/check_deferred_returns",
+   "ajax/save_columns_visibility_preferences",
+   "ajax/get_columns_visibility_preferences",
+   "ajax/accounts",
+   "products/add",
+   "suppliers/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/add_external"
+  ],
+  "modals": [
+   {
+    "id": "prModal",
+    "title": ""
+   },
+   {
+    "id": "mModal",
+    "title": "Add Product Manually"
+   },
+   {
+    "id": "change_tax_method_modal",
+    "title": "Change Tax Method For All Items"
+   },
+   {
+    "id": "change_tax_rate_modal",
+    "title": "Change Tax Rate For All Items"
+   },
+   {
+    "id": "add_item_options",
+    "title": "Add standard products"
+   },
+   {
+    "id": "cmModal",
+    "title": ""
+   },
+   {
+    "id": "colsModal",
+    "title": "Show/Hide Columns"
+   },
+   {
+    "id": "ocrScanModal",
+    "title": "Scan Invoice (OCR) Beta"
+   },
+   {
+    "id": "ocrProductSearchModal",
+    "title": "Search Product"
+   }
+  ],
+  "info_texts": [
+   "Supported formats: JPG, PNG, PDF, TIFF",
+   "Yearly scan quota — # / #",
+   "Item(s) added with default values. Please complete or edit fields such as the unit price."
+  ]
+ },
+ "redirected_to": "/purchases/add_external",
+ "other_add_links": [
+  "/accounting/add_costcenter",
+  "/suppliers/add",
+  "/products/add"
+ ]
+}

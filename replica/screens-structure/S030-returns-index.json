@@ -1,0 +1,905 @@
+{
+ "id": "S030",
+ "module": "returns",
+ "menu_path": [
+  "Returns",
+  "Returns"
+ ],
+ "screen": "Returns",
+ "screen_ar": "المرتجعات",
+ "path": "/returns/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/returns/index",
+  "page_titles": [
+   "Returns"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Cashier",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Cashier",
+    "option_count": 2
+   },
+   {
+    "label": "Customer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Account Number",
+    "type": "text",
+    "placeholder": "Account Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Total",
+    "type": "text",
+    "placeholder": "Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Discount",
+    "type": "text",
+    "placeholder": "Discount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Shipping",
+    "type": "text",
+    "placeholder": "Shipping",
+    "in_table_header": true
+   },
+   {
+    "label": "Grand Total",
+    "type": "text",
+    "placeholder": "Grand Total",
+    "in_table_header": true
+   },
+   {
+    "label": "Paid",
+    "type": "text",
+    "placeholder": "Paid",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Pending",
+     "Credit",
+     "Partial",
+     "Paid"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/returns/view",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "Cashier",
+     "Customer",
+     "Account Number",
+     "Phone",
+     "Total",
+     "Discount",
+     "Tax",
+     "Shipping",
+     "Grand Total",
+     "Paid",
+     "Balance",
+     "Payment Status",
+     "Attachment",
+     "multi attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "biller",
+     "customer",
+     "account_num",
+     "phone",
+     "total",
+     "product_discount",
+     "tax",
+     "shipping",
+     "grand_total",
+     "paid",
+     "balance",
+     "payment_status",
+     "attachment",
+     "multi_attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/returns/getReturnsNew",
+     "row_link": "/returns/view",
+     "name": "_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Return for an invoice from a previous system",
+    "href": "/returns/add"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "returns/index"
+  ]
+ },
+ "add_form": {
+  "path": "/returns/add",
+  "http_status": 200,
+  "final_path": "/returns/add",
+  "page_titles": [
+   "Add return",
+   "Add Product Manually",
+   "Sell Gift Card"
+  ],
+  "sections": [
+   "Add return",
+   "Add Product Manually",
+   "Sell Gift Card"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "redate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "reref",
+    "type": "text"
+   },
+   {
+    "label": "Original sale invoice number",
+    "name": "original_invoice_ref",
+    "id": "original_invoice_ref",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Original sale invoice date",
+    "name": "original_invoice_date",
+    "id": "original_invoice_date",
+    "type": "date",
+    "required": true
+   },
+   {
+    "label": "I confirm the invoice was issued on the previous system, not this one",
+    "name": "original_invoice_external_confirm",
+    "id": "original_invoice_external_confirm",
+    "type": "checkbox"
+   },
+   {
+    "label": "Cashier",
+    "name": "biller",
+    "id": "rebiller",
+    "type": "select",
+    "required": true,
+    "options_source": "records: biller",
+    "option_count": 1
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "rewarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Customer",
+    "name": "customer",
+    "id": "recustomer",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Cost Center",
+    "name": "cost_center",
+    "id": "choose_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Please add products to order list"
+   },
+   {
+    "label": "",
+    "id": "check_all_to_remove",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Order Discount",
+    "name": "order_discount",
+    "id": "rediscount",
+    "type": "text"
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Payment Term",
+    "name": "payment_term",
+    "id": "repayment_term",
+    "type": "text",
+    "title": "Please type the number of days (integer) only"
+   },
+   {
+    "label": "Amount",
+    "name": "amount-paid",
+    "id": "amount_1",
+    "type": "text"
+   },
+   {
+    "label": "Gift Card No",
+    "name": "gift_card_no",
+    "id": "gift_card_no",
+    "type": "text"
+   },
+   {
+    "label": "Paying by",
+    "name": "paid_by",
+    "id": "paid_by_1",
+    "type": "select",
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "",
+    "name": "pcc_no",
+    "id": "pcc_no_1",
+    "type": "text",
+    "placeholder": "Credit Card No"
+   },
+   {
+    "label": "",
+    "name": "pcc_holder",
+    "id": "pcc_holder_1",
+    "type": "text",
+    "placeholder": "Holder Name"
+   },
+   {
+    "label": "",
+    "name": "pcc_type",
+    "id": "pcc_type_1",
+    "type": "select",
+    "placeholder": "Card Type",
+    "options": [
+     "Visa",
+     "MasterCard",
+     "Amex",
+     "Discover"
+    ]
+   },
+   {
+    "label": "",
+    "name": "pcc_month",
+    "id": "pcc_month_1",
+    "type": "text",
+    "placeholder": "Month"
+   },
+   {
+    "label": "",
+    "name": "pcc_year",
+    "id": "pcc_year_1",
+    "type": "text",
+    "placeholder": "Year"
+   },
+   {
+    "label": "",
+    "name": "pcc_ccv",
+    "id": "pcc_cvv2_1",
+    "type": "text",
+    "placeholder": "CVV#"
+   },
+   {
+    "label": "Cheque No",
+    "name": "cheque_no",
+    "id": "cheque_no_1",
+    "type": "text"
+   },
+   {
+    "label": "Payment Note",
+    "name": "payment_note",
+    "id": "payment_note_1",
+    "type": "textarea"
+   },
+   {
+    "label": "Return Note",
+    "name": "note",
+    "id": "renote",
+    "type": "textarea"
+   },
+   {
+    "label": "Staff Note",
+    "name": "staff_note",
+    "id": "reinnote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_sale",
+    "id": "add_sale",
+    "type": "submit"
+   },
+   {
+    "label": "",
+    "name": "ptax",
+    "id": "ptax",
+    "type": "select",
+    "options": [
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Unit Price",
+    "id": "pprice",
+    "type": "text"
+   },
+   {
+    "label": "Quantity",
+    "id": "pquantity",
+    "type": "text"
+   },
+   {
+    "label": "Product Discount",
+    "id": "pdiscount",
+    "type": "text"
+   },
+   {
+    "label": "From",
+    "id": "ptype_discount",
+    "type": "select",
+    "options": [
+     "Total",
+     "Unit Price"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "id": "pprice_rate",
+    "type": "text"
+   },
+   {
+    "label": "Bill discount",
+    "id": "bill_discount_prod",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Product Code *",
+    "id": "mcode",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Name *",
+    "id": "mname",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Tax *",
+    "name": "mtax",
+    "id": "mtax",
+    "type": "select",
+    "required": true,
+    "options_source": "records: mtax",
+    "option_count": 3
+   },
+   {
+    "label": "Quantity *",
+    "id": "mquantity",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Product Discount",
+    "id": "mdiscount",
+    "type": "text"
+   },
+   {
+    "label": "Unit Price *",
+    "id": "mprice",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Card No",
+    "name": "gccard_no",
+    "id": "gccard_no",
+    "type": "text"
+   },
+   {
+    "label": "Value",
+    "name": "gcvalue",
+    "id": "gcvalue",
+    "type": "text"
+   },
+   {
+    "label": "Price",
+    "name": "gcprice",
+    "id": "gcprice",
+    "type": "text"
+   },
+   {
+    "label": "Customer",
+    "name": "gccustomer",
+    "id": "gccustomer",
+    "type": "text"
+   },
+   {
+    "label": "Expiry Date",
+    "name": "gcexpiry",
+    "id": "gcexpiry",
+    "type": "text",
+    "widget": "date"
+   }
+  ],
+  "hidden_inputs": [
+   "discount_distribution",
+   "default_amount[]",
+   "total_discount",
+   "total_net_price",
+   "total_items",
+   "gcname"
+  ],
+  "forms": [
+   {
+    "action": "/returns/add",
+    "method": "post",
+    "multipart": true
+   },
+   {
+    "action": "",
+    "method": "get"
+   },
+   {
+    "action": "",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "#",
+     "Product (Code - Name)",
+     "Net Unit Price",
+     "Quantity",
+     "Unit (Code)",
+     "Discount",
+     "total discount",
+     "Product Tax",
+     "Subtotal ( )",
+     "comment",
+     "Return Reasons",
+     ""
+    ],
+    "id": "reTable"
+   },
+   {
+    "columns": [
+     "Net Unit Price",
+     "Discount",
+     "Product Tax",
+     "Price",
+     "Quantity",
+     "Total"
+    ]
+   },
+   {
+    "columns": [
+     "Net Unit Price",
+     "",
+     "Product Tax",
+     ""
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#",
+    "modal": true,
+    "id": "view-customer"
+   },
+   {
+    "label": "",
+    "href": "/customers/add",
+    "modal": true,
+    "id": "add-customer"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_sale"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "editItem"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "addItemManually"
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Sell Gift Card",
+    "type": "button",
+    "id": "addGiftCard"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/customers/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "offers/edit",
+   "sales/suggestions",
+   "sales/validate_gift_card",
+   "returns/check_original_invoice",
+   "ajax/get_cost_centers",
+   "customers/suggestions",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "returns/add"
+  ],
+  "modals": [
+   {
+    "id": "prModal",
+    "title": ""
+   },
+   {
+    "id": "mModal",
+    "title": "Add Product Manually"
+   },
+   {
+    "id": "gcModal",
+    "title": "Sell Gift Card"
+   },
+   {
+    "id": "details_offer",
+    "title": ""
+   }
+  ],
+  "info_texts": [
+   "This screen is only for returning a sale invoice issued on your previous system; its number is sent to ZATCA as the orig",
+   "This system has a sale invoice with the same number - click it to return it from its own screen: I confirm the invoice w"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "View",
+   "href": "/returns/view/{id}"
+  },
+  {
+   "label": "View Payments",
+   "href": "/sales/payments/{id}"
+  },
+  {
+   "label": "Add Payment",
+   "href": "/sales/add_payment/{id}"
+  },
+  {
+   "label": "[record text]",
+   "href": "/sales/edit_attachments/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/returns/view/{id}",
+  "from": "row action: View",
+  "http_status": 200,
+  "final_path": "/returns/view/{id}",
+  "page_titles": [
+   "Return Invoice",
+   "[record text]",
+   "[company name]",
+   "Choose send method"
+  ],
+  "sections": [
+   "Choose send method"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "no.",
+     "Description",
+     "Quantity",
+     "Unit Price",
+     "Tax",
+     "Subtotal"
+    ],
+    "footer_labels": [
+     "Total ()",
+     "-#",
+     "-#",
+     "Order Discount ()",
+     "-#",
+     "Total Amount ()",
+     "-#",
+     "Paid ()",
+     "Balance ()"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "Send via WhatsApp",
+    "href": "#",
+    "modal": true
+   },
+   {
+    "label": "Personal WhatsApp",
+    "type": "button"
+   },
+   {
+    "label": "Business WhatsApp (template + PDF)",
+    "type": "button"
+   }
+  ],
+  "modals": [
+   {
+    "title": "Choose send method"
+   }
+  ],
+  "info_texts": [
+   "[record text]"
+  ]
+ },
+ "edit_form": {
+  "path": "/sales/edit_attachments/{id}",
+  "from": "row action: Edit notes and attachments",
+  "http_status": 200,
+  "final_path": "/sales/edit_attachments/{id}",
+  "page_titles": [
+   "[record text]"
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "fields": [
+   {
+    "label": "Reference No",
+    "id": "sale-attachments-reference_no",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Date",
+    "id": "sale-attachments-date",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Customer",
+    "id": "sale-attachments-customer",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Cashier",
+    "id": "sale-attachments-biller",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Warehouse",
+    "id": "sale-attachments-warehouse",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Sale Status",
+    "id": "sale-attachments-sale_status",
+    "type": "text",
+    "readonly": true
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "sale-attachments-note",
+    "type": "textarea"
+   },
+   {
+    "label": "Add attachments",
+    "name": "module_files[]",
+    "id": "sale-attachments-files",
+    "type": "file",
+    "multiple": true,
+    "help": "Allowed file types: zip, psd, ai, rar, pdf, doc, docx, xls, xlsx, csv, ppt, pptx, gif, jpg, jpeg, png, tif, txt | Maximu"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/sales/edit_attachments/{id}",
+    "method": "post",
+    "id": "sale-attachments-form",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "submit"
+   }
+  ]
+ }
+}

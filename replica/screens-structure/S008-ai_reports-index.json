@@ -1,0 +1,501 @@
+{
+ "id": "S008",
+ "module": "ai_reports",
+ "menu_path": [
+  "AI Reports",
+  "AI Reports"
+ ],
+ "screen": "AI Reports",
+ "screen_ar": "تقارير الذكاء الاصطناعي",
+ "path": "/ai_reports/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/ai_reports/index",
+  "page_titles": [
+   "AI Reports beta"
+  ],
+  "sections": [
+   "AI Reports beta",
+   "Smart Reports Assistant"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "id": "ai-sidebar-search-input",
+    "type": "text",
+    "placeholder": "Search..."
+   },
+   {
+    "label": "",
+    "id": "ai-chat-input",
+    "type": "text",
+    "placeholder": "Type your request here..."
+   },
+   {
+    "label": "",
+    "id": "ai-help-search",
+    "type": "text",
+    "placeholder": "Search reports..."
+   }
+  ],
+  "forms": [
+   {
+    "action": "",
+    "method": "get",
+    "id": "ai-chat-form"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "New Conversation",
+    "id": "ai-new-conversation"
+   },
+   {
+    "label": "Hide sidebar",
+    "id": "ai-sidebar-collapse"
+   },
+   {
+    "label": "Show sidebar",
+    "id": "ai-sidebar-expand"
+   },
+   {
+    "label": "Pin",
+    "id": "ai-header-pin-btn"
+   },
+   {
+    "label": "Delete",
+    "id": "ai-header-delete-btn"
+   },
+   {
+    "label": "Best sellers this month"
+   },
+   {
+    "label": "Total sales today"
+   },
+   {
+    "label": "Profit report this month"
+   },
+   {
+    "label": "Current stock"
+   },
+   {
+    "label": "Accounting Expense Report"
+   },
+   {
+    "label": "Low stock alerts"
+   },
+   {
+    "label": "Sales invoice debts"
+   },
+   {
+    "label": "Customer aging"
+   },
+   {
+    "label": "Cash flow report"
+   },
+   {
+    "label": "Sales by representative"
+   },
+   {
+    "label": "Register report"
+   },
+   {
+    "label": "Tax return"
+   },
+   {
+    "label": "Browse Reports",
+    "type": "button",
+    "id": "ai-help-btn"
+   },
+   {
+    "label": "Build Report",
+    "type": "button",
+    "id": "ai-builder-btn"
+   },
+   {
+    "label": "Send",
+    "type": "submit",
+    "id": "ai-chat-send"
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Total sales this month",
+    "type": "button"
+   },
+   {
+    "label": "Best selling products",
+    "type": "button"
+   },
+   {
+    "label": "Daily sales",
+    "type": "button"
+   },
+   {
+    "label": "Sales by customer",
+    "type": "button"
+   },
+   {
+    "label": "Sales by representative",
+    "type": "button"
+   },
+   {
+    "label": "Sales by branch",
+    "type": "button"
+   },
+   {
+    "label": "Worst sellers",
+    "type": "button"
+   },
+   {
+    "label": "Purchases this month",
+    "type": "button"
+   },
+   {
+    "label": "Daily purchases",
+    "type": "button"
+   },
+   {
+    "label": "Purchases by supplier",
+    "type": "button"
+   },
+   {
+    "label": "Purchases products report",
+    "type": "button"
+   },
+   {
+    "label": "Monthly purchases",
+    "type": "button"
+   },
+   {
+    "label": "Net profit this month",
+    "type": "button"
+   },
+   {
+    "label": "Daily profit",
+    "type": "button"
+   },
+   {
+    "label": "Profit and loss",
+    "type": "button"
+   },
+   {
+    "label": "Profit by products",
+    "type": "button"
+   },
+   {
+    "label": "Profit by customers",
+    "type": "button"
+   },
+   {
+    "label": "Profit by representatives",
+    "type": "button"
+   },
+   {
+    "label": "Current stock levels",
+    "type": "button"
+   },
+   {
+    "label": "Stock by branch",
+    "type": "button"
+   },
+   {
+    "label": "Low stock alerts",
+    "type": "button"
+   },
+   {
+    "label": "Stock adjustments",
+    "type": "button"
+   },
+   {
+    "label": "Stock exchange orders",
+    "type": "button"
+   },
+   {
+    "label": "Stock supply orders",
+    "type": "button"
+   },
+   {
+    "label": "Stock receipts",
+    "type": "button"
+   },
+   {
+    "label": "Payments summary",
+    "type": "button"
+   },
+   {
+    "label": "Payments by method",
+    "type": "button"
+   },
+   {
+    "label": "Payments by branch",
+    "type": "button"
+   },
+   {
+    "label": "Register report",
+    "type": "button"
+   },
+   {
+    "label": "Expenses this month",
+    "type": "button"
+   },
+   {
+    "label": "Last expenses",
+    "type": "button"
+   },
+   {
+    "label": "Accounting expense report",
+    "type": "button"
+   },
+   {
+    "label": "Expense summary",
+    "type": "button"
+   },
+   {
+    "label": "Customers report",
+    "type": "button"
+   },
+   {
+    "label": "Inactive customers",
+    "type": "button"
+   },
+   {
+    "label": "Customer aging",
+    "type": "button"
+   },
+   {
+    "label": "Suppliers report",
+    "type": "button"
+   },
+   {
+    "label": "Supplier aging",
+    "type": "button"
+   },
+   {
+    "label": "Products report",
+    "type": "button"
+   },
+   {
+    "label": "Stagnant products",
+    "type": "button"
+   },
+   {
+    "label": "New products",
+    "type": "button"
+   },
+   {
+    "label": "Last sale prices",
+    "type": "button"
+   },
+   {
+    "label": "Categories report",
+    "type": "button"
+   },
+   {
+    "label": "Brands report",
+    "type": "button"
+   },
+   {
+    "label": "Returns report this month",
+    "type": "button"
+   },
+   {
+    "label": "Sales returns",
+    "type": "button"
+   },
+   {
+    "label": "Stock transfers",
+    "type": "button"
+   },
+   {
+    "label": "Stock transfers this month",
+    "type": "button"
+   },
+   {
+    "label": "Quotations this month",
+    "type": "button"
+   },
+   {
+    "label": "Quotations report",
+    "type": "button"
+   },
+   {
+    "label": "Staff report",
+    "type": "button"
+   },
+   {
+    "label": "Best biller",
+    "type": "button"
+   },
+   {
+    "label": "Income statement",
+    "type": "button"
+   },
+   {
+    "label": "Balance sheet",
+    "type": "button"
+   },
+   {
+    "label": "Trial balance",
+    "type": "button"
+   },
+   {
+    "label": "Cash flow report",
+    "type": "button"
+   },
+   {
+    "label": "Account balances",
+    "type": "button"
+   },
+   {
+    "label": "Journal entries",
+    "type": "button"
+   },
+   {
+    "label": "Sales invoice debts",
+    "type": "button"
+   },
+   {
+    "label": "Purchase invoice debts",
+    "type": "button"
+   },
+   {
+    "label": "Received cheques",
+    "type": "button"
+   },
+   {
+    "label": "Paid cheques",
+    "type": "button"
+   },
+   {
+    "label": "Cheque books",
+    "type": "button"
+   },
+   {
+    "label": "Budget report",
+    "type": "button"
+   },
+   {
+    "label": "Budget vs actual",
+    "type": "button"
+   },
+   {
+    "label": "User login history",
+    "type": "button"
+   },
+   {
+    "label": "Users report",
+    "type": "button"
+   },
+   {
+    "label": "Tax summary this month",
+    "type": "button"
+   },
+   {
+    "label": "Tax return",
+    "type": "button"
+   },
+   {
+    "label": "Offers and promotions",
+    "type": "button"
+   },
+   {
+    "label": "Offers report",
+    "type": "button"
+   },
+   {
+    "label": "Products below reorder level",
+    "type": "button"
+   },
+   {
+    "label": "Expiring products",
+    "type": "button"
+   },
+   {
+    "label": "Production costs",
+    "type": "button"
+   },
+   {
+    "label": "Manufacturing report",
+    "type": "button"
+   },
+   {
+    "label": "Received promissory notes",
+    "type": "button"
+   },
+   {
+    "label": "Paid promissory notes",
+    "type": "button"
+   },
+   {
+    "label": "Partners equity",
+    "type": "button"
+   },
+   {
+    "label": "Capital report",
+    "type": "button"
+   },
+   {
+    "label": "Daily journal entries",
+    "type": "button"
+   },
+   {
+    "label": "Journal ledger",
+    "type": "button"
+   },
+   {
+    "label": "Cost centers report",
+    "type": "button"
+   },
+   {
+    "label": "Cost allocation",
+    "type": "button"
+   },
+   {
+    "label": "Assets report",
+    "type": "button"
+   },
+   {
+    "label": "Assets and depreciation",
+    "type": "button"
+   },
+   {
+    "label": "Currencies",
+    "type": "button"
+   },
+   {
+    "label": "Currency list",
+    "type": "button"
+   },
+   {
+    "label": "Exchange rates",
+    "type": "button"
+   },
+   {
+    "label": "Currency rates",
+    "type": "button"
+   },
+   {
+    "label": "Bonds report",
+    "type": "button"
+   },
+   {
+    "label": "Receipts report",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "ai_reports/index"
+  ],
+  "info_texts": [
+   "Ask for any report in natural language. Try: \"Best sellers this month\" or \"Total sales today\""
+  ]
+ },
+ "other_add_links": []
+}

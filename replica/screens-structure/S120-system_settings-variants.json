@@ -1,0 +1,199 @@
+{
+ "id": "S120",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Variants"
+ ],
+ "screen": "Variants",
+ "screen_ar": "المتغيرات",
+ "path": "/system_settings/variants",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/variants",
+  "page_titles": [
+   "Variants"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/price_group_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Name",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "name",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getVariants",
+     "row_link": "/system_settings/edit_variant",
+     "name": "system_settings_variants",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/add_variant",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_variant"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/variants"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_variant",
+  "http_status": 200,
+  "final_path": "/system_settings/add_variant",
+  "page_titles": [
+   "Add Variant"
+  ],
+  "sections": [
+   "Add Variant"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "add_variant",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_variant",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Variant",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_variant/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/system_settings/edit_variant/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_variant/{id}",
+  "page_titles": [
+   "Edit Variant"
+  ],
+  "sections": [
+   "Edit Variant"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "edit_variant",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_variant/{id}",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Variant",
+    "type": "submit"
+   }
+  ]
+ }
+}

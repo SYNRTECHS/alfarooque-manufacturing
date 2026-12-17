@@ -1,0 +1,176 @@
+{
+ "id": "S086",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Categories"
+ ],
+ "screen": "Categories",
+ "screen_ar": "الفئات الأساسية",
+ "path": "/system_settings/categories",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/categories",
+  "page_titles": [
+   "Categories"
+  ],
+  "sections": [
+   "Categories"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "val",
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/category_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/add_category",
+    "modal": true,
+    "id": "new-modal"
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Import Categories",
+    "href": "/system_settings/import_categories",
+    "in_dropdown": true,
+    "modal": true
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "Table View",
+    "href": "/system_settings/categories"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_category"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "system_settings/modal_category",
+   "system_settings/edit_category",
+   "system_settings/add_category",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/categories"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_category",
+  "http_status": 200,
+  "final_path": "/system_settings/add_category",
+  "page_titles": [
+   "Add Category"
+  ],
+  "sections": [
+   "Add Category"
+  ],
+  "fields": [
+   {
+    "label": "Category Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Category Code",
+    "name": "code",
+    "id": "code",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Show at point of sale",
+    "name": "show_pos",
+    "id": "show_pos",
+    "type": "checkbox"
+   },
+   {
+    "label": "Show in Sales",
+    "name": "show_in_sales",
+    "id": "show_in_sales",
+    "type": "checkbox"
+   },
+   {
+    "label": "Warehouses",
+    "name": "show_pos_warehouses[]",
+    "id": "show_pos_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: show_pos_warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Category Image",
+    "name": "userfile",
+    "id": "image",
+    "type": "file"
+   },
+   {
+    "label": "Parent Category",
+    "name": "parent_id",
+    "id": "parent_id",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_category",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Category",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "system_settings/search_categories"
+  ]
+ },
+ "other_add_links": []
+}

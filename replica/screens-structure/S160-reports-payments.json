@@ -1,0 +1,242 @@
+{
+ "id": "S160",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Payments Report"
+ ],
+ "screen": "Payments Report",
+ "screen_ar": "تقرير عن المدفوعات",
+ "path": "/reports/payments",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/payments",
+  "page_titles": [
+   "Payments Report(Sales)"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouses",
+    "id": "warehouses",
+    "type": "select",
+    "placeholder": "Branch",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Bond No",
+    "id": "bond_no",
+    "type": "text",
+    "placeholder": "Bond No",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Reference",
+    "id": "payment_ref",
+    "type": "text",
+    "placeholder": "Payment Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Sale Reference",
+    "id": "sale_ref",
+    "type": "text",
+    "placeholder": "Sale Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Purchase Reference",
+    "id": "purchase_ref",
+    "type": "text",
+    "placeholder": "Purchase Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer",
+    "id": "ncustomer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Cashier",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Cashier",
+    "option_count": 2
+   },
+   {
+    "label": "Payment Method",
+    "id": "paid_type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Method",
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Type",
+    "id": "type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Sent",
+     "Received",
+     "Credit",
+     "Returned"
+    ]
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "id": "created-by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: created-by",
+    "option_count": 12
+   },
+   {
+    "label": "Updated by",
+    "id": "updated-by",
+    "type": "select",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "bond operation type",
+    "name": "operation_type",
+    "id": "operation_type",
+    "type": "select",
+    "placeholder": "bond operation type",
+    "in_table_header": true,
+    "options": [
+     "bond operation type",
+     "Manual",
+     "automatic"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Date",
+     "Bond No",
+     "Payment Reference",
+     "Sale Reference",
+     "Purchase Reference",
+     "Customer",
+     "Cashier",
+     "Payment Method",
+     "Amount",
+     "Type",
+     "Note",
+     "Created by",
+     "Updated by",
+     "bond operation type"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "bond_no",
+     "payment_ref",
+     "sale_ref",
+     "purchase_ref",
+     "customer",
+     "biller_id",
+     "paid_type",
+     "amount",
+     "type",
+     "note",
+     "created_by",
+     "updated_by_name",
+     "operation_type"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getPaymentsReportNew/",
+     "row_link": "accounting/view_bond",
+     "name": "_report_payments",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Sales",
+    "type": "button",
+    "id": "dropdownMenuButton"
+   },
+   {
+    "label": "Sales",
+    "href": "/reports/payments/",
+    "in_dropdown": true
+   },
+   {
+    "label": "Purchases",
+    "href": "/reports/payments/",
+    "in_dropdown": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/payments",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

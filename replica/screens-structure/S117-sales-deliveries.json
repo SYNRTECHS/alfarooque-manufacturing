@@ -1,0 +1,172 @@
+{
+ "id": "S117",
+ "module": "sales",
+ "menu_path": [
+  "Sales",
+  "Deliveries"
+ ],
+ "screen": "Deliveries",
+ "screen_ar": "التسليم",
+ "path": "/sales/deliveries",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales/deliveries",
+  "page_titles": [
+   "Deliveries"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Delivery Reference No",
+    "type": "text",
+    "placeholder": "Delivery Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Sale Reference No",
+    "type": "text",
+    "placeholder": "Sale Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Delivered by",
+    "type": "text",
+    "placeholder": "Delivered by",
+    "in_table_header": true
+   },
+   {
+    "label": "Received by",
+    "type": "text",
+    "placeholder": "Received by",
+    "in_table_header": true
+   },
+   {
+    "label": "Address",
+    "type": "text",
+    "placeholder": "Address",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/sales/delivery_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Delivery Reference No",
+     "Sale Reference No",
+     "Customer",
+     "Delivered by",
+     "Received by",
+     "Address",
+     "",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "do_reference_no",
+     "sale_reference_no",
+     "customer",
+     "delivered_by",
+     "received_by",
+     "address",
+     "attach",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales/getDeliveries",
+     "row_link": "/sales/view_delivery",
+     "name": "sales_deliveries",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales/deliveries"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

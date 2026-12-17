@@ -1,0 +1,251 @@
+{
+ "id": "S017",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Tax return"
+ ],
+ "screen": "Tax return",
+ "screen_ar": "الإقرار الضريبي",
+ "path": "/reports/taxreturn",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/taxreturn",
+  "page_titles": [
+   "Tax return (All Warehouses)"
+  ],
+  "sections": [
+   "Tax return (All Warehouses)"
+  ],
+  "fields": [
+   {
+    "label": "From date",
+    "name": "from",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "To date",
+    "name": "to",
+    "type": "text",
+    "widget": "date"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/reports/taxreturn",
+    "method": "get"
+   },
+   {
+    "action": "/reports/taxreturn",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "<<",
+     "#",
+     ">>"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "All Warehouses",
+    "href": "#"
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/taxreturn/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/taxreturn//{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[warehouse record]",
+    "href": "/reports/taxreturn/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[record] #",
+    "href": "/reports/taxreturn/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "Official Form",
+    "href": "/reports/taxreturn"
+   },
+   {
+    "label": "Report",
+    "href": "/reports/taxreturn"
+   },
+   {
+    "label": "Print"
+   },
+   {
+    "label": "Search",
+    "type": "submit"
+   },
+   {
+    "label": "Clear date",
+    "type": "submit",
+    "id": "cancel_search"
+   },
+   {
+    "label": "Details",
+    "href": "/reports/monthly_tax_returnfrom/{id}/{id}/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "January",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "February",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "March",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "April",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "May",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "June",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "July",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "August",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "September",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "October",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "November",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "December",
+    "href": "/reports/monthly_tax_return/{id}/{id}/",
+    "modal": true
+   },
+   {
+    "label": "#",
+    "href": "/reports/taxreturn_line_tax/{id}/{id}/{id}",
+    "modal": true
+   },
+   {
+    "label": "×",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "label": "Details",
+    "href": "/reports/monthly_tax_returnfrom/{id}/{id}/{id}/{id}"
+   },
+   {
+    "label": "<<",
+    "href": "/reports/taxreturn/{id}/{id}"
+   },
+   {
+    "label": ">>",
+    "href": "/reports/taxreturn/{id}/{id}"
+   },
+   {
+    "label": "January",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "February",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "March",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "April",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "May",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "June",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "July",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "August",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "September",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "October",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "November",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "December",
+    "href": "/reports/monthly_tax_return/{id}/{id}/"
+   },
+   {
+    "label": "#",
+    "href": "/reports/taxreturn_line_tax/{id}/{id}/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/taxreturn"
+  ],
+  "info_texts": [
+   "× A negative tax return is owed by you and a positive tax return is owed to you"
+  ]
+ },
+ "other_add_links": []
+}

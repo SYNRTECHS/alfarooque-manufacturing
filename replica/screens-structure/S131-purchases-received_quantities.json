@@ -1,0 +1,253 @@
+{
+ "id": "S131",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Received Quantities"
+ ],
+ "screen": "Received Quantities",
+ "screen_ar": "الكميات المستلمة",
+ "path": "/purchases/received_quantities",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/received_quantities",
+  "page_titles": [
+   "Received Quantities"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Operation Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Operation Type",
+     "Purchase Invoice",
+     "Internal Purchase",
+     "External Purchase",
+     "Direct Invoice"
+    ]
+   },
+   {
+    "label": "Reference Number",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Product Name",
+     "Product Code",
+     "Unit",
+     "Quantity received",
+     "Operation Type",
+     "Reference Number"
+    ],
+    "column_keys": [
+     "id",
+     "product_name",
+     "product_code",
+     "unit",
+     "quantity_received",
+     "operation_type",
+     "reference_no"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/received_quantities",
+     "row_link": "",
+     "name": "purchases_received_quantities",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/products",
+   "assets/uploads",
+   "ajax/accounts",
+   "purchases/modal_view",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/received_quantities"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "#",
+   "href": "/purchases/modal_view/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/purchases/modal_view/{id}",
+  "from": "row action: #",
+  "http_status": 200,
+  "final_path": "/purchases/modal_view/{id}",
+  "page_titles": [
+   "Purchase Invoice",
+   "#",
+   "[record text]",
+   "[company name]",
+   "Choose send method"
+  ],
+  "sections": [
+   "Choose send method"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Code",
+     "Item",
+     "Quantity",
+     "Unit Cost",
+     "Tax",
+     "Subtotal"
+    ],
+    "footer_labels": [
+     "Total",
+     "Order Discount",
+     "(#) #",
+     "Total Amount",
+     "Tax",
+     "Paid",
+     "Balance"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "[record text]",
+    "href": "/purchases/purchase_files/{id}",
+    "modal": true
+   },
+   {
+    "label": "Quantity received",
+    "href": "/purchases/quantity_received/{id}"
+   },
+   {
+    "label": "Add Payment",
+    "href": "/purchases/add_payment/{id}",
+    "modal": true
+   },
+   {
+    "label": "Email",
+    "href": "/purchases/email/{id}",
+    "modal": true
+   },
+   {
+    "label": "Send via WhatsApp",
+    "type": "button",
+    "modal": true
+   },
+   {
+    "label": "Personal WhatsApp",
+    "type": "button"
+   },
+   {
+    "label": "Business WhatsApp (template + PDF)",
+    "type": "button"
+   },
+   {
+    "label": "Download as PDF",
+    "type": "button",
+    "id": "_save_pdf"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ],
+  "modals": [
+   {
+    "title": "Choose send method"
+   }
+  ],
+  "info_texts": [
+   "[record text]"
+  ]
+ }
+}

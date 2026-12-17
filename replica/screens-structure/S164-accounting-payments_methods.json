@@ -1,0 +1,324 @@
+{
+ "id": "S164",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Payments methods"
+ ],
+ "screen": "Payments methods",
+ "screen_ar": "طرق الدفع",
+ "path": "/accounting/payments_methods",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/payments_methods",
+  "page_titles": [
+   "Payment Methods"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "cashier",
+    "id": "cashier",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: cashier",
+    "option_count": 2
+   },
+   {
+    "label": "Payment Method Name",
+    "type": "text",
+    "placeholder": "Payment Method Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Account",
+    "type": "text",
+    "placeholder": "Account",
+    "in_table_header": true
+   },
+   {
+    "label": "statement",
+    "type": "text",
+    "placeholder": "statement",
+    "in_table_header": true
+   },
+   {
+    "label": "Description",
+    "type": "text",
+    "placeholder": "Description",
+    "in_table_header": true
+   },
+   {
+    "label": "Hide Payment Method",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Hide Payment Method",
+     "Visible",
+     "Hidden"
+    ]
+   },
+   {
+    "label": "Payment Method Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Method Type",
+     "Cash",
+     "Mada Network",
+     "Cheque",
+     "Bank Transfers",
+     "Digital Currency",
+     "Visa Card",
+     "MasterCard",
+     "Instagram",
+     "coupon",
+     "Gift Card",
+     "Student Card",
+     "Staff Services",
+     "Delivery Apps",
+     "Tamara",
+     "Tabby"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/accounting\\brand_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Order",
+     "Payment Method Name",
+     "Account",
+     "Cashiers",
+     "statement",
+     "Description",
+     "Hide Payment Method",
+     "Payment Method Type"
+    ],
+    "column_keys": [
+     "id",
+     "order",
+     "payment_name",
+     "account",
+     "Cashiers",
+     "statement",
+     "description",
+     "is_hidden",
+     "payment_type"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/payments_methods",
+     "row_link": "/accounting/edit_payment_method/",
+     "name": "accounting_payments_methods",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/accounting/edit_payment_method",
+    "modal": true
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/edit_payment_method"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/payments_methods"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_payment_method",
+  "via_button": "Add",
+  "http_status": 200,
+  "final_path": "/accounting/edit_payment_method",
+  "page_titles": [
+   "Add Payment Method"
+  ],
+  "sections": [
+   "Add Payment Method"
+  ],
+  "fields": [
+   {
+    "label": "Payment Method Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Payment Method Type",
+    "name": "type",
+    "id": "payment_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Cash",
+     "Mada Network",
+     "Cheque",
+     "Bank Transfers",
+     "Digital Currency",
+     "Visa Card",
+     "MasterCard",
+     "Instagram",
+     "coupon",
+     "Gift Card",
+     "Student Card",
+     "Staff Services",
+     "Delivery Apps",
+     "Tamara",
+     "Tabby"
+    ]
+   },
+   {
+    "label": "Account Number or Account Name",
+    "name": "account",
+    "id": "account",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "commission",
+    "name": "commission",
+    "id": "commission",
+    "type": "number",
+    "placeholder": "#",
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "Tax",
+    "name": "tax_rate_id",
+    "type": "select",
+    "required": true,
+    "options": [
+     "#% (#)",
+     "صفريه (#)",
+     "#% (#)"
+    ]
+   },
+   {
+    "label": "Order",
+    "name": "order",
+    "id": "order",
+    "type": "number",
+    "placeholder": "#",
+    "min": "1",
+    "max": "100",
+    "step": "1"
+   },
+   {
+    "label": "Remove this method from the selection lists in the system",
+    "name": "is_hidden",
+    "type": "checkbox"
+   },
+   {
+    "label": "Every \"paying by\" list opens on this method. Only one method can be the default; with none set, the first cash method is",
+    "name": "is_default",
+    "type": "checkbox"
+   },
+   {
+    "label": "statement",
+    "name": "statement",
+    "id": "statement",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Commission Expenses Account",
+    "name": "commission_account",
+    "id": "commission_account",
+    "type": "text"
+   },
+   {
+    "label": "Commission Tax Account",
+    "name": "commission_tax_account",
+    "id": "commission_tax_account",
+    "type": "text"
+   },
+   {
+    "label": "Cashiers",
+    "name": "cashiers[]",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: cashiers",
+    "option_count": 1
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_category",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_payment_method/",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_account"
+  ]
+ },
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

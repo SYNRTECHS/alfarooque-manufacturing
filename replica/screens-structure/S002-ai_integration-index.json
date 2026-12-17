@@ -1,0 +1,106 @@
+{
+ "id": "S002",
+ "module": "ai_integration",
+ "menu_path": [
+  "AI Integration",
+  "AI Integration"
+ ],
+ "screen": "AI Integration",
+ "screen_ar": "الربط مع AI",
+ "path": "/ai_integration/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/ai_integration/index",
+  "page_titles": [
+   "AI Integration",
+   "MCP server Enabled",
+   "How to connect",
+   "Active connections (All company connections)",
+   "Security & access"
+  ],
+  "tabs": [
+   {
+    "label": "Claude",
+    "target": "#ai-client-claude"
+   },
+   {
+    "label": "ChatGPT",
+    "target": "#ai-client-chatgpt"
+   },
+   {
+    "label": "Other apps",
+    "target": "#ai-client-other"
+   }
+  ],
+  "sections": [
+   "AI Integration",
+   "MCP server Enabled",
+   "How to connect",
+   "Active connections (All company connections)",
+   "Security & access"
+  ],
+  "collapsibles": [
+   "Learn more"
+  ],
+  "fields": [
+   {
+    "label": "Server URL",
+    "id": "ai-integration-url",
+    "type": "text",
+    "readonly": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "App",
+     "User",
+     "Connected",
+     "Last used",
+     "Status",
+     "Actions"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Copy",
+    "type": "button",
+    "id": "ai-integration-copy"
+   },
+   {
+    "label": "Test connection",
+    "type": "button",
+    "id": "ai-integration-check"
+   },
+   {
+    "label": "Disable AI Integration",
+    "type": "button",
+    "id": "ai-integration-toggle"
+   },
+   {
+    "label": "Open Claude settings",
+    "href": "external:claude.ai"
+   },
+   {
+    "label": "Open ChatGPT settings",
+    "href": "external:chatgpt.com"
+   },
+   {
+    "label": "Revoke",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ai_integration/save_settings",
+   "ai_integration/revoke",
+   "ai_integration/check_connection",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "ai_integration/index"
+  ]
+ },
+ "other_add_links": []
+}

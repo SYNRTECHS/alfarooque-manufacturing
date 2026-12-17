@@ -1,0 +1,156 @@
+{
+ "id": "S112",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Product Expiry Alerts"
+ ],
+ "screen": "Product Expiry Alerts",
+ "screen_ar": "تنبيه انتهاء صلاحيات الأصناف",
+ "path": "/reports/expiry_alerts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/expiry_alerts",
+  "page_titles": [
+   "Expiry Alerts"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "expiry_scope",
+    "id": "expiry_scope",
+    "type": "select",
+    "options": [
+     "Expiring soon only",
+     "All recorded expiry dates"
+    ]
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Product Code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Expiry Date",
+    "type": "text",
+    "placeholder": "Expiry Date",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/reports/alerts_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Image",
+     "Product Code",
+     "Product Name",
+     "Quantity",
+     "Warehouse",
+     "Expiry Date"
+    ],
+    "column_keys": [
+     "image",
+     "product_code",
+     "product_name",
+     "quantity",
+     "warehouse",
+     "expiry_date"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getExpiryAlerts",
+     "row_link": "",
+     "name": "_expiry_alerts",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/expiry_alerts"
+  ]
+ },
+ "other_add_links": []
+}

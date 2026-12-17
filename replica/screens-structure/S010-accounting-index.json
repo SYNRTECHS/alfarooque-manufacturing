@@ -1,0 +1,205 @@
+{
+ "id": "S010",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Chart of Accounts"
+ ],
+ "screen": "Chart of Accounts",
+ "screen_ar": "شجرة الحسابات",
+ "path": "/accounting/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/index",
+  "page_titles": [
+   "Chart of Accounts"
+  ],
+  "sections": [
+   "Chart of Accounts"
+  ],
+  "fields": [
+   {
+    "label": "search",
+    "id": "search_tree",
+    "type": "text",
+    "placeholder": "Account Number or Account Name"
+   },
+   {
+    "label": "Branch",
+    "name": "branch",
+    "type": "select",
+    "options_source": "records: branch",
+    "option_count": 3
+   }
+  ],
+  "forms": [
+   {
+    "action": "/accounting/index",
+    "method": "get"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add Account",
+    "href": "/accounting/edit_accounts",
+    "modal": true,
+    "id": "new-modal"
+   },
+   {
+    "label": "Show",
+    "type": "submit"
+   },
+   {
+    "label": "Show category",
+    "id": "toggle_account_category"
+   },
+   {
+    "label": "Account Translations",
+    "href": "/accounting/account_translations"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/edit_accounts"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/getaccountdata",
+   "accounting/index",
+   "accounting/edit_accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_accounts",
+  "via_button": "Add Account",
+  "http_status": 200,
+  "final_path": "/accounting/edit_accounts",
+  "page_titles": [
+   "Add Account"
+  ],
+  "sections": [
+   "Add Account"
+  ],
+  "fields": [
+   {
+    "label": "Account Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "English Name",
+    "name": "english_name",
+    "id": "english_name",
+    "type": "text"
+   },
+   {
+    "label": "Account Number",
+    "name": "account_num",
+    "id": "edit_account_num_",
+    "type": "text",
+    "required": true,
+    "disabled": true
+   },
+   {
+    "label": "Account Type",
+    "name": "account_type_id",
+    "id": "edit_account_type_id",
+    "type": "select",
+    "required": true,
+    "options_source": "records: account_type_id",
+    "option_count": 7
+   },
+   {
+    "label": "Main Account",
+    "name": "parent_id",
+    "id": "edit_parent_id",
+    "type": "text"
+   },
+   {
+    "label": "Category",
+    "name": "account_category",
+    "id": "account_category_select",
+    "type": "select",
+    "help": "",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "statusstatus",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Branch",
+    "name": "branch_id",
+    "id": "branch",
+    "type": "select",
+    "required": true,
+    "options_source": "records: branch_id",
+    "option_count": 3
+   },
+   {
+    "label": "Currency",
+    "name": "currency",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Default Currency",
+     "الريال"
+    ]
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "edit_category",
+    "id": "insert_account",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "final_account"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_accounts/",
+    "method": "post",
+    "id": "edit_accounts_form",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Account",
+    "type": "submit",
+    "id": "insert_account"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_cost_centers",
+   "accounting/get_list_accounts",
+   "accounting/get_all_currencies"
+  ]
+ }
+}

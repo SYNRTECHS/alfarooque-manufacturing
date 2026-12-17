@@ -1,0 +1,797 @@
+{
+ "id": "S006",
+ "module": "sales_representative",
+ "menu_path": [
+  "Sales representatives",
+  "Sales representatives"
+ ],
+ "screen": "Sales representatives",
+ "screen_ar": "مندوبي المبيعات",
+ "path": "/sales_representative/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales_representative/index",
+  "page_titles": [
+   "Sales representatives"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Email",
+    "type": "text",
+    "placeholder": "Email",
+    "in_table_header": true
+   },
+   {
+    "label": "Phone",
+    "type": "text",
+    "placeholder": "Phone",
+    "in_table_header": true
+   },
+   {
+    "label": "Address",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Address"
+    ]
+   },
+   {
+    "label": "City",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: City",
+    "option_count": 2
+   },
+   {
+    "label": "State",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "State",
+     "المنطقة الشرقية"
+    ]
+   },
+   {
+    "label": "Country",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Country",
+     "Saudi Arabia"
+    ]
+   },
+   {
+    "label": "Working address",
+    "type": "text",
+    "placeholder": "Working address",
+    "in_table_header": true
+   },
+   {
+    "label": "Commission",
+    "type": "text",
+    "placeholder": "Commission",
+    "in_table_header": true
+   },
+   {
+    "label": "Minimum commission",
+    "type": "text",
+    "placeholder": "Minimum commission",
+    "in_table_header": true
+   },
+   {
+    "label": "Representative type",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Representative type",
+    "option_count": 4
+   },
+   {
+    "label": "Commission type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Commission type",
+     "Payments",
+     "Grand Total",
+     "Products type",
+     "Static amount",
+     "changing amount"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "User",
+    "type": "text",
+    "placeholder": "User",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Name",
+     "Email",
+     "Phone",
+     "Address",
+     "City",
+     "State",
+     "Country",
+     "Working address",
+     "Commission",
+     "Minimum commission",
+     "Representative type",
+     "Commission type",
+     "Status",
+     "User",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "address",
+     "city",
+     "state",
+     "country",
+     "working_address",
+     "comission",
+     "comission_min",
+     "representative_type",
+     "comission_type",
+     "status",
+     "user",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales_representative/index",
+     "row_link": "/sales_representative/view",
+     "name": "sales_representative_index",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Sales Representatives Sites",
+    "href": "/sales_representative/view_map",
+    "modal": true
+   },
+   {
+    "label": "Add",
+    "href": "/sales_representative/add",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/sales_representative/view_map"
+   },
+   {
+    "label": "",
+    "href": "/sales_representative/add"
+   },
+   {
+    "label": "",
+    "href": "/sales_representative/re_calculate_commissions"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/index"
+  ]
+ },
+ "add_form": {
+  "path": "/sales_representative/add",
+  "http_status": 200,
+  "final_path": "/sales_representative/add",
+  "page_titles": [
+   "Add"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base"
+   },
+   {
+    "label": "Commission",
+    "target": "#tab-g"
+   },
+   {
+    "label": "Location",
+    "target": "#tab-l"
+   },
+   {
+    "label": "Custom Fields",
+    "target": "#tab-cf"
+   }
+  ],
+  "sections": [
+   "Add"
+  ],
+  "fields": [
+   {
+    "label": "User",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone_code",
+    "id": "phone-code",
+    "type": "tel"
+   },
+   {
+    "label": "Account",
+    "name": "account",
+    "id": "account",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Wholesale",
+     "Retail",
+     "Special"
+    ]
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "document",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Email Address",
+    "name": "email",
+    "id": "email_address",
+    "type": "email"
+   },
+   {
+    "label": "Working address",
+    "name": "working_address",
+    "id": "working_address",
+    "type": "text"
+   },
+   {
+    "label": "Warehouses",
+    "name": "warehouses",
+    "id": "select_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Country",
+    "name": "country",
+    "id": "country",
+    "type": "select",
+    "options_source": "records: country",
+    "option_count": 232
+   },
+   {
+    "label": "State",
+    "name": "state",
+    "id": "state",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "City",
+    "name": "city",
+    "id": "city",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "Address",
+    "name": "address",
+    "id": "address",
+    "type": "text"
+   },
+   {
+    "label": "Commission type",
+    "name": "comission_type",
+    "id": "comission_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Payments",
+     "Grand Total",
+     "Products type",
+     "Static amount",
+     "changing amount"
+    ]
+   },
+   {
+    "label": "Commission percentage",
+    "name": "comission",
+    "id": "comission",
+    "type": "number",
+    "min": "0",
+    "max": "100",
+    "step": "any"
+   },
+   {
+    "label": "Commission amount with tax",
+    "name": "comission_tax",
+    "id": "comission_tax",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Minimum commission",
+    "name": "comission_min",
+    "id": "comission_min",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "commissions from all bills",
+    "name": "all_bills",
+    "id": "all_bills_check",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "latitude",
+    "id": "lat",
+    "type": "text",
+    "required": true,
+    "placeholder": "#"
+   },
+   {
+    "label": "",
+    "name": "longitude",
+    "id": "lng",
+    "type": "text",
+    "required": true,
+    "placeholder": "#"
+   },
+   {
+    "label": "",
+    "name": "save",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/sales_representative/add/",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Type",
+     "Item",
+     "Quantity",
+     "Commission percentage",
+     ""
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "_list_pro_offer"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/add"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "sales_representative/edit/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/sales_representative/view/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/sales_representative/view/{id}",
+  "page_titles": [
+   "[record text]"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base"
+   },
+   {
+    "label": "Location",
+    "target": "#tab-loaction"
+   },
+   {
+    "label": "files",
+    "target": "#tab-files"
+   }
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   },
+   {
+    "label": "Sales Representative Report",
+    "href": "/sales_representative/sales_representatives_report/{id}"
+   },
+   {
+    "label": "Edit",
+    "href": "/sales_representative/edit/{id}",
+    "modal": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales_representative/view"
+  ]
+ },
+ "edit_form": {
+  "path": "sales_representative/edit/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/sales_representative/edit/{id}",
+  "page_titles": [
+   "Edit"
+  ],
+  "tabs": [
+   {
+    "label": "Basic information",
+    "target": "#tab-base"
+   },
+   {
+    "label": "Commission",
+    "target": "#tab-g"
+   },
+   {
+    "label": "Location",
+    "target": "#tab-l"
+   },
+   {
+    "label": "Custom Fields",
+    "target": "#tab-cf"
+   }
+  ],
+  "sections": [
+   "Edit"
+  ],
+  "fields": [
+   {
+    "label": "User",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "options_source": "records: user_id",
+    "option_count": 12
+   },
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone",
+    "id": "phone",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "label": "Phone",
+    "name": "phone_code",
+    "id": "phone-code",
+    "type": "tel"
+   },
+   {
+    "label": "Account",
+    "name": "account",
+    "id": "account",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Wholesale",
+     "Retail",
+     "Special"
+    ]
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "document",
+    "type": "file",
+    "multiple": true
+   },
+   {
+    "label": "Email Address",
+    "name": "email",
+    "id": "email_address",
+    "type": "email"
+   },
+   {
+    "label": "Working address",
+    "name": "working_address",
+    "id": "working_address",
+    "type": "text"
+   },
+   {
+    "label": "Warehouses",
+    "name": "warehouses",
+    "id": "select_warehouses",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: warehouses",
+    "option_count": 3
+   },
+   {
+    "label": "Country",
+    "name": "country",
+    "id": "country",
+    "type": "select",
+    "options_source": "records: country",
+    "option_count": 232
+   },
+   {
+    "label": "State",
+    "name": "state",
+    "id": "state",
+    "type": "select",
+    "options": [
+     "المنطقة الشرقية"
+    ]
+   },
+   {
+    "label": "City",
+    "name": "city",
+    "id": "city",
+    "type": "select",
+    "options_source": "records: city",
+    "option_count": 1
+   },
+   {
+    "label": "Address",
+    "name": "address",
+    "id": "address",
+    "type": "text"
+   },
+   {
+    "label": "Commission type",
+    "name": "comission_type",
+    "id": "comission_type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Payments",
+     "Grand Total",
+     "Products type",
+     "Static amount",
+     "changing amount"
+    ]
+   },
+   {
+    "label": "Commission percentage",
+    "name": "comission",
+    "id": "comission",
+    "type": "number",
+    "min": "0",
+    "max": "100",
+    "step": "any"
+   },
+   {
+    "label": "Commission amount with tax",
+    "name": "comission_tax",
+    "id": "comission_tax",
+    "type": "select",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Minimum commission",
+    "name": "comission_min",
+    "id": "comission_min",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "commissions from all bills",
+    "name": "all_bills",
+    "id": "all_bills_check",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "latitude",
+    "id": "lat",
+    "type": "text",
+    "required": true,
+    "placeholder": "#"
+   },
+   {
+    "label": "",
+    "name": "longitude",
+    "id": "lng",
+    "type": "text",
+    "required": true,
+    "placeholder": "#"
+   },
+   {
+    "label": "",
+    "name": "save",
+    "type": "text"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/sales_representative/edit/{id}",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Type",
+     "Item",
+     "Quantity",
+     "Commission percentage",
+     ""
+    ],
+    "smart_table": {
+     "data_url": "",
+     "row_link": "",
+     "default_order": " ",
+     "param_keys": []
+    },
+    "id": "_list_pro_offer"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Cancel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ }
+}

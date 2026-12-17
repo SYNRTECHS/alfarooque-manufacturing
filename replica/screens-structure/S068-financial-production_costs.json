@@ -1,0 +1,94 @@
+{
+ "id": "S068",
+ "module": "financial",
+ "menu_path": [
+  "Financial Reports",
+  "Sales Costs Report"
+ ],
+ "screen": "Sales Costs Report",
+ "screen_ar": "تقرير تكاليف المبيعات",
+ "path": "/financial/production_costs",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/financial/production_costs",
+  "page_titles": [
+   "[company name]",
+   "Sales Costs Report For the Fiscal Year",
+   "Net Profit"
+  ],
+  "fields": [
+   {
+    "label": "Sales Costs Report For the Fiscal Year",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options": [
+     "#",
+     "#",
+     "#"
+    ]
+   },
+   {
+    "label": "Sales Costs Report For the Fiscal Year",
+    "name": "warehouse",
+    "id": "select_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Warehouse",
+    "options_source": "records: warehouse",
+    "option_count": 3
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Sales Costs Report For the Fiscal Year"
+    ]
+   },
+   {
+    "columns": [
+     "Month",
+     "January",
+     "February",
+     "March",
+     "April",
+     "May",
+     "June",
+     "July",
+     "August",
+     "September",
+     "October",
+     "November",
+     "December",
+     "Total"
+    ],
+    "footer_labels": [
+     "Net Profit"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "financial/production_costs",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "receipt_win",
+    "title": ""
+   }
+  ]
+ },
+ "other_add_links": []
+}

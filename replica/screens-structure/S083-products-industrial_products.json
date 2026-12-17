@@ -1,0 +1,194 @@
+{
+ "id": "S083",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Manufactured Products"
+ ],
+ "screen": "Manufactured Products",
+ "screen_ar": "الأصناف التصنيعية",
+ "path": "/products/industrial_products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/industrial_products",
+  "page_titles": [
+   "Manufactured Products"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Code",
+    "id": "code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Brand",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Brand",
+    "option_count": 2
+   },
+   {
+    "label": "Category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Category",
+    "option_count": 12
+   },
+   {
+    "label": "Subcategory",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Subcategory",
+    "option_count": 5
+   },
+   {
+    "label": "Raw Items Count",
+    "id": "combo_items_num",
+    "type": "text",
+    "placeholder": "Raw Items Count",
+    "in_table_header": true
+   },
+   {
+    "label": "Raw Items Names",
+    "id": "combo_items_names",
+    "type": "text",
+    "placeholder": "Raw Items Names",
+    "in_table_header": true
+   },
+   {
+    "label": "Raw Items Quantity",
+    "id": "combo_items_qty",
+    "type": "text",
+    "placeholder": "Raw Items Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Raw Items Cost",
+    "id": "combo_items_cost",
+    "type": "text",
+    "placeholder": "Raw Items Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost",
+    "id": "cost",
+    "type": "text",
+    "placeholder": "Cost",
+    "in_table_header": true
+   },
+   {
+    "label": "Price",
+    "id": "price",
+    "type": "text",
+    "placeholder": "Price",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Code",
+     "Name",
+     "Brand",
+     "Category",
+     "Subcategory",
+     "Raw Items Count",
+     "Raw Items Names",
+     "Raw Items Quantity",
+     "Raw Items Cost",
+     "Cost",
+     "Price"
+    ],
+    "column_keys": [
+     "id",
+     "code",
+     "name",
+     "brand",
+     "category",
+     "subcategory",
+     "combo_items_num",
+     "combo_items_names",
+     "combo_items_qty",
+     "combo_items_cost",
+     "cost",
+     "price"
+    ],
+    "smart_table": {
+     "data_url": "/products/industrial_products",
+     "row_link": "",
+     "name": "products_industrial_products",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "import csv products combo items",
+    "href": "/products/import_csv_products_combo_items"
+   },
+   {
+    "label": "Refresh Components Cost",
+    "href": "/products/combo_cost_refresh"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/industrial_products"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

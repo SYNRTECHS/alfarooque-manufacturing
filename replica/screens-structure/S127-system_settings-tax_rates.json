@@ -1,0 +1,344 @@
+{
+ "id": "S127",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Tax Rates"
+ ],
+ "screen": "Tax Rates",
+ "screen_ar": "أسعار الضريبة",
+ "path": "/system_settings/tax_rates",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/tax_rates",
+  "page_titles": [
+   "Tax Rates"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Code",
+    "type": "text",
+    "placeholder": "Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax Rate",
+    "type": "text",
+    "placeholder": "Tax Rate",
+    "in_table_header": true
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Percentage",
+     "Fixed"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/tax_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Name",
+     "Code",
+     "Tax Rate",
+     "Type",
+     "Actions"
+    ],
+    "column_keys": [
+     "name",
+     "code",
+     "tax_rate",
+     "type",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getTaxRates",
+     "row_link": "",
+     "name": "system_settings_tax_rates",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/add_tax_rate",
+    "modal": true
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_tax_rate"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/tax_rates"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_tax_rate",
+  "http_status": 200,
+  "final_path": "/system_settings/add_tax_rate",
+  "page_titles": [
+   "Add Tax Rate"
+  ],
+  "sections": [
+   "Add Tax Rate"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Code",
+    "name": "code",
+    "id": "code",
+    "type": "text"
+   },
+   {
+    "label": "Rate",
+    "name": "rate",
+    "id": "rate",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Percentage",
+     "Fixed"
+    ]
+   },
+   {
+    "label": "ZATCA Tax Exemption Reason Code",
+    "name": "zatca_exemption_reason_code",
+    "id": "zatca_exemption_reason_code",
+    "type": "select",
+    "options": [
+     "Select Exemption Code",
+     "Financial services mentioned in Article #",
+     "Life insurance services mentioned in Article #",
+     "Real estate transactions mentioned in Article #",
+     "Export of goods",
+     "Export of services",
+     "The international transport of Goods",
+     "International transport of passengers",
+     "Services directly connected and incidental to a Supply of international passenger transport",
+     "Supply of a qualifying means of transport",
+     "Any services relating to Goods or passenger transportation",
+     "Medicines and medical equipment",
+     "Qualifying metals",
+     "Private education to citizen",
+     "Private healthcare to citizen",
+     "Supply of qualified military goods",
+     "Qualified supplies to diplomatic missions",
+     "Out of scope supplies"
+    ]
+   },
+   {
+    "label": "ZATCA Tax Exemption Reason",
+    "name": "zatca_exemption_reason",
+    "id": "zatca_exemption_reason",
+    "type": "text",
+    "placeholder": "Enter exemption reason description"
+   },
+   {
+    "label": "",
+    "name": "add_tax_rate",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_tax_rate",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Tax Rate",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_tax_rate/{id}"
+  }
+ ],
+ "detail_note": "no view/detail link in first row",
+ "edit_form": {
+  "path": "/system_settings/edit_tax_rate/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_tax_rate/{id}",
+  "page_titles": [
+   "Edit Tax Rate"
+  ],
+  "sections": [
+   "Edit Tax Rate"
+  ],
+  "fields": [
+   {
+    "label": "Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Code",
+    "name": "code",
+    "id": "code",
+    "type": "text"
+   },
+   {
+    "label": "Tax Rate",
+    "name": "rate",
+    "id": "rate",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Type",
+    "name": "type",
+    "id": "type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Percentage",
+     "Fixed"
+    ]
+   },
+   {
+    "label": "ZATCA Tax Exemption Reason Code",
+    "name": "zatca_exemption_reason_code",
+    "id": "zatca_exemption_reason_code",
+    "type": "select",
+    "options": [
+     "Select Exemption Code",
+     "Financial services mentioned in Article #",
+     "Life insurance services mentioned in Article #",
+     "Real estate transactions mentioned in Article #",
+     "Export of goods",
+     "Export of services",
+     "The international transport of Goods",
+     "International transport of passengers",
+     "Services directly connected and incidental to a Supply of international passenger transport",
+     "Supply of a qualifying means of transport",
+     "Any services relating to Goods or passenger transportation",
+     "Medicines and medical equipment",
+     "Qualifying metals",
+     "Private education to citizen",
+     "Private healthcare to citizen",
+     "Supply of qualified military goods",
+     "Qualified supplies to diplomatic missions",
+     "Out of scope supplies"
+    ]
+   },
+   {
+    "label": "ZATCA Tax Exemption Reason",
+    "name": "zatca_exemption_reason",
+    "id": "zatca_exemption_reason",
+    "type": "text",
+    "placeholder": "Enter exemption reason description"
+   },
+   {
+    "label": "",
+    "name": "edit_tax_rate",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_tax_rate/{id}",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Tax Rate",
+    "type": "submit"
+   }
+  ]
+ }
+}

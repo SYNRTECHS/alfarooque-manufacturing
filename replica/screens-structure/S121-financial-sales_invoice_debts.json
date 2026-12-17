@@ -1,0 +1,198 @@
+{
+ "id": "S121",
+ "module": "financial",
+ "menu_path": [
+  "Financial Reports",
+  "Sales Invoice Debts"
+ ],
+ "screen": "Sales Invoice Debts",
+ "screen_ar": "أعمار ديون فواتير المبيعات",
+ "path": "/financial/sales_invoice_debts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/financial/sales_invoice_debts",
+  "page_titles": [
+   "[company name]",
+   "Sales Invoice Debts"
+  ],
+  "fields": [
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "select_account",
+    "type": "text",
+    "in_table_header": true
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_warehouse",
+    "option_count": 4
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_period_pick",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Invoice dates",
+    "options_source": "records: report_period_pick",
+    "option_count": 3
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_from",
+    "type": "text",
+    "placeholder": "From",
+    "in_table_header": true,
+    "title": "From",
+    "widget": "date"
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_to",
+    "type": "text",
+    "placeholder": "To",
+    "in_table_header": true,
+    "title": "To",
+    "widget": "date"
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "name": "customer_group",
+    "id": "select_group",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Customer Group",
+    "options_source": "records: customer_group",
+    "option_count": 5
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "representative_id",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: representative_id",
+    "option_count": 4
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_biller",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_biller",
+    "option_count": 2
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_state",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_state",
+    "option_count": 6
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "report_city",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_city",
+    "option_count": 13
+   },
+   {
+    "label": "Sales Invoice Debts - Group by Customer",
+    "id": "age_of_debt",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Age of Debt",
+    "options_source": "records: age_of_debt",
+    "option_count": 3
+   },
+   {
+    "label": "Group by Customer",
+    "id": "group_by_customer",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Receipt Voucher No.",
+    "id": "show_voucher",
+    "type": "checkbox"
+   },
+   {
+    "label": "Grand Total",
+    "id": "show_grand_total",
+    "type": "checkbox"
+   },
+   {
+    "label": "Total Paid",
+    "id": "show_total_paid",
+    "type": "checkbox"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Sales Invoice Debts - Group by Customer"
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Customer",
+     "Sales Representative",
+     "Invoice number",
+     "Invoice date",
+     "Due Date",
+     "Balance",
+     "Age of Debt",
+     "Receipt Voucher No.",
+     "Grand Total",
+     "Total Paid",
+     "Not yet due",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "Greater Than #",
+     "Total"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   },
+   {
+    "columns": [
+     "Ages of debt",
+     "Due Amount"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print",
+    "type": "button "
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "financial/sales_invoice_debts",
+   "sales/modal_view",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

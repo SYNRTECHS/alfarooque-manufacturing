@@ -1,0 +1,192 @@
+{
+ "id": "S096",
+ "module": "financial",
+ "menu_path": [
+  "Financial Reports",
+  "Ages of supplier debts"
+ ],
+ "screen": "Ages of supplier debts",
+ "screen_ar": "أعمار ديون الموردين",
+ "path": "/financial/ages_debt_suppliers",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/financial/ages_debt_suppliers",
+  "page_titles": [
+   "[company name]",
+   "Ages of supplier debts",
+   "Debt age details"
+  ],
+  "sections": [
+   "Debt age details"
+  ],
+  "fields": [
+   {
+    "label": "Calculation basis",
+    "name": "aging_basis",
+    "id": "select_aging_basis",
+    "type": "select",
+    "in_table_header": true,
+    "title": "How receipts are matched to invoices when ageing the debt",
+    "options": [
+     "By payment allocation",
+     "Oldest first (ignore allocation)"
+    ]
+   },
+   {
+    "label": "Date",
+    "id": "report_period_pick",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Date",
+    "options": [
+     "All",
+     "Fiscal year",
+     "Custom date"
+    ]
+   },
+   {
+    "label": "Ages of supplier debts Calculation basis Date - Account Branch State City",
+    "id": "report_from",
+    "type": "text",
+    "placeholder": "From",
+    "in_table_header": true,
+    "title": "From",
+    "widget": "date"
+   },
+   {
+    "label": "Ages of supplier debts Calculation basis Date - Account Branch State City",
+    "id": "report_to",
+    "type": "text",
+    "placeholder": "To",
+    "in_table_header": true,
+    "title": "To",
+    "widget": "date"
+   },
+   {
+    "label": "Account",
+    "id": "select_account",
+    "type": "text",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "id": "report_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_warehouse",
+    "option_count": 4
+   },
+   {
+    "label": "State",
+    "id": "report_state",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "All",
+     "المنطقة الشرقية",
+     "منطقة مكة المكرمة",
+     "منطقة الرياض",
+     "منطقة المدينة المنورة",
+     "منطقة تبوك"
+    ]
+   },
+   {
+    "label": "City",
+    "id": "report_city",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: report_city",
+    "option_count": 13
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Ages of supplier debts Calculation basis Date - Account Branch State City"
+    ]
+   },
+   {
+    "columns": [
+     "#",
+     "Account No",
+     "Supplier",
+     "Last Payment",
+     "Balance",
+     "Age of Debt",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "#",
+     "Greater Than #",
+     "Total"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   },
+   {
+    "columns": [
+     "Ages of debt",
+     "Due Amount"
+    ],
+    "footer_labels": [
+     "Total"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print",
+    "type": "button "
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   },
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button",
+    "id": "agingDetailsPrint"
+   },
+   {
+    "label": "Export to Excel file",
+    "type": "button",
+    "id": "agingDetailsExcel"
+   },
+   {
+    "label": "Export to PDF file",
+    "type": "button",
+    "id": "agingDetailsPdf"
+   },
+   {
+    "label": "Close",
+    "type": "button"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "financial/ages_debt_suppliers",
+   "financial/ages_debt_details",
+   "financial/ages_debt_details_export",
+   "accounting/details",
+   "ajax/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ],
+  "modals": [
+   {
+    "id": "agingDetailsModal",
+    "title": "Debt age details"
+   }
+  ]
+ },
+ "other_add_links": []
+}

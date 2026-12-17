@@ -1,0 +1,183 @@
+{
+ "id": "S004",
+ "module": "matjrah",
+ "menu_path": [
+  "Matjrah Integration",
+  "Matjrah Dashboard"
+ ],
+ "screen": "Matjrah Dashboard",
+ "screen_ar": "لوحة تحكم متجرة",
+ "path": "/matjrah/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/matjrah/index",
+  "page_titles": [
+   "Matjrah Dashboard",
+   "Connection Status",
+   "Quick actions",
+   "Sync progress —",
+   "Recent activity",
+   "Full sync progress"
+  ],
+  "sections": [
+   "Matjrah Dashboard",
+   "Connection Status",
+   "Quick actions",
+   "Sync progress —",
+   "Full sync progress"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "status",
+    "type": "select",
+    "options": [
+     "All",
+     "Success",
+     "Failed",
+     "Skipped"
+    ]
+   },
+   {
+    "label": "Event",
+    "type": "text",
+    "placeholder": "Event",
+    "in_table_header": true
+   },
+   {
+    "label": "Entity ID",
+    "type": "text",
+    "placeholder": "Entity ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Message",
+    "type": "text",
+    "placeholder": "Message",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Date",
+     "Event",
+     "Entity",
+     "Entity ID",
+     "Status",
+     "Message"
+    ],
+    "column_keys": [
+     "created_at",
+     "event_label",
+     "entity_type_label",
+     "entity_id",
+     "status_label",
+     "message"
+    ],
+    "smart_table": {
+     "data_url": "/matjrah/getDashboardLogs",
+     "row_link": "",
+     "name": "matjrah_dashboard_logs",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    },
+    "id": "smart-tableMatjrahDashboardLogs-table"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Settings",
+    "href": "/matjrah/settings"
+   },
+   {
+    "label": "Sync Center",
+    "href": "/matjrah/sync_center"
+   },
+   {
+    "label": "Entity Mapping",
+    "href": "/matjrah/mapping"
+   },
+   {
+    "label": "Link your Matjrah store to this account",
+    "href": "/matjrah/settings"
+   },
+   {
+    "label": "Sync All",
+    "id": "btnSyncAll"
+   },
+   {
+    "label": "Sync",
+    "type": "button"
+   },
+   {
+    "label": "Sync orders",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Re-check pending orders",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync products",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync customers",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync categories",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync brands",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync stock quantities",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Sync payment methods",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Close",
+    "type": "button",
+    "id": "btnSyncAllClose"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "matjrah/index"
+  ],
+  "modals": [
+   {
+    "id": "syncAllModal",
+    "title": "Full sync progress"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

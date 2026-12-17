@@ -1,0 +1,57 @@
+{
+ "id": "S035",
+ "module": "pos",
+ "menu_path": [
+  "POS",
+  "POS"
+ ],
+ "screen": "POS",
+ "screen_ar": "نقاط البيع",
+ "path": "/pos/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/pos/open_register",
+  "page_titles": [
+   "Open Register"
+  ],
+  "sections": [
+   "Open Register"
+  ],
+  "fields": [
+   {
+    "label": "Cash in hand",
+    "name": "cash_in_hand",
+    "id": "cash_in_hand",
+    "type": "text"
+   },
+   {
+    "label": "Cash in hand",
+    "name": "open_register",
+    "id": "open_register",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/pos/open_register",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Open Register",
+    "type": "submit",
+    "id": "open_register"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "pos/open_register"
+  ]
+ },
+ "redirected_to": "/pos/open_register",
+ "other_add_links": []
+}

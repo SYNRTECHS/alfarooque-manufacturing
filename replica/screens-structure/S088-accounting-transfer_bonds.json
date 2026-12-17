@@ -1,0 +1,529 @@
+{
+ "id": "S088",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Transfer Bonds"
+ ],
+ "screen": "Transfer Bonds",
+ "screen_ar": "سندات التحويل",
+ "path": "/accounting/transfer_bonds",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/transfer_bonds",
+  "page_titles": [
+   "Transfer Bonds"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Bond number",
+    "type": "text",
+    "placeholder": "Bond number",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference",
+    "type": "text",
+    "placeholder": "Reference",
+    "in_table_header": true
+   },
+   {
+    "label": "Paid by",
+    "type": "text",
+    "placeholder": "Paid by",
+    "in_table_header": true
+   },
+   {
+    "label": "Recipient",
+    "type": "text",
+    "placeholder": "Recipient",
+    "in_table_header": true
+   },
+   {
+    "label": "Payment Method",
+    "name": "payment_type",
+    "id": "payment_typebonds_transfer_bonds",
+    "type": "select",
+    "placeholder": "Payment Method",
+    "in_table_header": true,
+    "options": [
+     "Payment Method",
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Recipient Name",
+    "type": "text",
+    "placeholder": "Recipient Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center",
+    "name": "cost_center",
+    "id": "cost_centerbonds_transfer_bonds",
+    "type": "select",
+    "placeholder": "Cost Center",
+    "in_table_header": true,
+    "options_source": "records: cost_center",
+    "option_count": 194
+   },
+   {
+    "label": "Created by",
+    "name": "user_id",
+    "id": "usersbonds_transfer_bonds",
+    "type": "select",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "options_source": "records: user_id",
+    "option_count": 10
+   },
+   {
+    "label": "Updated by",
+    "name": "updated_by",
+    "id": "updated_bybonds_transfer_bonds",
+    "type": "select",
+    "placeholder": "Updated by",
+    "in_table_header": true,
+    "option_count": 10,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Operation Type",
+    "name": "operation_type",
+    "id": "operation_typebonds_transfer_bonds",
+    "type": "select",
+    "placeholder": "Operation Type",
+    "in_table_header": true,
+    "options": [
+     "Operation Type",
+     "Manual",
+     "Automatic"
+    ]
+   },
+   {
+    "label": "Tax",
+    "name": "line_tax",
+    "id": "line_tax_filterbonds_transfer_bonds",
+    "type": "select",
+    "placeholder": "Tax",
+    "in_table_header": true,
+    "options": [
+     "Tax",
+     "With tax (any rate)",
+     "Without tax",
+     "صفريه (#%)",
+     "#% (#%)",
+     "#% (#%)"
+    ]
+   },
+   {
+    "label": "Notes",
+    "type": "text",
+    "placeholder": "Notes",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Bond number",
+     "Reference",
+     "Date",
+     "Paid by",
+     "Recipient",
+     "Amount",
+     "Payment Method",
+     "Recipient Name",
+     "Cost Center",
+     "Created by",
+     "Updated by",
+     "Created at",
+     "Updated at",
+     "Operation Type",
+     "Tax",
+     "Notes",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "bone_number",
+     "reference",
+     "date",
+     "Discharge_from",
+     "Recipient",
+     "amount",
+     "payment_type",
+     "recipient_name",
+     "cost_center_name",
+     "user_id",
+     "updated_by",
+     "created_at",
+     "updated_at",
+     "operation_type_label",
+     "line_tax",
+     "Notes",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/bonds/transfer_bonds",
+     "row_link": "/accounting/view_bond",
+     "name": "accounting_transfer_bonds",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Print/Download",
+    "type": "button",
+    "id": "bulk-pdf-btn"
+   },
+   {
+    "label": "Download PDF",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Print",
+    "href": "#",
+    "in_dropdown": true
+   },
+   {
+    "label": "Add",
+    "href": "/accounting/edit_bond",
+    "modal": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "accounting/bulk_print_bonds",
+   "accounting/view_bond",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/transfer_bonds"
+  ]
+ },
+ "other_add_links": [],
+ "add_form": {
+  "path": "/accounting/edit_bond",
+  "via_button": "Add",
+  "http_status": 200,
+  "final_path": "/accounting/edit_bond",
+  "page_titles": [
+   "Receipt Voucher"
+  ],
+  "fields": [
+   {
+    "label": "Exchange Rate",
+    "name": "amount",
+    "id": "amount",
+    "type": "number",
+    "required": true,
+    "placeholder": "#",
+    "min": "0",
+    "step": "any"
+   },
+   {
+    "label": "Exchange Rate",
+    "name": "sys_exchange_rate",
+    "id": "sys_exchange_rate",
+    "type": "number",
+    "required": true,
+    "min": "0.00",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "reference",
+    "id": "reference",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "date",
+    "id": "date_bond",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "referendce",
+    "id": "bond_number_",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "",
+    "name": "currency",
+    "id": "currency",
+    "type": "select",
+    "options": [
+     "الريال (ر.س)"
+    ]
+   },
+   {
+    "label": "",
+    "name": "payment_method",
+    "id": "payment_method",
+    "type": "select",
+    "required": true,
+    "widget": "select2",
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "",
+    "name": "branch_id",
+    "id": "branch_id",
+    "type": "select",
+    "options_source": "records: branch_id",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "from_account",
+    "id": "from_account",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "cost_center",
+    "id": "bond_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "to_account",
+    "id": "to_account",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sub_amount",
+    "id": "amount_copy",
+    "type": "number",
+    "required": true,
+    "min": "0",
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "second_cost_center_item",
+    "id": "choose_cost_center_1",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "sub_statement",
+    "id": "statement_1",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "id": "total_all_debit",
+    "type": "text",
+    "disabled": true
+   },
+   {
+    "label": "Due Date*",
+    "name": "due_date",
+    "id": "due_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Pay all bills",
+    "name": "pay_all_bills",
+    "id": "pay_all_bills0",
+    "type": "checkbox"
+   },
+   {
+    "label": "Pay only invoices of bond's branch",
+    "name": "pay_only_bond_branch_invoices",
+    "id": "pay_only_bond_branch_invoices0",
+    "type": "checkbox"
+   },
+   {
+    "label": "Selected invoices only",
+    "name": "pay_specific_bills",
+    "id": "pay_specific_bills0",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "pay_all_bills_type",
+    "type": "select",
+    "options": [
+     "From Newest to Oldest",
+     "From Oldest to Newest"
+    ]
+   },
+   {
+    "label": "",
+    "name": "specific_bills[]",
+    "id": "specific_bills0",
+    "type": "select",
+    "multiple": true,
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "تسديد الفواتير التي تاريخها في الفترة",
+    "name": "from_date_bill",
+    "id": "from_date_bill",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "تسديد الفواتير التي تاريخها في الفترة",
+    "name": "to_date_bill",
+    "id": "to_date_bill",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Attachment",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true,
+    "help": "Maximum file size: # MB"
+   },
+   {
+    "label": "Notes",
+    "name": "notes",
+    "id": "notes",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_category",
+    "id": "insert_bond",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "operation_type",
+   "bond_approved",
+   "currency_rate",
+   "bond_number"
+  ],
+  "forms": [
+   {
+    "action": "/accounting/edit_bond/{id}",
+    "method": "post",
+    "id": "save_data"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "To account",
+     "Balance",
+     "Amount",
+     "Cost Center",
+     "statement"
+    ],
+    "footer_labels": [
+     "Total",
+     "F#"
+    ],
+    "id": "_table_date"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Balance: #",
+    "href": "/accounting/details/",
+    "id": "balance_link_1"
+   },
+   {
+    "label": "Add",
+    "type": "submit",
+    "id": "insert_bond"
+   }
+  ],
+  "script_action_paths": [
+   "accounting/get_bond_bills",
+   "accounting/get_cost_centers",
+   "accounting/get_bonds_accounts",
+   "ajax/convert_currency",
+   "accounting/check_bank_account",
+   "ajax/set_params",
+   "accounting/view_bond",
+   "ajax/set_currency",
+   "accounting/details",
+   "accounting/get_account_balance",
+   "ajax/get_accounts"
+  ]
+ },
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

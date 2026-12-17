@@ -1,0 +1,308 @@
+{
+ "id": "S126",
+ "module": "sales",
+ "menu_path": [
+  "Sales",
+  "Gift Cards"
+ ],
+ "screen": "Gift Cards",
+ "screen_ar": "بطاقات هدية",
+ "path": "/sales/gift_cards",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales/gift_cards",
+  "page_titles": [
+   "Gift Cards"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Customer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true
+   },
+   {
+    "label": "Card No",
+    "type": "text",
+    "placeholder": "Card No",
+    "in_table_header": true
+   },
+   {
+    "label": "Price",
+    "type": "text",
+    "placeholder": "Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Value",
+    "type": "text",
+    "placeholder": "Value",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "Expiry",
+    "type": "text",
+    "placeholder": "Expiry",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "name": "submit",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/sales/gift_card_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Customer",
+     "Card No",
+     "Price",
+     "Value",
+     "Balance",
+     "Expiry",
+     "Warehouse",
+     "Created by",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "customer",
+     "card_no",
+     "price",
+     "value",
+     "balance",
+     "expiry",
+     "warehouse",
+     "created_by",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/sales/getGiftCards",
+     "row_link": "/sales/view_gift_card/",
+     "name": "sales_gift_cards",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "/sales/add_gift_card",
+    "modal": true
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "submit",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/sales/add_gift_card"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "sales/gift_cards"
+  ]
+ },
+ "add_form": {
+  "path": "/sales/add_gift_card",
+  "http_status": 200,
+  "final_path": "/sales/add_gift_card",
+  "page_titles": [
+   "Add Gift Card"
+  ],
+  "sections": [
+   "Add Gift Card"
+  ],
+  "fields": [
+   {
+    "label": "Customer",
+    "name": "customer",
+    "id": "gft_customer",
+    "type": "text"
+   },
+   {
+    "label": "Use Award Points",
+    "name": "use_points",
+    "id": "use_points",
+    "type": "checkbox"
+   },
+   {
+    "label": "Use Points",
+    "name": "ca_points",
+    "id": "ca_points",
+    "type": "text"
+   },
+   {
+    "label": "Card No",
+    "name": "card_no",
+    "id": "card_no",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Value",
+    "name": "value",
+    "id": "value",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Price",
+    "name": "price",
+    "id": "price",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Paying by",
+    "name": "payment_method",
+    "type": "select",
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Use Staff Award Points",
+    "name": "staff_points",
+    "id": "staff_points",
+    "type": "checkbox"
+   },
+   {
+    "label": "User",
+    "name": "user",
+    "id": "user",
+    "type": "select",
+    "options_source": "records: user",
+    "option_count": 11
+   },
+   {
+    "label": "Use Points",
+    "name": "sa_points",
+    "id": "sa_points",
+    "type": "text"
+   },
+   {
+    "label": "Expiry Date",
+    "name": "expiry",
+    "id": "expiry",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "",
+    "name": "add_gift_card",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/sales/add_gift_card",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Gift Card",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "customers/suggestions",
+   "customers/get_award_points",
+   "sales/get_award_points"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,134 @@
+{
+ "id": "S150",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Cost Centers"
+ ],
+ "screen": "Cost Centers",
+ "screen_ar": "مراكز التكلفة",
+ "path": "/accounting/cost_centers",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/cost_centers",
+  "page_titles": [
+   "[company name]",
+   "Level Cost Centers For the Fiscal Year Branch",
+   "Total"
+  ],
+  "fields": [
+   {
+    "label": "Level Cost Centers For the Fiscal Year Branch",
+    "type": "button",
+    "in_table_header": true
+   },
+   {
+    "label": "Level Cost Centers For the Fiscal Year Branch",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options_source": "records: year",
+    "option_count": 3
+   },
+   {
+    "label": "Level Cost Centers For the Fiscal Year Branch",
+    "name": "branch",
+    "id": "select_branch",
+    "type": "select",
+    "placeholder": "All Warehouses",
+    "multiple": true,
+    "in_table_header": true,
+    "title": "select branch",
+    "options_source": "records: branch",
+    "option_count": 2
+   },
+   {
+    "label": "Period",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Period",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "search",
+    "name": "search_accounts",
+    "id": "search_accounts",
+    "type": "text",
+    "placeholder": "Account Number or Account Name"
+   },
+   {
+    "label": "Show parent accounts",
+    "name": "show_parents",
+    "id": "show_parents",
+    "type": "checkbox"
+   },
+   {
+    "label": "All Accounts",
+    "name": "show_all",
+    "id": "show_all",
+    "type": "checkbox"
+   },
+   {
+    "label": "Balance",
+    "name": "show_current_balance",
+    "id": "show_current_balance",
+    "type": "checkbox"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Level Cost Centers For the Fiscal Year Branch"
+    ]
+   },
+   {
+    "columns": [
+     "ID",
+     "Account Number",
+     "Account Name",
+     "Expenses",
+     "Income",
+     "Balance"
+    ],
+    "footer_labels": [
+     "Total",
+     "Expenses",
+     "Income",
+     "Balance"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Tree View",
+    "href": "/accounting/cost_centers"
+   },
+   {
+    "label": "#",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "id": "export_to_excel"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/cost_centers"
+  ]
+ },
+ "other_add_links": []
+}

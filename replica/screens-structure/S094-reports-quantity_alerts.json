@@ -1,0 +1,134 @@
+{
+ "id": "S094",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Product Quantity Alerts"
+ ],
+ "screen": "Product Quantity Alerts",
+ "screen_ar": "تنبيه لكميات الأصناف القليلة",
+ "path": "/reports/quantity_alerts",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/quantity_alerts",
+  "page_titles": [
+   "Quantity Alerts"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "id": "warehouse_name",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Quantity",
+    "id": "quantity",
+    "type": "text",
+    "placeholder": "Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "Alert Quantity",
+    "id": "alert_quantity",
+    "type": "text",
+    "placeholder": "Alert Quantity",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/reports/alerts_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Image",
+     "Product Code",
+     "Product Name",
+     "Warehouse",
+     "Quantity",
+     "Alert Quantity"
+    ],
+    "column_keys": [
+     "image",
+     "product_code",
+     "product_name",
+     "warehouse_name",
+     "quantity",
+     "alert_quantity"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getQuantityAlerts",
+     "row_link": "",
+     "name": "_quantity_alerts",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/quantity_alerts"
+  ]
+ },
+ "other_add_links": []
+}

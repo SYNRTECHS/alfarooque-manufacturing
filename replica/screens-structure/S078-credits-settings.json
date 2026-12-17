@@ -1,0 +1,101 @@
+{
+ "id": "S078",
+ "module": "credits",
+ "menu_path": [
+  "Credits",
+  "Credits settings"
+ ],
+ "screen": "Credits settings",
+ "screen_ar": "إعدادات الأقساط",
+ "path": "/credits/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/credits/settings",
+  "page_titles": [
+   "Credits settings"
+  ],
+  "sections": [
+   "Credits settings"
+  ],
+  "fields": [
+   {
+    "label": "Allow adding installments without an invoice",
+    "name": "credits_with_bill",
+    "id": "credits_with_bill",
+    "type": "checkbox"
+   },
+   {
+    "label": "Allow rescheduling of partially paid installments",
+    "name": "reschedul_paid",
+    "id": "reschedul_paid",
+    "type": "checkbox"
+   },
+   {
+    "label": "Automatically generate installment payments only",
+    "name": "auto_only",
+    "id": "auto_only",
+    "type": "checkbox"
+   },
+   {
+    "label": "Allow paying part of the installment payment",
+    "name": "partially_paid",
+    "id": "partially_paid",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "alert_interval",
+    "type": "number",
+    "min": "1",
+    "max": "100",
+    "step": "1"
+   },
+   {
+    "label": "",
+    "name": "max_account_credits",
+    "type": "number",
+    "min": "1",
+    "max": "100",
+    "step": "1"
+   },
+   {
+    "label": "",
+    "name": "min_credits_amount",
+    "type": "text"
+   },
+   {
+    "label": "",
+    "name": "installment_payments",
+    "type": "number",
+    "min": "1",
+    "step": "1"
+   }
+  ],
+  "hidden_inputs": [
+   "save_restaurants",
+   "warehouse_id"
+  ],
+  "forms": [
+   {
+    "action": "/credits/settings/",
+    "method": "post",
+    "id": "accounting_setting"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Update",
+    "type": "submit",
+    "id": "update_settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "credits/settings"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,677 @@
+{
+ "id": "S060",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Purchase Requisitions"
+ ],
+ "screen": "Purchase Requisitions",
+ "screen_ar": "طلبات الشراء",
+ "path": "/purchases/purchase_requisitions",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/purchase_requisitions",
+  "page_titles": [
+   "Purchase Requisitions"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Applicant",
+    "type": "text",
+    "placeholder": "Applicant",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Received",
+     "Pending",
+     "Ordered"
+    ]
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/purchase_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Applicant",
+     "Status",
+     "Note",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "full_reference",
+     "applicant",
+     "status",
+     "note",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/purchase_requisitions",
+     "row_link": "/purchases/modal_purchase_requisition/",
+     "name": "purchases_purchase_requisitions",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/purchases/add_purchase_requisition"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/purchase_requisitions"
+  ]
+ },
+ "add_form": {
+  "path": "/purchases/add_purchase_requisition",
+  "http_status": 200,
+  "final_path": "/purchases/add_purchase_requisition",
+  "page_titles": [
+   "AddPurchase Requisition",
+   "Add standard products"
+  ],
+  "sections": [
+   "AddPurchase Requisition",
+   "Add standard products"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "prdate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference Number",
+    "name": "reference_no",
+    "id": "poref",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "powarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Attach Document",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true,
+    "help": "Allowed file types: .pdf, .jpg, .jpeg, .png, .doc, .docx, .xls, .xlsx, .csv | Maximum file size: # MB"
+   },
+   {
+    "label": "Applicant",
+    "name": "applicant",
+    "id": "applicant",
+    "type": "text"
+   },
+   {
+    "label": "Add Products by Main Categories",
+    "name": "category[]",
+    "id": "category",
+    "type": "select",
+    "placeholder": "Select Category",
+    "multiple": true,
+    "options_source": "records: category",
+    "option_count": 11
+   },
+   {
+    "label": "Subcategory",
+    "name": "subcategory",
+    "id": "subcategory",
+    "type": "text",
+    "placeholder": "select category to load"
+   },
+   {
+    "label": "Add Products by Brands",
+    "name": "brand[]",
+    "id": "brand",
+    "type": "select",
+    "placeholder": "Select Brand",
+    "multiple": true,
+    "options_source": "records: brand",
+    "option_count": 1
+   },
+   {
+    "label": "",
+    "name": "add_item",
+    "id": "add_item",
+    "type": "text",
+    "placeholder": "Please add products to order list"
+   },
+   {
+    "label": "",
+    "name": "sortDirection",
+    "id": "sortDirection",
+    "type": "select",
+    "options": [
+     "Newest on top",
+     "Newest on bottom"
+    ]
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "ponote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add",
+    "id": "add",
+    "type": "submit"
+   },
+   {
+    "label": "Product Code",
+    "id": "mcode",
+    "type": "text"
+   },
+   {
+    "label": "Product Name",
+    "id": "mname",
+    "type": "text"
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "mcategory",
+    "type": "select",
+    "placeholder": "Select Category",
+    "options_source": "records: category",
+    "option_count": 11
+   },
+   {
+    "label": "Unit",
+    "id": "munit",
+    "type": "text"
+   },
+   {
+    "label": "Cost",
+    "id": "mcost",
+    "type": "text"
+   },
+   {
+    "label": "Price",
+    "id": "mprice",
+    "type": "text"
+   },
+   {
+    "label": "Product Tax",
+    "name": "mtax",
+    "id": "mtax",
+    "type": "select",
+    "options_source": "records: mtax",
+    "option_count": 3
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method",
+    "id": "mtax_method",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Inclusive",
+     "Exclusive"
+    ]
+   }
+  ],
+  "hidden_inputs": [
+   "total_items"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/add_purchase_requisition/{id}",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Item (Code - Name)",
+     "Unit (Code)",
+     "Quantity",
+     ""
+    ],
+    "id": "poTable"
+   },
+   {
+    "columns": [
+     "Name",
+     "Quantity",
+     ""
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   },
+   {
+    "label": "Cancel",
+    "href": "/purchases/purchase_requisitions"
+   },
+   {
+    "label": "×Close",
+    "type": "button"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "addItemManually"
+   },
+   {
+    "label": "Submit",
+    "type": "button",
+    "id": "add_options_pro"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/products/add"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/suggestions",
+   "accounting/convert",
+   "n/a",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/add_purchase_requisition"
+  ],
+  "modals": [
+   {
+    "id": "mModal",
+    "title": "Add standard products"
+   },
+   {
+    "id": "add_item_options",
+    "title": "Add standard products"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/purchases/edit_purchase_requisition/{id}"
+  },
+  {
+   "label": "Duplicate",
+   "href": "/purchases/edit_purchase_requisition/{id}/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/purchases/modal_purchase_requisition/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/purchases/modal_purchase_requisition/{id}",
+  "page_titles": [
+   "[company name]",
+   "Purchase Requisition #"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Number",
+     "Code",
+     "Item",
+     "Unit",
+     "Quantity"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ]
+ },
+ "edit_form": {
+  "path": "/purchases/edit_purchase_requisition/{id}",
+  "from": "row action: Edit",
+  "http_status": 200,
+  "final_path": "/",
+  "page_titles": [
+   "[record text]"
+  ],
+  "tabs": [
+   {
+    "label": "Quick Links",
+    "target": "#quick_links-tab"
+   },
+   {
+    "label": "Sales",
+    "target": "#sales-tab"
+   },
+   {
+    "label": "[record text]",
+    "target": "#last5-tab"
+   },
+   {
+    "label": "Best Sellers",
+    "target": "#best_sellers1-tab"
+   },
+   {
+    "label": "Sales",
+    "target": "#sales"
+   },
+   {
+    "label": "Quotations",
+    "target": "#quotes"
+   },
+   {
+    "label": "Purchases",
+    "target": "#purchases"
+   },
+   {
+    "label": "Transfers",
+    "target": "#transfers"
+   },
+   {
+    "label": "Customers",
+    "target": "#customers"
+   },
+   {
+    "label": "Suppliers",
+    "target": "#suppliers"
+   }
+  ],
+  "sections": [
+   "[record text]"
+  ],
+  "tables": [
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "Customer",
+     "Status",
+     "Total",
+     "Payment Status",
+     "Paid"
+    ],
+    "id": "sales-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "Customer",
+     "Status",
+     "Amount"
+    ],
+    "id": "quotes-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "Supplier",
+     "Status",
+     "Amount"
+    ],
+    "id": "purchases-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Date",
+     "Reference No",
+     "From",
+     "To",
+     "Status"
+    ],
+    "id": "transfers-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Company",
+     "Name",
+     "Email",
+     "Phone",
+     "Address"
+    ],
+    "id": "customers-tbl"
+   },
+   {
+    "columns": [
+     "#",
+     "Company",
+     "Name",
+     "Email",
+     "Phone",
+     "Address"
+    ],
+    "id": "suppliers-tbl"
+   }
+  ],
+  "links": [
+   {
+    "href": "/accounting"
+   },
+   {
+    "href": "/import_wizard"
+   },
+   {
+    "href": "/bank_reconciliation"
+   },
+   {
+    "href": "/credits"
+   },
+   {
+    "href": "/products"
+   },
+   {
+    "href": "/pos"
+   },
+   {
+    "href": "/sales"
+   },
+   {
+    "href": "/offers"
+   },
+   {
+    "href": "/quotes"
+   },
+   {
+    "href": "/purchases"
+   },
+   {
+    "href": "/returns"
+   },
+   {
+    "href": "/transfers"
+   },
+   {
+    "href": "/reportdesigner"
+   },
+   {
+    "href": "/financial"
+   },
+   {
+    "href": "/ai_reports"
+   },
+   {
+    "href": "/zid"
+   },
+   {
+    "href": "/ai_integration"
+   },
+   {
+    "href": "/matjrah"
+   },
+   {
+    "href": "/reports"
+   },
+   {
+    "href": "/salla"
+   },
+   {
+    "href": "/users"
+   },
+   {
+    "href": "/sales_representative"
+   },
+   {
+    "href": "/system_settings"
+   },
+   {
+    "href": "/coupons"
+   },
+   {
+    "href": "/messages"
+   },
+   {
+    "href": "/templates/index"
+   },
+   {
+    "href": "/customers"
+   },
+   {
+    "href": "/suppliers"
+   },
+   {
+    "href": "/notifications"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "welcome/index",
+   "orders/view",
+   "quotes/view",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ }
+}

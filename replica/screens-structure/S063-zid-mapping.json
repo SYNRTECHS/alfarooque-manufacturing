@@ -1,0 +1,95 @@
+{
+ "id": "S063",
+ "module": "zid",
+ "menu_path": [
+  "ZID Integration",
+  "Entity Mapping"
+ ],
+ "screen": "Entity Mapping",
+ "screen_ar": "ربط الكيانات",
+ "path": "/zid/mapping",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/zid/mapping",
+  "page_titles": [
+   "Entity Mapping"
+  ],
+  "tabs": [
+   {
+    "label": "Product",
+    "target": "/zid/mapping"
+   },
+   {
+    "label": "Customer",
+    "target": "/zid/mapping"
+   },
+   {
+    "label": "Category",
+    "target": "/zid/mapping"
+   },
+   {
+    "label": "Product Variant",
+    "target": "/zid/mapping"
+   },
+   {
+    "label": "Payment Method",
+    "target": "/zid/mapping"
+   }
+  ],
+  "sections": [
+   "Entity Mapping"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Number",
+     "Name",
+     "ERP ID",
+     "ZID ID",
+     "Created At"
+    ],
+    "column_keys": [
+     "id",
+     "erp_name",
+     "erp_id",
+     "zid_id",
+     "created_at"
+    ],
+    "smart_table": {
+     "data_url": "/zid/getMappings",
+     "row_link": "",
+     "name": "zid_mappings",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    },
+    "id": "smart-tableZidMappings-table"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "zid/get_erp_entities",
+   "zid/update_mapping_erp_id",
+   "zid/fetch_payment_methods",
+   "zid/approve_category_delete",
+   "zid/delete_mapping",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "zid/mapping"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

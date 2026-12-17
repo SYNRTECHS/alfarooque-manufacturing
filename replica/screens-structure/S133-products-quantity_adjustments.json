@@ -1,0 +1,244 @@
+{
+ "id": "S133",
+ "module": "products",
+ "menu_path": [
+  "Inventory",
+  "Quantity Adjustments"
+ ],
+ "screen": "Quantity Adjustments",
+ "screen_ar": "تسوية المخزون",
+ "path": "/products/quantity_adjustments",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/products/quantity_adjustments",
+  "page_titles": [
+   "Quantity Adjustments"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference No",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true
+   },
+   {
+    "label": "Branch",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Branch",
+    "option_count": 3
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Updated by",
+    "type": "select",
+    "in_table_header": true,
+    "option_count": 12,
+    "options_source": "records: users"
+   },
+   {
+    "label": "Count No.",
+    "type": "text",
+    "placeholder": "Count No.",
+    "in_table_header": true
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "Branch",
+     "Created by",
+     "Updated by",
+     "Count No.",
+     "Note",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "wh_name",
+     "name",
+     "name2",
+     "count_no",
+     "note",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/products/quantity_adjustments",
+     "row_link": "/products/view_adjustment",
+     "name": "products_quantity_adjustments",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add Adjustment by CSV",
+    "href": "/products/add_adjustment_by_csv"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/products/add_adjustment"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "login/activate",
+   "login/deactivate",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/quantity_adjustments"
+  ]
+ },
+ "add_form": {
+  "path": "/products/add_adjustment_by_csv",
+  "http_status": 200,
+  "final_path": "/products/add_adjustment_by_csv",
+  "page_titles": [
+   "Add Adjustment by CSV"
+  ],
+  "sections": [
+   "Add Adjustment by CSV"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "qadate",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Reference No",
+    "name": "reference_no",
+    "id": "qaref",
+    "type": "text"
+   },
+   {
+    "label": "Warehouse",
+    "name": "warehouse",
+    "id": "qawarehouse",
+    "type": "select",
+    "required": true,
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Upload File",
+    "name": "csv_file",
+    "id": "csv_file",
+    "type": "file",
+    "required": true
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "qanote",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "add_adjustment",
+    "id": "add_adjustment",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/products/add_adjustment_by_csv",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Download Sample File",
+    "href": "/assets/csv/sample_adjustments.csv"
+   },
+   {
+    "label": "Submit",
+    "type": "submit",
+    "id": "add_adjustment"
+   },
+   {
+    "label": "Reset",
+    "type": "button",
+    "id": "reset"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "products/add_adjustment_by_csv"
+  ]
+ },
+ "other_add_links": [
+  "/products/add_adjustment"
+ ],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

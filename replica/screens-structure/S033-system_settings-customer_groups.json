@@ -1,0 +1,231 @@
+{
+ "id": "S033",
+ "module": "system_settings",
+ "menu_path": [
+  "System Settings",
+  "Customer Groups"
+ ],
+ "screen": "Customer Groups",
+ "screen_ar": "مجموعات العملاء",
+ "path": "/system_settings/customer_groups",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/system_settings/customer_groups",
+  "page_titles": [
+   "Customer Groups"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Percentage",
+    "type": "text",
+    "placeholder": "Percentage",
+    "in_table_header": true
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/customer_group_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Name",
+     "Percentage",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "name",
+     "percentage",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/system_settings/getCustomerGroups",
+     "row_link": "/system_settings/edit_customer_group",
+     "name": "system_settings_customer_group",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/system_settings/add_customer_group",
+    "modal": true
+   },
+   {
+    "label": "Actions",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#",
+    "in_dropdown": true,
+    "id": "excel"
+   },
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/system_settings/add_customer_group"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "system_settings/customer_groups"
+  ]
+ },
+ "add_form": {
+  "path": "/system_settings/add_customer_group",
+  "http_status": 200,
+  "final_path": "/system_settings/add_customer_group",
+  "page_titles": [
+   "Add Customer Group"
+  ],
+  "sections": [
+   "Add Customer Group"
+  ],
+  "fields": [
+   {
+    "label": "Group Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Group Percentage (without % sign)",
+    "name": "percent",
+    "id": "percent",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "add_customer_group",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/add_customer_group",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Add Customer Group",
+    "type": "submit"
+   }
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [
+  {
+   "label": "Edit",
+   "href": "/system_settings/edit_customer_group/{id}"
+  }
+ ],
+ "detail_view": {
+  "path": "/system_settings/edit_customer_group/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/system_settings/edit_customer_group/{id}",
+  "page_titles": [
+   "Edit Customer Group"
+  ],
+  "sections": [
+   "Edit Customer Group"
+  ],
+  "fields": [
+   {
+    "label": "Group Name",
+    "name": "name",
+    "id": "name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Group Percentage (without % sign)",
+    "name": "percent",
+    "id": "percent",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "edit_customer_group",
+    "type": "submit"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/system_settings/edit_customer_group/{id}",
+    "method": "post"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Edit Customer Group",
+    "type": "submit"
+   }
+  ]
+ }
+}

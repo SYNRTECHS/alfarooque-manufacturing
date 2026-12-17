@@ -1,0 +1,223 @@
+{
+ "id": "S009",
+ "module": "zid",
+ "menu_path": [
+  "ZID Integration",
+  "Settings"
+ ],
+ "screen": "Settings",
+ "screen_ar": "الإعدادات",
+ "path": "/zid/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/zid/settings",
+  "page_titles": [
+   "ZID Settings",
+   "Connection",
+   "Defaults",
+   "Product Linking",
+   "Source of Truth",
+   "Invoice sync mode"
+  ],
+  "sections": [
+   "ZID Settings",
+   "Connection",
+   "Defaults",
+   "Product Linking",
+   "Source of Truth",
+   "Invoice sync mode"
+  ],
+  "fields": [
+   {
+    "label": "Default Warehouse",
+    "name": "default_warehouse_id",
+    "type": "select",
+    "widget": "select2",
+    "options_source": "records: default_warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "Default Biller",
+    "name": "default_biller_id",
+    "type": "select",
+    "widget": "select2",
+    "options_source": "records: default_biller_id",
+    "option_count": 2
+   },
+   {
+    "label": "Default Payment Method",
+    "name": "default_payment_method",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "Select",
+     "بطاقة بنك الانماء #",
+     "نقدا cash صندوق رقم #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "تحويل بنكي",
+     "بطاقة بنك الانماء #",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Default Tax Rate",
+    "name": "default_tax_rate_id",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "Select",
+     "#% (#%)",
+     "صفريه (#%)",
+     "#% (#%)"
+    ]
+   },
+   {
+    "label": "Default Unit",
+    "name": "default_unit_id",
+    "type": "select",
+    "widget": "select2",
+    "options": [
+     "Select",
+     "حبة",
+     "جرام",
+     "متر",
+     "جالون",
+     "برميل",
+     "طقم",
+     "جوز",
+     "كرتونه",
+     "باكت",
+     "علبة",
+     "حبة",
+     "كيس"
+    ]
+   },
+   {
+    "label": "Default Category *",
+    "name": "default_category_id",
+    "type": "select",
+    "required": true,
+    "help": "Required. Products synced from Zid without any category are assigned to this category. Also used when approving deletion",
+    "widget": "select2",
+    "options_source": "records: default_category_id",
+    "option_count": 12
+   },
+   {
+    "label": "Product Price VAT Method",
+    "name": "vat_included_in_price",
+    "type": "select",
+    "help": "How synced products' prices are taxed in the ERP. Match your Zid store's \"VAT included in product price\" setting. Inclus",
+    "options_source": "records: vat_included_in_price",
+    "option_count": 3
+   },
+   {
+    "label": "Shipping tax handling",
+    "name": "shipping_tax_mode",
+    "type": "select",
+    "help": "When Zid applies tax on shipping: keep it inside the invoice totals, or add the shipping value as a hidden service item ",
+    "options": [
+     "Within invoice totals (default)",
+     "As a \"Shipping fees\" line item"
+    ]
+   },
+   {
+    "label": "Fields not allowed to be modified",
+    "name": "protected_fields[]",
+    "type": "select",
+    "multiple": true,
+    "help": "Fields selected here will NOT be updated on an existing product when it syncs from Zid.",
+    "widget": "select2",
+    "options": [
+     "Barcode",
+     "Code",
+     "Name",
+     "Categories",
+     "Sale Price",
+     "Cost",
+     "Tax Rate"
+    ]
+   },
+   {
+    "label": "SKU Prefix",
+    "name": "sku_prefix",
+    "type": "text",
+    "help": "Used when generating a missing SKU from a product's barcode. Default: SKU-"
+   },
+   {
+    "label": "Barcode Prefix",
+    "name": "barcode_prefix",
+    "type": "text",
+    "help": "Used when generating a missing barcode from a product's SKU. Default: BC-"
+   },
+   {
+    "label": "Source of Truth",
+    "name": "source_of_truth",
+    "type": "select",
+    "help": "Choose where you manage your products. The other system will receive product updates automatically.",
+    "options": [
+     "ERP — manage products & inventory in ERP, push to ZID",
+     "ZID — manage products & inventory in ZID, sync to ERP"
+    ]
+   },
+   {
+    "label": "Invoice sync mode",
+    "name": "invoice_creation_mode",
+    "type": "select",
+    "help": "Choose how Zid orders are synced as invoices in the system. 'Paid invoices' keeps the order on hold until it is paid. 'U",
+    "options": [
+     "Paid invoices (after payment)",
+     "Unpaid invoices (before payment)"
+    ]
+   },
+   {
+    "label": "Enable ZID Integration",
+    "name": "is_active",
+    "type": "checkbox"
+   }
+  ],
+  "hidden_inputs": [
+   "sync_mode"
+  ],
+  "forms": [
+   {
+    "action": "",
+    "method": "get",
+    "id": "zid-settings-form"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Connect",
+    "href": "/zid/connect"
+   },
+   {
+    "label": "Save Settings",
+    "type": "submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "zid/save_settings",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "zid/settings"
+  ],
+  "info_texts": [
+   "Required. Products synced from Zid without any category are assigned to this category. Also used when approving deletion",
+   "How synced products' prices are taxed in the ERP. Match your Zid store's \"VAT included in product price\" setting. Inclus",
+   "When Zid applies tax on shipping: keep it inside the invoice totals, or add the shipping value as a hidden service item ",
+   "Fields selected here will NOT be updated on an existing product when it syncs from Zid.",
+   "Used when generating a missing SKU from a product's barcode. Default: SKU-",
+   "Used when generating a missing barcode from a product's SKU. Default: BC-",
+   "Choose where you manage your products. The other system will receive product updates automatically.",
+   "Note: product quantities always sync one-way — from the system to Zid — regardless of the source above. Zid never overwr",
+   "Choose how Zid orders are synced as invoices in the system. 'Paid invoices' keeps the order on hold until it is paid. 'U",
+   "When disabled, all sync between ZID and ERP will stop. Orders, products, customers, and categories will not be received "
+  ]
+ },
+ "other_add_links": []
+}

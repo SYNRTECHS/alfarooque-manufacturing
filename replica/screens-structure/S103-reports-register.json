@@ -1,0 +1,122 @@
+{
+ "id": "S103",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Register Report"
+ ],
+ "screen": "Register Report",
+ "screen_ar": "تقرير السجلات",
+ "path": "/reports/register",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/register",
+  "page_titles": [
+   "Register Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Register id",
+    "type": "text",
+    "placeholder": "Register id",
+    "in_table_header": true
+   },
+   {
+    "label": "User",
+    "id": "user",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: user",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Register id",
+     "Open Time",
+     "Close Time",
+     "User",
+     "Cash in hand",
+     "CC Slips",
+     "Cheques",
+     "Total Cash",
+     "Note",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "register_id",
+     "open_time",
+     "close_time",
+     "user",
+     "cash_in_hand",
+     "cc_slips",
+     "Cheques",
+     "total_cash",
+     "note",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getRrgisterlogs/",
+     "row_link": "",
+     "name": "reports_report_register",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/register"
+  ]
+ },
+ "other_add_links": []
+}

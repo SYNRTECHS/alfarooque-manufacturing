@@ -1,0 +1,148 @@
+{
+ "id": "S174",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Staff Report"
+ ],
+ "screen": "Staff Report",
+ "screen_ar": "تقرير الموظفين",
+ "path": "/reports/users",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/users",
+  "page_titles": [
+   "Users"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "First Name",
+    "type": "text",
+    "placeholder": "First Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Last Name",
+    "type": "text",
+    "placeholder": "Last Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Email",
+    "type": "text",
+    "placeholder": "Email",
+    "in_table_header": true
+   },
+   {
+    "label": "Company",
+    "type": "text",
+    "placeholder": "Company",
+    "in_table_header": true
+   },
+   {
+    "label": "Group",
+    "type": "text",
+    "placeholder": "Group",
+    "in_table_header": true
+   },
+   {
+    "label": "Award Points",
+    "type": "text",
+    "placeholder": "Award Points",
+    "in_table_header": true
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "performAction",
+    "id": "action-form-submit",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "form_action"
+  ],
+  "forms": [
+   {
+    "action": "/auth/user_actions",
+    "method": "post",
+    "id": "action-form"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "First Name",
+     "Last Name",
+     "Email",
+     "Company",
+     "Group",
+     "Award Points",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "first_name",
+     "last_name",
+     "email",
+     "company",
+     "group",
+     "award_points",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/reports/getUsers",
+     "row_link": "",
+     "name": "reports_user",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "performAction",
+    "type": "submit",
+    "id": "action-form-submit"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/users"
+  ]
+ },
+ "other_add_links": []
+}

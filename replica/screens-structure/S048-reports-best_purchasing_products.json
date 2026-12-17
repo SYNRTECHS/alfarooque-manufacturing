@@ -1,0 +1,135 @@
+{
+ "id": "S048",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Best Purchasing Products"
+ ],
+ "screen": "Best Purchasing Products",
+ "screen_ar": "أفضل الأصناف شراءً",
+ "path": "/reports/best_purchasing_products",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/best_purchasing_products",
+  "page_titles": [
+   "Best Purchasing Products"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 4
+   },
+   {
+    "label": "",
+    "name": "categories",
+    "id": "categories",
+    "type": "select",
+    "placeholder": "Category",
+    "multiple": true,
+    "options_source": "records: categories",
+    "option_count": 12
+   },
+   {
+    "label": "",
+    "name": "sub_categories",
+    "id": "sub_categories",
+    "type": "select",
+    "placeholder": "Subcategory",
+    "multiple": true,
+    "options_source": "records: sub_categories",
+    "option_count": 5
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Product Code",
+     "Product Name",
+     "Category",
+     "Subcategory",
+     "Quantity",
+     "Total"
+    ],
+    "column_keys": [
+     "id",
+     "product_code",
+     "product_name",
+     "category",
+     "sub_category",
+     "quantity",
+     "total"
+    ],
+    "smart_table": {
+     "data_url": "reports/get_best_purchasing_products",
+     "row_link": "",
+     "name": "best_purchasing_products",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/best_purchasing_products"
+  ]
+ },
+ "other_add_links": []
+}

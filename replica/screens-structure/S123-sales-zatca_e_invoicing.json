@@ -1,0 +1,329 @@
+{
+ "id": "S123",
+ "module": "sales",
+ "menu_path": [
+  "Sales",
+  "E-Invoicing (ZATCA)"
+ ],
+ "screen": "E-Invoicing (ZATCA)",
+ "screen_ar": "الفاتورة الإلكترونية (ZATCA)",
+ "path": "/sales/zatca_e_invoicing",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/sales/zatca_e_invoicing",
+  "page_titles": [
+   "E-Invoicing (ZATCA)"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "id": "id",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true,
+    "title": "ID"
+   },
+   {
+    "label": "Date",
+    "id": "date",
+    "type": "text",
+    "placeholder": "Date",
+    "in_table_header": true,
+    "title": "Date"
+   },
+   {
+    "label": "Reference No",
+    "id": "reference_no",
+    "type": "text",
+    "placeholder": "Reference No",
+    "in_table_header": true,
+    "title": "Reference No"
+   },
+   {
+    "label": "UUID",
+    "id": "UUID",
+    "type": "text",
+    "placeholder": "UUID",
+    "in_table_header": true,
+    "title": "UUID"
+   },
+   {
+    "label": "Cashier",
+    "id": "biller",
+    "type": "text",
+    "placeholder": "Cashier",
+    "in_table_header": true,
+    "title": "Cashier"
+   },
+   {
+    "label": "Customer",
+    "id": "customer",
+    "type": "text",
+    "placeholder": "Customer",
+    "in_table_header": true,
+    "title": "Customer"
+   },
+   {
+    "label": "Tax",
+    "id": "tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true,
+    "title": "Tax"
+   },
+   {
+    "label": "Grand Total",
+    "id": "grand_total",
+    "type": "text",
+    "placeholder": "Grand Total",
+    "in_table_header": true,
+    "title": "Grand Total"
+   },
+   {
+    "label": "Send to ZATCA",
+    "id": "SEND_TO_ZATCA",
+    "type": "text",
+    "placeholder": "Send to ZATCA",
+    "in_table_header": true,
+    "title": "Send to ZATCA"
+   },
+   {
+    "label": "XML",
+    "id": "XML",
+    "type": "text",
+    "placeholder": "XML",
+    "in_table_header": true,
+    "title": "XML"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Pending",
+     "Cleared",
+     "Not Cleared",
+     "Reported",
+     "Not Reported"
+    ]
+   },
+   {
+    "label": "Sale Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Sale Status",
+     "Completed",
+     "Debit note",
+     "Credit note",
+     "Returned"
+    ]
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Pending",
+     "Credit",
+     "Partial",
+     "Paid"
+    ]
+   },
+   {
+    "label": "Created by",
+    "id": "created_by",
+    "type": "text",
+    "placeholder": "Created by",
+    "in_table_header": true,
+    "title": "Created by"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference No",
+     "UUID",
+     "Cashier",
+     "Customer",
+     "Tax",
+     "Grand Total",
+     "Send to ZATCA",
+     "XML",
+     "Status",
+     "Sale Status",
+     "Payment Status",
+     "Created by"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "UUID",
+     "biller",
+     "customer",
+     "tax",
+     "grand_total",
+     "SEND_TO_ZATCA",
+     "XML",
+     "status",
+     "sale_status",
+     "payment_status",
+     "created_by"
+    ],
+    "smart_table": {
+     "data_url": "/sales/zatca_e_invoicing",
+     "row_link": "sales/modal_view",
+     "name": "sales_zatca_e_invoicing",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Not Cleared",
+    "href": "/sales/zatca_e_invoicing",
+    "type": "button ",
+    "id": "check_zatca_errors"
+   },
+   {
+    "label": "Send to ZATCA",
+    "type": "button "
+   },
+   {
+    "label": "ZATCA Settings",
+    "href": "/system_settings/zatca_settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/sale_customers",
+   "sales/zatca_e_invoicing",
+   "ajax/send_zatca",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_view": {
+  "path": "/sales/modal_view/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/sales/modal_view/{id}",
+  "page_titles": [
+   "Choose send method"
+  ],
+  "sections": [
+   "Choose send method"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "id": "choose_template",
+    "type": "select",
+    "option_count": 3,
+    "options_source": "records: list"
+   },
+   {
+    "label": "",
+    "id": "switch_background",
+    "type": "checkbox"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "Delivery",
+    "href": "/sales/add_delivery/{id}",
+    "modal": true
+   },
+   {
+    "label": "Email",
+    "href": "/sales/email/{id}",
+    "modal": true
+   },
+   {
+    "label": "Send via WhatsApp",
+    "type": "button",
+    "modal": true
+   },
+   {
+    "label": "Personal WhatsApp",
+    "type": "button"
+   },
+   {
+    "label": "Business WhatsApp (template + PDF)",
+    "type": "button"
+   },
+   {
+    "label": "Download as PDF",
+    "type": "button",
+    "id": "_save_pdf"
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ],
+  "modals": [
+   {
+    "title": "Choose send method"
+   }
+  ],
+  "info_texts": [
+   "[record text]"
+  ]
+ }
+}

@@ -1,0 +1,603 @@
+{
+ "id": "S118",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "List Expenses"
+ ],
+ "screen": "List Expenses",
+ "screen_ar": "قائمة المصروفات",
+ "path": "/purchases/expenses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/expenses",
+  "page_titles": [
+   "Expenses"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Reference Number",
+    "type": "text",
+    "placeholder": "Reference Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options_source": "records: Warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Cost Center",
+    "id": "choose_cost_center",
+    "type": "text",
+    "placeholder": "Cost Center",
+    "in_table_header": true,
+    "title": "Cost Center"
+   },
+   {
+    "label": "Category",
+    "type": "text",
+    "placeholder": "Category",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Beneficiary account",
+    "type": "text",
+    "placeholder": "Beneficiary account",
+    "in_table_header": true
+   },
+   {
+    "label": "Account",
+    "type": "text",
+    "placeholder": "Account",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax Method",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options": [
+     "Tax Method",
+     "Inclusive",
+     "Exclusive"
+    ]
+   },
+   {
+    "label": "Paying by",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options": [
+     "Paying by",
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Completed",
+     "Pending",
+     "Expense Return"
+    ]
+   },
+   {
+    "label": "Payment Status",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options": [
+     "Payment Status",
+     "Paid",
+     "Partially paid",
+     "Credit"
+    ]
+   },
+   {
+    "label": "Note",
+    "type": "text",
+    "placeholder": "Note",
+    "in_table_header": true
+   },
+   {
+    "label": "Description",
+    "type": "text",
+    "placeholder": "Description",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "select",
+    "placeholder": "All",
+    "in_table_header": true,
+    "options_source": "records: Created by",
+    "option_count": 12
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Reference Number",
+     "Warehouse",
+     "Cost Center",
+     "Category",
+     "Supplier",
+     "Beneficiary account",
+     "Due Date",
+     "Account",
+     "Amount",
+     "Tax",
+     "Tax Method",
+     "Total",
+     "Paid Amount",
+     "Paying by",
+     "Status",
+     "Payment Status",
+     "Note",
+     "Description",
+     "Created by",
+     "Attachment",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "reference_no",
+     "warehouse",
+     "cost_center",
+     "category",
+     "supplier",
+     "beneficiary_account",
+     "due_date",
+     "account",
+     "amount",
+     "tax",
+     "tax_method",
+     "total",
+     "paid",
+     "paying_by",
+     "status",
+     "payment_status",
+     "note",
+     "description",
+     "created_by",
+     "attachment",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/expenses",
+     "row_link": "purchases/expense_note",
+     "name": "purchases_expenses",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/purchases/add_expense",
+    "modal": true
+   },
+   {
+    "label": "Add multiple expenses",
+    "href": "/purchases/add_multiple_expenses"
+   },
+   {
+    "label": "Import Expenses via CSV",
+    "href": "/purchases/expenses_by_csv"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/expenses"
+  ]
+ },
+ "add_form": {
+  "path": "/purchases/add_expense",
+  "http_status": 200,
+  "final_path": "/purchases/add_expense",
+  "page_titles": [
+   "Add Expense"
+  ],
+  "sections": [
+   "Add Expense"
+  ],
+  "fields": [
+   {
+    "label": "Cost Center",
+    "name": "cost_center",
+    "id": "choose_cost_center_0",
+    "type": "text"
+   },
+   {
+    "label": "Branch",
+    "name": "warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Date",
+    "name": "date",
+    "id": "date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Currency",
+    "name": "expense_currency",
+    "id": "expense_currency",
+    "type": "select",
+    "options": [
+     "الريال (SAR)"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "expense_currency_rate",
+    "id": "expense_currency_rate",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "Amount",
+    "name": "amount",
+    "id": "amount_expense",
+    "type": "number",
+    "required": true,
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "mp_payment_method[]",
+    "type": "select",
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "",
+    "name": "mp_amount[]",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "Tax",
+    "name": "tax_rate_id",
+    "id": "tax_rate_id",
+    "type": "select",
+    "options": [
+     "Select Tax",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Tax",
+    "name": "total_tax_expense",
+    "id": "total_tax_expense",
+    "type": "text",
+    "required": true,
+    "readonly": true
+   },
+   {
+    "label": "Cost Center",
+    "name": "tax_cost_center",
+    "id": "choose_tax_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Reference",
+    "name": "reference",
+    "id": "reference",
+    "type": "text"
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method_expenses",
+    "id": "tax_method_expenses",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Exclusive",
+     "Inclusive"
+    ]
+   },
+   {
+    "label": "Total",
+    "name": "total",
+    "id": "total_expense_modal",
+    "type": "text",
+    "required": true,
+    "readonly": true
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "options_source": "records: category",
+    "option_count": 2
+   },
+   {
+    "label": "Expense Account",
+    "id": "expense_account_display",
+    "type": "text"
+   },
+   {
+    "label": "Deferred payment",
+    "name": "is_deferred",
+    "id": "is_deferred",
+    "type": "checkbox"
+   },
+   {
+    "label": "Supplier",
+    "name": "supplier_id",
+    "id": "supplier_id",
+    "type": "select",
+    "options_source": "records: supplier_id",
+    "option_count": 185
+   },
+   {
+    "label": "Beneficiary account",
+    "id": "beneficiary_account_display",
+    "type": "text"
+   },
+   {
+    "label": "Cost Center",
+    "name": "supplier_cost_center",
+    "id": "choose_supplier_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Due Date",
+    "name": "due_date",
+    "id": "due_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "options": [
+     "Completed",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Attachment",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true,
+    "help": "Allowed file types: .pdf, .jpg, .jpeg, .png, .doc, .docx, .xls, .xlsx, .csv | Maximum file size: # MB"
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "note",
+    "type": "textarea"
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "save_expense",
+    "id": "save_expense_btn",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "payment_method",
+   "expense_account_id",
+   "beneficiary_account_id"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/add_expense",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "costCenterTable"
+   },
+   {
+    "columns": [
+     "Paying by",
+     "Amount",
+     ""
+    ],
+    "id": "expensePaymentsTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "taxCostCenterTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "supplierCostCenterTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter",
+    "modal": true,
+    "id": "add-cost-center"
+   },
+   {
+    "label": "Delete",
+    "type": "button"
+   },
+   {
+    "label": "Add payment method",
+    "type": "button",
+    "id": "add_mp_row"
+   },
+   {
+    "label": "Save & Repeat",
+    "type": "button",
+    "id": "save_and_repeat_btn"
+   },
+   {
+    "label": "Save",
+    "type": "submit",
+    "id": "save_expense_btn"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "accounting/add_costcenter",
+   "ajax/convert_currency",
+   "purchases/get_categories_by_warehouse",
+   "ajax/get_accounts",
+   "purchases/get_supplier_account",
+   "purchases/expenses",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/add_expense"
+  ]
+ },
+ "other_add_links": [
+  "/purchases/add_multiple_expenses"
+ ],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

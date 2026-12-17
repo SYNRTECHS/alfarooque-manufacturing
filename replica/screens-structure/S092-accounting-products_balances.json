@@ -1,0 +1,208 @@
+{
+ "id": "S092",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Products Balances"
+ ],
+ "screen": "Products Balances",
+ "screen_ar": "أرصدة الأصناف",
+ "path": "/accounting/products_balances",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/products_balances",
+  "page_titles": [
+   "Products Balances"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "branch",
+    "id": "branches",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: branch",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "name": "type",
+    "type": "select",
+    "placeholder": "Type",
+    "multiple": true,
+    "options": [
+     "Opening Balance",
+     "Sales",
+     "Sales Returns",
+     "Stock Exchange Order",
+     "Stock supply orders",
+     "Purchases",
+     "Purchase Orders",
+     "Purchases returns",
+     "Quantity Adjustments",
+     "Transfers"
+    ]
+   },
+   {
+    "label": "",
+    "name": "brands",
+    "id": "brands",
+    "type": "select",
+    "multiple": true,
+    "options_source": "records: brands",
+    "option_count": 1
+   },
+   {
+    "label": "Product Code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Symbol",
+    "type": "text",
+    "placeholder": "Symbol",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "English Name",
+    "type": "text",
+    "placeholder": "English Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Category",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Category",
+    "option_count": 12
+   },
+   {
+    "label": "Subcategory",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Subcategory",
+    "option_count": 5
+   },
+   {
+    "label": "Brand",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Brand",
+    "option_count": 2
+   },
+   {
+    "label": "Unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Product Code",
+     "Symbol",
+     "Name",
+     "English Name",
+     "Category",
+     "Subcategory",
+     "Brand",
+     "Unit",
+     "first balance (quantity)",
+     "Incoming (quantity)",
+     "Discharge (quantity)",
+     "Current (quantity)",
+     "Cost",
+     "Cost (Total)",
+     "last purchase cost",
+     "Average cost",
+     "Average cost (Total)",
+     "Selling Price (per unit)",
+     "Selling Value (Total)"
+    ],
+    "column_keys": [
+     "code",
+     "symbol",
+     "name",
+     "english_name",
+     "category",
+     "subcategory",
+     "brand_id",
+     "unit",
+     "first_balance",
+     "incoming",
+     "discharge",
+     "balance",
+     "cost",
+     "cost_total_value",
+     "last_cost",
+     "avg_unit_cost",
+     "total_cost",
+     "selling_price_per_unit",
+     "selling_value"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/products_balances",
+     "row_link": "/accounting/products_balances",
+     "name": "accounting_products_balances",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": "discharge DESC",
+     "page_limit": "500",
+     "param_keys": [
+      "filter",
+      "listSearch",
+      "order_by",
+      "order_type",
+      "limit",
+      "columns",
+      "to_date",
+      "from_date"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "accounting/get_base_accounts",
+   "accounting/accounts",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/products_balances"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_note": "no view/detail link in first row"
+}

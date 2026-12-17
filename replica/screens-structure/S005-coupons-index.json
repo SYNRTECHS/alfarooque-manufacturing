@@ -1,0 +1,340 @@
+{
+ "id": "S005",
+ "module": "coupons",
+ "menu_path": [
+  "Coupons",
+  "Coupons"
+ ],
+ "screen": "Coupons",
+ "screen_ar": "كوبونات الخصم",
+ "path": "/coupons/index",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/coupons/index",
+  "page_titles": [
+   "Coupons"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "Coupon number",
+    "type": "text",
+    "placeholder": "Coupon number",
+    "in_table_header": true
+   },
+   {
+    "label": "Coupon name",
+    "type": "text",
+    "placeholder": "Coupon name",
+    "in_table_header": true
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Percent",
+     "Fixed amount"
+    ]
+   },
+   {
+    "label": "Value",
+    "type": "text",
+    "placeholder": "Value",
+    "in_table_header": true
+   },
+   {
+    "label": "Allowed to",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Allowed to",
+    "option_count": 4
+   },
+   {
+    "label": "Branches",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Branches",
+    "option_count": 3
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Status",
+     "Active",
+     "Inactive"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "ID",
+     "Coupon number",
+     "Coupon name",
+     "Type",
+     "Value",
+     "From",
+     "To",
+     "Allowed to",
+     "Branches",
+     "Status",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "name",
+     "title",
+     "type",
+     "value",
+     "start_date",
+     "end_date",
+     "customer_type",
+     "branches_type",
+     "status",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "coupons/getCoupons",
+     "row_link": "/coupons/edit",
+     "name": "coupons",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/coupons/add",
+    "modal": true
+   },
+   {
+    "label": "Import coupons",
+    "href": "/coupons/import_excel",
+    "modal": true
+   },
+   {
+    "label": "Settings",
+    "href": "/coupons/settings",
+    "modal": true
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/coupons/add"
+   },
+   {
+    "label": "",
+    "href": "/coupons/import_excel"
+   },
+   {
+    "label": "",
+    "href": "/coupons/settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "coupons/index"
+  ]
+ },
+ "add_form": {
+  "path": "/coupons/add",
+  "http_status": 200,
+  "final_path": "/coupons/add",
+  "page_titles": [
+   "Add Discount Coupon"
+  ],
+  "sections": [
+   "Add Discount Coupon"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "name": "name",
+    "id": "coupon_number",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "",
+    "name": "title",
+    "id": "coupon_title",
+    "type": "text"
+   },
+   {
+    "label": "Coupon type *",
+    "name": "type",
+    "type": "select",
+    "required": true,
+    "options_source": "records: type",
+    "option_count": 1
+   },
+   {
+    "label": "Value *",
+    "name": "value",
+    "type": "number",
+    "required": true
+   },
+   {
+    "label": "From",
+    "name": "start_date",
+    "id": "from_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "To",
+    "name": "end_date",
+    "id": "to_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "All customers",
+    "name": "customer_type",
+    "id": "all_customers",
+    "type": "radio",
+    "value": "all_customers"
+   },
+   {
+    "label": "Specific customers",
+    "name": "customer_type",
+    "id": "specific_customers",
+    "type": "radio",
+    "value": "specific_customers"
+   },
+   {
+    "label": "Customers groups",
+    "name": "customer_type",
+    "id": "customers_groups",
+    "type": "radio",
+    "value": "customers_groups"
+   },
+   {
+    "label": "Customers *",
+    "name": "customers[]",
+    "type": "select",
+    "required": true,
+    "multiple": true,
+    "options_source": "records: customers",
+    "option_count": 311
+   },
+   {
+    "label": "Customer Groups *",
+    "name": "customers_groups[]",
+    "type": "select",
+    "required": true,
+    "multiple": true,
+    "options_source": "records: customers_groups",
+    "option_count": 4
+   },
+   {
+    "label": "All branches",
+    "name": "branches_type",
+    "id": "all_branches",
+    "type": "radio",
+    "value": "all_branches"
+   },
+   {
+    "label": "Specific branches",
+    "name": "branches_type",
+    "id": "specific_branches",
+    "type": "radio",
+    "value": "specific_branches"
+   },
+   {
+    "label": "Branches *",
+    "name": "branches[]",
+    "type": "select",
+    "required": true,
+    "multiple": true,
+    "options_source": "records: branches",
+    "option_count": 2
+   },
+   {
+    "label": "",
+    "name": "status",
+    "type": "select",
+    "options": [
+     "Active",
+     "Inactive"
+    ]
+   },
+   {
+    "label": "",
+    "name": "used_count",
+    "type": "number",
+    "required": true,
+    "min": "1"
+   }
+  ],
+  "forms": [
+   {
+    "action": "/coupon/save",
+    "method": "post",
+    "id": "coupon-form"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "generate",
+    "type": "button"
+   },
+   {
+    "label": "Save",
+    "type": "button",
+    "id": "save-coupon-btn"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "coupons/save",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "coupons/add"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

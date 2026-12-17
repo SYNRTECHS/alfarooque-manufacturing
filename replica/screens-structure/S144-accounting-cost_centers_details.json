@@ -1,0 +1,265 @@
+{
+ "id": "S144",
+ "module": "accounting",
+ "menu_path": [
+  "Accounting System",
+  "Detailed Cost Centers"
+ ],
+ "screen": "Detailed Cost Centers",
+ "screen_ar": "مراكز التكلفة التفصيلية",
+ "path": "/accounting/cost_centers_details",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/accounting/cost_centers_details",
+  "page_titles": [
+   "Detailed Cost Centers"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center Number",
+    "id": "costcenter_number",
+    "type": "text",
+    "placeholder": "Cost Center Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Name",
+    "id": "name",
+    "type": "text",
+    "placeholder": "Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Cost Center Parent Account",
+    "id": "parent_costcent_account",
+    "type": "text",
+    "placeholder": "Cost Center Parent Account",
+    "in_table_header": true
+   },
+   {
+    "label": "Entry Number",
+    "id": "Record_Number",
+    "type": "text",
+    "placeholder": "Entry Number",
+    "in_table_header": true
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "in_table_header": true,
+    "options": [
+     "Type",
+     "Manual",
+     "Opening journal entry",
+     "receipt",
+     "Receipt Voucher",
+     "Sales",
+     "POS Sales",
+     "Debit notes",
+     "Credit notes",
+     "Sales Returns",
+     "Purchases",
+     "Purchases returns",
+     "Transfers",
+     "Asset Depreciation",
+     "Adjustment of exchange differences",
+     "Gift Cards",
+     "Internal purchases",
+     "External Purchases",
+     "Stock exchange orders",
+     "Stock supply orders",
+     "Adjustments",
+     "Expense",
+     "Expense Return"
+    ]
+   },
+   {
+    "label": "Account",
+    "id": "account",
+    "type": "text",
+    "placeholder": "Account",
+    "in_table_header": true
+   },
+   {
+    "label": "debit",
+    "id": "debit",
+    "type": "text",
+    "placeholder": "debit",
+    "in_table_header": true
+   },
+   {
+    "label": "Credit",
+    "id": "credite",
+    "type": "text",
+    "placeholder": "Credit",
+    "in_table_header": true
+   },
+   {
+    "label": "Balance",
+    "id": "balance",
+    "type": "text",
+    "placeholder": "Balance",
+    "in_table_header": true
+   },
+   {
+    "label": "statement",
+    "id": "statement",
+    "type": "text",
+    "placeholder": "statement",
+    "in_table_header": true
+   },
+   {
+    "label": "Description",
+    "id": "description",
+    "type": "text",
+    "placeholder": "Description",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Cost Center Number",
+     "Name",
+     "Cost Center Parent Account",
+     "Entry Number",
+     "Date",
+     "Branch",
+     "Type",
+     "Account",
+     "debit",
+     "Credit",
+     "Balance",
+     "statement",
+     "Description"
+    ],
+    "column_keys": [
+     "costcenter_number",
+     "name",
+     "parent_costcent_account",
+     "Record_Number",
+     "date",
+     "branch",
+     "type",
+     "account",
+     "debit",
+     "credite",
+     "balance",
+     "statement",
+     "description"
+    ],
+    "smart_table": {
+     "data_url": "/accounting/cost_centers_details",
+     "row_link": "accounting/detailsdailymove",
+     "name": "accounting_cost_centers_details",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "accounting/cost_centers_details"
+  ]
+ },
+ "other_add_links": [],
+ "row_actions": [],
+ "detail_view": {
+  "path": "/accounting/detailsdailymove/{id}",
+  "from": "row click (data-row-link)",
+  "http_status": 200,
+  "final_path": "/accounting/detailsdailymove/{id}",
+  "tables": [
+   {
+    "columns": [
+     "Account Number",
+     "Account",
+     "debit",
+     "Credit",
+     "Cost Center",
+     "statement"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "[record text]",
+    "href": "/products/modal_stock_exchange_order/{id}",
+    "modal": true
+   },
+   {
+    "label": "Copy",
+    "href": "/accounting/copy_dailymove/{id}",
+    "modal": true
+   },
+   {
+    "label": "Print",
+    "type": "button"
+   }
+  ],
+  "links": [
+   {
+    "href": "/products/modal_stock_exchange_order/{id}"
+   },
+   {
+    "href": "/accounting/details/{id}"
+   }
+  ]
+ }
+}

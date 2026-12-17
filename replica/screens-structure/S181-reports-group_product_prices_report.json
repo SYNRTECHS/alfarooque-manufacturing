@@ -1,0 +1,146 @@
+{
+ "id": "S181",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Group Product Prices Report"
+ ],
+ "screen": "Group Product Prices Report",
+ "screen_ar": "تقرير أسعار المجموعات السعرية",
+ "path": "/reports/group_product_prices_report",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/group_product_prices_report",
+  "page_titles": [
+   "Group Product Prices Report"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Code",
+    "id": "product_code",
+    "type": "text",
+    "placeholder": "Product Code",
+    "in_table_header": true
+   },
+   {
+    "label": "Product Name",
+    "id": "product_name",
+    "type": "text",
+    "placeholder": "Product Name",
+    "in_table_header": true
+   },
+   {
+    "label": "Base Price",
+    "id": "base_price",
+    "type": "text",
+    "placeholder": "Base Price",
+    "in_table_header": true
+   },
+   {
+    "label": "Price Group",
+    "id": "group_price",
+    "type": "text",
+    "placeholder": "Price Group",
+    "in_table_header": true
+   },
+   {
+    "label": "Price difference",
+    "id": "price_difference",
+    "type": "text",
+    "placeholder": "Price difference",
+    "in_table_header": true
+   },
+   {
+    "label": "Change %",
+    "id": "change_percentage",
+    "type": "text",
+    "placeholder": "Change %",
+    "in_table_header": true
+   },
+   {
+    "label": "Unit",
+    "id": "unit",
+    "type": "text",
+    "placeholder": "Unit",
+    "in_table_header": true
+   },
+   {
+    "label": "Price Groups",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: Price Groups",
+    "option_count": 2
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "Product Code",
+     "Product Name",
+     "Base Price",
+     "Price Group",
+     "Price difference",
+     "Change %",
+     "Unit",
+     "Price Groups"
+    ],
+    "column_keys": [
+     "product_code",
+     "product_name",
+     "base_price",
+     "group_price",
+     "price_difference",
+     "change_percentage",
+     "unit",
+     "price_group_name"
+    ],
+    "smart_table": {
+     "data_url": "/reports/group_product_prices_report",
+     "row_link": "",
+     "name": "reports_group_product_prices_report",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "assets/uploads",
+   "ajax/accounts",
+   "login/activate",
+   "login/deactivate",
+   "welcome/download",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "reports/group_product_prices_report"
+  ]
+ },
+ "other_add_links": []
+}

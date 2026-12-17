@@ -1,0 +1,175 @@
+{
+ "id": "S022",
+ "module": "financial",
+ "menu_path": [
+  "Financial Reports",
+  "Accounts Balances Report"
+ ],
+ "screen": "Accounts Balances Report",
+ "screen_ar": "تقرير أرصدة الحسابات",
+ "path": "/financial/accounts_balances",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/financial/accounts_balances",
+  "page_titles": [
+   "[company name]",
+   "Level Account For the Fiscal Year Period Type",
+   "Total"
+  ],
+  "fields": [
+   {
+    "label": "Level Account For the Fiscal Year Period Type",
+    "type": "button",
+    "in_table_header": true
+   },
+   {
+    "label": "Level Account For the Fiscal Year Period Type",
+    "id": "select_account",
+    "type": "text",
+    "in_table_header": true
+   },
+   {
+    "label": "Level Account For the Fiscal Year Period Type",
+    "name": "year",
+    "id": "select_year",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Select Year",
+    "options_source": "records: year",
+    "option_count": 3
+   },
+   {
+    "label": "Level Account For the Fiscal Year Period Type",
+    "name": "warehouse",
+    "id": "select_warehouse",
+    "type": "select",
+    "in_table_header": true,
+    "title": "Warehouse",
+    "options_source": "records: warehouse",
+    "option_count": 3
+   },
+   {
+    "label": "Level Account For the Fiscal Year Period Type",
+    "name": "period_type",
+    "id": "period_type",
+    "type": "select",
+    "in_table_header": true,
+    "options_source": "records: period_type",
+    "option_count": 3
+   },
+   {
+    "label": "Cost Center",
+    "id": "select_costcenter",
+    "type": "text"
+   },
+   {
+    "label": "Show Details",
+    "name": "show_details",
+    "id": "show_details",
+    "type": "checkbox"
+   },
+   {
+    "label": "Cost Center",
+    "name": "from",
+    "id": "from_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Cost Center",
+    "name": "to",
+    "id": "to_date",
+    "type": "text",
+    "widget": "date"
+   },
+   {
+    "label": "Show parent accounts",
+    "name": "show_parents",
+    "id": "show_parents",
+    "type": "checkbox"
+   },
+   {
+    "label": "All Accounts",
+    "name": "show_all",
+    "id": "show_all",
+    "type": "checkbox"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Level Account For the Fiscal Year Period Type"
+    ]
+   },
+   {
+    "columns": [
+     "Account Number",
+     "Account Name",
+     "",
+     "January",
+     "February",
+     "March",
+     "April",
+     "May",
+     "June",
+     "July",
+     "August",
+     "September",
+     "October",
+     "November",
+     "December",
+     "First Quarter",
+     "Second Quarter",
+     "Third Quarter",
+     "Fourth Quarter",
+     "First Half",
+     "Second Half",
+     "Total"
+    ],
+    "footer_labels": [
+     "Total",
+     "January",
+     "February",
+     "March",
+     "April",
+     "May",
+     "June",
+     "July",
+     "August",
+     "September",
+     "October",
+     "November",
+     "December",
+     "First Quarter",
+     "Second Quarter",
+     "Third Quarter",
+     "Fourth Quarter",
+     "First Half",
+     "Second Half",
+     "Total"
+    ],
+    "id": "myTable"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "#",
+    "type": "button"
+   },
+   {
+    "label": "Export to Excel file",
+    "href": "#"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "ajax/get_cost_centers",
+   "financial/index",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "financial/accounts_balances"
+  ]
+ },
+ "other_add_links": []
+}

@@ -1,0 +1,96 @@
+{
+ "id": "S155",
+ "module": "reports",
+ "menu_path": [
+  "Statistical Reports",
+  "Daily Expenses"
+ ],
+ "screen": "Daily Expenses",
+ "screen_ar": "المصروفات اليومية",
+ "path": "/reports/daily_expenses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/reports/daily_expenses",
+  "page_titles": [
+   "Daily Expenses (All Warehouses)"
+  ],
+  "sections": [
+   "Daily Expenses (All Warehouses)"
+  ],
+  "fields": [
+   {
+    "label": "Filter by User",
+    "name": "user_id",
+    "id": "user_id",
+    "type": "select",
+    "options_source": "records: user_id",
+    "option_count": 12
+   }
+  ],
+  "forms": [
+   {
+    "action": "/reports/daily_expenses/{id}/{id}/{id}",
+    "method": "get"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "<<",
+     "December #",
+     ">>"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "",
+    "href": "#"
+   },
+   {
+    "label": "All Warehouses",
+    "href": "/reports/daily_expenses/{id}/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[warehouse record]",
+    "href": "/reports/daily_expenses/{id}/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "[record] #",
+    "href": "/reports/daily_expenses/{id}/{id}/{id}",
+    "in_dropdown": true
+   },
+   {
+    "label": "",
+    "href": "/reports/daily_xls/expenses/{id}/{id}/"
+   },
+   {
+    "label": "Print"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/reports/daily_xls/expenses/{id}/{id}/"
+   },
+   {
+    "label": "<<",
+    "href": "/reports/daily_expenses/{id}/{id}/{id}"
+   },
+   {
+    "label": ">>",
+    "href": "/reports/daily_expenses/{id}/{id}/{id}"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "reports/daily_expenses",
+   "sales/check_print_count",
+   "sales/increment_print_count"
+  ]
+ },
+ "other_add_links": []
+}

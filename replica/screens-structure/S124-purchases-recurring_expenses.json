@@ -1,0 +1,508 @@
+{
+ "id": "S124",
+ "module": "purchases",
+ "menu_path": [
+  "Purchases",
+  "Recurring Expenses"
+ ],
+ "screen": "Recurring Expenses",
+ "screen_ar": "المصروفات الدورية",
+ "path": "/purchases/recurring_expenses",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/purchases/recurring_expenses",
+  "page_titles": [
+   "Recurring Expenses"
+  ],
+  "fields": [
+   {
+    "label": "",
+    "type": "select",
+    "options_source": "dynamic/empty"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "period",
+    "type": "select",
+    "options": [
+     "All",
+     "Today",
+     "Yesterday",
+     "This Week",
+     "Last Week",
+     "This Month",
+     "Last Month",
+     "This Year",
+     "Last Year"
+    ]
+   },
+   {
+    "label": "",
+    "name": "warehouse_id",
+    "id": "warehouse_id",
+    "type": "select",
+    "placeholder": "Warehouse",
+    "options_source": "records: warehouse_id",
+    "option_count": 3
+   },
+   {
+    "label": "",
+    "type": "checkbox",
+    "in_table_header": true
+   },
+   {
+    "label": "ID",
+    "type": "text",
+    "placeholder": "ID",
+    "in_table_header": true
+   },
+   {
+    "label": "Statement",
+    "type": "text",
+    "placeholder": "Statement",
+    "in_table_header": true
+   },
+   {
+    "label": "Category",
+    "type": "text",
+    "placeholder": "Category",
+    "in_table_header": true
+   },
+   {
+    "label": "Warehouse",
+    "type": "text",
+    "placeholder": "Warehouse",
+    "in_table_header": true
+   },
+   {
+    "label": "Supplier",
+    "type": "text",
+    "placeholder": "Supplier",
+    "in_table_header": true
+   },
+   {
+    "label": "Amount",
+    "type": "text",
+    "placeholder": "Amount",
+    "in_table_header": true
+   },
+   {
+    "label": "Tax",
+    "type": "text",
+    "placeholder": "Tax",
+    "in_table_header": true
+   },
+   {
+    "label": "Created by",
+    "type": "text",
+    "placeholder": "Created by",
+    "in_table_header": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "",
+     "ID",
+     "Date",
+     "Statement",
+     "Category",
+     "Warehouse",
+     "Supplier",
+     "Amount",
+     "Tax",
+     "Repeat Every",
+     "Number of Repetitions",
+     "Recurrence Start Date",
+     "End Date",
+     "Next Date",
+     "Created by",
+     "Actions"
+    ],
+    "column_keys": [
+     "id",
+     "date",
+     "statement",
+     "category",
+     "branch",
+     "supplier",
+     "amount",
+     "tax",
+     "recurrence",
+     "repetitions",
+     "start_date",
+     "end_date",
+     "next_date",
+     "user",
+     "actions"
+    ],
+    "smart_table": {
+     "data_url": "/purchases/recurring_expenses",
+     "row_link": "purchases/recurring_expense_note",
+     "name": "purchases_recurring_expenses",
+     "pdf": "true",
+     "xls": "true",
+     "print": "true",
+     "default_order": " ",
+     "param_keys": [
+      "filter",
+      "listSearch"
+     ]
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Add",
+    "href": "/purchases/add_recurring_expense",
+    "modal": true
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/recurring_expenses"
+  ]
+ },
+ "add_form": {
+  "path": "/purchases/add_recurring_expense",
+  "http_status": 200,
+  "final_path": "/purchases/add_recurring_expense",
+  "page_titles": [
+   "Add Recurring Expense"
+  ],
+  "sections": [
+   "Add Recurring Expense"
+  ],
+  "fields": [
+   {
+    "label": "Cost Center",
+    "name": "cost_center",
+    "id": "choose_cost_center_0",
+    "type": "text"
+   },
+   {
+    "label": "Branch",
+    "name": "warehouse",
+    "id": "warehouse",
+    "type": "select",
+    "options_source": "records: warehouse",
+    "option_count": 2
+   },
+   {
+    "label": "Currency",
+    "name": "expense_currency",
+    "id": "expense_currency",
+    "type": "select",
+    "options": [
+     "الريال (SAR)"
+    ]
+   },
+   {
+    "label": "Exchange rate",
+    "name": "expense_currency_rate",
+    "id": "expense_currency_rate",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "Amount",
+    "name": "amount",
+    "id": "amount_expense",
+    "type": "number",
+    "required": true,
+    "step": "any"
+   },
+   {
+    "label": "",
+    "name": "mp_payment_method[]",
+    "type": "select",
+    "options": [
+     "تحويل بنكي",
+     "نقدا cash صندوق رقم #",
+     "بطاقة بنك الانماء #",
+     "بطاقة بنك الانماء #",
+     "فيزا كارد",
+     "ماستر كارد",
+     "نقدا cash صندوق المشتريات",
+     "تحويل بنكي الاهلي",
+     "نقدا cash صندوق الادارة"
+    ]
+   },
+   {
+    "label": "",
+    "name": "mp_amount[]",
+    "type": "number",
+    "step": "any"
+   },
+   {
+    "label": "Tax",
+    "name": "tax_rate_id",
+    "id": "tax_rate_id",
+    "type": "select",
+    "options": [
+     "Select Tax",
+     "#%",
+     "صفريه",
+     "#%"
+    ]
+   },
+   {
+    "label": "Tax",
+    "name": "total_tax_expense",
+    "id": "total_tax_expense",
+    "type": "text",
+    "required": true,
+    "readonly": true
+   },
+   {
+    "label": "Cost Center",
+    "name": "tax_cost_center",
+    "id": "choose_tax_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Tax Method",
+    "name": "tax_method_expenses",
+    "id": "tax_method_expenses",
+    "type": "select",
+    "placeholder": "Select Tax Method",
+    "options": [
+     "Exclusive",
+     "Inclusive"
+    ]
+   },
+   {
+    "label": "Total",
+    "name": "total",
+    "id": "total_expense_modal",
+    "type": "text",
+    "required": true,
+    "readonly": true
+   },
+   {
+    "label": "Category",
+    "name": "category",
+    "id": "category",
+    "type": "select",
+    "options_source": "records: category",
+    "option_count": 2
+   },
+   {
+    "label": "Expense Account",
+    "id": "expense_account_display",
+    "type": "text"
+   },
+   {
+    "label": "Deferred payment",
+    "name": "is_deferred",
+    "id": "is_deferred",
+    "type": "checkbox"
+   },
+   {
+    "label": "Supplier",
+    "name": "supplier_id",
+    "id": "supplier_id",
+    "type": "select",
+    "options_source": "records: supplier_id",
+    "option_count": 185
+   },
+   {
+    "label": "Beneficiary account",
+    "id": "beneficiary_account_display",
+    "type": "text"
+   },
+   {
+    "label": "Cost Center",
+    "name": "supplier_cost_center",
+    "id": "choose_supplier_cost_center",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "name": "status",
+    "id": "status",
+    "type": "select",
+    "options": [
+     "Completed",
+     "Pending"
+    ]
+   },
+   {
+    "label": "Attachment",
+    "name": "module_files[]",
+    "id": "module_files",
+    "type": "file",
+    "multiple": true,
+    "help": "Allowed file types: .pdf, .jpg, .jpeg, .png, .doc, .docx, .xls, .xlsx, .csv | Maximum file size: # MB"
+   },
+   {
+    "label": "Recurrence Start Date",
+    "name": "start_date",
+    "id": "recurrence_start_date",
+    "type": "text",
+    "required": true,
+    "widget": "date"
+   },
+   {
+    "label": "Repeat Every",
+    "name": "period_val",
+    "id": "recurrence_period_val",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "1000",
+    "step": "1"
+   },
+   {
+    "label": "",
+    "name": "period",
+    "id": "recurrence_period",
+    "type": "select",
+    "options": [
+     "Day",
+     "Week",
+     "Month",
+     "Year"
+    ]
+   },
+   {
+    "label": "Number of Repetitions",
+    "name": "repetitions",
+    "id": "recurrence_repetitions",
+    "type": "number",
+    "required": true,
+    "min": "1",
+    "max": "1000",
+    "step": "1"
+   },
+   {
+    "label": "Note",
+    "name": "note",
+    "id": "note",
+    "type": "textarea"
+   },
+   {
+    "label": "Description",
+    "name": "description",
+    "id": "description",
+    "type": "textarea"
+   },
+   {
+    "label": "",
+    "name": "save_expense",
+    "id": "save_expense_btn",
+    "type": "submit"
+   }
+  ],
+  "hidden_inputs": [
+   "payment_method",
+   "expense_account_id",
+   "beneficiary_account_id"
+  ],
+  "forms": [
+   {
+    "action": "/purchases/add_recurring_expense",
+    "method": "post",
+    "multipart": true
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "costCenterTable"
+   },
+   {
+    "columns": [
+     "Paying by",
+     "Amount",
+     ""
+    ],
+    "id": "expensePaymentsTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "taxCostCenterTable"
+   },
+   {
+    "columns": [
+     "Cost Center",
+     "percent (%)"
+    ],
+    "footer_labels": [
+     "The total percentage for cost centers must equal #%."
+    ],
+    "id": "supplierCostCenterTable"
+   },
+   {
+    "columns": [
+     "#",
+     "Date"
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "×",
+    "type": "button"
+   },
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter",
+    "modal": true,
+    "id": "add-cost-center"
+   },
+   {
+    "label": "Delete",
+    "type": "button"
+   },
+   {
+    "label": "Add payment method",
+    "type": "button",
+    "id": "add_mp_row"
+   },
+   {
+    "label": "Save",
+    "type": "submit",
+    "id": "save_expense_btn"
+   }
+  ],
+  "links": [
+   {
+    "label": "",
+    "href": "/accounting/add_costcenter"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "purchases/get_expense_intervals",
+   "ajax/get_cost_centers",
+   "accounting/add_costcenter",
+   "ajax/convert_currency",
+   "purchases/get_categories_by_warehouse",
+   "ajax/get_accounts",
+   "purchases/get_supplier_account",
+   "purchases/recurring_expenses",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "purchases/add_recurring_expense"
+  ]
+ },
+ "other_add_links": [],
+ "detail_note": "no rows rendered in list (empty or not loaded); detail/edit not captured"
+}

@@ -1,0 +1,147 @@
+{
+ "id": "S040",
+ "module": "messages",
+ "menu_path": [
+  "Messages",
+  "Settings"
+ ],
+ "screen": "Settings",
+ "screen_ar": "الإعدادات",
+ "path": "/messages/settings",
+ "status": "captured",
+ "page": {
+  "http_status": 200,
+  "final_path": "/messages/settings",
+  "page_titles": [
+   "Settings"
+  ],
+  "sections": [
+   "Settings",
+   "Text Messages",
+   "Service Providers",
+   "Email Messages"
+  ],
+  "fields": [
+   {
+    "label": "activate",
+    "name": "text_messages",
+    "id": "text_messages",
+    "type": "checkbox"
+   },
+   {
+    "label": "",
+    "name": "failed_attempts",
+    "type": "number",
+    "min": "0",
+    "max": "10",
+    "step": "1"
+   },
+   {
+    "label": "Company",
+    "name": "text_messages_provider",
+    "id": "text_messages_provider",
+    "type": "select",
+    "options_source": "records: text_messages_provider",
+    "option_count": 8
+   },
+   {
+    "label": "Username",
+    "name": "messages_username",
+    "id": "messages_username",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Password",
+    "name": "messages_password",
+    "id": "messages_password",
+    "type": "password",
+    "required": true
+   },
+   {
+    "label": "Sender",
+    "name": "messages_sender",
+    "id": "messages_sender",
+    "type": "text"
+   },
+   {
+    "label": "API KEY",
+    "name": "messages_api_key",
+    "id": "api_key",
+    "type": "password",
+    "required": true
+   },
+   {
+    "label": "activate",
+    "name": "email_messages",
+    "id": "email_messages",
+    "type": "checkbox"
+   },
+   {
+    "label": "activate",
+    "name": "email_messages_provider",
+    "id": "email_messages_provider",
+    "type": "select",
+    "options": [
+     "SendGrid"
+    ]
+   },
+   {
+    "label": "Username",
+    "name": "email_username",
+    "id": "email_username",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Password",
+    "name": "email_password",
+    "id": "email_password",
+    "type": "password",
+    "required": true
+   },
+   {
+    "label": "API KEY",
+    "name": "email_api_key",
+    "id": "email_api_key",
+    "type": "text",
+    "required": true
+   }
+  ],
+  "hidden_inputs": [
+   "save_restaurants",
+   "warehouse_id"
+  ],
+  "forms": [
+   {
+    "action": "/messages/settings/",
+    "method": "post",
+    "id": "accounting_setting"
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Twilio",
+    "href": "external:www.twilio.com",
+    "id": "text_messages_provider_link"
+   },
+   {
+    "label": "SendGrid",
+    "href": "external:sendgrid.com",
+    "id": "email_messages_provider_link"
+   },
+   {
+    "label": "Update",
+    "type": "submit",
+    "id": "update_settings"
+   }
+  ],
+  "script_action_paths": [
+   "notifications/add",
+   "sales/check_print_count",
+   "sales/increment_print_count",
+   "messages/settings"
+  ]
+ },
+ "other_add_links": []
+}
