@@ -492,7 +492,9 @@ export default function DocumentEditor({ kind }) {
                       <div className="col-span-6 md:col-span-4 relative">
                         <GlassInput autoComplete="off" aria-label={L(`Line ${i + 1} item or description`, `البند ${i + 1}: الصنف أو الوصف`)} placeholder={L('Search the catalogue or type a description', 'ابحث في الأصناف أو اكتب وصفاً')}
                           value={l.description} onChange={e => searchItems(i, e.target.value)} onBlur={() => setTimeout(() => setItemResults(m => ({ ...m, [i]: null })), 150)} />
-                        {(l.inv_product_id || l.inv_material_id) && <span className="text-[11px] text-[color:var(--pr)]">{L('Stock item: moves stock when posted', 'صنف مخزني: يحرك المخزون عند الترحيل')}</span>}
+                        {(l.inv_product_id || l.inv_material_id) && (stockTarget && !fromPo
+                          ? <span className="text-[11px] text-[color:var(--pr)]">{L('Stock item: moves stock when posted', 'صنف مخزني: يحرك المخزون عند الترحيل')}</span>
+                          : <span className="text-[11px] text-[color:var(--tx-3)]">{L('Stock item: this document does not move stock', 'صنف مخزني: هذا المستند لا يحرك المخزون')}</span>)}
                         {!l.inv_product_id && !l.inv_material_id && l.unit && <span className="text-[11px] text-[color:var(--tx-3)]">{L('Unit', 'الوحدة')}: {l.unit}</span>}
                         {any ? (
                           <div className={dropdown} role="listbox">
