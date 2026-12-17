@@ -121,7 +121,7 @@ test('middleware.js: the APIs of the new kinds reach their JSON routes and their
   const local = list('LOCAL_FINANCIAL_APIS');
   const legacy = list('LEGACY_FINANCIAL_PAGES');
   const native = list('NATIVE_DOCUMENT_APIS');
-  assert.ok(local.includes('/api/chart-of-accounts') && legacy.includes('/assets'), 'the lists were read');
+  assert.ok(local.includes('/api/assets') && legacy.includes('/assets'), 'the lists were read');
   const nativeHit = p => native.some(prefix => p === prefix || p.startsWith(prefix + '/'));
   const retired = p => !nativeHit(p) && local.some(prefix => p.startsWith(prefix));
   for (const { dir } of Object.values(KIND_ROUTES)) {

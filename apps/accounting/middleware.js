@@ -46,18 +46,22 @@ const ADMIN_ONLY_PREFIXES = ['/settings', '/users'];
    with expense vouchers, /api/banking and /banking with cash and bank balances and transfers, /api/journal-entries and
    /journal-entries with manual journal entries: their old handlers and legacy pages were replaced in the same change
    (/api/banking/transactions answers 410 in its own handler). The others stay retired until theirs are. */
+/* /api/chart-of-accounts and /chart-of-accounts left these lists with the ledger core (supabase/acc-schema-v32-ledger-core.sql):
+   the legacy handler wrote straight to acc_chart_of_accounts with no audit and no rule; it was replaced by audited
+   database functions (administrators only for changes) and the tree / statement pages. /assets stays retired until the
+   fixed-asset register (gap list RG10) has a backend. */
 const LOCAL_FINANCIAL_APIS = [
-  '/api/chart-of-accounts', '/api/assets',
+  '/api/assets',
 ];
 const LEGACY_FINANCIAL_PAGES = [
-  '/chart-of-accounts', '/assets',
+  '/assets',
 ];
 /* Native Alfarooque sales invoices and purchase bills (supabase/acc-schema-v05-native-documents.sql) have a real backend
    again: drafts, gated posting, payments and reversals. Their pages go through the normal page gate; their APIs enforce
    requireAction() themselves and answer JSON, so the middleware never answers an API call with an HTML redirect.
    Receipt, payment and expense vouchers, cash and bank accounts, balances, transfers and manual journal entries
    (supabase/acc-schema-v25-vouchers-journals.sql) work the same way. This list is checked before the retired one. */
-const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills', '/api/receipts', '/api/payments', '/api/expenses', '/api/banking', '/api/journal-entries'];
+const NATIVE_DOCUMENT_APIS = ['/api/invoices', '/api/bills', '/api/receipts', '/api/payments', '/api/expenses', '/api/banking', '/api/journal-entries', '/api/chart-of-accounts'];
 
 /* The two canonical document lists. Old list URLs (bookmarks, links in reports and other apps) land on them with their
    query kept, so ?edit=<id> and filters still work; the imported lists open filtered to their source. Detail pages
@@ -126,6 +130,8 @@ export const config = {
     /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
        requireAction() themselves and always answer JSON). */
     '/customers/:path*', '/suppliers/:path*',
+    /* Cost centres (v32): the page gate only; /api/cost-centers enforces the Cost Centers module itself. */
+    '/cost-centers', '/cost-centers/:path*',
     /* Human Resources workspace pages (the page gate only; /api/hr/** enforces the HR modules itself and answers JSON). */
     '/hr', '/hr/:path*',
     '/smartlife/:path*', '/api/chart-of-accounts/:path*', '/api/journal-entries/:path*',

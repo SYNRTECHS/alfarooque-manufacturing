@@ -18,6 +18,7 @@ import { KINDS, STATUSES } from '@/lib/vouchers';
 import { allocationSummary, documentKeys, toH, fromH } from '@/lib/voucherEditorPayload';
 import { voucherRequest, errorText, blockerText, money, today } from '@/lib/voucherClient';
 import { newIdempotencyKey } from '@/lib/documentActions';
+import JournalLedgerActions from '@/components/ledger/JournalLedgerActions';
 
 const keyOf = d => d.invoice_id || d.bill_id || `${d.source_record_type}:${d.source_external_id}`;
 
@@ -151,6 +152,7 @@ export default function VoucherDetail({ kind, id }) {
         </div>
       </div>
 
+      {kind === 'journal' && <JournalLedgerActions voucher={v} perm={perm} lang={lang} />}
       {v.status === 'Draft' && blockers.length > 0 && (
         <GlassCard pad>
           <h2 className="text-sm font-semibold text-[color:var(--tx)]">{L('This draft cannot be posted yet', 'لا يمكن ترحيل هذه المسودة بعد')}</h2>

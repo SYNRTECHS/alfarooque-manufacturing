@@ -145,7 +145,7 @@ test('middleware.js: voucher APIs pass to their own JSON routes, the pages go th
   const local = list('LOCAL_FINANCIAL_APIS');
   const legacy = list('LEGACY_FINANCIAL_PAGES');
   const native = list('NATIVE_DOCUMENT_APIS');
-  assert.ok(local.includes('/api/chart-of-accounts') && legacy.includes('/chart-of-accounts'), 'the lists were read');
+  assert.ok(local.includes('/api/assets') && legacy.includes('/assets'), 'the lists were read');
   for (const p of ['/api/receipts', '/api/payments', '/api/banking']) assert.ok(native.includes(p), `${p} is a native API (/api/banking covers /api/banking/money-accounts)`);
   for (const p of ['/api/payments', '/api/receipts']) assert.equal(local.some(prefix => p.startsWith(prefix) || prefix.startsWith(p)), false, `${p} is not retired`);
   for (const p of ['/payments', '/receipts']) assert.equal(legacy.some(prefix => p === prefix || p.startsWith(prefix + '/')), false, `${p} is not a legacy page`);
@@ -154,7 +154,9 @@ test('middleware.js: voucher APIs pass to their own JSON routes, the pages go th
   const retired = p => !nativeHit(p) && local.some(prefix => p.startsWith(prefix));
   assert.ok(source.indexOf('NATIVE_DOCUMENT_APIS.some') < source.indexOf('LOCAL_FINANCIAL_APIS.some'), 'the native list is checked first');
   for (const p of ['/api/payments', `/api/payments/${ID}`, `/api/receipts/${ID}/post`, '/api/banking/money-accounts']) assert.equal(retired(p), false, `${p} reaches its route`);
-  for (const p of ['/api/chart-of-accounts', '/api/assets']) assert.equal(retired(p), true, `${p} still answers 410`);
+  assert.equal(retired('/api/assets'), true, '/api/assets still answers 410');
+  /* The chart of accounts has a real backend again (v32 ledger core): its API reaches its own JSON route. */
+  assert.equal(retired('/api/chart-of-accounts'), false, '/api/chart-of-accounts reaches its route');
   assert.doesNotMatch(source, /'\/smartlife\/payments'/, 'the old /payments redirect is gone');
   const matcher = source.match(/matcher:\s*\[([\s\S]*?)\],\s*\};/)[1];
   for (const page of ["'/receipts/:path*'", "'/payments/:path*'"]) assert.ok(matcher.includes(page), `${page} goes through the page gate`);

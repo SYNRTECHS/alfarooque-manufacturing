@@ -91,7 +91,7 @@ test('the API and page paths resolve to the existing Customers and Suppliers mod
 test('middleware.js does not retire the API paths, and the pages go through the page gate', () => {
   const source = read('middleware.js');
   const retired = [...source.match(/const LOCAL_FINANCIAL_APIS = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert.ok(retired.includes('/api/chart-of-accounts'), 'the retired list was read');
+  assert.ok(retired.includes('/api/assets'), 'the retired list was read');
   for (const p of Object.values(API)) assert.equal(retired.some(prefix => p.startsWith(prefix)), false, `${p} is not retired`);
   const matcher = source.match(/matcher:\s*\[([\s\S]*?)\],\s*\};/)[1];
   assert.ok(matcher.includes("'/smartlife/:path*'"), 'the pages under /smartlife go through the page gate');

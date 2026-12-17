@@ -42,6 +42,10 @@ const NAV_GROUPS = [
     { href: '/banking', label: 'Cash & Bank', labelAr: 'النقدية والبنوك', icon: 'balance' },
     { href: '/banking/transfers', label: 'Transfers', labelAr: 'التحويلات', icon: 'balance' },
     { href: '/journal-entries', label: 'Journal Entries', labelAr: 'قيود اليومية', icon: 'ledger' },
+    { href: '/journal-entries/recurring', label: 'Recurring Journal Entries', labelAr: 'قيود اليومية المتكررة', icon: 'ledger' },
+    { href: '/chart-of-accounts', label: 'Chart of Accounts (tree)', labelAr: 'دليل الحسابات (شجرة)', icon: 'ledger' },
+    { href: '/chart-of-accounts/statement', label: 'Account Statement', labelAr: 'كشف حساب', icon: 'ledger' },
+    { href: '/cost-centers', label: 'Cost Centres', labelAr: 'مراكز التكلفة (الرئيسية)', icon: 'target' },
     { href: '/vat', label: 'VAT Report', labelAr: 'تقرير ضريبة القيمة المضافة', icon: 'percent-doc' },
     /* Invoices and bills are native documents again (Sales and Purchasing groups). Receipt and payment vouchers,
        expenses, cash and bank, transfers and manual journal entries are kept in this application's books (v25) and
