@@ -52,10 +52,25 @@ function mergeDetail(header, detail) {
 async function backfillDetails(sb, recordType, readOne, limit = 25) {
   const { data: backlog, error } = await sb.rpc('acc_source_detail_backlog', { p_record_type: recordType, p_limit: limit });
   if (error) throw error;
-  const result = { attempted: 0, stored: 0, unchanged: 0, missing_at_source: 0, failed: 0, stopped_early: false };
+  const result = { attempted: 0, stored: 0, unchanged: 0, from_stored_list: 0, missing_at_source: 0, failed: 0, stopped_early: false };
+  /* The central sync's list record already carries the line items for SmartLife sales and purchase invoices. When it
+     does, store those lines directly: no SmartLife read, so the backlog clears without clicks and without access. */
+  const ids = (backlog || []).map(r => r.external_id);
+  const listed = new Map();
+  if (ids.length) {
+    const { data: headers, error: headerError } = await sb.from('erp_financial_source_records').select('external_id,raw_payload')
+      .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('record_type', recordType).in('external_id', ids);
+    if (headerError) throw headerError;
+    for (const h of headers || []) if (h.raw_payload && Array.isArray(h.raw_payload.items) && h.raw_payload.items.length) listed.set(h.external_id, h.raw_payload);
+  }
   let failuresInRow = 0;
   for (const row of backlog || []) {
     result.attempted += 1;
+    if (listed.has(row.external_id)) {
+      const outcome = await storeDetail(sb, recordType, row.external_id, listed.get(row.external_id), 'list_payload');
+      if (outcome === 'stored') { result.stored += 1; result.from_stored_list += 1; } else result.unchanged += 1;
+      continue;
+    }
     const read = await readOne(row.external_id);
     if (read.record) {
       failuresInRow = 0;

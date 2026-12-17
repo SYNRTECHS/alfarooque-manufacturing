@@ -43,10 +43,29 @@ test('backfill stores reads, marks source-missing without deleting, and stops af
     acc_store_source_detail: () => ({ data: 'stored', error: null }),
   } });
   const result = await backfillDetails(db, 'sales_invoice', async id => outcomes[id], 25);
-  assert.deepEqual(result, { attempted: 5, stored: 1, unchanged: 0, missing_at_source: 1, failed: 3, stopped_early: true });
+  assert.deepEqual(result, { attempted: 5, stored: 1, unchanged: 0, from_stored_list: 0, missing_at_source: 1, failed: 3, stopped_early: true });
   const writes = db.calls.filter(c => c.table).flatMap(c => c.ops.map(o => o[0]));
   assert.ok(writes.includes('update'));
   assert.ok(!writes.includes('delete'), 'a missing source row is never deleted');
+});
+
+test('backfill stores lines already in the stored list record without reading SmartLife', async () => {
+  const stored = [];
+  const db = fakeDb({
+    rpc: {
+      acc_source_detail_backlog: () => ({ data: [{ external_id: '1', reason: 'missing' }, { external_id: '2', reason: 'missing' }], error: null }),
+      acc_store_source_detail: args => { stored.push(args); return { data: 'stored', error: null }; },
+    },
+    answer: table => table === 'erp_financial_source_records'
+      ? { data: [{ external_id: '1', raw_payload: { id: '1', items: [{ product_id: '9' }] } }, { external_id: '2', raw_payload: { id: '2' } }], error: null }
+      : { data: null, error: null },
+  });
+  const reads = [];
+  const result = await backfillDetails(db, 'sales_invoice', async id => { reads.push(id); return { record: { items: [{ product_id: '8' }] } }; }, 25);
+  assert.deepEqual(reads, ['2'], 'only the document without listed lines is read from SmartLife');
+  assert.equal(result.from_stored_list, 1);
+  assert.equal(result.stored, 2);
+  assert.equal(stored.find(s => s.p_external_id === '1').p_via, 'list_payload');
 });
 
 test('corrections are limited to descriptive fields, need a reason, and record the source value', async () => {
