@@ -1,7 +1,9 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
+const { json, send, requireAction } = require('@/lib/http');
+const { createPurchaseOrder } = require('@/lib/purchasing');
+const { idempotencyKeyOf } = require('@/lib/stockTransactions');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -22,42 +24,13 @@ export async function GET(req) {
   return json({ orders: data || [], total: count || 0, page, limit });
 }
 
+/* The rules live in lib/purchasing.js (real columns only, supplier from the shared master, lines validated). */
 export async function POST(req) {
   const { response, session } = await requireAction(req, 'add');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  if (!body.supplier_id) return json({ error: 'Supplier is required.' }, 400);
-  const items = Array.isArray(body.items) ? body.items : [];
-  if (items.length === 0) return json({ error: 'At least one item is required.' }, 400);
-
-  const totalAmount = items.reduce((s, it) => s + (Number(it.qty_ordered) || 0) * (Number(it.unit_cost) || 0), 0);
-
-  const { data: po, error: poErr } = await sb.from('inv_purchase_orders').insert({
-    po_number: body.po_number || null,
-    supplier_id: body.supplier_id,
-    pr_id: body.pr_id || null,
-    status: 'pending',
-    total_amount: totalAmount,
-    currency: body.currency || 'SAR',
-    expected_delivery: body.expected_delivery || null,
-    delivery_address: body.delivery_address || null,
-    notes: body.notes || null,
-    created_by: session.sub,
-  }).select().single();
-  if (poErr) return json({ error: 'Could not create purchase order.' }, 500);
-
-  const itemRows = items.map(it => ({
-    po_id: po.id,
-    product_id: it.product_id || null,
-    material_id: it.material_id || null,
-    description: it.description || null,
-    qty_ordered: Number(it.qty_ordered) || 1,
-    qty_received: 0,
-    unit_cost: Number(it.unit_cost) || 0,
-  }));
-  await sb.from('inv_purchase_order_items').insert(itemRows);
-
-  return json({ order: po }, 201);
+  /* Idempotency-Key header (or body.idempotency_key): a retried POST returns the first document instead of a second one. */
+  const idem = idempotencyKeyOf(req, body);
+  if (idem.response) return send(idem.response);
+  return send(await createPurchaseOrder(getDb(), session, body, { idempotencyKey: idem.key }));
 }

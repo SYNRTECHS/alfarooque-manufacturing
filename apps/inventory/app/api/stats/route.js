@@ -1,7 +1,8 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
+const { json, requireAction } = require('@/lib/http');
+const { readLowStock } = require('@/lib/lowStock');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -23,8 +24,8 @@ async function buildStats(sb) {
     { data: stockRows },
     { data: recentMovements },
     { data: recentReceipts },
-    { data: lowStockProducts },
-    { data: lowStockMaterials },
+    lowProducts,
+    lowMaterials,
   ] = await Promise.all([
     sb.from('inv_products').select('id', { count: 'exact', head: true }).eq('is_active', true),
     sb.from('inv_materials').select('id', { count: 'exact', head: true }).eq('is_active', true),
@@ -35,15 +36,16 @@ async function buildStats(sb) {
       .order('created_at', { ascending: false }).limit(5),
     sb.from('inv_goods_receipts').select('*, inv_suppliers(name)')
       .order('receipt_date', { ascending: false }).limit(5),
-    sb.from('inv_products').select('id, name, sku, qty_on_hand, min_stock_qty')
-      .eq('is_active', true).filter('qty_on_hand', 'lte', 'min_stock_qty').limit(10),
-    sb.from('inv_materials').select('id, name, material_code, qty_on_hand, min_stock_qty')
-      .eq('is_active', true).filter('qty_on_hand', 'lte', 'min_stock_qty').limit(10),
+    /* Column-to-column comparison is not something PostgREST can do; see lib/lowStock.js. */
+    readLowStock(sb, 'inv_products', 'sku', 10),
+    readLowStock(sb, 'inv_materials', 'material_code', 10),
   ]);
+  if (lowProducts.error || lowMaterials.error) throw (lowProducts.error || lowMaterials.error);
 
   const stockValue = (stockRows || []).reduce((sum, r) => sum + Number(r.qty_on_hand || 0) * Number(r.avg_cost || 0), 0);
   const outOfStock = (stockRows || []).filter(r => Number(r.qty_on_hand || 0) <= 0).length;
-  const lowStockItems = [...(lowStockProducts || []), ...(lowStockMaterials || [])];
+  const lowStockItems = [...lowProducts.items, ...lowMaterials.items];
+  const lowStockCount = lowProducts.total + lowMaterials.total;
 
   const { data: warehouseStock } = await sb.from('inv_stock')
     .select('qty_on_hand, inv_warehouses(name)')
@@ -68,8 +70,12 @@ async function buildStats(sb) {
   let productCount = totalProducts || 0;
   let materialCount = totalMaterials || 0;
   if (!productCount || !materialCount) {
+    /* While inv_products is empty the Products page lists the stored SmartLife copy (crm_record_mappings), so the
+       card counts the same rows. It used to count the top-level `products` table, which is the public marketing
+       website's showcase and has nothing to do with stock. */
     const [legacyProducts, legacyMaterials] = await Promise.all([
-      sb.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      sb.from('crm_record_mappings').select('source_record_id', { count: 'exact', head: true })
+        .eq('tenant_id', 'alfarooque').eq('source_system', 'smartlife').eq('entity_type', 'products'),
       sb.from('qt_materials').select('id', { count: 'exact', head: true }).is('deleted_at', null),
     ]);
     if (!productCount) productCount = legacyProducts.count || 0;
@@ -80,7 +86,7 @@ async function buildStats(sb) {
     totalProducts: productCount,
     totalMaterials: materialCount,
     stockValue,
-    lowStockCount: lowStockItems.length,
+    lowStockCount,
     outOfStock,
     pendingPRs: pendingPRs || 0,
     pendingPOs: pendingPOs || 0,

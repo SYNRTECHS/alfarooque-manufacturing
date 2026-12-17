@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import Shell from '@/components/Shell';
 import { GlassIcon } from '@/components/GlassIcons';
 import { useLanguage } from '@/lib/i18n';
+import { newIdempotencyKey } from '@/lib/idempotencyKey';
 import { useLiveData } from '@/lib/useLiveData';
 import { GlassModal, GlassInput, GlassSelect, GlassTextarea, GlassToast, GlassButton } from '@/components/glass';
 import Pagination from '@/components/Pagination';
@@ -21,6 +22,9 @@ export default function StockPage() {
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);
+  /* One key per form: a retried or double-clicked save returns the first document instead of posting it twice
+     (supabase/inv-schema-v13). A new key after each successful save. */
+  const [idemKey, setIdemKey] = useState(() => newIdempotencyKey());
   const [toast, setToast] = useState(null);
 
   const params = new URLSearchParams({ search, type, page, limit: pageSize });
@@ -100,18 +104,19 @@ export default function StockPage() {
     try {
       const res = await fetch('/api/stock', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
         credentials: 'same-origin',
         body: JSON.stringify(form),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t('common.saveFailed'));
       setToast({ kind: 'success', text: t('stock.adjusted') });
+      setIdemKey(newIdempotencyKey());
       setModal(null); setForm({}); mutate();
     } catch (e) {
       setToast({ kind: 'error', text: e.message });
     } finally { setBusy(false); }
-  }, [form, mutate, t]);
+  }, [form, mutate, t, idemKey]);
 
   return (
     <Shell active="/stock">

@@ -1,54 +1,38 @@
 'use strict';
 
+/* Brands (inv_brands). The rules live in lib/masterData.js: list, add, edit, deactivate and reactivate.
+   GET ?active=true|false narrows the list; DELETE ?id= deactivates (a brand in use cannot be hard-deleted). */
+
 const { getDb } = require('@/lib/db');
-const { json, requireSession, requireDelete , requireAction } = require('@/lib/http');
+const { send, requireDelete, requireAction, deactivationAllowed } = require('@/lib/http');
+const { listMaster, createMaster, updateMaster, deactivateMaster } = require('@/lib/masterData');
+
+const KIND = 'brands';
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
-  const sb = getDb();
-  const { data, error } = await sb.from('inv_brands').select('*').order('name', { ascending: true });
-  if (error) return json({ error: 'Could not load brands.' }, 500);
-  return json({ brands: data || [] });
+  const active = new URL(req.url).searchParams.get('active');
+  return send(await listMaster(getDb(), KIND, { active: active === null ? null : active !== 'false' }));
 }
 
 export async function POST(req) {
-  const { response, session } = await requireAction(req, 'add');
+  const { response } = await requireAction(req, 'add');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  const name = String(body.name || '').trim();
-  if (!name) return json({ error: 'Brand name is required.' }, 400);
-
-  const { data, error } = await sb.from('inv_brands').insert({ name, description: body.description }).select().single();
-  if (error) return json({ error: 'Could not add brand.' }, 500);
-  return json({ brand: data }, 201);
+  return send(await createMaster(getDb(), KIND, body));
 }
 
 export async function PUT(req) {
   const { response, session } = await requireAction(req, 'edit');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  if (!body.id) return json({ error: 'Brand id is required.' }, 400);
-
-  const { error } = await sb.from('inv_brands').update({ name: body.name, description: body.description }).eq('id', body.id);
-  if (error) return json({ error: 'Could not update brand.' }, 500);
-  return json({ ok: true });
+  /* is_active: false through an edit is a deactivation: it needs the delete permission, like DELETE. */
+  return send(await updateMaster(getDb(), KIND, body, { canDeactivate: await deactivationAllowed(req, session, body) }));
 }
 
 export async function DELETE(req) {
-  const { response, session } = await requireDelete(req);
+  const { response } = await requireDelete(req);
   if (response) return response;
-  const sb = getDb();
-
-  const { searchParams } = new URL(req.url);
-  const id = searchParams.get('id');
-  if (!id) return json({ error: 'Brand id is required.' }, 400);
-
-  const { error } = await sb.from('inv_brands').delete().eq('id', id);
-  if (error) return json({ error: 'Could not delete brand.' }, 500);
-  return json({ ok: true });
+  return send(await deactivateMaster(getDb(), KIND, new URL(req.url).searchParams.get('id')));
 }

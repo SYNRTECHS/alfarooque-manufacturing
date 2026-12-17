@@ -5,7 +5,7 @@ import Shell from '@/components/Shell';
 import { GlassIcon } from '@/components/GlassIcons';
 import { useLanguage } from '@/lib/i18n';
 import { useLiveData } from '@/lib/useLiveData';
-import { GlassModal, GlassInput, GlassSelect, GlassToast } from '@/components/glass';
+import { GlassModal, GlassInput, GlassSelect, GlassToast, GlassButton } from '@/components/glass';
 
 export default function SettingsPage() {
   const { t, lang, setLang } = useLanguage();
@@ -15,51 +15,42 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const { data: usersData, mutate: mutateUsers } = useLiveData('/api/users', 0);
   const { data: rolesData } = useLiveData('/api/roles', 0);
-  const { data: catData, mutate: mutateCats } = useLiveData('/api/categories', 0);
-  const { data: unitData, mutate: mutateUnits } = useLiveData('/api/units', 0);
-  const { data: brandData, mutate: mutateBrands } = useLiveData('/api/brands', 0);
+  const { data: catData, error: catError, mutate: mutateCats } = useLiveData('/api/categories?active=true', 0);
+  const { data: unitData, error: unitError, mutate: mutateUnits } = useLiveData('/api/units?active=true', 0);
+  const { data: brandData, error: brandError, mutate: mutateBrands } = useLiveData('/api/brands?active=true', 0);
 
-  const users = usersData?.users || [];
-  const roles = rolesData?.roles || [];
-  const myRole = rolesData?.myRole || 'readonly';
+  /* Loading, failed (with Try again), empty: a failed or unfinished request never shows as "no data". */
+  function stateRow(data, error, retry, count, colSpan) {
+    if (error) return (
+      <tr><td colSpan={colSpan} className="px-4 py-8 text-center" role="alert">
+        <div className="text-sm text-[color:var(--tx-2)]">{t('master.loadFailed')}</div>
+        <GlassButton variant="secondary" className="mt-3" onClick={retry}>{t('master.retry')}</GlassButton>
+      </td></tr>
+    );
+    if (!data) return <tr><td colSpan={colSpan} className="px-4 py-8 text-center text-[color:var(--tx-3)]" aria-busy="true">{t('common.loading')}</td></tr>;
+    if (count === 0) return <tr><td colSpan={colSpan} className="px-4 py-8 text-center text-[color:var(--tx-3)]">{t('common.noData')}</td></tr>;
+    return null;
+  }
+
+  const myRole = rolesData?.my_role || 'readonly';
   const categories = catData?.categories || [];
   const units = unitData?.units || [];
   const brands = brandData?.brands || [];
-
-  const roleOptions = roles.map(r => ({ value: r, label: r }));
-
-  const saveRole = useCallback(async (userId, role) => {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/users`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ user_id: userId, role }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t('common.saveFailed'));
-      setToast({ kind: 'success', text: t('common.updated') });
-      mutateUsers();
-    } catch (e) {
-      setToast({ kind: 'error', text: e.message });
-    } finally { setBusy(false); }
-  }, [mutateUsers, t]);
 
   const saveItem = useCallback(async (endpoint, mutateFn) => {
     setBusy(true);
     try {
       const method = form.id ? 'PUT' : 'POST';
-      const url = form.id ? `${endpoint}/${form.id}` : endpoint;
+      /* The master routes take the id in the body (PUT) and in the query (DELETE); /api/<kind>/<id> does not exist. */
+      const url = endpoint;
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify(form),
+        body: JSON.stringify({ id: form.id, name: form.name, description: form.description, symbol: form.symbol }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || t('common.saveFailed'));
       setToast({ kind: 'success', text: form.id ? t('common.updated') : t('common.created') });
       setModal(null); setForm({});
@@ -73,8 +64,8 @@ export default function SettingsPage() {
     if (!confirm(t('common.confirmDelete'))) return;
     setBusy(true);
     try {
-      const res = await fetch(`${endpoint}/${id}`, { method: 'DELETE', credentials: 'same-origin' });
-      const data = await res.json();
+      const res = await fetch(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || t('common.saveFailed'));
       setToast({ kind: 'success', text: t('common.deleted') });
       mutateFn();
@@ -105,38 +96,13 @@ export default function SettingsPage() {
       </div>
 
       {activeTab === 'users' && (
-        <div className="glass-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-[color:var(--bd)] bg-[color:var(--bg-card)]">
-                <tr>
-                  <th className="text-start px-4 py-3 font-medium text-[color:var(--tx-3)]">{t('common.name')}</th>
-                  <th className="text-start px-4 py-3 font-medium text-[color:var(--tx-3)]">{t('common.email')}</th>
-                  <th className="text-start px-4 py-3 font-medium text-[color:var(--tx-3)]">{t('settings.inventoryRole')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[color:var(--bd)]">
-                {users.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-[color:var(--tx-3)]">{t('common.noData')}</td></tr>}
-                {users.map(u => (
-                  <tr key={u.id} className="hover:bg-[color:var(--pr-soft)] transition-colors">
-                    <td className="px-4 py-3 font-medium">{u.full_name || '—'}</td>
-                    <td className="px-4 py-3 text-[color:var(--tx-3)]">{u.email}</td>
-                    <td className="px-4 py-3 w-48">
-                      {myRole === 'admin' ? (
-                        <GlassSelect
-                          value={u.inv_role || ''}
-                          onChange={e => saveRole(u.id, e.target.value)}
-                          options={[{ value: '', label: t('settings.noAccess') }, ...roleOptions]}
-                        />
-                      ) : (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-[color:var(--pr-soft)] text-[color:var(--pr)]">{u.inv_role || t('settings.noAccess')}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        /* This tab used to edit inv_user_roles. Access is decided by the shared permission tables (app_permissions and
+           role permissions) on the Users page; nothing reads inv_user_roles any more, and the old table here could not
+           be saved (it sent `role`, the route expects `inv_role`). It now points to the page that works. */
+        <div className="glass-card glass-card--pad max-w-xl">
+          <div className="text-sm font-semibold mb-2">{t('settings.userRoles')}</div>
+          <p className="text-sm text-[color:var(--tx-3)] mb-4">{t('settings.usersMoved')}</p>
+          <a href="/users" className="gbtn gbtn-primary">{t('settings.openUsers')}</a>
         </div>
       )}
 
@@ -158,7 +124,7 @@ export default function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[color:var(--bd)]">
-                  {categories.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-[color:var(--tx-3)]">{t('common.noData')}</td></tr>}
+                  {stateRow(catData, catError, mutateCats, categories.length, 3)}
                   {categories.map(c => (
                     <tr key={c.id} className="hover:bg-[color:var(--pr-soft)] transition-colors">
                       <td className="px-4 py-3 font-medium">{c.name}</td>
@@ -196,7 +162,7 @@ export default function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[color:var(--bd)]">
-                  {units.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-[color:var(--tx-3)]">{t('common.noData')}</td></tr>}
+                  {stateRow(unitData, unitError, mutateUnits, units.length, 3)}
                   {units.map(u => (
                     <tr key={u.id} className="hover:bg-[color:var(--pr-soft)] transition-colors">
                       <td className="px-4 py-3 font-medium">{u.name}</td>
@@ -234,7 +200,7 @@ export default function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[color:var(--bd)]">
-                  {brands.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-[color:var(--tx-3)]">{t('common.noData')}</td></tr>}
+                  {stateRow(brandData, brandError, mutateBrands, brands.length, 3)}
                   {brands.map(b => (
                     <tr key={b.id} className="hover:bg-[color:var(--pr-soft)] transition-colors">
                       <td className="px-4 py-3 font-medium">{b.name}</td>

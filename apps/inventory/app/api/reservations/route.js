@@ -1,7 +1,9 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
+const { json, send, requireAction } = require('@/lib/http');
+const { createReservation } = require('@/lib/stockDocuments');
+const { idempotencyKeyOf } = require('@/lib/stockTransactions');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -22,40 +24,13 @@ export async function GET(req) {
   return json({ reservations: data || [], total: count || 0, page, limit });
 }
 
+/* Reservation (a hold on stock). The rules live in lib/stockDocuments.js. */
 export async function POST(req) {
   const { response, session } = await requireAction(req, 'add');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  if (!body.warehouse_id) return json({ error: 'Warehouse is required.' }, 400);
-  if (!body.product_id && !body.material_id) return json({ error: 'Product or material is required.' }, 400);
-  const qty = Number(body.qty) || 0;
-  if (!qty || qty <= 0) return json({ error: 'Reservation quantity must be positive.' }, 400);
-
-  const { data: existing } = await sb.from('inv_stock')
-    .select('id, qty_on_hand, qty_reserved')
-    .eq('warehouse_id', body.warehouse_id)
-    .eq(body.product_id ? 'product_id' : 'material_id', body.product_id || body.material_id)
-    .maybeSingle();
-  const available = existing ? Number(existing.qty_on_hand) - Number(existing.qty_reserved) : 0;
-  if (available < qty) return json({ error: `Insufficient available stock (available: ${available}).` }, 400);
-
-  await sb.from('inv_stock').update({ qty_reserved: Number(existing.qty_reserved) + qty, updated_at: new Date().toISOString() }).eq('id', existing.id);
-
-  const { data: reservation, error } = await sb.from('inv_stock_reservations').insert({
-    product_id: body.product_id || null,
-    material_id: body.material_id || null,
-    warehouse_id: body.warehouse_id,
-    qty,
-    status: 'active',
-    reference_type: body.reference_type || 'other',
-    reference_id: body.reference_id || null,
-    reference_label: body.reference_label || null,
-    notes: body.notes || null,
-    reserved_by: session.sub,
-  }).select().single();
-  if (error) return json({ error: 'Could not create reservation.' }, 500);
-
-  return json({ reservation }, 201);
+  /* Idempotency-Key header (or body.idempotency_key): a retried POST returns the first document instead of a second one. */
+  const idem = idempotencyKeyOf(req, body);
+  if (idem.response) return send(idem.response);
+  return send(await createReservation(getDb(), session, body, { idempotencyKey: idem.key }));
 }

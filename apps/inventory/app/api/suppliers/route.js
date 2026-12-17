@@ -1,34 +1,22 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
+const { json, requireAction } = require('@/lib/http');
+const { listSuppliers } = require('@/lib/supplierMaster');
 
+/* The list is the shared supplier master (qt_suppliers) plus any supplier that exists only in Inventory; see
+   lib/supplierMaster.js for why it is no longer "the master only while inv_suppliers is empty". */
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
-  const sb = getDb();
   const { searchParams } = new URL(req.url);
   const search = searchParams.get('search') || '';
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-  const limit = Math.min(100, parseInt(searchParams.get('limit') || '50', 10));
-  const offset = (page - 1) * limit;
-
-  let q = sb.from('inv_suppliers').select('*', { count: 'exact' });
-  if (search) q = q.or(`name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const limit = Math.min(500, Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50));
   const activeParam = searchParams.get('active');
-  if (activeParam !== null) q = q.eq('is_active', activeParam !== 'false');
-  let { data, count, error } = await q.order('name', { ascending: true }).range(offset, offset + limit - 1);
-  if (error) return json({ error: 'Could not load suppliers.' }, 500);
-  if (!count) {
-    let legacy = sb.from('qt_suppliers').select('*', { count: 'exact' }).is('deleted_at', null);
-    if (search) legacy = legacy.or(`name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
-    const legacyRes = await legacy.order('name').range(offset, offset + limit - 1);
-    if (!legacyRes.error) {
-      data = (legacyRes.data || []).map(row => ({ ...row, is_active: row.status !== 'inactive', source_table: 'qt_suppliers' }));
-      count = legacyRes.count || 0;
-    }
-  }
-  return json({ suppliers: data || [], total: count || 0, page, limit });
+  const result = await listSuppliers(getDb(), { search, page, limit, active: activeParam === null ? null : activeParam !== 'false' });
+  if (result.error) { console.error('[suppliers] list failed:', result.error.message); return json({ error: 'Could not load suppliers.' }, 500); }
+  return json({ suppliers: result.suppliers, total: result.total, page, limit, master_unavailable: result.master_unavailable });
 }
 
 export async function POST(req) {

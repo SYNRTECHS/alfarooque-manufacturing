@@ -234,15 +234,16 @@ export default function ProductsPage() {
   const [reportBusy, setReportBusy] = useState('');
   const [toast, setToast] = useState(null);
 
-  const { data: pd, mutate } = useLiveData(`/api/products?search=${encodeURIComponent(search)}&page=${page}&limit=${pageSize}`, REFRESH_MS);
-  const { data: cats } = useLiveData('/api/categories', 0);
-  const { data: units } = useLiveData('/api/units', 0);
+  const { data: pd, error: pdError, mutate } = useLiveData(`/api/products?search=${encodeURIComponent(search)}&page=${page}&limit=${pageSize}`, REFRESH_MS);
+  const { data: cats } = useLiveData('/api/categories?active=true', 0);
+  const { data: units } = useLiveData('/api/units?active=true', 0);
+  const { data: brands } = useLiveData('/api/brands?active=true', 0);
 
   const products = pd?.products || [];
   const total = pd?.total || 0;
 
   function openAdd() { setForm({}); setModal('add'); }
-  function openEdit(p) { setForm({ ...p, category_id: p.category_id || '', unit_id: p.unit_id || '' }); setModal('edit'); }
+  function openEdit(p) { setForm({ ...p, category_id: p.category_id || '', unit_id: p.unit_id || '', brand_id: p.brand_id || '' }); setModal('edit'); }
   function openView(p) { setForm(p); setModal('view'); }
   function closeModal() { setModal(null); setForm({}); }
 
@@ -284,6 +285,14 @@ export default function ProductsPage() {
     else { const d = await res.json(); setToast({ kind: 'error', text: d.error }); }
   }, [mutate, t]);
 
+  /* An inactive product comes back with one click; nothing else about it changes. */
+  const reactivate = useCallback(async (id) => {
+    const res = await fetch(`/api/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ is_active: true }) });
+    if (res.ok) { setToast({ kind: 'success', text: t('master.reactivated') }); mutate(); }
+    else { const d = await res.json().catch(() => ({})); setToast({ kind: 'error', text: d.error || t('common.saveFailed') }); }
+  }, [mutate, t]);
+
+  const brandOptions = [{ value: '', label: t('common.select') }, ...(brands?.brands || []).map(b => ({ value: b.id, label: b.name }))];
   const categoryOptions = [{ value: '', label: t('common.selectCategory') }, ...(cats?.categories || []).map(c => ({ value: c.id, label: c.name }))];
   const unitOptions = [{ value: '', label: t('common.selectUnit') }, ...(units?.units || []).map(u => ({ value: u.id, label: `${u.name}${u.symbol ? ' (' + u.symbol + ')' : ''}` }))];
 
@@ -386,7 +395,15 @@ export default function ProductsPage() {
               </tr>
             </thead>
             <tbody>
-              {products.length === 0 && (
+              {/* Loading, failed (with Try again), empty: a failed or unfinished request never shows as "no data". */}
+              {pdError ? (
+                <tr><td colSpan={7} className="px-4 py-8 text-center" role="alert">
+                  <div className="text-sm text-[color:var(--tx-2)]">{t('master.loadFailed')}</div>
+                  <GlassButton variant="secondary" className="mt-3" onClick={mutate}>{t('master.retry')}</GlassButton>
+                </td></tr>
+              ) : !pd ? (
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-[color:var(--tx-3)]" aria-busy="true">{t('products.loading')}</td></tr>
+              ) : products.length === 0 && (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-[color:var(--tx-3)]">{t('common.noData')}</td></tr>
               )}
               {products.map(p => (
@@ -431,7 +448,9 @@ export default function ProductsPage() {
                       ) : (
                         <>
                           <button onClick={() => openEdit(p)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm" title={t('common.edit')}><GlassIcon name="edit" size={15} bare /></button>
-                          {p.is_active && <button onClick={() => deactivate(p.id)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm text-red-500" title={t('common.deactivate')}><GlassIcon name="trash" size={15} bare /></button>}
+                          {p.is_active
+                            ? <button onClick={() => deactivate(p.id)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm text-red-500" title={t('common.deactivate')}><GlassIcon name="trash" size={15} bare /></button>
+                            : <button onClick={() => reactivate(p.id)} className="gbtn gbtn-ghost gbtn--sm">{t('master.reactivate')}</button>}
                         </>
                       )}
                     </div>
@@ -467,6 +486,10 @@ export default function ProductsPage() {
             <div>
               <label className="block text-xs font-medium text-[color:var(--tx-3)] mb-1">{t('common.unit')}</label>
               <GlassSelect value={form.unit_id || ''} onChange={e => setForm(f => ({ ...f, unit_id: e.target.value }))} options={unitOptions} />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-medium text-[color:var(--tx-3)] mb-1">{t('nav.brands')}</label>
+              <GlassSelect value={form.brand_id || ''} onChange={e => setForm(f => ({ ...f, brand_id: e.target.value }))} options={brandOptions} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[color:var(--tx-3)] mb-1">{t('products.costPrice')}</label>

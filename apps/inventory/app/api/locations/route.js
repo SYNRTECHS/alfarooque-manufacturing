@@ -1,71 +1,36 @@
 'use strict';
 
+/* Warehouse locations (inv_locations). The rules live in lib/masterData.js.
+   The route used to write a column named `type`; the column is `location_type`, so Add Location always failed.
+   Rows are returned with both names so the page keeps reading `type`. DELETE ?id= deactivates. */
+
 const { getDb } = require('@/lib/db');
-const { json, requireSession, requireDelete , requireAction } = require('@/lib/http');
+const { send, requireDelete, requireAction, deactivationAllowed } = require('@/lib/http');
+const { listLocations, createLocation, updateLocation, deactivateLocation } = require('@/lib/masterData');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
-  const sb = getDb();
-  const { searchParams } = new URL(req.url);
-  const warehouseId = searchParams.get('warehouse_id');
-  let q = sb.from('inv_locations').select('*, inv_warehouses(name)').order('name', { ascending: true });
-  if (warehouseId) q = q.eq('warehouse_id', warehouseId);
-  const { data, error } = await q;
-  if (error) return json({ error: 'Could not load locations.' }, 500);
-  return json({ locations: data || [] });
+  return send(await listLocations(getDb(), { warehouseId: new URL(req.url).searchParams.get('warehouse_id') }));
 }
 
 export async function POST(req) {
-  const { response, session } = await requireAction(req, 'add');
+  const { response } = await requireAction(req, 'add');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  const name = String(body.name || '').trim();
-  if (!name) return json({ error: 'Location name is required.' }, 400);
-  if (!body.warehouse_id) return json({ error: 'Warehouse is required.' }, 400);
-
-  const { data, error } = await sb.from('inv_locations').insert({
-    name,
-    code: body.code || null,
-    warehouse_id: body.warehouse_id,
-    type: body.type || 'zone',
-    is_active: true,
-  }).select().single();
-  if (error) return json({ error: 'Could not add location.' }, 500);
-  return json({ location: data }, 201);
+  return send(await createLocation(getDb(), body));
 }
 
 export async function PUT(req) {
   const { response, session } = await requireAction(req, 'edit');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  if (!body.id) return json({ error: 'Location id is required.' }, 400);
-
-  const { error } = await sb.from('inv_locations').update({
-    name: body.name,
-    code: body.code || null,
-    warehouse_id: body.warehouse_id,
-    type: body.type,
-    is_active: body.is_active !== false,
-  }).eq('id', body.id);
-  if (error) return json({ error: 'Could not update location.' }, 500);
-  return json({ ok: true });
+  /* is_active: false through an edit is a deactivation: it needs the delete permission, like DELETE. */
+  return send(await updateLocation(getDb(), body, { canDeactivate: await deactivationAllowed(req, session, body) }));
 }
 
 export async function DELETE(req) {
-  const { response, session } = await requireDelete(req);
+  const { response } = await requireDelete(req);
   if (response) return response;
-  const sb = getDb();
-
-  const { searchParams } = new URL(req.url);
-  const id = searchParams.get('id');
-  if (!id) return json({ error: 'Location id is required.' }, 400);
-
-  const { error } = await sb.from('inv_locations').update({ is_active: false }).eq('id', id);
-  if (error) return json({ error: 'Could not deactivate location.' }, 500);
-  return json({ ok: true });
+  return send(await deactivateLocation(getDb(), new URL(req.url).searchParams.get('id')));
 }

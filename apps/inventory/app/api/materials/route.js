@@ -12,6 +12,7 @@
 
 const { getDb } = require('@/lib/db');
 const { json, requireSession , requireAction } = require('@/lib/http');
+const { unsupportedMaterialFields } = require('@/lib/masterData');
 
 async function attachCategoryNames(sb, rows) {
   const localIds = [...new Set(rows.filter(r => r.source_table !== 'qt_materials' && r.category_id).map(r => r.category_id))];
@@ -30,7 +31,7 @@ export async function GET(req) {
   if (response) return response;
   const sb = getDb();
   const { searchParams } = new URL(req.url);
-  const search = searchParams.get('search') || '';
+  const search = (searchParams.get('search') || '').replace(/[%,()\\]/g, ' ').trim();
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
   const limit = Math.min(100, parseInt(searchParams.get('limit') || '50', 10));
   const offset = (page - 1) * limit;
@@ -38,7 +39,8 @@ export async function GET(req) {
 
   let q = sb.from('inv_materials')
     .select('*, inv_units(name, symbol)', { count: 'exact' });
-  if (search) q = q.or(`name.ilike.%${search}%,material_code.ilike.%${search}%,barcode.ilike.%${search}%`);
+  /* inv_materials has no barcode column (qt_materials, below, has one): searching it made every search fail. */
+  if (search) q = q.or(`name.ilike.%${search}%,material_code.ilike.%${search}%`);
   if (categoryId) q = q.eq('category_id', categoryId);
   const activeParam = searchParams.get('active');
   if (activeParam !== null) q = q.eq('is_active', activeParam !== 'false');
@@ -82,22 +84,19 @@ export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   const name = String(body.name || '').trim();
   if (!name) return json({ error: 'Material name is required.' }, 400);
+  const unsupported = unsupportedMaterialFields(body);
+  if (unsupported) return json(unsupported.body, unsupported.status);
 
+  /* Only columns inv_materials has (supabase/inv-schema-v01-initial.sql). barcode, brand, default_waste_pct and the
+     height/width/length/thickness fields belong to QuotePro's qt_materials; writing them here made every insert fail. */
   const { data, error } = await sb.from('inv_materials').insert({
     name,
     name_ar: body.name_ar || null,
     material_code: body.material_code || null,
-    barcode: body.barcode || null,
-    brand: body.brand || null,
     description: body.description || null,
     category_id: body.category_id || null,
     unit_id: body.unit_id || null,
     cost_price: body.cost_price || 0,
-    default_waste_pct: body.default_waste_pct || null,
-    height_value: body.height_value || null, height_unit: body.height_unit || null,
-    width_value: body.width_value || null, width_unit: body.width_unit || null,
-    length_value: body.length_value || null, length_unit: body.length_unit || null,
-    thickness_value: body.thickness_value || null, thickness_unit: body.thickness_unit || null,
     min_stock_qty: body.min_stock_qty || 0,
     qty_on_hand: 0,
     is_active: true,

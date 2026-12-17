@@ -1,7 +1,8 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
+const { json, requireAction } = require('@/lib/http');
+const { readLowStock } = require('@/lib/lowStock');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -10,12 +11,17 @@ export async function GET(req) {
   const url = new URL(req.url);
   const limit = Math.min(100, parseInt(url.searchParams.get('limit') || '50', 10));
 
-  const [{ data: lowProducts }, { data: lowMaterials }] = await Promise.all([
-    sb.from('inv_products').select('id, name, sku, qty_on_hand, min_stock_qty')
-      .eq('is_active', true).filter('qty_on_hand', 'lte', 'min_stock_qty').limit(limit),
-    sb.from('inv_materials').select('id, name, material_code, qty_on_hand, min_stock_qty')
-      .eq('is_active', true).filter('qty_on_hand', 'lte', 'min_stock_qty').limit(limit),
+  /* Column-to-column comparison is not something PostgREST can do; see lib/lowStock.js. */
+  const [products, materials] = await Promise.all([
+    readLowStock(sb, 'inv_products', 'sku', limit),
+    readLowStock(sb, 'inv_materials', 'material_code', limit),
   ]);
+  if (products.error || materials.error) {
+    console.error('[alerts] failed:', (products.error || materials.error).message);
+    return json({ error: 'Could not load alerts.' }, 500);
+  }
+  const lowProducts = products.items;
+  const lowMaterials = materials.items;
 
   const alerts = [
     ...(lowProducts || []).map(p => ({

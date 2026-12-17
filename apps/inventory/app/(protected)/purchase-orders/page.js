@@ -10,6 +10,7 @@ import { GlassModal, GlassInput, GlassSelect, GlassTextarea, GlassToast, GlassBu
 import DateFilter, { inDateFilter } from '@/components/DateFilter';
 import Pagination from '@/components/Pagination';
 import { getAppUrl } from '@/lib/appLinks';
+import { newIdempotencyKey } from '@/lib/idempotencyKey';
 
 const REFRESH_MS = 20000;
 const STATUS_COLORS = { pending: 'text-amber-500 bg-amber-500/10', ordered: 'text-blue-500 bg-blue-500/10', partial: 'text-orange-500 bg-orange-500/10', received: 'text-emerald-500 bg-emerald-500/10', cancelled: 'text-red-500 bg-red-500/10' };
@@ -24,6 +25,9 @@ export default function PurchaseOrdersPage() {
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ supplier_id: '', currency: 'SAR', items: [{ product_id: '', material_id: '', description: '', qty_ordered: 1, unit_cost: 0 }] });
   const [busy, setBusy] = useState(false);
+  /* One key per opened form: a retried or double-clicked save returns the first order instead of creating it twice
+     (supabase/inv-schema-v13). Kept after a failed save, renewed after a successful one. */
+  const [idemKey, setIdemKey] = useState(() => newIdempotencyKey());
   const [toast, setToast] = useState(null);
   const [reportBusy, setReportBusy] = useState('');
 
@@ -80,12 +84,13 @@ export default function PurchaseOrdersPage() {
     try {
       const res = await fetch('/api/purchase-orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
         credentials: 'same-origin',
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || t('common.saveFailed'));
+      setIdemKey(newIdempotencyKey());
       setToast({ kind: 'success', text: t('common.created') });
       setModal(null);
       setForm({ supplier_id: '', currency: 'SAR', items: [{ product_id: '', material_id: '', description: '', qty_ordered: 1, unit_cost: 0 }] });
@@ -93,7 +98,7 @@ export default function PurchaseOrdersPage() {
     } catch (e) {
       setToast({ kind: 'error', text: e.message });
     } finally { setBusy(false); }
-  }, [form, mutate, t]);
+  }, [form, mutate, t, idemKey]);
 
   const doAction = useCallback(async (id, act) => {
     setBusy(true);

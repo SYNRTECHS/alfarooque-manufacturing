@@ -149,8 +149,13 @@ export default function SuppliersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-1 justify-end">
-                      <button onClick={() => openEdit(s)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm"><GlassIcon name="edit" size={15} bare /></button>
-                      {s.is_active && <button onClick={() => deactivate(s.id)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm text-red-500"><GlassIcon name="trash" size={15} bare /></button>}
+                      {/* A supplier of the shared master is edited in QuotePro or Accounting; the route refuses it here (403). */}
+                      {s.read_only
+                        ? <span className="text-xs text-[color:var(--tx-3)]" title={t('suppliers.sharedHint')}>{t('suppliers.shared')}</span>
+                        : <>
+                            <button onClick={() => openEdit(s)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm" title={t('common.edit')} aria-label={t('common.edit')}><GlassIcon name="edit" size={15} bare /></button>
+                            {s.is_active && <button onClick={() => deactivate(s.id)} className="gbtn gbtn-ghost gbtn--icon gbtn--sm text-red-500" title={t('common.deactivate')} aria-label={t('common.deactivate')}><GlassIcon name="trash" size={15} bare /></button>}
+                          </>}
                     </div>
                   </td>
                 </tr>

@@ -42,5 +42,8 @@ export function useLiveData(url, intervalMs) {
     }
   }, [refresh, intervalMs]);
 
-  return { data, error, refresh };
+  /* `mutate` is the name seven pages destructure (products, categories, locations, stock, suppliers, warehouses,
+     settings). It was never returned, so every successful save ended in "mutate is not a function" and the list did
+     not reload. lib/pageContracts.test.js keeps the two in step. */
+  return { data, error, refresh, mutate: refresh };
 }

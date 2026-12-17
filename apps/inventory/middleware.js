@@ -83,7 +83,7 @@ export async function middleware(req) {
 export const config = {
   matcher: ['/launch/:path*',
     '/dashboard/:path*', '/products/:path*', '/materials/:path*',
-    '/categories/:path*', '/suppliers/:path*', '/warehouses/:path*',
+    '/categories/:path*', '/brands/:path*', '/units/:path*', '/suppliers/:path*', '/warehouses/:path*',
     '/locations/:path*', '/stock/:path*', '/stock-movements/:path*',
     '/reservations/:path*', '/transfers/:path*',
     '/purchase-requests/:path*', '/purchase-orders/:path*',

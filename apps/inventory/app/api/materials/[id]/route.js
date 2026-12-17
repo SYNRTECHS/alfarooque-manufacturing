@@ -1,7 +1,8 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession, requireDelete , requireAction } = require('@/lib/http');
+const { json, requireSession, requireDelete , requireAction, deactivationAllowed } = require('@/lib/http');
+const { unsupportedMaterialFields, materialPatch, deactivationRefused } = require('@/lib/masterData');
 
 async function categoryName(sb, table, categoryId) {
   if (!categoryId) return null;
@@ -42,13 +43,13 @@ export async function GET(req, { params }) {
    .update().eq('id', params.id) would silently match zero rows and
    report success. Check existence first and reject explicitly instead. */
 async function assertLocalAndWritable(sb, id) {
-  const { data } = await sb.from('inv_materials').select('id').eq('id', id).maybeSingle();
+  const { data } = await sb.from('inv_materials').select('id, is_active').eq('id', id).maybeSingle();
   if (!data) {
     const { data: legacy } = await sb.from('qt_materials').select('id').eq('id', id).is('deleted_at', null).maybeSingle();
     if (legacy) return { blocked: true };
     return { blocked: false, notFound: true };
   }
-  return { blocked: false };
+  return { blocked: false, row: data };
 }
 
 export async function PUT(req, { params }) {
@@ -61,24 +62,16 @@ export async function PUT(req, { params }) {
   if (check.notFound) return json({ error: 'Material not found.' }, 404);
 
   const body = await req.json().catch(() => ({}));
-  const { error } = await sb.from('inv_materials').update({
-    name: body.name,
-    name_ar: body.name_ar || null,
-    material_code: body.material_code || null,
-    barcode: body.barcode || null,
-    brand: body.brand || null,
-    description: body.description || null,
-    category_id: body.category_id || null,
-    unit_id: body.unit_id || null,
-    cost_price: body.cost_price || 0,
-    default_waste_pct: body.default_waste_pct || null,
-    height_value: body.height_value || null, height_unit: body.height_unit || null,
-    width_value: body.width_value || null, width_unit: body.width_unit || null,
-    length_value: body.length_value || null, length_unit: body.length_unit || null,
-    thickness_value: body.thickness_value || null, thickness_unit: body.thickness_unit || null,
-    min_stock_qty: body.min_stock_qty || 0,
-    is_active: body.is_active !== false,
-  }).eq('id', params.id);
+  const unsupported = unsupportedMaterialFields(body);
+  if (unsupported) return json(unsupported.body, unsupported.status);
+  /* Only the fields the body sends change (lib/masterData.js materialPatch; only columns inv_materials has, see the
+     note in ../route.js). Writing is_active: false needs the delete permission, like DELETE (deactivationRefused). */
+  const built = materialPatch(body);
+  if (built.response) return json(built.response.body, built.response.status);
+  const refused = deactivationRefused(check.row, built.patch, built.patch.is_active === false && await deactivationAllowed(req, session, body));
+  if (refused) return json(refused.body, refused.status);
+  if (Object.keys(built.patch).length === 0) return json({ ok: true });
+  const { error } = await sb.from('inv_materials').update({ ...built.patch, updated_at: new Date().toISOString() }).eq('id', params.id);
   if (error) return json({ error: 'Could not update material.' }, 500);
   return json({ ok: true });
 }

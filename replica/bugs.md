@@ -138,10 +138,44 @@ goods arrive only through Inventory goods receipts, so the stock is never counte
 | P6 | S3 | An empty or false `purchase_order_id` skipped the conversion rules | True. **Fixed**: any supplied value takes the conversion path and is checked |
 | P7 | S3 | Text typed into a field could be read as one of our `ACC:` error codes | True. **Fixed**: the code is read only from errors raised by our own functions (SQLSTATE P0001) |
 
-## Inventory work in progress: first review (2026-12-17, not released)
+## Inventory stock documents: first and second review (2026-12-17)
 
-Codex found 8 S1, 10 S2 and 2 S3 issues in the uncommitted Inventory changes. The main S1: stock documents (receipts,
-issues, transfers, adjustments) write in several separate requests with no lock or idempotency, so a failure, two users
-at once, or a retry can leave stock and its movements out of step or count goods twice. The fix in progress moves each
-stock document into one database transaction (`supabase/inv-schema-v13-stock-transactions.sql`). Nothing of this work
-is deployed.
+First review (inv-1) of the interrupted Inventory work: 8 S1, 10 S2, 2 S3. The main S1 was that stock documents were
+written in several separate requests with no lock or idempotency. The work was rewritten so that each stock document is
+one database transaction (`supabase/inv-schema-v13-stock-transactions.sql`). Second review (inv-2) of that rewrite: 14
+of the 20 first-review findings were fixed and 6 partly; it listed 16 findings still open. Each fix below has a test
+(`apps/inventory/lib/*.test.js`, `apps/accounting/lib/stockMoveLocks.db.test.js`). The locking fixes were also raced with
+two connections on the isolated PostgreSQL 17 (`isolated/inv-race.js` in the session scratchpad): 6 of 6 pass.
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| I1 | S1 | Two moves of one item in different warehouses could leave the item total wrong | True. **Fixed**: every stock change (Inventory and Accounting) locks the item row first (`inv_item_lock`) |
+| I2 | S1 | Accounting could take stock that Inventory had reserved | True. **Fixed**: `acc-schema-v27` refuses it (`ACC:STOCK_RESERVED`, 409) and adds the table rule reserved <= on hand |
+| I3 | S1 | A request without an Idempotency-Key could post twice on retry | True. **Fixed**: the key is required on every stock document create; the purchase order form now sends one |
+| I4 | S1 | A retry racing a receipt deletion could post the receipt again | True. **Fixed**: posting and deleting take the same lock on the key |
+| I5 | S1 | The item importer could overwrite a user's edit made while it ran | True. **Fixed**: the update also matches the values it read; a changed row is kept and reported |
+| I6 | S2 | The same key with a different payload replayed the first document | True. **Fixed**: refused (`KEY_REUSED`, 409); the fingerprint includes the user |
+| I7 | S2 | Deleting a receipt left the average cost of the remaining stock wrong | True. **Fixed**: the cost is reversed; refused when the remaining value would be negative |
+| I8 | S2 | An order line could be received above the ordered quantity | True. **Fixed**: refused (`PO_OVER_RECEIPT`) |
+| I9 | S2 | Description-only order lines kept an order partial for ever | True. **Fixed**: only product and material lines count |
+| I10 | S2 | Deactivation could slip through an edit-only permission in a race | True. **Fixed**: writing inactive always needs the delete permission |
+| I11 | S2 | A deleted shared supplier could reappear as an editable local supplier | True. **Fixed** |
+| I12 | S2 | The importer's check accepted a wrong index with the right name | True. **Fixed**: it checks columns, their order, uniqueness and the predicate |
+| I13 | S2 | Partial edits of materials, warehouses and suppliers blanked other fields | True. **Fixed**: only the fields sent change |
+| I14 | S2 | The grant sweep could change grants of unrelated inv_ functions | True in principle (production has none). **Fixed**: the functions are listed by name |
+| I15 | S3 | The lock order differed between posting and deleting | True. **Fixed**: one order (item UUID, then warehouse) |
+| I16 | S3 | Categories, products and settings showed "no data" while loading or after an error | True. **Fixed**: separate loading, error-with-retry and empty states |
+| I17 | S2 | The Projects app writes its own stock reservations in separate steps | True (found during the fix). **Open**: to move onto the v13 functions; production has no stock rows yet |
+
+Third review (inv-3) of the fixes: 9 confirmed fixed, 7 partly; 6 new findings. Fixed after it, each with a test:
+- A deleted receipt that leaves no quantity but a negative value is refused (`VALUATION_REVERSAL`).
+- The last cost skips receipts deleted earlier.
+- The over-receipt check rounds to 4 decimals like the stored quantity, and the table rule `qty_received <= qty_ordered` was added.
+- Constraint lookups name their table.
+- The purchase order form keeps its key across a failed save and a reopened form; the key changes only after a saved order.
+
+Accepted and recorded, not fixed:
+- Two item imports running at the same time could leave a stale edit snapshot. The importer is a command run by one operator, one run at a time.
+- The average cost is stored with 4 decimals, so reversing a very large receipt beside a tiny one carries rounding.
+- The grant list matches functions by name. Production had no other `inv_` functions on 2026-12-17.
+- A product and a material sharing one UUID would tie in the lock order. This is a theoretical UUID collision.

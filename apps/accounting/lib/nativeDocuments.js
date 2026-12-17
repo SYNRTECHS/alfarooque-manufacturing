@@ -39,6 +39,7 @@ const ERRORS = {
   NOT_PAYABLE: [409, 'Payments can only be recorded against a posted, unpaid or partly paid document.'],
   OVERPAYMENT: [409, 'The payment is larger than the amount still due.'],
   INSUFFICIENT_STOCK: [409, 'Not enough stock in the selected warehouse for this document.'],
+  STOCK_RESERVED: [409, 'Part of this stock is reserved in Inventory (for a project or order). Release or fulfil the reservation in Inventory first, or use fewer units.'],
   STALE_VERSION: [409, 'Someone else changed this document. Reload it and try again.'],
   NOTHING_TO_POST: [422, 'A document needs at least one line and a total above zero before it can be posted.'],
   ISSUING_DISABLED: [403, 'Posting native sales invoices is switched off: ZATCA Phase 2 clearance/reporting is not implemented here. Keep issuing tax invoices in SmartLife.'],

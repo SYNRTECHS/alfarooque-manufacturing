@@ -1,8 +1,9 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
-const { syncItemQty } = require('@/lib/stockSync');
+const { json, send, requireAction } = require('@/lib/http');
+const { postAdjustment } = require('@/lib/stockDocuments');
+const { idempotencyKeyOf } = require('@/lib/stockTransactions');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -39,57 +40,15 @@ export async function GET(req) {
   return json({ stock: rows, total: count || 0, page, limit });
 }
 
+/* Quantity adjustment. One database transaction (inv_post_adjustment, supabase/inv-schema-v13-stock-transactions.sql):
+   item and warehouse must be Inventory's own, no quantity below zero or below what is reserved, movement and
+   denormalised total in the same transaction. See lib/stockDocuments.js. */
 export async function POST(req) {
   const { response, session } = await requireAction(req, 'add');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  if (!body.warehouse_id) return json({ error: 'Warehouse is required.' }, 400);
-  if (!body.product_id && !body.material_id) return json({ error: 'Product or material is required.' }, 400);
-  const qty = Number(body.qty_adjustment || 0);
-  if (!qty) return json({ error: 'Adjustment quantity is required.' }, 400);
-
-  const filter = body.product_id
-    ? { product_id: body.product_id, material_id: null }
-    : { material_id: body.material_id, product_id: null };
-
-  const { data: existing } = await sb.from('inv_stock')
-    .select('id, qty_on_hand, avg_cost')
-    .eq('warehouse_id', body.warehouse_id)
-    .eq(body.product_id ? 'product_id' : 'material_id', body.product_id || body.material_id)
-    .maybeSingle();
-
-  const newQty = Math.max(0, (existing ? Number(existing.qty_on_hand) : 0) + qty);
-  const now = new Date().toISOString();
-
-  if (existing) {
-    await sb.from('inv_stock').update({ qty_on_hand: newQty, updated_at: now }).eq('id', existing.id);
-  } else {
-    await sb.from('inv_stock').insert({
-      warehouse_id: body.warehouse_id,
-      location_id: body.location_id || null,
-      ...filter,
-      qty_on_hand: newQty,
-      qty_reserved: 0,
-      avg_cost: body.cost || 0,
-      last_cost: body.cost || 0,
-    });
-  }
-
-  await sb.from('inv_stock_movements').insert({
-    warehouse_id: body.warehouse_id,
-    location_id: body.location_id || null,
-    ...filter,
-    movement_type: qty > 0 ? 'adjustment_in' : 'adjustment_out',
-    qty: Math.abs(qty),
-    unit_cost: body.cost || 0,
-    reference: body.reference || null,
-    notes: body.notes || null,
-    created_by: session.sub,
-  });
-
-  await syncItemQty(sb, { productId: body.product_id || null, materialId: body.material_id || null });
-
-  return json({ ok: true, qty_on_hand: newQty });
+  /* Idempotency-Key header (or body.idempotency_key): a retried POST returns the first document instead of a second one. */
+  const idem = idempotencyKeyOf(req, body);
+  if (idem.response) return send(idem.response);
+  return send(await postAdjustment(getDb(), session, body, { idempotencyKey: idem.key }));
 }

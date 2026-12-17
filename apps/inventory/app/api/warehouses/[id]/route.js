@@ -1,7 +1,8 @@
 'use strict';
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession, requireDelete , requireAction } = require('@/lib/http');
+const { json, requireDelete, requireAction, deactivationAllowed } = require('@/lib/http');
+const { warehousePatch, deactivationRefused } = require('@/lib/masterData');
 
 export async function GET(req, { params }) {
   const { response } = await requireAction(req, 'view');
@@ -18,18 +19,18 @@ export async function PUT(req, { params }) {
   if (response) return response;
   const sb = getDb();
 
-  const { data: existing } = await sb.from('inv_warehouses').select('id').eq('id', params.id).maybeSingle();
+  const { data: existing } = await sb.from('inv_warehouses').select('id, is_active').eq('id', params.id).maybeSingle();
   if (!existing) return json({ error: 'This warehouse is sourced from SmartLife and cannot be edited here.' }, 403);
 
   const body = await req.json().catch(() => ({}));
-  const { error } = await sb.from('inv_warehouses').update({
-    name: body.name,
-    code: body.code || null,
-    address: body.address || null,
-    city: body.city || null,
-    manager_id: body.manager_id || null,
-    is_active: body.is_active !== false,
-  }).eq('id', params.id);
+  /* Only the fields the body sends change (lib/masterData.js warehousePatch). Writing is_active: false needs the delete
+     permission, like DELETE (deactivationRefused). */
+  const built = warehousePatch(body);
+  if (built.response) return json(built.response.body, built.response.status);
+  const refused = deactivationRefused(existing, built.patch, built.patch.is_active === false && await deactivationAllowed(req, session, body));
+  if (refused) return json(refused.body, refused.status);
+  if (Object.keys(built.patch).length === 0) return json({ ok: true });
+  const { error } = await sb.from('inv_warehouses').update({ ...built.patch, updated_at: new Date().toISOString() }).eq('id', params.id);
   if (error) return json({ error: 'Could not update warehouse.' }, 500);
   return json({ ok: true });
 }

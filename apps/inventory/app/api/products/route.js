@@ -21,14 +21,15 @@
    filter that hides rows. */
 
 const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
+const { json, send, requireAction } = require('@/lib/http');
+const { createProduct } = require('@/lib/masterData');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
   if (response) return response;
   const sb = getDb();
   const { searchParams } = new URL(req.url);
-  const search = searchParams.get('search') || '';
+  const search = (searchParams.get('search') || '').replace(/[%,()\\]/g, ' ').trim();
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
   const limit = Math.min(500, parseInt(searchParams.get('limit') || '25', 10));
   const offset = (page - 1) * limit;
@@ -120,31 +121,11 @@ export async function GET(req) {
   return json({ products: data, total: count || 0, page, limit });
 }
 
+/* The rules live in lib/masterData.js: real columns only, SKU unique (409), linked rows must exist, no negative
+   amounts. A new product starts with no stock. */
 export async function POST(req) {
   const { response, session } = await requireAction(req, 'add');
   if (response) return response;
-  const sb = getDb();
-
   const body = await req.json().catch(() => ({}));
-  const name = String(body.name || '').trim();
-  if (!name) return json({ error: 'Product name is required.' }, 400);
-
-  const { data, error } = await sb.from('inv_products').insert({
-    name,
-    sku: body.sku || null,
-    barcode: body.barcode || null,
-    description: body.description || null,
-    category_id: body.category_id || null,
-    subcategory_id: body.subcategory_id || null,
-    brand_id: body.brand_id || null,
-    unit_id: body.unit_id || null,
-    cost_price: body.cost_price || 0,
-    selling_price: body.selling_price || 0,
-    min_stock_qty: body.min_stock_qty || 0,
-    max_stock_qty: body.max_stock_qty || null,
-    qty_on_hand: 0,
-    is_active: true,
-  }).select().single();
-  if (error) return json({ error: 'Could not add product.' }, 500);
-  return json({ product: data }, 201);
+  return send(await createProduct(getDb(), session, body));
 }

@@ -4,6 +4,7 @@ import { useMemo, useState, useCallback } from 'react';
 import Shell from '@/components/Shell';
 import { GlassIcon } from '@/components/GlassIcons';
 import { useLanguage } from '@/lib/i18n';
+import { newIdempotencyKey } from '@/lib/idempotencyKey';
 import { useLiveData } from '@/lib/useLiveData';
 import { useAllPages } from '@/lib/useAllPages';
 import { GlassModal, GlassInput, GlassSelect, GlassTextarea, GlassToast, GlassButton } from '@/components/glass';
@@ -20,6 +21,9 @@ export default function GoodsReceiptsPage() {
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({ supplier_id: '', warehouse_id: '', receipt_date: new Date().toISOString().slice(0, 10), items: [{ product_id: '', material_id: '', qty_received: 1, unit_cost: 0 }] });
   const [busy, setBusy] = useState(false);
+  /* One key per form: a retried or double-clicked save returns the first document instead of posting it twice
+     (supabase/inv-schema-v13). A new key after each successful save. */
+  const [idemKey, setIdemKey] = useState(() => newIdempotencyKey());
   const [toast, setToast] = useState(null);
   const [reportBusy, setReportBusy] = useState('');
 
@@ -71,20 +75,21 @@ export default function GoodsReceiptsPage() {
     try {
       const res = await fetch('/api/goods-receipts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
         credentials: 'same-origin',
         body: JSON.stringify(form),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t('common.saveFailed'));
       setToast({ kind: 'success', text: t('common.created') });
+      setIdemKey(newIdempotencyKey());
       setModal(null);
       setForm({ supplier_id: '', warehouse_id: '', receipt_date: new Date().toISOString().slice(0, 10), items: [{ product_id: '', material_id: '', qty_received: 1, unit_cost: 0 }] });
       mutate();
     } catch (e) {
       setToast({ kind: 'error', text: e.message });
     } finally { setBusy(false); }
-  }, [form, mutate, t]);
+  }, [form, mutate, t, idemKey]);
 
   const reportColumns = [
     { key: 'number', header: t('gr.grNumber') }, { key: 'supplier', header: t('nav.suppliers') },

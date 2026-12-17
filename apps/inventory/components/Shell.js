@@ -23,6 +23,8 @@ const NAV = [
   { href: '/dashboard',        key: 'nav.dashboard',       icon: 'dashboard' },
   { href: '/products',         key: 'nav.products',        icon: 'box' },
   { href: '/categories',       key: 'nav.categories',      icon: 'tag' },
+  { href: '/brands',           key: 'nav.brands',          icon: 'gem' },
+  { href: '/units',            key: 'nav.units',           icon: 'ruler' },
   { href: '/suppliers',        key: 'nav.suppliers',       icon: 'users' },
   { href: '/warehouses',       key: 'nav.warehouses',      icon: 'warehouse' },
   { href: '/locations',        key: 'nav.locations',       icon: 'pin' },
