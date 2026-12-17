@@ -165,7 +165,7 @@ two connections on the isolated PostgreSQL 17 (`isolated/inv-race.js` in the ses
 | I14 | S2 | The grant sweep could change grants of unrelated inv_ functions | True in principle (production has none). **Fixed**: the functions are listed by name |
 | I15 | S3 | The lock order differed between posting and deleting | True. **Fixed**: one order (item UUID, then warehouse) |
 | I16 | S3 | Categories, products and settings showed "no data" while loading or after an error | True. **Fixed**: separate loading, error-with-retry and empty states |
-| I17 | S2 | The Projects app writes its own stock reservations in separate steps | True (found during the fix). **Open**: to move onto the v13 functions; production has no stock rows yet |
+| I17 | S2 | The Projects app writes its own stock reservations in separate steps | True (found during the fix). **Fixed** in inv-schema-v14 (see below) |
 
 Third review (inv-3) of the fixes: 9 confirmed fixed, 7 partly; 6 new findings. Fixed after it, each with a test:
 - A deleted receipt that leaves no quantity but a negative value is refused (`VALUATION_REVERSAL`).
@@ -179,3 +179,26 @@ Accepted and recorded, not fixed:
 - The average cost is stored with 4 decimals, so reversing a very large receipt beside a tiny one carries rounding.
 - The grant list matches functions by name. Production had no other `inv_` functions on 2026-12-17.
 - A product and a material sharing one UUID would tie in the lock order. This is a theoretical UUID collision.
+
+## Projects sales orders: stock and invoice through database functions (2026-12-17)
+
+Found while fixing I17. The sales order route wrote stock, movements and the invoice tables itself:
+- The invoice was created with VAT 0.
+- "Mark paid" set the Accounting invoice to Paid with no payment recorded.
+- A cancel changed the invoice status and the stock directly.
+
+Now each action (reserve, deliver, invoice, paid, cancel) is one transaction under the order lock (`so_transition`,
+`supabase/inv-schema-v14-sales-order-transitions.sql`), through the Inventory v13 functions and `acc_save_invoice`.
+- The order shows Paid only when Accounting shows the invoice as Paid.
+- An order cannot be cancelled while its invoice is open.
+- Its lines change only while it is Draft.
+
+Codex so-1: 3 S1, 3 S2, 2 S3. so-2 confirmed all eight fixed and found 1 S1, 3 S2 and 2 S3 new; those are fixed too:
+- delete and edit act only on a Draft order, in one statement;
+- a reservation must belong to its order, with one line per reservation;
+- a database trigger locks the lines once the order leaves Draft;
+- refusal codes are read only from SQLSTATE P0001, matched exactly;
+- the order screen shows an error when its lines fail to load.
+
+Tests: 5 database tests in `apps/inventory/lib/salesOrderTransitions.db.test.js`, 4 unit tests in
+`apps/projects/lib/salesOrderFlow.test.js`. Production had no sales orders.
