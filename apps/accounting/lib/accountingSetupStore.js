@@ -50,6 +50,19 @@ async function status(sb) {
   return { ...setup.buildOverview(base, setup.NATIVE_REQUIRED_KEYS, advice.buildDecisions(data)), decisions_unavailable: false };
 }
 
+/* ---- native posting switches (supabase/acc-schema-v28-posting-switches.sql) ---- */
+const SWITCHES = ['native_invoice_issuing_enabled', 'native_bill_posting_enabled', 'native_voucher_posting_enabled'];
+async function switches(sb) {
+  return { switches: (await rpc(sb, 'acc_posting_switches')) || [] };
+}
+async function setSwitch(sb, body, actor) {
+  if (!body || !SWITCHES.includes(body.switch)) throw new setup.SetupError(400, 'UNKNOWN_SWITCH', setup.ERRORS.UNKNOWN_SWITCH[1]);
+  if (typeof body.enabled !== 'boolean') throw new setup.SetupError(400, 'INVALID_PATCH', setup.ERRORS.INVALID_PATCH[1]);
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+  if (reason.length < 5 || reason.length > 500) throw new setup.SetupError(400, 'REASON_REQUIRED', setup.ERRORS.REASON_REQUIRED[1]);
+  return rpc(sb, 'acc_set_posting_switch', { p_switch: body.switch, p_enabled: body.enabled, p_reason: reason, p_actor: actor });
+}
+
 /* ---- chart of accounts ---- */
 const ACCOUNT_COLUMNS = 'id,account_code,name,name_ar,account_type,parent_id,is_postable,is_active,source_system,source_account_number,source_name,local_edits,imported_at,updated_at';
 
@@ -243,6 +256,7 @@ function setRoundingAccount(sb, body, actor) {
 }
 
 module.exports = {
+  switches, setSwitch, SWITCHES,
   SetupError: setup.SetupError, status, chart, importChart, updateAccount, postingAccounts, setPostingAccount, taxCodes, saveTaxCode,
   periods, createYear, setPeriodClosed, cutover, setCutover, openingPreview, postOpening, reverseOpening, confirmationText, trialBalance, today,
   typeSuggestions, applyTypes, acceptCertain, loadSourceMeta, postingRecommendations, headingAccounts, createAccount, decisions, setRoundingAccount,

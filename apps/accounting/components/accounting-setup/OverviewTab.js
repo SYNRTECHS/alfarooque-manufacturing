@@ -1,10 +1,11 @@
 'use client';
 
-/* Overview: what is in place and what is not, read from the database. Nothing is changed on this tab; the two
-   native-posting switches are displayed only. */
+/* Overview: what is in place and what is not, read from the database, and the native posting switches, which an
+   administrator turns on here once their prerequisites are met (PostingSwitches, acc-schema-v28). */
 
 import { GlassCard, GlassBadge, GlassButton } from '@/components/glass';
 import { useLoad, LoadState, Notice, count, money, day, moment } from './shared';
+import PostingSwitches from './PostingSwitches';
 
 const KEY_LABEL = {
   sales: ['Sales', 'المبيعات'], output_vat: ['Output VAT', 'ضريبة المخرجات'], receivables: ['Receivables', 'الذمم المدينة'], purchases: ['Purchases', 'المشتريات'],
@@ -77,7 +78,7 @@ export default function OverviewTab({ lang, onOpen }) {
         lines: [
           L(`Purchase bill posting: ${item.native_bill_posting_enabled ? 'on' : 'off'}.`, `ترحيل فواتير المشتريات: ${item.native_bill_posting_enabled ? 'مفعّل' : 'متوقف'}.`),
           L(`Sales invoice issuing: ${item.native_invoice_issuing_enabled ? 'on' : 'off'}.`, `إصدار فواتير المبيعات: ${item.native_invoice_issuing_enabled ? 'مفعّل' : 'متوقف'}.`),
-          L('Shown for information. These switches are not changed on this page.', 'للعرض فقط. لا تُغيَّر هذه المفاتيح من هذه الصفحة.'),
+          L('Turn them on or off in Native posting switches above.', 'شغّلها أو أوقفها من مفاتيح الترحيل المحلي أعلاه.'),
         ] };
     }
   }
@@ -117,6 +118,7 @@ export default function OverviewTab({ lang, onOpen }) {
             <Notice tone="warn">{L('The open decisions cannot be read: the database does not have the setup-suggestions migration (v21) yet. The list below is therefore incomplete and must not be read as "nothing open".',
               'تعذّرت قراءة القرارات المفتوحة: قاعدة البيانات لا تحتوي بعد على ترحيل اقتراحات الإعداد (v21). القائمة أدناه غير مكتملة ولا تعني أنه «لا يوجد ما هو مفتوح».')}</Notice>
           )}
+          <PostingSwitches lang={lang} onOpen={onOpen} onChanged={reload} />
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {data.checklist.map(item => {
               const d = describe(item);
@@ -124,7 +126,7 @@ export default function OverviewTab({ lang, onOpen }) {
                 <GlassCard pad key={item.key}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-[color:var(--tx)]">{d.title}</h2>
-                    {item.key === 'native_posting' ? <GlassBadge tone="neutral">{L('Read-only', 'للعرض فقط')}</GlassBadge> : badge(item.state)}
+                    {badge(item.state)}
                   </div>
                   <ul className="mt-2 space-y-1 text-sm text-[color:var(--tx-2)]">
                     {d.lines.filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
