@@ -122,7 +122,7 @@ export const config = {
   matcher: ['/launch/:path*',
     '/dashboard/:path*', '/chart-of-accounts/:path*', '/journal-entries/:path*',
     '/invoices/:path*', '/bills/:path*', '/sales-invoices/:path*', '/purchase-invoices/:path*', '/receipts/:path*', '/payments/:path*', '/banking/:path*',
-    '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
+    '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/financial-reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
     /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
        requireAction() themselves and always answer JSON). */
     '/customers/:path*', '/suppliers/:path*',

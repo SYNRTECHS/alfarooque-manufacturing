@@ -1,0 +1,83 @@
+# Financial reports: reconciliation with SmartLife, fiscal year 2026 (2026-12-17)
+
+Source: read-only SELECTs on the production ledger copy (`erp_smartlife_journal_entries` / `erp_smartlife_journal_lines`,
+posted entries only, fiscal year 2026), computed with the rules of `supabase/acc-schema-v33-financial-reports.sql`.
+The migration is not applied yet; the figures below are what its engine returns on the same rows (the rules are
+proved on made-up data in `apps/accounting/lib/financialReports.db.test.js`). Nothing was written.
+
+## Trial balance 2026 (complete, unfiltered ledger)
+
+| | Debit | Credit |
+|---|---|---|
+| Opening (2026 opening entry) | 10,818,332.7995 | 10,818,332.7995 |
+| Movement 2026-01-01 to 2026-12-31 | 20,256,015.0714 | 20,256,015.0714 |
+| Total lines | 31,074,347.8709 | 31,074,347.8709 |
+| Account balances, opening | 9,223,315.8752 | 9,223,315.8752 |
+| Account balances, closing | 14,003,396.5343 | 14,003,396.5343 |
+
+16,023 lines, 399 accounts with figures. The raw difference is 0.0000001062: SmartLife stores up to 13 decimals.
+
+Openings are computed, not "N/A": a fiscal year's opening is that year's opening entry plus the year's movement before
+the first day. The 2026 opening entry equals the 2025 closing computed from the 2025 lines for every balance-sheet
+account (difference 0.000015 in total, rounding of 13-decimal values); revenue and expense accounts were closed into
+20102003003 "ارباح وخسائر 2025" (2025 loss 1,635,226.2849). The same holds for 2025 against 2024.
+`acc_fr_opening_check` repeats this check for any year.
+
+Ten imported account numbers are not in the chart (1020200100xx, employee advances); the engine places them under
+10202001 by their number. 102020010030 has a balance of -2,200.0000.
+
+## Income statement 2026
+
+| Line | Ours | SmartLife screenshot |
+|---|---|---|
+| Sales (401) | 1,923,557.0323 | 1,923,557.0323 |
+| Sales returns (402) | 462,152.0122 | 462,152.0122 |
+| Discount allowed (403) | 35,147.0880 | 35,147.0880 |
+| Net sales | 1,426,257.9321 | 1,426,257.9321 |
+| Cost of sales (301) | 563,521.3652 | |
+| Purchase returns (302) | 0.0000 | |
+| Discount received (303) | 129.9724 | |
+| Stock adjustments (304) | -301.3960 | |
+| Total cost of sales | 563,089.9968 | 563,391.3928 |
+| Gross profit | 863,167.9353 | 862,866.5393 |
+| G&A (501) | 2,206,424.8230 | |
+| Selling and marketing (502) | 24,964.8201 | |
+| Other expenses (503) | 975,540.1836 | |
+| Total expenses | 3,206,929.8267 | 3,206,929.8267 |
+| Other income (601) | 1,174.0250 | |
+| Net loss | 2,342,587.8664 | 2,344,063.2874 |
+
+Difference 1,475.4210 = 1,174.0250 + 301.3960:
+- Other income 1,174.0250 (6010101 1,133.2450, 6010104 40.0000, 6010105 0.7800) is not in SmartLife's net figure as
+  stated.
+- SmartLife's sales cost is 301 minus 303 (563,521.3652 - 129.9724) and leaves out heading 304, which holds one
+  credit of 301.3960 (below). SmartLife's own chart types 304 as "Cost of goods sold".
+
+## The financial position residual of SAR 301.3960
+
+SmartLife 2026: total debit 12,078,535.5046, total credit 12,078,234.1086.
+
+Ours at 2026-12-31: assets 6,939,130.9190 = liabilities and equity 9,281,718.7854 - loss 2,342,587.8664; difference
+0.0000. Debit balances 9,735,646.2422 + loss 2,342,587.8664 = 12,078,234.1086 = credit balances 12,078,234.1086.
+
+SmartLife's debit side is 9,735,646.2422 + 2,342,889.2624: it counts a loss larger by exactly 301.3960. Cause, from the
+stored records:
+
+- Entry 20260005115 (SmartLife id 11602), 2026-12-01, type stock_supply_orders, reference 0055, related document 789,
+  branch 1, "بضاعة موجودة في المخزن", posted:
+  Dr 10206010 (inventory) 301.3960 / Cr 30401001 "تسويات مخزنية" (stock adjustments) 301.3960.
+- It is the only line on heading 304 in 2026. The entry is balanced. SmartLife's statements count the inventory debit in
+  the assets but leave the 304 credit out of the year's result, so its debit side exceeds its credit side by 301.3960.
+
+Ruled out: unposted entries (none in 2026), entries dated beyond the period (the year ends 2026-12-31 and both reports
+include the same dates), rounding (raw difference 0.0000001), accounts without type (the 264 untyped 2-series accounts
+are placed by their headings 201 / 202 / 203), one-sided entries (every 2026 entry balances). No balancing entry was
+made.
+
+## Classification used (to confirm by the accountant)
+
+`acc_fr_account_classes` maps SmartLife's top headings to statement sections (101-103 assets, 201 equity, 202-203
+liabilities, 301 cost of sales, 302 purchase returns, 303 purchase discounts, 304 inventory adjustments, 401-403 sales,
+returns, discounts, 501 G&A, 502 selling, 503 other expenses, 601-602 other income) and 10201 / 20301 to customers /
+suppliers. It changes presentation only, never an account type. SmartLife files accumulated depreciation and provisions
+under 202; they are shown there until the accountant types them.

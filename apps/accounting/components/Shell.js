@@ -86,6 +86,11 @@ const NAV_GROUPS = [
      given a fake href. */
   { group: 'Financial Reports', groupAr: 'التقارير المالية', collapsible: true, items: [
     { href: '/smartlife/financial-reports', label: 'Financial Reports', labelAr: 'التقارير المالية', icon: 'chart' },
+    /* Ledger-report engine (supabase/acc-schema-v33-financial-reports.sql): imported SmartLife ledger + books kept here. */
+    { href: '/financial-reports/trial-balance', label: 'Trial Balance', labelAr: 'ميزان المراجعة', icon: 'balance' },
+    { href: '/financial-reports/financial-position', label: 'Financial Position', labelAr: 'المركز المالي', icon: 'ledger' },
+    { href: '/financial-reports/income-statement', label: 'Income Statement', labelAr: 'قائمة الدخل', icon: 'chart' },
+    { href: '/financial-reports/year-end-closing', label: 'Year-end Closing', labelAr: 'إقفال السنة المالية', icon: 'ledger' },
     { href: '/reports/books', label: 'Books Reports', labelAr: 'تقارير الدفاتر', icon: 'ledger' },
     { href: '/reports', label: 'Optional Reports', labelAr: 'تقارير اختيارية', icon: 'chart' },
     { href: '/smartlife/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
@@ -121,6 +126,7 @@ const NAV_GROUPS = [
   { group: 'Inventory', groupAr: 'المخزون', items: [
     { href: '/inventory', label: 'Inventory', labelAr: 'المخزون', icon: 'warehouse' },
     { href: '/smartlife/product-balances', label: 'Product Balances', labelAr: 'أرصدة المنتجات', icon: 'balance' },
+    { href: '/financial-reports/products-balances', label: 'Products Balances & Stock Card', labelAr: 'أرصدة المنتجات وبطاقة الصنف', icon: 'balance' },
     { href: '/smartlife/products', label: 'Products', labelAr: 'المنتجات', icon: 'box' },
     { href: '/smartlife/categories', label: 'Categories', labelAr: 'الفئات', icon: 'folder' },
     { href: '/smartlife/brands', label: 'Brands', labelAr: 'العلامات التجارية', icon: 'tag' },
