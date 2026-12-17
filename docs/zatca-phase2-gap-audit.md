@@ -203,3 +203,33 @@ in `apps/accounting/lib/invoiceCompany.js:7-17`, unless Vercel overrides them (n
 5. **OTP and secrets.** The OTP is passed to ZATCA once, never stored or logged (`zatcaStore.js:436-440`). CSID
    secrets and keys stay encrypted and are never returned to a browser (`zatcaStore.js:211-214`;
    `zatcaApi.js:109-113`).
+
+## 5. Section 3 resolved from company records (2026-12-17)
+
+Sources: ZATCA VAT registration certificate, Ministry of Commerce company registration certificate, CR certificate,
+Jeddah Chamber membership (all in `assets/images/Certifications/`), SmartLife's own signed XML and settings, and the
+stored invoice history.
+
+| Item | Value | Source |
+|---|---|---|
+| A1 VAT number | 312048700900003, TIN 3120487009; not a VAT group (11th digit 0) | ZATCA certificate, SmartLife settings, signed XML |
+| A2 CR number | 4031098279; unified number 7003731168 | ZATCA, MoC and Chamber certificates |
+| A3 Legal name (AR) | شركة اسماعيل الفاروقي للصناعات الخشبية ذات مسؤولية محدودة شركة شخص واحد | ZATCA and MoC certificates |
+| A3 Legal name (EN) | Ismail Al-Farouqi Wooden Industries Company | Jeddah Chamber certificate |
+| B building / additional no. | 4974 / 9527 | MoC certificate, head office |
+| B district, city, postal code | المدينة الصناعية الثالثة, جدة, 22766 | MoC certificate |
+| B street name | **not on any record** | |
+| C device | Alfarooque-ERP-1, solution "Alfarooque ERP", model 1.0, one cloud unit, branch: head office | our choice; no owner input needed |
+| C7 document types | 1100 (standard and simplified): SmartLife issued 115 standard and 243 simplified | signed XML |
+| C6 industry | Wood products manufacturing | CR activity |
+| E2 tax categories | all 888 sales lines at 15%: no zero-rated, exempt or export sales | invoice history |
+| E3 buyers without VAT | 374 of 545 sales invoices: support simplified invoices for them | invoice history |
+| E1 payment means | chosen per invoice (cash, transfer, card, credit) | build item 8 |
+| D1 sandbox run | isolated test database, never production | decided |
+| D2 encryption key | `INTEGRATION_ENCRYPTION_KEY` is NOT set for af-accounting Production; secrets use the JWT_SECRET fallback. Fix in build item 6 with fallback decryption and re-encryption, never by just adding the variable | Vercel project settings (names only) |
+
+SmartLife's signed XML used placeholders for the seller (CRN 0, building 0000, no street, Khobar 34534). Our ERP uses
+the certificate values above. The address fields, CR number and VAT number are saved in Accounting settings.
+
+Still needed from the owner: the street name of the national address (and an additional street if it has one); the
+FATOORA OTP at the onboarding step; the date native issuing replaces SmartLife's.
