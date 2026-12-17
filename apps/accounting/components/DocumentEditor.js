@@ -97,6 +97,9 @@ export default function DocumentEditor({ kind }) {
   const masterSeq = useRef(0);
   const [itemResults, setItemResults] = useState({});     // line index -> { catalogue: [], stock: [] }
   const searchSeq = useRef(0);
+  /* Purchase invoice made from an Inventory purchase order (?po=<id>, or a draft that carries purchase_order_id):
+     { id, po_number, existing_bill }. Such a bill never moves stock (supabase/acc-schema-v26-bill-from-purchase-order.sql). */
+  const [fromPo, setFromPo] = useState(null);
 
   const set = patch => setForm(f => ({ ...f, ...patch }));
   const stockTarget = isSale ? !!form.warehouse_id : form.destination_type === 'warehouse';
@@ -116,6 +119,24 @@ export default function DocumentEditor({ kind }) {
         setForm(Object.fromEntries(Object.entries({ ...header, due_date: v.due_date, currency: v.currency || 'SAR', notes: v.notes, project_id: v.project_id }).map(([k, val]) => [k, val ?? ''])));
         setLines((body.lines || []).map(l => ({ ...emptyLine(), description: l.description || '', qty: l.qty, unit_price: l.unit_price, discount_pct: l.discount_pct ?? 0, tax_rate: l.tax_rate ?? 0, inv_product_id: l.inv_product_id || '', inv_material_id: l.inv_material_id || '' })));
         setEditing({ id: v.id, version: v.version });
+        if (!isSale && v.purchase_order_id) setFromPo({ id: v.purchase_order_id, po_number: '', existing_bill: null });
+      }).catch(e => setLoadError(e.message)).finally(() => setLoading(false));
+    }
+    const poId = !isSale && !id ? new URLSearchParams(window.location.search).get('po') : null;
+    if (poId) {
+      setLoading(true);
+      getJson(`/api/bills/from-purchase-order/${encodeURIComponent(poId)}`).then(body => {
+        const po = body.purchase_order || {};
+        if (!po.convertible) {
+          throw new Error(po.status === 'cancelled'
+            ? L('This purchase order is cancelled.', 'أمر الشراء هذا ملغى.')
+            : L('This purchase order has not been placed yet. Mark it as ordered in Inventory first.', 'لم يُعتمد أمر الشراء بعد. غيّر حالته إلى «تم الطلب» في المخزون أولاً.'));
+        }
+        setForm(f => ({ ...f, ...Object.fromEntries(Object.entries(body.form || {}).map(([k, val]) => [k, val ?? ''])), destination_type: '' }));
+        setLines((body.lines || []).length
+          ? body.lines.map(l => ({ ...emptyLine(), description: l.description || '', qty: l.qty, unit_price: l.unit_price, discount_pct: l.discount_pct ?? 0, tax_rate: l.tax_rate ?? 0, inv_product_id: l.inv_product_id || '', inv_material_id: l.inv_material_id || '', qty_received: l.qty_received }))
+          : [emptyLine()]);
+        setFromPo({ id: po.id, po_number: po.po_number || '', existing_bill: body.existing_bill || null });
       }).catch(e => setLoadError(e.message)).finally(() => setLoading(false));
     }
     getJson(`${cfg.api}?pageSize=1`).then(b => setCaps(b.capabilities || {})).catch(() => setCaps({}));
@@ -246,7 +267,7 @@ export default function DocumentEditor({ kind }) {
   }, [lines, lang]);
   const lineTotal = l => { try { return computeDocument([l]).lines[0].total; } catch { return ''; } };
 
-  const canSave = editing ? perm.edit !== false : perm.add !== false;
+  const canSave = (editing ? perm.edit !== false : perm.add !== false) && !(fromPo && fromPo.existing_bill && !editing);
   const canPost = !!(caps && caps[cfg.cap]) && !!perm.post;
 
   async function save(thenPost) {
@@ -258,7 +279,7 @@ export default function DocumentEditor({ kind }) {
     setSaving(thenPost ? 'post' : 'draft');
     let id = editing && editing.id;
     try {
-      const payload = editorPayload(form, lines);
+      const payload = { ...editorPayload(form, lines), ...(fromPo && !editing ? { purchase_order_id: fromPo.id } : {}) };
       const saved = editing
         ? await documentRequest(`${cfg.api}/${editing.id}`, 'PATCH', { ...payload, action: 'save', expected_version: editing.version })
         : await documentRequest(cfg.api, 'POST', payload, idemKey);
@@ -310,7 +331,24 @@ export default function DocumentEditor({ kind }) {
         </div>
       </div>
 
-      {loading ? <GlassCard pad><p className="text-sm text-[color:var(--tx-3)]">{L('Loading the draft…', 'جارٍ تحميل المسودة…')}</p></GlassCard> : (
+      {fromPo && !loading && (
+        <GlassCard pad>
+          <p className="text-sm text-[color:var(--tx)]">
+            {fromPo.po_number
+              ? L(`From purchase order ${fromPo.po_number}.`, `من أمر الشراء ${fromPo.po_number}.`)
+              : L('From an Inventory purchase order.', 'من أمر شراء في المخزون.')}
+            {' '}{L('This invoice does not receive stock: goods are received with an Inventory goods receipt against the order. Check prices and VAT against the supplier invoice.', 'هذه الفاتورة لا تُدخل مخزوناً: تُستلم البضاعة بسند استلام في المخزون مقابل الأمر. راجع الأسعار والضريبة مقابل فاتورة المورد.')}
+          </p>
+          {fromPo.existing_bill && !editing && (
+            <p className="mt-2 text-sm text-[color:var(--tx)]" role="alert">
+              {L('A purchase invoice already exists for this order:', 'توجد فاتورة مشتريات لهذا الأمر:')}{' '}
+              <Link href={cfg.detail(fromPo.existing_bill.id)} className="text-[color:var(--pr)] underline">{fromPo.existing_bill.bill_number || L('Draft', 'مسودة')}</Link>
+            </p>
+          )}
+        </GlassCard>
+      )}
+
+      {loading ? <GlassCard pad><p className="text-sm text-[color:var(--tx-3)]">{L('Loading…', 'جارٍ التحميل…')}</p></GlassCard> : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
           <div className="lg:col-span-2 space-y-4 min-w-0">
             <GlassCard pad>
@@ -414,7 +452,7 @@ export default function DocumentEditor({ kind }) {
                   <>
                     <GlassField label={L('Destination', 'الوجهة')}>
                       <GlassSelect value={form.destination_type || ''} onChange={e => set({ destination_type: e.target.value })}>
-                        {DESTINATIONS.map(([v, en, ar]) => <option key={v} value={v}>{L(en, ar)}</option>)}
+                        {DESTINATIONS.filter(([v]) => !(fromPo && v === 'warehouse')).map(([v, en, ar]) => <option key={v} value={v}>{L(en, ar)}</option>)}
                       </GlassSelect>
                     </GlassField>
                     {form.destination_type === 'warehouse' && (

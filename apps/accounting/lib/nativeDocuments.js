@@ -77,6 +77,15 @@ const ERRORS = {
   NOT_SOURCE_SETTLEMENT: [404, 'That settlement does not belong to this document.'],
   // Receipt and payment vouchers (supabase/acc-schema-v25-vouchers-journals.sql)
   USE_VOUCHER_REVERSAL: [409, 'This payment belongs to a voucher. Reverse it from the voucher, not from this document.'],
+  // Purchase invoice from an Inventory purchase order (supabase/acc-schema-v26-bill-from-purchase-order.sql)
+  PO_NOT_FOUND: [404, 'Purchase order not found.'],
+  PO_CANCELLED: [409, 'This purchase order is cancelled.'],
+  PO_NOT_ORDERED: [409, 'This purchase order has not been placed yet. Mark it as ordered in Inventory first.'],
+  PO_ALREADY_INVOICED: [409, 'A purchase invoice already exists for this purchase order. Open it from the purchase invoices list, or reverse it first.'],
+  PO_STOCK_VIA_RECEIPT: [400, 'A purchase invoice made from a purchase order does not receive stock. Receive the goods with an Inventory goods receipt against the order.'],
+  PO_LINK_FIXED: [409, 'The purchase order of this invoice cannot be changed.'],
+  PO_ITEM_NOT_ON_ORDER: [400, 'An item on this invoice is not on the purchase order. Remove it, or invoice it separately.'],
+  PO_NEW_BILL_ONLY: [400, 'Only a new purchase invoice can be made from a purchase order.'],
 };
 
 class DocumentError extends Error {
@@ -85,7 +94,10 @@ class DocumentError extends Error {
 
 function mapDatabaseError(error) {
   const text = String(error && error.message || '');
-  const match = /ACC:([A-Z_]+)(?::([a-z_]+))?/.exec(text);
+  /* Only an exception raised by our functions (SQLSTATE P0001) carries an ACC: code. Other errors can quote client input
+     (an invalid date "ACC:..."), which must never be read as an application code. */
+  const sqlstate = error && error.code;
+  const match = !sqlstate || sqlstate === 'P0001' ? /ACC:([A-Z_]+)(?::([a-z_]+))?/.exec(text) : null;
   if (match && ERRORS[match[1]]) {
     const [status, message] = ERRORS[match[1]];
     return new DocumentError(status, match[1], match[2] ? `${message} (missing: ${match[2]}).` : message);

@@ -3,6 +3,7 @@
 const { getDb } = require('@/lib/db');
 const { json, requireAction } = require('@/lib/http');
 const { saveDraft, capabilities, errorResponse } = require('@/lib/nativeDocuments');
+const fromPurchaseOrder = require('@/lib/billFromPurchaseOrder');
 
 export async function GET(req) {
   const { response } = await requireAction(req, 'view');
@@ -43,7 +44,11 @@ export async function POST(req) {
   if (body.destination_type && !DESTINATIONS.includes(body.destination_type)) return json({ error: 'Invalid purchase destination.' }, 400);
   if (body.destination_type === 'warehouse' && !body.destination_warehouse_id) return json({ error: 'A warehouse is required for this destination.' }, 400);
   try {
-    const result = await saveDraft(getDb(), 'bill', body, session.sub, { headerKey: req.headers.get('idempotency-key') });
+    /* From an Inventory purchase order: linked, one live bill per order, never moves stock (lib/billFromPurchaseOrder.js). */
+    const fromOrder = body.purchase_order_id !== undefined && body.purchase_order_id !== null;
+    const result = fromOrder
+      ? await fromPurchaseOrder.save(getDb(), body.purchase_order_id, body, session.sub, req.headers.get('idempotency-key'))
+      : await saveDraft(getDb(), 'bill', body, session.sub, { headerKey: req.headers.get('idempotency-key') });
     return json({ bill: result.bill, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
   } catch (error) { return errorResponse(json, error); }
 }

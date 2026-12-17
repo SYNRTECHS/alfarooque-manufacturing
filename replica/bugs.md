@@ -121,3 +121,27 @@ All new APIs answer JSON; `as_of=2026-02-30` answers 400 `INVALID_DATE`.
 | ID | Severity | Claim | Result |
 |---|---|---|---|
 | L1 | S3 | At 00:16 Riyadh time on 17 December the cash and bank balances were taken on 16 December: with no `as_of` the database used its UTC `current_date` | True (seen live). **Fixed**: no `as_of` now means today in the company's time zone; regression test with the clock at 2026-12-16 21:16 UTC |
+
+## Seventh review: purchase order to purchase invoice, migration v26 (2026-12-17)
+
+Codex reviewed the change read-only. Each fixed finding got a database test in
+`apps/accounting/lib/billFromPurchaseOrder.db.test.js` (9 tests). An invoice made from an order never receives stock:
+goods arrive only through Inventory goods receipts, so the stock is never counted twice.
+
+| ID | Severity | Claim | Result |
+|---|---|---|---|
+| P1 | S2 | A missing or null VAT rate prefilled 0% VAT | True. **Fixed**: no settings row or a null rate means 15; a configured 0 stays 0; a failed settings read is an error |
+| P2 | S2 | Deleting a draft frees its idempotency key, so a retry makes a new bill | True, but older than this change (v05 `acc_delete_bill`). **Open**, S3 in practice: drafts only, nothing posted |
+| P3 | S2 | After a reversal and a replacement, retrying the first request answered "already invoiced" | True. **Fixed**: the key is resolved first, before the order checks |
+| P4 | S2 | The conversion accepted items that are not on the order | True. **Fixed**: every product or material line must be on the order (`PO_ITEM_NOT_ON_ORDER`); freight and other charge lines stay allowed. The supplier name is free text and is not matched to the order's supplier |
+| P5 | S3 | Keys longer than 120 characters were cut, so two keys could collide | True. **Fixed**: refused with 400 `INVALID_IDEMPOTENCY_KEY` |
+| P6 | S3 | An empty or false `purchase_order_id` skipped the conversion rules | True. **Fixed**: any supplied value takes the conversion path and is checked |
+| P7 | S3 | Text typed into a field could be read as one of our `ACC:` error codes | True. **Fixed**: the code is read only from errors raised by our own functions (SQLSTATE P0001) |
+
+## Inventory work in progress: first review (2026-12-17, not released)
+
+Codex found 8 S1, 10 S2 and 2 S3 issues in the uncommitted Inventory changes. The main S1: stock documents (receipts,
+issues, transfers, adjustments) write in several separate requests with no lock or idempotency, so a failure, two users
+at once, or a retry can leave stock and its movements out of step or count goods twice. The fix in progress moves each
+stock document into one database transaction (`supabase/inv-schema-v13-stock-transactions.sql`). Nothing of this work
+is deployed.

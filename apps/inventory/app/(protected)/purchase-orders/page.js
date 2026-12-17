@@ -9,6 +9,7 @@ import { useAllPages } from '@/lib/useAllPages';
 import { GlassModal, GlassInput, GlassSelect, GlassTextarea, GlassToast, GlassButton } from '@/components/glass';
 import DateFilter, { inDateFilter } from '@/components/DateFilter';
 import Pagination from '@/components/Pagination';
+import { getAppUrl } from '@/lib/appLinks';
 
 const REFRESH_MS = 20000;
 const STATUS_COLORS = { pending: 'text-amber-500 bg-amber-500/10', ordered: 'text-blue-500 bg-blue-500/10', partial: 'text-orange-500 bg-orange-500/10', received: 'text-emerald-500 bg-emerald-500/10', cancelled: 'text-red-500 bg-red-500/10' };
@@ -198,6 +199,16 @@ export default function PurchaseOrdersPage() {
                       <div className="flex gap-1 justify-end">
                         <button onClick={() => doAction(o.id, 'send')} className="gbtn gbtn-ghost gbtn--sm text-blue-500">{t('po.sendOrder')}</button>
                         <button onClick={() => doAction(o.id, 'cancel')} className="gbtn gbtn-ghost gbtn--sm text-red-500">{t('common.cancel')}</button>
+                      </div>
+                    )}
+                    {/* Purchase invoice in Accounting, filled from this order. It does not receive stock: goods arrive
+                        through goods receipts here (supabase/acc-schema-v26-bill-from-purchase-order.sql). */}
+                    {['ordered', 'partial', 'received'].includes(o.status) && (
+                      <div className="flex gap-1 justify-end">
+                        <a href={`${getAppUrl('accounting')}/purchase-invoices/new?po=${encodeURIComponent(o.id)}`} className="gbtn gbtn-ghost gbtn--sm"
+                          aria-label={(lang === 'ar' ? 'إنشاء فاتورة مشتريات لأمر ' : 'Create purchase invoice for order ') + (o.po_number || '')}>
+                          {lang === 'ar' ? 'فاتورة مشتريات' : 'Purchase invoice'}
+                        </a>
                       </div>
                     )}
                   </td>
