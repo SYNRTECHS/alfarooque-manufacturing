@@ -126,6 +126,8 @@ export const config = {
     /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
        requireAction() themselves and always answer JSON). */
     '/customers/:path*', '/suppliers/:path*',
+    /* Human Resources workspace pages (the page gate only; /api/hr/** enforces the HR modules itself and answers JSON). */
+    '/hr', '/hr/:path*',
     '/smartlife/:path*', '/api/chart-of-accounts/:path*', '/api/journal-entries/:path*',
     '/api/invoices/:path*', '/api/bills/:path*', '/api/payments/:path*',
     '/api/banking/:path*', '/api/expenses/:path*', '/api/assets/:path*',

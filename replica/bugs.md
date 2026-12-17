@@ -202,3 +202,34 @@ Codex so-1: 3 S1, 3 S2, 2 S3. so-2 confirmed all eight fixed and found 1 S1, 3 S
 
 Tests: 5 database tests in `apps/inventory/lib/salesOrderTransitions.db.test.js`, 4 unit tests in
 `apps/projects/lib/salesOrderFlow.test.js`. Production had no sales orders.
+
+## Human Resources workspace in Accounting: three reviews (2026-12-17)
+
+New HR core (supabase/hr-schema-v01-core.sql, apps/accounting /hr). Codex hr-1 found 3 S1, 8 S2 and 2 S3:
+- import snapshots carried salary and ID data past the field masks;
+- re-typing a document unlocked identity numbers;
+- the self-service record ignored HR permissions.
+
+hr-2 confirmed most fixed and left one S1, a re-typing race. hr-3 confirmed no S1 remains; the last S2, concurrent
+organisation and employee changes, was then fixed: employee writes hold the referenced units FOR SHARE. A
+two-connection test on PostgreSQL 17 passes.
+
+Fixed, each with a test:
+- Import snapshots never leave the database in JSON.
+- A re-import never overwrites an existing row.
+- Identity documents are created, edited or re-typed only with identity access, checked under the row lock.
+- Self-service masks salary, bank and ID fields by the caller's permissions, and the record is bound to the caller.
+- Number search is gated for identity documents only.
+- File replacement and identity rules are checked under lock, and the table constraint is complete.
+- HR logs carry error codes only, never database text.
+- Leavers are counted from status history, so a return does not erase them.
+- Status changes cannot be future-dated.
+- Departments or sections with active employees cannot move.
+- Reactivation needs active, consistent units.
+- The export refuses to cut rows silently.
+- One business date (Riyadh) is used throughout.
+
+Accepted residuals:
+- Two administrators editing the same user's permissions at the same moment could restore a just-revoked HR grant.
+- The HR workspace switch stays hidden when the permission lookup fails; nothing is exposed.
+- A re-import that reuses an idempotency key reports "replayed" without "source_exists".

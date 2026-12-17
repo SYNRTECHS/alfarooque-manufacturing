@@ -161,3 +161,24 @@ test('PATCH set_apps: unknown app 400, non-array 400, platform admin 400, self-r
   assert.equal((await h.PATCH(req({ user_id: 'a1', set_apps: [] }, 'admin'))).status, 400);
   assert.equal((await h.PATCH(req({ user_id: 'v1', set_apps: ['cars'] }, 'viewer'))).status, 403);
 });
+
+test('Accounting level picker: never lists the explicit HR modules, ignores them on save and keeps their matrix grants', async () => {
+  const db = fakeDb({
+    platform_users: [
+      { id: 'a1', email: 'admin@x.test', full_name: 'Admin', role: 'admin', is_active: true, is_approved: true },
+      { id: 'v1', email: 'v@x.test', full_name: 'Viewer', role: 'viewer', is_active: true, is_approved: true },
+    ],
+    app_permissions: [{ user_id: 'v1', app_id: 'accounting', app_role: 'readonly', can_delete: false,
+      module_access: { hr_employees: { view: true, add: false, edit: true, delete: false, miscellaneous: {} }, vat: 'view_only' } }],
+  });
+  const h = createAdminUsersHandlers({ getDb: () => db, readSession, appId: 'accounting' });
+  const body = await (await h.GET(req({}))).json();
+  assert.equal(body.modules.some(m => m.id.startsWith('hr_') || m.explicit), false);
+  assert.ok(body.modules.some(m => m.id === 'sales-invoices'));
+
+  /* A save from the picker (which sends every listed module) cannot open salaries, and does not drop the HR grant. */
+  const res = await h.PATCH(req({ user_id: 'v1', app_id: 'accounting', module_access: { vat: 'view_edit', 'sales-invoices': 'view_only', hr_salary: 'full_access' } }));
+  assert.equal(res.status, 200);
+  const grant = db.tables.app_permissions.find(r => r.user_id === 'v1' && r.app_id === 'accounting');
+  assert.deepEqual(grant.module_access, { vat: 'view_edit', 'sales-invoices': 'view_only', hr_employees: { view: true, add: false, edit: true, delete: false, miscellaneous: {} } });
+});

@@ -53,7 +53,10 @@ function createAdminUsersHandlers({ getDb, readSession, appId }) {
     return json({
       roles: ROLES,
       apps: APPS,
-      modules: modulesFor(appId),
+      /* The per-module level picker offers view_only / view_edit / full_access and saves every listed module, so it
+         never lists an explicit-grant module (Accounting's HR modules): opening and saving it must not hand anyone
+         salaries or ID numbers. Those are granted in the app's own permission matrix. */
+      modules: modulesFor(appId).filter(module => !module.explicit),
       rows: (users || []).map(user => {
         const access = byUser.get(user.id) || [];
         const current = access.find(row => row.app_id === appId);
@@ -179,6 +182,15 @@ function createAdminUsersHandlers({ getDb, readSession, appId }) {
         if (!body.module_access || typeof body.module_access !== 'object' || Array.isArray(body.module_access)) return json({ error: 'module_access must be an object.' }, 400);
         for (const level of Object.values(body.module_access)) if (!ACCESS_LEVELS.includes(level)) return json({ error: 'Unknown module access level.' }, 400);
         patch.module_access = body.module_access;
+        /* Explicit-grant modules are not set through this level picker: a key for one is ignored, and the grants the
+           app's permission matrix stored for them are kept, since the picker replaces the whole object. */
+        const explicitIds = new Set(modulesFor(body.app_id).filter(module => module.explicit).map(module => module.id));
+        if (explicitIds.size) {
+          const { data: existing, error: eErr } = await sb.from('app_permissions').select('module_access').eq('user_id', body.user_id).eq('app_id', body.app_id).maybeSingle();
+          if (eErr) { console.error('[users/permissions]', eErr.message); return json({ error: 'Could not read the current permissions. Nothing was changed.' }, 500); }
+          const kept = Object.entries((existing && existing.module_access) || {}).filter(([id]) => explicitIds.has(id));
+          patch.module_access = { ...Object.fromEntries(Object.entries(body.module_access).filter(([id]) => !explicitIds.has(id))), ...Object.fromEntries(kept) };
+        }
       }
       if (typeof body.can_delete === 'boolean') patch.can_delete = body.can_delete;
       const result = await sb.from('app_permissions').upsert(patch, { onConflict: 'user_id,app_id' });

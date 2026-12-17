@@ -9,6 +9,8 @@ const ACTIONS = ['view', 'add', 'edit', 'delete'];
 const EXTENDED_ACTIONS = ['post', 'reverse', 'payment', 'print', 'export', 'manage'];
 const EXTENDED_FALLBACK = { post: 'edit', reverse: 'edit', payment: 'edit', print: 'view', export: 'view', manage: null };
 const ACCESS_LEVELS = ['view_only', 'view_edit', 'full_access'];
+/* Marks a module that only an explicit grant opens (see the HR modules of Accounting). */
+const EXPLICIT = 'explicit';
 
 const MODULES = {
   quotation: [
@@ -57,6 +59,12 @@ const MODULES = {
     ['inventory', 'warehouses', 'Warehouses'], ['administration', 'settings', 'Settings'],
     ['administration', 'users', 'Users & Roles'], ['sales', 'receipts', 'Receipts'],
     ['accounting', 'journals', 'Journal Entries'], ['administration', 'sync', 'SmartLife Sync'],
+    /* Human Resources workspace inside Accounting (supabase/hr-schema-v01-core.sql). Explicit-grant modules: no role
+       has them by default (only administrators), and the legacy per-module level picker does not list them, so a
+       blanket "view only" can never open salaries or ID numbers. Grant them in Settings > Users & Permissions. */
+    ['hr', 'hr_dashboard', 'HR Dashboard', EXPLICIT], ['hr', 'hr_employees', 'Employees', EXPLICIT],
+    ['hr', 'hr_org_structure', 'Organization Structure', EXPLICIT], ['hr', 'hr_documents', 'HR Documents', EXPLICIT],
+    ['hr', 'hr_salary', 'Salary & Bank Details', EXPLICIT], ['hr', 'hr_settings', 'HR Settings', EXPLICIT],
   ],
   crm: [
     ['general', 'dashboard', 'Dashboard'], ['crm', 'contacts', 'Contacts'],
@@ -68,7 +76,12 @@ const MODULES = {
 };
 
 function modulesFor(appId) {
-  return (MODULES[appId] || []).map(([category, id, label]) => ({ category, id, label }));
+  return (MODULES[appId] || []).map(([category, id, label, flag]) => (flag === EXPLICIT ? { category, id, label, explicit: true } : { category, id, label }));
+}
+
+/* True for a module no role receives by default (only administrators and explicit grants open it). */
+function isExplicitModule(appId, moduleId) {
+  return (MODULES[appId] || []).some(([, id, , flag]) => id === moduleId && flag === EXPLICIT);
 }
 
 function levelToActions(level) {
@@ -93,6 +106,7 @@ function expandActions(permission, admin = false) {
 
 function defaultPermission(role, appId, moduleId) {
   if (role === 'admin') return { ...levelToActions('full_access'), miscellaneous: {} };
+  if (isExplicitModule(appId, moduleId)) return { view: false, add: false, edit: false, delete: false, miscellaneous: {} };
   if (moduleId === 'users') return { view: false, add: false, edit: false, delete: false, miscellaneous: {} };
   if (role === 'readonly' || role === 'production') return { ...levelToActions('view_only'), miscellaneous: {} };
   if (role === 'accountant') {
@@ -122,6 +136,13 @@ function moduleFromPath(appId, pathname) {
     accounting: { invoices: 'sales-invoices', bills: 'purchases', 'purchase-invoices': 'purchases', 'chart-of-accounts': 'accounts', 'journal-entries': 'journals', assets: 'accounts', banking: 'account-balances', reports: 'financial-reports', 'inventory-search': 'inventory' },
   };
   const first = clean.split('/').filter(Boolean)[0];
+  /* Accounting's Human Resources workspace: /hr (dashboard), /hr/employees, /hr/org, /hr/documents and their APIs.
+     /hr/me (a linked employee's own record) and /hr/lookups belong to no single module: their routes decide. */
+  if (appId === 'accounting' && first === 'hr') {
+    const second = clean.split('/').filter(Boolean)[1];
+    const hr = { undefined: 'hr_dashboard', dashboard: 'hr_dashboard', employees: 'hr_employees', org: 'hr_org_structure', documents: 'hr_documents' };
+    return hr[second] || null;
+  }
   if (first === 'smartlife') {
     const resource = clean.split('/').filter(Boolean)[1];
     const smartlifeAliases = { 'purchase-invoices': 'purchases', reports: 'financial-reports', relationships: 'financial-reports', sync: appId === 'accounting' ? 'sync' : 'settings', 'cash-receipts': 'receipts', 'receipt-document': 'receipts', receipt: 'receipts', 'daily-move': 'journals', 'journal-entries': 'journals' };
@@ -136,4 +157,4 @@ function moduleFromPath(appId, pathname) {
   return candidates.find(m => clean === `/${m.id}` || clean.startsWith(`/${m.id}/`) || clean.includes(`/${m.id}/`))?.id || null;
 }
 
-module.exports = { APPS, ROLES, ACTIONS, EXTENDED_ACTIONS, ACCESS_LEVELS, expandActions, MODULES, modulesFor, levelToActions, defaultPermission, moduleFromPath };
+module.exports = { APPS, ROLES, ACTIONS, EXTENDED_ACTIONS, ACCESS_LEVELS, expandActions, MODULES, modulesFor, isExplicitModule, levelToActions, defaultPermission, moduleFromPath };

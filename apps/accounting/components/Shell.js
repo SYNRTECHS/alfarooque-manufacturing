@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n';
 import { GlassIcon } from '@/components/GlassIcons';
 import AppSwitcherButtons from '@/components/AppSwitcherButtons';
@@ -142,11 +143,51 @@ const NAV_GROUPS = [
   ] },
 ];
 
+/* Human Resources workspace (apps/accounting/app/(protected)/hr/**). Shown instead of the Accounting navigation on any
+   /hr page; the header's workspace switch moves between the two. Every page listed here exists; each link is hidden by
+   ModuleActionVisibility when the user lacks View on its HR module (apps/shared/permissionRegistry.js moduleFromPath). */
+const HR_NAV_GROUPS = [
+  { group: null, items: [
+    { href: '/hr', label: 'HR Dashboard', labelAr: 'لوحة الموارد البشرية', icon: 'grid' },
+  ] },
+  { group: 'Employees', groupAr: 'الموظفون', items: [
+    { href: '/hr/employees', label: 'Employees', labelAr: 'الموظفون', icon: 'users' },
+    { href: '/hr/employees/volunteers', label: 'Volunteers', labelAr: 'المتطوعون', icon: 'heart' },
+    { href: '/hr/employees/inactive', label: 'Inactive & terminated', labelAr: 'غير النشطين ومنتهو الخدمة', icon: 'user' },
+  ] },
+  { group: 'Organization', groupAr: 'التنظيم', items: [
+    { href: '/hr/org', label: 'Organization structure', labelAr: 'الهيكل التنظيمي', icon: 'folder' },
+    { href: '/hr/documents', label: 'HR documents', labelAr: 'مستندات الموارد البشرية', icon: 'shield' },
+  ] },
+  { group: 'Workspaces', groupAr: 'مساحات العمل', items: [
+    { href: '/dashboard', label: 'Back to Accounting', labelAr: 'العودة إلى المحاسبة', icon: 'ledger' },
+  ] },
+];
+/* The HR pages in order of preference: the workspace switch opens the first one the user may view. */
+const HR_LANDING = [['/hr', 'hr_dashboard'], ['/hr/employees', 'hr_employees'], ['/hr/org', 'hr_org_structure'], ['/hr/documents', 'hr_documents']];
+
 export default function Shell({ children, active }) {
   const { lang, setLang } = useLanguage();
   const [user, setUser] = useState(null);
   const [dark, setDark] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  /* The workspace follows the URL (usePathname renders the same on the server and the client). */
+  const pathname = usePathname() || '';
+  const workspace = pathname === '/hr' || pathname.startsWith('/hr/') ? 'hr' : 'accounting';
+  const [hrHref, setHrHref] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/my-permissions', { credentials: 'same-origin', cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(body => {
+        if (!alive || !body) return;
+        const can = id => { const row = (body.modules || []).find(m => m.id === id); return !!(row && (row.actions || row.permission || {}).view); };
+        const hit = HR_LANDING.find(([, id]) => can(id));
+        setHrHref(hit ? hit[0] : null);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     fetch('/api/auth', { credentials: 'same-origin' })
@@ -237,12 +278,12 @@ export default function Shell({ children, active }) {
           <img src="/logo.png" alt="AF" className="h-9 w-9 object-contain rounded-xl" />
           <div>
             <div className="text-[color:var(--sidebar-active-text)] font-bold text-sm leading-tight">AL FAROOQUE</div>
-            <div className="text-[color:var(--sidebar-text-muted)] text-[10px]">{lang === 'ar' ? 'المحاسبة' : 'Accounting'}</div>
+            <div className="text-[color:var(--sidebar-text-muted)] text-[10px]">{workspace === 'hr' ? (lang === 'ar' ? 'الموارد البشرية' : 'Human Resources') : (lang === 'ar' ? 'المحاسبة' : 'Accounting')}</div>
           </div>
         </div>
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
-          {NAV_GROUPS.map((section, sectionIndex) => {
+          {(workspace === 'hr' ? HR_NAV_GROUPS : NAV_GROUPS).map((section, sectionIndex) => {
             const expanded = isGroupExpanded(section);
             const groupActive = section.collapsible && isGroupActive(section);
             const groupPanelId = section.group ? `nav-group-${section.group.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : undefined;
@@ -268,7 +309,11 @@ export default function Shell({ children, active }) {
                 {expanded && (
                   <div id={groupPanelId}>
                     {section.items.filter(item => !item.adminOnly || user?.role === 'admin').map(item => {
-                      const isActive = active === item.href || currentPath.startsWith(item.href);
+                      /* HR links nest (/hr, /hr/employees, /hr/employees/inactive): only the longest matching one is active. */
+                      const isActive = workspace === 'hr'
+                        ? item.href === HR_NAV_GROUPS.flatMap(g => g.items).map(i => i.href)
+                          .filter(h => pathname === h || pathname.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0]
+                        : active === item.href || currentPath.startsWith(item.href);
                       return (
                         <a key={item.href} href={item.href}
                           className={
@@ -304,7 +349,18 @@ export default function Shell({ children, active }) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
         <header className="af-topbar print:hidden min-h-16 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:h-16 lg:py-0 lg:flex-nowrap px-4 border-b border-[color:var(--sidebar-border)] bg-[color:var(--sidebar-bg)]">
-          <button className="lg:hidden glass-ctrl gbtn--icon" onClick={() => setSidebarOpen(o => !o)}>☰</button>
+          <button className="lg:hidden glass-ctrl gbtn--icon" onClick={() => setSidebarOpen(o => !o)} aria-label={lang === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={sidebarOpen}>☰</button>
+          {/* Workspace switch: Accounting or Human Resources (shown when the user may view an HR page, or is on one). */}
+          {(hrHref || workspace === 'hr') && (
+            <nav aria-label={lang === 'ar' ? 'مساحة العمل' : 'Workspace'} className="gtabs">
+              <a href="/dashboard" className={'gtab' + (workspace === 'accounting' ? ' active' : '')} aria-current={workspace === 'accounting' ? 'page' : undefined}>
+                {lang === 'ar' ? 'المحاسبة' : 'Accounting'}
+              </a>
+              <a href={hrHref || '/hr'} className={'gtab' + (workspace === 'hr' ? ' active' : '')} aria-current={workspace === 'hr' ? 'page' : undefined}>
+                {lang === 'ar' ? 'الموارد البشرية' : 'Human Resources'}
+              </a>
+            </nav>
+          )}
           <div className="flex-1" />
           {/* On phones the switcher gets its own full-width row and scrolls sideways instead of stacking. */}
           <div className="order-last w-full min-w-0 overflow-x-auto lg:order-none lg:w-auto [&>div]:flex-nowrap">
