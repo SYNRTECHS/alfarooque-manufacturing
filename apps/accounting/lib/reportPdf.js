@@ -309,6 +309,27 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
     try { doc.addImage(img.dataUrl, 'PNG', left, y - img.ascentMm, img.wMm, img.hMm, img.key, 'FAST'); } catch (_) {}
   }
 
+  /* text measuring and wrapping shared by the header and the summary cards */
+  const widthOf = (str, size, bold) => {
+    if (hasArabic(str)) return renderTextImage(str, { fontPt: size, bold, color: rgbToHex(TXT) }).wMm;
+    doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
+    return doc.getTextWidth(str);
+  };
+  const fitLines = (str, size, bold, maxLines, maxW) => {
+    const words = String(str || '').split(/\s+/).filter(Boolean);
+    let sz = size;
+    for (;;) {
+      const lines = []; let cur = '';
+      for (const w of words) {
+        const next = cur ? `${cur} ${w}` : w;
+        if (cur && widthOf(next, sz, bold) > maxW) { lines.push(cur); cur = w; } else cur = next;
+      }
+      if (cur) lines.push(cur);
+      if (lines.length <= maxLines || sz <= 5.8) return { lines, size: sz };
+      sz -= 0.3;
+    }
+  };
+
   function drawHeader() {
     /* left: logo */
     if (logo) {
@@ -319,29 +340,10 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
        above all, wraps to a second line or shrinks instead of running under the title) */
     const zoneL = M_LEFT + 33, zoneR = PAGE_W - M_RIGHT - 62;
     const cx = (zoneL + zoneR) / 2, zoneW = zoneR - zoneL;
-    const widthOf = (str, size, bold) => {
-      if (hasArabic(str)) return renderTextImage(str, { fontPt: size, bold, color: rgbToHex(TXT) }).wMm;
-      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
-      return doc.getTextWidth(str);
-    };
-    const fitLines = (str, size, bold, maxLines) => {
-      const words = String(str || '').split(/\s+/).filter(Boolean);
-      let sz = size;
-      for (;;) {
-        const lines = []; let cur = '';
-        for (const w of words) {
-          const next = cur ? `${cur} ${w}` : w;
-          if (cur && widthOf(next, sz, bold) > zoneW) { lines.push(cur); cur = w; } else cur = next;
-        }
-        if (cur) lines.push(cur);
-        if (lines.length <= maxLines || sz <= 5.8) return { lines, size: sz };
-        sz -= 0.3;
-      }
-    };
     let cy = HEADER_TOP + 3.6;
     const block = (str, size, bold, color, maxLines, lh) => {
       if (!String(str || '').trim()) return;
-      const fit = fitLines(str, size, bold, maxLines);
+      const fit = fitLines(str, size, bold, maxLines, zoneW);
       for (const line of fit.lines) { drawText(line, cx, cy, { align: 'center', size: fit.size, bold, color }); cy += lh; }
     };
     block(company.name, 10, true, TXT, 2, 4);
@@ -398,12 +400,14 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
         const col = index % 5;
         const row = Math.floor(index / 5);
         const x = M_LEFT + col * width;
-        const boxY = y + row * 13;
-        doc.setFillColor(...STRIPE); doc.setDrawColor(...BORDER); doc.roundedRect(x, boxY, width - 2, 10.5, 1.2, 1.2, 'FD');
-        drawText(label, x + 2, boxY + 3.5, { size: 6.6, color: MUTED });
-        drawText(value, x + 2, boxY + 8, { size: 8, bold: true, color: TXT });
+        const boxY = y + row * 17;
+        doc.setFillColor(...STRIPE); doc.setDrawColor(...BORDER); doc.roundedRect(x, boxY, width - 2, 14.5, 1.2, 1.2, 'FD');
+        const inner = width - 6;
+        const lab = fitLines(label, 6.2, false, 2, inner); const val = fitLines(value, 8, true, 1, inner);
+        lab.lines.slice(0, 2).forEach((line, k) => drawText(line, x + 2, boxY + 3.3 + k * 2.7, { size: lab.size, color: MUTED }));
+        drawText(val.lines[0] || '', x + 2, boxY + 12.2, { size: val.size, bold: true, color: TXT });
       });
-      y += Math.ceil(summary.length / 5) * 13 + 2;
+      y += Math.ceil(summary.length / 5) * 17 + 2;
     }
     return y;
   }

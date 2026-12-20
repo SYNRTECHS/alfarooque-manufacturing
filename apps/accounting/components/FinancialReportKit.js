@@ -211,7 +211,7 @@ export function ExportBar({ table, xlsxQuery, lang, fileName, orientation = 'lan
         columns: table.columns.map(c => ({ key: c.key, header: c.label })),
         rows: table.rows.map(r => Object.fromEntries(table.columns.map((c, i) => {
           const v = r[c.key];
-          if (c.money) return [c.key, fmt(v) || ''];
+          if (c.money) return [c.key, v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })];  // printed to the halala; Excel keeps four decimals
           const text = v === null || v === undefined ? '' : String(v);
           return [c.key, c.wide || i === 1 ? `${'  '.repeat(r._indent || 0)}${text}` : text];
         }))),
