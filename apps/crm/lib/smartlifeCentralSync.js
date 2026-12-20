@@ -1,13 +1,16 @@
 'use strict';
 
-/* The ONE central SmartLife synchronization. Read-only towards SmartLife.
-   SWITCHED OFF FOR GOOD on 2026-12-20 (owner decision at the cutover): the native database is the source of
-   record. runCentralSync answers every trigger for the 'smartlife' integration without reading SmartLife and
-   without writing anything: the login trigger ('background') and the schedule ('scheduled') get a quiet skip,
-   a person who clicks Refresh / Sync gets a plain message. The body below is kept only until the SmartLife
-   screens are removed; turning it back on needs a new owner decision. */
+/* The ONE central SmartLife synchronization, shared by every trigger. An OPTIONAL background integration
+   (owner instruction 2026-12-20): it copies SmartLife into our own tables while SmartLife is available, and no page,
+   report or transaction of the ERP waits for it or fails without it. It writes only the imported-copy tables
+   (erp_financial_source_records, crm_record_mappings, erp_smartlife_*), never a native accounting record.
+   Triggers:
+     - POST /api/integrations/[key]/sync   — Refresh / Sync button (manual) and the once-per-tab login trigger (background);
+     - GET  /api/cron/smartlife-sync       — the server-side schedule (scheduled), which needs no open browser.
+   Moved here unchanged from the sync route so both entry points share the same lease lock, freshness window,
+   authentication cooldown, per-module status and last-successful timestamp. Read-only towards SmartLife. */
 
-const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, readProductBalances, readInventoryMovements, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../shared/integrationPlatform');
+const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, readProductBalances, readInventoryMovements, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError, authCooldownRemainingMs } = require('../../shared/integrationPlatform');
 const { upsertSmartErpFinancialRecords } = require('../../shared/financialRecords');
 const { upsertSmartErpAccountBalances } = require('../../shared/accountBalanceSnapshot');
 const { recordDailySnapshot } = require('../../shared/accountBalanceHistory');
@@ -47,15 +50,35 @@ async function upsertModuleStatus(sb, integrationId, moduleKey, patch) {
   }, { onConflict: 'tenant_id,integration_id,module_key' });
 }
 
-/* Central lock: this is the ONE place every app's sync proxy ultimately calls, so guarding here protects against
-   duplicate concurrent full syncs whichever app, tab or browser started them.
-   The lock is acquired with a single atomic conditional UPDATE ... WHERE ... RETURNING on
-   crm_integrations.sync_lock_at. A plain SELECT-then-INSERT check was tried first and proven racy under real
-   concurrent requests (two concurrent manual triggers both read "no running row" and both started a full sync).
-   Postgres serializes concurrent UPDATEs on the same row, so the second request's WHERE clause is re-evaluated
-   against the first's committed write and correctly returns zero rows. It is a lease (SMARTLIFE_SYNC_LOCK_MS),
-   not a permanent lock: a crashed process's stale lock is superseded once the lease expires. */
+/* Central lock + freshness window — this route is the ONE place every app's
+   sync proxy ultimately calls (Accounting today; any sibling app's own
+   proxy would land here too), so guarding here protects against duplicate
+   concurrent full syncs regardless of which app/tab/browser triggered it,
+   with no per-app coordination needed.
+     - Freshness: a 'background' trigger (the automatic once-per-tab login
+       trigger — see components/Shell.js) is skipped if the integration
+       synced successfully within SMARTLIFE_SYNC_FRESH_MS. An explicit
+       'manual' trigger (the existing Refresh/Sync button) always runs,
+       matching prior behavior exactly — a user who explicitly asks for a
+       refresh should get one.
+     - Lock: acquired via a single atomic conditional UPDATE ... WHERE ...
+       RETURNING on crm_integrations.sync_lock_at (added by migration
+       add_sync_lock_to_crm_integrations — the one schema change this
+       required; extends the existing integration row rather than adding a
+       new table). A plain SELECT-then-INSERT check was tried first and
+       proven racy under real concurrent requests (verified live: two
+       concurrent manual triggers both read "no running row" and both
+       started a full sync) — Postgres serializes concurrent UPDATEs on the
+       same row, so the second request's WHERE clause is re-evaluated
+       against the first's committed write and correctly returns zero rows.
+       A lease (SMARTLIFE_SYNC_LOCK_MS), not a permanent lock — a crashed
+       process's stale lock is superseded once the lease expires. */
+const SMARTLIFE_SYNC_FRESH_MS = Number(process.env.SMARTLIFE_SYNC_FRESH_MS) || 5 * 60 * 1000;
 const SMARTLIFE_SYNC_LOCK_MS = Number(process.env.SMARTLIFE_SYNC_LOCK_MS) || 10 * 60 * 1000;
+/* After SmartERP rejects the login, automatic (background) syncs pause for this long so
+   page loads cannot keep hammering a rejecting account into a lockout. A manual Refresh
+   still runs: a person explicitly asked, and may just have fixed the credentials. */
+const SMARTLIFE_AUTH_COOLDOWN_MS = Number(process.env.SMARTLIFE_AUTH_COOLDOWN_MS) || 30 * 60 * 1000;
 
 function maxNumericId(records) {
   let max = null;
@@ -93,11 +116,20 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
   const json = (body, status = 200) => ({ body, status });
   const integration = await getIntegration(sb, params.key);
   if (!integration) return json({ error: 'Integration not found.' }, 404);
-  /* Switched off for good (see the header). Automatic triggers are answered, not rejected, because pages of the
-     other apps still send the login trigger and must not show an error for it. */
-  if (params.key === 'smartlife') {
-    if (triggerType !== 'manual') return json({ skipped: true, reason: 'sync_disabled' });
-    return json({ error: 'Synchronization from SmartLife has ended. Alfarooque ERP is now the system of record.', sync_disabled: true }, 410);
+  /* 'manual' (a person clicked Refresh / Sync) always runs. 'background' (login, once per tab) and 'scheduled'
+     (the server-side schedule, no browser involved) skip a recent successful sync and respect the auth cooldown. */
+  const automatic = triggerType === 'background' || triggerType === 'scheduled';
+  if (automatic && integration.last_sync_at) {
+    const age = Date.now() - new Date(integration.last_sync_at).getTime();
+    if (age >= 0 && age < SMARTLIFE_SYNC_FRESH_MS) {
+      return json({ skipped: true, reason: 'recent_sync', last_sync_at: integration.last_sync_at });
+    }
+  }
+  if (automatic) {
+    const { data: lastRun } = await sb.from('crm_sync_runs').select('status,error_summary,completed_at')
+      .eq('integration_id', integration.id).order('started_at', { ascending: false }).limit(1).maybeSingle();
+    const cooldownMs = authCooldownRemainingMs(lastRun, SMARTLIFE_AUTH_COOLDOWN_MS);
+    if (cooldownMs > 0) return json({ skipped: true, reason: 'auth_cooldown', retry_after_ms: cooldownMs });
   }
   const leaseExpiredBefore = new Date(Date.now() - SMARTLIFE_SYNC_LOCK_MS).toISOString();
   const nowIso = new Date().toISOString();
@@ -115,7 +147,12 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
     status: 'failed', completed_at: nowIso,
     error_summary: 'abandoned: the process ended before completing (closed by a later synchronization)',
   }).eq('integration_id', integration.id).eq('status', 'running').lt('started_at', leaseExpiredBefore);
-  const { data: run, error } = await sb.from('crm_sync_runs').insert({ integration_id: integration.id, trigger_type: 'manual', direction: integration.sync_direction, status: 'running', started_at: new Date().toISOString(), requested_by: session.sub }).select().single();
+  /* crm_sync_runs.trigger_type is constrained to manual/scheduled/webhook/
+     system (see crm_sync_runs_trigger_type_check) — the new automatic
+     login-triggered sync is recorded as 'system' (closest real fit: not a
+     user click, not a cron schedule, not a webhook), while `triggerType`
+     itself stays 'background' for the freshness-skip logic above. */
+  const { data: run, error } = await sb.from('crm_sync_runs').insert({ integration_id: integration.id, trigger_type: triggerType === 'background' ? 'system' : triggerType === 'scheduled' ? 'scheduled' : 'manual', direction: integration.sync_direction, status: 'running', started_at: new Date().toISOString(), requested_by: session.sub }).select().single();
   if (error) { await sb.from('crm_integrations').update({ sync_lock_at: null }).eq('id', integration.id); return json({ error: 'Could not start synchronization.' }, 500); }
   /* Fail fast and name the real cause. Without this, a deployment missing the
      SMARTLIFE_* variables ran all 17 modules, each failing identically, and
@@ -148,9 +185,9 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
              Inventory, Projects and QuotePro can all resolve the same stable
              SmartERP record without creating parallel customer/product tables. */
           await upsertSmartErpSourceMappings(sb, resource, result.records);
-          /* No row per record is written to crm_sync_records any more: nothing read that log, and at one row for
-             every record of every run it filled the database (3.7 million rows by 2026-12-20). The run keeps its
-             totals in crm_sync_runs and each module keeps its counts in crm_integration_module_status. */
+          /* No row per record is written to crm_sync_records: nothing read that log, and at one row for every record
+             of every run it filled the database (3.7 million rows by 2026-12-20). The run keeps its totals in
+             crm_sync_runs and each module keeps its counts in crm_integration_module_status. */
           anyModuleConnected = true;
           /* Additive upserts above are safe even if the walk was cut short, but
              the run must not claim success: report the shortfall explicitly. */
@@ -310,4 +347,4 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
   }
 }
 
-module.exports = { runCentralSync };
+module.exports = { runCentralSync, SMARTLIFE_SYNC_FRESH_MS, SMARTLIFE_SYNC_LOCK_MS, SMARTLIFE_AUTH_COOLDOWN_MS };
