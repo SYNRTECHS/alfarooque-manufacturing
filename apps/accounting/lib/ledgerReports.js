@@ -13,7 +13,11 @@ const round4 = v => (v === null || v === undefined || v === '' || Number.isNaN(N
 const num = v => (v === null || v === undefined || v === '' ? 0 : Number(v));
 /* Exact four-decimal arithmetic: every amount becomes an integer number of 0.0001 (BigInt), so long sums never drift. */
 const units = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 0n : BigInt(Math.round(Number(v) * 10000)));
-const fromUnits = u => Number(u) / 10000 + 0;
+const fromUnits = u => {
+  const neg = u < 0n; const a = neg ? -u : u;
+  const text = `${neg ? '-' : ''}${a / 10000n}.${String(a % 10000n).padStart(4, '0')}`;
+  return Number(text) + 0;
+};
 const pos = u => (u > 0n ? u : 0n);
 const sum = (list, pick) => fromUnits(list.reduce((a, x) => a + units(pick(x)), 0n));
 const ownOpenU = r => units(r.own_opening);
@@ -116,15 +120,39 @@ function excludedNote(x, lang) {
     : `${x.entries} imported entries not posted (${(x.statuses || []).join(', ')}) are left out: debit ${x.debit}, credit ${x.credit}. ${nums}`;
 }
 
-function ledgerChecks(c, lang) {
+/* Imported entries no journal-list read has confirmed as posted: never silent, whether left out or included. */
+function unverifiedNote(x, lang) {
+  if (!x || !Number(x.entries)) return null;
   const ar = lang === 'ar';
-  return [
+  if (x.included) {
+    return ar ? `يشمل التقرير ${x.entries} قيداً مستورداً لم يؤكَّد ترحيله (مدين ${x.debit}، دائن ${x.credit})؛ قد يكون بعضها مسودات.`
+      : `The report includes ${x.entries} imported entries whose posting was never confirmed (debit ${x.debit}, credit ${x.credit}); some may be drafts.`;
+  }
+  return ar ? `${x.entries} قيداً مستورداً لم يؤكَّد ترحيله مستبعد من التقرير (مدين ${x.debit}، دائن ${x.credit}): آخر تحقق من قائمة القيود شمل القيود حتى الرقم ${x.checked_through_seq}.`
+    : `${x.entries} imported entries whose posting was never confirmed are left out (debit ${x.debit}, credit ${x.credit}): the last journal-list check covered entries up to id ${x.checked_through_seq}.`;
+}
+
+function conflictNote(list, lang) {
+  if (!list || !list.length) return null;
+  const codes = list.map(c => c.account_code).join(', ');
+  return lang === 'ar' ? `حسابات نوعها يخالف تصنيف عنوانها، تظهر حسب نوعها حتى يعتمد محاسب استثناءً: ${codes}.`
+    : `Accounts whose type disagrees with their heading are shown by their type until an accountant approves an exception: ${codes}.`;
+}
+
+function ledgerChecks(c, lang, conflicts) {
+  const ar = lang === 'ar';
+  const out = [
     { label: ar ? 'المدين = الدائن في الدفتر الكامل غير المصفّى (افتتاحي + حركة)' : 'Debit = credit on the complete unfiltered ledger (opening + movement)',
       ok: !!(c && c.balanced), value: c && c.difference },
-    { label: ar ? 'كل أسطر الدفتر ظاهرة في حسابات التقرير' : 'Every ledger line reaches an account row of the report',
+    { label: ar ? 'كل سطر في الدفتر يصل إلى حساب واحد في التقرير' : 'Every ledger line reaches exactly one account row of the report',
       ok: !!(c && c.all_lines_represented), value: c ? round4(num(c.total_debit) - num(c.represented_debit)) : null },
+    { label: ar ? 'ترحيل كل القيود المستوردة مؤكد' : 'Every imported entry is confirmed as posted',
+      ok: !!(c && c.posting_verified) },
   ];
+  if (conflicts) out.push({ label: ar ? 'لا تعارض بين نوع الحساب وتصنيفه' : 'No account type disagrees with its classification', ok: !conflicts.length });
+  return out;
 }
+const ledgerOk = (c, conflicts) => !!(c && c.balanced && c.all_lines_represented && c.posting_verified) && !(conflicts && conflicts.length);
 
 function trialBalanceTable(data, lang = 'en', view = {}) {
   const ar = lang === 'ar';
@@ -140,9 +168,10 @@ function trialBalanceTable(data, lang = 'en', view = {}) {
     title: ar ? 'ميزان المراجعة' : 'Trial balance',
     period: periodText(data.date_from, data.date_to, lang),
     notes: filterNotes(data.filters, lang),
-    warnings: [...(data.warnings || []).map(w => warningText(w, lang)), excludedNote(data.excluded_entries, lang)].filter(Boolean),
+    warnings: [...(data.warnings || []).map(w => warningText(w, lang)), excludedNote(data.excluded_entries, lang), unverifiedNote(data.unverified_entries, lang),
+      conflictNote(data.classification_conflicts, lang)].filter(Boolean),
     columns: TB_COLUMNS(lang), rows,
-    checks: ledgerChecks(data.ledger_check, lang),
+    checks: ledgerChecks(data.ledger_check, lang, data.classification_conflicts || []),
   };
 }
 
@@ -197,12 +226,22 @@ function sectionTree(section, data, prev, pick) {
     return acc;
   };
   const cur = roll(data); const pre = prev ? roll(prev) : null;
-  const meta = new Map();
-  for (const r of [...rowsOf(prev), ...rowsOf(data)]) if (r.section === section) meta.set(r.account_code, r);
+  const meta = new Map(); const parentOf = new Map();
+  for (const r of [...rowsOf(prev), ...rowsOf(data)]) {
+    parentOf.set(r.account_code, r.parent_code);
+    if (r.section === section) meta.set(r.account_code, r);
+  }
   const codes = [...meta.keys()].filter(c => cur.has(c) || (pre && pre.has(c))).sort();
+  const shown = new Set(codes);
+  const nearest = code => {
+    const seen = new Set();
+    for (let p = parentOf.get(code); p && !seen.has(p); p = parentOf.get(p)) { if (shown.has(p)) return p; seen.add(p); }
+    return null;
+  };
+  const parents = new Map(codes.map(c => [c, nearest(c)]));
   return codes.map(code => {
     const m = meta.get(code); const a = cur.get(code) || { open: 0n, debit: 0n, credit: 0n }; const p = pre ? pre.get(code) : null;
-    return { m, a, p, has_children: codes.some(c => meta.get(c).parent_code === code), parent_code: codes.includes(m.parent_code) ? m.parent_code : null };
+    return { m, a, p, has_children: codes.some(c => parents.get(c) === code), parent_code: parents.get(code) };
   });
 }
 const pickOwn = r => ({ open: ownOpenU(r), debit: units(r.own_debit), credit: units(r.own_credit) });
@@ -215,11 +254,11 @@ function incomeStatement(tb, prevTb = null) {
   const sections = INCOME_ORDER.map(key => ({
     key, side: SECTIONS[key].side, amount: amount(tb, key), previous: prevTb ? amount(prevTb, key) : null,
     accounts: sectionTree(key, tb, prevTb, pickOwn).map(({ m, a, p, has_children, parent_code }) => ({
-      account_code: m.account_code, account_id: m.account_id, name: m.name, name_ar: m.name_ar, level: m.level, parent_code, has_children,
+      account_code: m.account_code, account_id: m.account_id, name: m.name, name_ar: m.name_ar, level: m.level, parent_code, has_children, section: key,
       matched: !!m.matched, amount: signedU(key, a.debit - a.credit), previous: prevTb ? signedU(key, p ? p.debit - p.credit : 0n) : null,
     })),
   }));
-  const unclassifiedOf = data => (data ? data.rows.filter(r => r.matched && r.section === 'unclassified' && ownMoveU(r) !== 0n) : []);
+  const unclassifiedOf = data => (data ? data.rows.filter(r => r.matched && r.section === 'unclassified' && (units(r.own_debit) !== 0n || units(r.own_credit) !== 0n)) : []);
   const totals = data => {
     if (!data) return null;
     const a = k => sectionUnits(data, k, ownMoveU) * (credit(k) ? -1n : 1n);
@@ -231,15 +270,22 @@ function incomeStatement(tb, prevTb = null) {
     /* The same result straight from the trial balance: minus the movement of every revenue and expense account. */
     const fromTb = -data.rows.filter(r => r.matched && PL.has(r.section)).reduce((s, r) => s + ownMoveU(r), 0n);
     const unclassified = unclassifiedOf(data).reduce((s, r) => s + ownMoveU(r), 0n);
+    const classified = unclassifiedOf(data).length === 0;
     return { net_sales: fromUnits(netSales), total_cost: fromUnits(totalCost), gross_profit: fromUnits(gross), total_expenses: fromUnits(expenses),
       other_income: fromUnits(a('other_income')), net_result: fromUnits(net), net_result_from_trial_balance: fromUnits(fromTb),
-      reconciles: net === fromTb, unclassified_movement: fromUnits(unclassified), complete: unclassified === 0n && unclassifiedOf(data).length === 0 };
+      reconciles: net === fromTb, unclassified_movement: fromUnits(unclassified), classified,
+      /* complete only when the ledger behind it is: balanced, every line represented, posting confirmed, no conflicts */
+      ledger_ok: ledgerOk(data.ledger_check, data.classification_conflicts || []),
+      complete: classified && ledgerOk(data.ledger_check, data.classification_conflicts || []) };
   };
+  const unclassifiedRows = data => unclassifiedOf(data).map(r => ({ account_code: r.account_code, name: r.name, debit: r.own_debit, credit: r.own_credit }));
   return {
     date_from: tb.date_from, date_to: tb.date_to, filters: tb.filters, warnings: tb.warnings || [], excluded_entries: tb.excluded_entries || null,
+    unverified_entries: tb.unverified_entries || null, classification_conflicts: tb.classification_conflicts || [],
+    ledger_check: tb.ledger_check || null, previous_ledger_check: prevTb ? prevTb.ledger_check || null : null,
     previous_period: prevTb ? { date_from: prevTb.date_from, date_to: prevTb.date_to } : null,
     sections, totals: totals(tb), previous_totals: totals(prevTb),
-    unclassified_movement: unclassifiedOf(tb).map(r => ({ account_code: r.account_code, name: r.name, debit: r.own_debit, credit: r.own_credit })),
+    unclassified_movement: unclassifiedRows(tb), previous_unclassified_movement: prevTb ? unclassifiedRows(prevTb) : [],
   };
 }
 
@@ -265,18 +311,29 @@ function incomeStatementTable(is, lang = 'en') {
   ['ga_expenses', 'selling_expenses', 'other_expenses'].forEach(sectionRows); total(ar ? 'إجمالي المصروفات' : 'Total expenses', 'total_expenses');
   sectionRows('other_income');
   total(ar ? 'صافي الربح / (الخسارة)' : 'Net profit / (loss)', 'net_result');
-  if (is.unclassified_movement.length) {
+  const prevU = is.previous_unclassified_movement || [];
+  if (is.unclassified_movement.length || prevU.length) {
     rows.push({ label: ar ? 'حركة حسابات غير مصنفة (خارج النتيجة، مدين +)' : 'Movement of accounts not classified (left out of the result, debit +)',
-      amount: is.totals.unclassified_movement, _kind: 'heading' });
-    for (const u of is.unclassified_movement) rows.push({ account_code: u.account_code, label: u.name, amount: round4(num(u.debit) - num(u.credit)), _indent: 1 });
+      amount: is.totals.unclassified_movement, previous: cmp ? is.previous_totals.unclassified_movement : null, _kind: 'heading' });
+    const codes = [...new Set([...is.unclassified_movement, ...prevU].map(u => u.account_code))].sort();
+    for (const code of codes) {
+      const c = is.unclassified_movement.find(u => u.account_code === code); const p = prevU.find(u => u.account_code === code);
+      rows.push({ account_code: code, label: (c || p).name, _indent: 1,
+        amount: c ? round4(num(c.debit) - num(c.credit)) : 0, previous: cmp ? (p ? round4(num(p.debit) - num(p.credit)) : 0) : null,
+        debit: c ? c.debit : 0, credit: c ? c.credit : 0 });
+    }
   }
   return {
     title: ar ? 'قائمة الدخل' : 'Income statement', period: periodText(is.date_from, is.date_to, lang), notes: filterNotes(is.filters, lang),
-    warnings: [...(is.warnings || []).map(w => warningText(w, lang)), excludedNote(is.excluded_entries, lang)].filter(Boolean), columns, rows,
+    warnings: [...(is.warnings || []).map(w => warningText(w, lang)), excludedNote(is.excluded_entries, lang), unverifiedNote(is.unverified_entries, lang),
+      conflictNote(is.classification_conflicts, lang)].filter(Boolean), columns, rows,
     checks: [
       { label: ar ? 'صافي النتيجة = نتيجة ميزان المراجعة' : 'Net result = result of the trial balance', ok: is.totals.reconciles,
         value: round4(is.totals.net_result - is.totals.net_result_from_trial_balance) },
-      { label: ar ? 'كل الحركة مصنفة' : 'All movement is classified', ok: is.totals.complete, value: is.totals.complete ? null : is.totals.unclassified_movement },
+      { label: ar ? 'كل الحركة مصنفة' : 'All movement is classified', ok: is.totals.classified, value: is.totals.classified ? null : is.totals.unclassified_movement },
+      ...ledgerChecks(is.ledger_check, lang, is.classification_conflicts),
+      ...(cmp ? ledgerChecks(is.previous_ledger_check, lang).map(c => ({ ...c, label: `${ar ? 'السنة السابقة' : 'Previous year'}: ${c.label}` })) : []),
+      { label: ar ? 'القائمة مكتملة' : 'The statement is complete', ok: is.totals.complete && (!cmp || ledgerOk(is.previous_ledger_check)) },
     ],
   };
 }
@@ -310,7 +367,7 @@ function financialPosition(tb, prevTb = null) {
   const sectionRows = key => sectionTree(key, tb, prevTb, pickOwn).map(({ m, a, p, has_children, parent_code }) => {
     const close = a.open + a.debit - a.credit;
     return {
-      account_code: m.account_code, account_id: m.account_id, name: m.name, name_ar: m.name_ar, level: m.level, parent_code, has_children, matched: !!m.matched,
+      account_code: m.account_code, account_id: m.account_id, name: m.name, name_ar: m.name_ar, level: m.level, parent_code, has_children, matched: !!m.matched, section: key,
       opening_debit: fromUnits(pos(a.open)), opening_credit: fromUnits(pos(-a.open)), debit: fromUnits(a.debit), credit: fromUnits(a.credit),
       closing_debit: fromUnits(pos(close)), closing_credit: fromUnits(pos(-close)), net: fromUnits(close), amount: signedU(key, close),
       previous: prevTb ? signedU(key, p ? p.open + p.debit - p.credit : 0n) : null,
@@ -318,6 +375,8 @@ function financialPosition(tb, prevTb = null) {
   });
   return {
     as_of: tb.date_to, year_start: tb.date_from, filters: tb.filters, warnings: tb.warnings || [], excluded_entries: tb.excluded_entries || null,
+    unverified_entries: tb.unverified_entries || null, classification_conflicts: tb.classification_conflicts || [],
+    previous_ledger_check: prevTb ? prevTb.ledger_check || null : null,
     subset: lineFilters(tb.filters),
     previous: prevTb ? { as_of: prevTb.date_to, year_start: prevTb.date_from } : null,
     sections: [...POSITION_ORDER, 'unclassified'].map(key => ({
@@ -366,13 +425,15 @@ function financialPositionTable(fp, lang = 'en', { maxLevel = null } = {}) {
   return {
     title: ar ? 'قائمة المركز المالي' : 'Financial position', period: `${ar ? 'في' : 'As of'} ${fp.as_of} (${ar ? 'بداية السنة' : 'year start'} ${fp.year_start})`,
     notes: filterNotes(fp.filters, lang),
-    warnings: [...(fp.warnings || []).map(w => warningText(w, lang)), excludedNote(fp.excluded_entries, lang)].filter(Boolean), columns, rows,
+    warnings: [...(fp.warnings || []).map(w => warningText(w, lang)), excludedNote(fp.excluded_entries, lang), unverifiedNote(fp.unverified_entries, lang),
+      conflictNote(fp.classification_conflicts, lang)].filter(Boolean), columns, rows,
     checks: [
       /* A branch subset holds one side of entries whose other side sits in another branch: the equation is not tested on it. */
       fp.subset
         ? { label: ar ? 'معادلة المركز المالي لا تُختبر على فرع واحد (أطراف القيود في فروع أخرى)' : 'The accounting equation is not tested on a branch subset (entries have sides in other branches)', ok: null }
         : { label: ar ? 'الأصول + غير المصنف = الالتزامات + حقوق الملكية + النتيجة' : 'Assets + not classified = liabilities + equity + result', ok: t.balanced, value: t.difference },
-      ...ledgerChecks(fp.ledger_check, lang),
+      ...ledgerChecks(fp.ledger_check, lang, fp.classification_conflicts),
+      ...(cmp ? ledgerChecks(fp.previous_ledger_check, lang).map(c => ({ ...c, label: `${ar ? 'السنة السابقة' : 'Previous year'}: ${c.label}` })) : []),
     ],
   };
 }
@@ -411,8 +472,8 @@ function productWarnings(data, lang) {
   const out = [];
   if (s.log_missing) {
     const gaps = (s.log_gaps || []).map(g => `${g.operation} ${g.year}`).join(', ');
-    out.push(ar ? `سجل حركات المخزون من سمارت لايف غير مستورد بالكامل للفترات: ${gaps || 'غير معروف'}. الكميات هنا تشمل المشتريات والمبيعات ومرتجعاتها من المستندات المستوردة، ولا تشمل أذون الصرف والاستلام والتحويلات الناقصة؛ ليست رصيد المخزون الفعلي.`
-      : `The SmartLife stock movement log is not completely imported for: ${gaps || 'unknown periods'}. Quantities include the purchases, sales and their returns of the imported documents, not the missing stock issues, receipts and transfers. They are not stock on hand.`);
+    out.push(ar ? `سجل حركات المخزون التاريخي غير مستورد بالكامل للفترات: ${gaps || 'غير معروف'}. الكميات هنا تشمل المشتريات والمبيعات ومرتجعاتها من المستندات المستوردة، ولا تشمل أذون الصرف والاستلام والتحويلات الناقصة؛ ليست رصيد المخزون الفعلي.`
+      : `The historical stock movement log is not completely imported for: ${gaps || 'unknown periods'}. Quantities include the purchases, sales and their returns of the imported documents, not the missing stock issues, receipts and transfers. They are not stock on hand.`);
   }
   if (s.captured_log_unresolved) out.push(ar ? `${s.captured_log_unresolved} حركة من السجل المستورد لم يُعرف منتجها ولم تُحتسب.` : `${s.captured_log_unresolved} imported log rows name no known product and are not counted.`);
   const t = data.totals || {};
@@ -463,14 +524,16 @@ function statementHref(row, from, to, filters = {}) {
   const id = row.account_id || row.account_code;
   if (!id) return null;
   const q = new URLSearchParams({ from: from || '', to: to || '', code: row.account_code || '' });
-  if (filters && filters.branch) q.set('branch', filters.branch);
-  if (filters && filters.cost_center) q.set('cost_center', filters.cost_center);
+  for (const k of ['branch', 'cost_center', 'account_type', 'party', 'search']) if (filters && filters[k]) q.set(k, filters[k]);
+  if (filters && filters.include_unverified) q.set('include_unverified', '1');
   if (row.has_children) q.set('descendants', '1');
+  /* a statement row's figure counts only the accounts of its own section below it; the statement must do the same */
+  if (row.section) q.set('section', row.section);
   return `/accounts/${encodeURIComponent(id)}/statement?${q.toString()}`;
 }
 
 module.exports = {
-  SECTIONS, INCOME_ORDER, POSITION_ORDER, label, signed, round4, units, fromUnits, excludedNote, ledgerChecks,
+  SECTIONS, INCOME_ORDER, POSITION_ORDER, label, signed, round4, units, fromUnits, excludedNote, unverifiedNote, conflictNote, ledgerChecks, ledgerOk,
   visibleRows, totalsOfOwn, trialBalanceTable, incomeStatement, incomeStatementTable, financialPosition, financialPositionTable,
   productBalancesTable, stockCardTable, productWarnings, movementHref, statementHref, warningText, filterNotes,
 };

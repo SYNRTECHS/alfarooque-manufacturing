@@ -66,6 +66,9 @@ const LIST_REDIRECTS = {
   '/invoices': ['/sales-invoices', null], '/bills': ['/purchase-invoices', null],
   '/smartlife/sales-invoices': ['/sales-invoices', 'smartlife'], '/smartlife/purchases': ['/purchase-invoices', 'smartlife'],
   '/smartlife/purchase-invoices': ['/purchase-invoices', 'smartlife'],
+  /* The snapshot reports replaced by the native financial reports over the ledger (supabase/acc-schema-v33). */
+  '/smartlife/trial-balance': ['/financial-reports/trial-balance', null], '/smartlife/income-statement': ['/financial-reports/income-statement', null],
+  '/smartlife/financial-position': ['/financial-reports/financial-position', null], '/smartlife/product-balances': ['/financial-reports/products-balances', null],
 };
 
 function listRedirect(req) {

@@ -61,7 +61,8 @@ export async function GET(req) {
     if (!xlsx) return json({ report: q.report, data });
     if (!TABLES[q.report]) return json({ error: 'This report has no workbook.', code: 'NO_WORKBOOK' }, 400);
     const lang = q.lang === 'ar' ? 'ar' : 'en';
-    const buffer = await buildTableWorkbook({ table: TABLES[q.report](data, lang, q), companyName: lang === 'ar' ? 'مصنع الفاروق للأعمال الخشبية' : 'ALFAROOQUE WOOD WORKS FACTORY', lang });
+    const company = await store.companyName(getDb(), lang);   // from the accounting settings, never a fixed text
+    const buffer = await buildTableWorkbook({ table: TABLES[q.report](data, lang, q), companyName: company || undefined, lang });
     const stamp = [data.date_from, data.date_to, data.as_of].filter(Boolean).join('_') || 'report';
     return new Response(buffer, { status: 200, headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

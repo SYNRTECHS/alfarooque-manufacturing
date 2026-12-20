@@ -104,3 +104,23 @@ Read-only re-check: 4,935 posted entries in 2026 (0 drafts), 16,050 lines, 399 a
 - Financial position: assets 6,934,690.6990 = liabilities and equity 9,277,718.7854 - loss 2,343,028.0864; debit
   balances 9,737,481.5222 + loss = 12,080,509.6086 = credit balances. The 301.3960 explanation above is unchanged
   (entry 20260005115 is still the only line on heading 304).
+
+## Posting verification (round 3, 2026-12-20)
+
+The ledger copy's entry read never says whether an entry is a draft (NULL). The only recorded read of SmartLife's own
+journal list with every entry's state is the capture of 2026-12-10 12:53:21 UTC
+(`data/smartlife-capture/journal-entries.json`, SHA-256 5e001c5d...d54b): 11,133 entries, ids 5 to 11677, 12 drafts,
+which are exactly the 12 stored as 'unposted'. v33 records it in `acc_fr_posting_checks` and counts a NULL entry as
+posted only when its id is covered. 106 entries of 2026 (ids 11678 to 11783, dated 2026-07-31 to 2026-12-31, debit
+476,678.1884 = credit) were never checked: the reports leave them out by default, show them as "not confirmed as
+posted", and never call a report complete while they exist. "Include entries not confirmed as posted" adds them.
+
+| 2026 | Confirmed entries only (default) | Including the 106 unconfirmed |
+|---|---|---|
+| Trial balance, each side | 30,613,156.6825 | 31,089,834.8709 |
+| Assets | 6,823,847.3938 | 6,934,690.6990 |
+| Liabilities and equity | 9,155,597.8081 | 9,277,718.7854 |
+| Net loss | 2,331,750.4143 | 2,343,028.0864 |
+
+Both columns balance (assets = liabilities and equity - loss). Confirming the 106 needs SmartLife's journal list
+(or the accountant's review of those entries) recorded as a new row of `acc_fr_posting_checks`.

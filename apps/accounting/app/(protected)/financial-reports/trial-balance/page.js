@@ -16,7 +16,7 @@ export default function TrialBalancePage() {
   const { lang } = useLanguage();
   const L = useL(lang);
   const { dims } = useDimensions();
-  const [form, setForm] = useState({ fiscal_year: currentYear(), from: '', to: '', branch: '', cost_center: '', account_type: '', party: '', search: '', include_zero: false });
+  const [form, setForm] = useState({ fiscal_year: currentYear(), from: '', to: '', branch: '', cost_center: '', account_type: '', party: '', search: '', include_zero: false, include_unverified: false });
   const [query, setQuery] = useState({ report: 'trial-balance', fiscal_year: currentYear() });
   const [level, setLevel] = useState('');
   const [showParents, setShowParents] = useState(true);
@@ -30,6 +30,7 @@ export default function TrialBalancePage() {
     if (form.to) q.to = form.to;
     for (const k of ['branch', 'cost_center', 'account_type', 'party', 'search']) if (form[k]) q[k] = form[k];
     if (form.include_zero) q.include_zero = 'true';
+    if (form.include_unverified) q.include_unverified = 'true';
     setCollapsed(new Set());
     setQuery(q);
   }
@@ -44,7 +45,7 @@ export default function TrialBalancePage() {
   return (
     <div className="space-y-4">
       <PageHeader title={L('Trial balance', 'ميزان المراجعة')}
-        description={L('Opening, period movement and closing per account from the stored ledger: SmartLife before the cutover date, the books kept here after it.',
+        description={L('Opening, period movement and closing per account from the stored ledger: the previous system before the cutover date, the books kept here after it.',
           'الرصيد الافتتاحي والحركة والرصيد الختامي لكل حساب من الدفتر المخزن: سمارت لايف قبل تاريخ التحويل، والدفاتر هنا بعده.')}
         actions={<ExportBar table={table} lang={lang} fileName={`trial-balance-${data ? `${data.date_from}_${data.date_to}` : ''}`} disabled={!data}
           xlsxQuery={{ ...query, level: level || '', show_parents: String(showParents) }} />} />
@@ -69,6 +70,7 @@ export default function TrialBalancePage() {
         </GlassField>
         <GlassField label={L('Search', 'بحث')}><GlassInput value={form.search} maxLength={100} onChange={e => setForm({ ...form, search: e.target.value })} placeholder={L('Number or name', 'الرقم أو الاسم')} /></GlassField>
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.include_zero} onChange={e => setForm({ ...form, include_zero: e.target.checked })} />{L('Zero-balance accounts', 'الحسابات الصفرية')}</label>
+        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.include_unverified} onChange={e => setForm({ ...form, include_unverified: e.target.checked })} />{L('Include entries not confirmed as posted', 'تضمين قيود لم يؤكد ترحيلها')}</label>
       </FilterCard>
 
       <GlassCard pad className="space-y-3">

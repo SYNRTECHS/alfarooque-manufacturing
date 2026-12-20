@@ -13,7 +13,8 @@ import { excludedNote } from '@/lib/ledgerReports';
 import { useL, useDimensions, getJson, StateBox, Amount, currentYear } from '@/components/FinancialReportKit';
 
 const REASONS = {
-  YEAR_KEPT_IN_SMARTLIFE: ['This year is in the imported SmartLife ledger. SmartLife closed it through the next year\'s opening entry.', 'هذه السنة في دفتر سمارت لايف المستورد، وقد أقفلها سمارت لايف بقيد افتتاح السنة التالية.'],
+  YEAR_KEPT_IN_SMARTLIFE: ['This year is in the ledger imported from the previous system, which closed it through the next year\'s opening entry.', 'هذه السنة في الدفتر المستورد من النظام السابق، وقد أُقفلت بقيد افتتاح السنة التالية.'],
+  UNVERIFIED_ENTRIES: ['Imported entries whose posting was never confirmed are left out.', 'قيود مستوردة لم يؤكد ترحيلها مستبعدة.'],
   LEDGER_NOT_BALANCED: ['The ledger of the year does not balance (debit ≠ credit).', 'دفتر السنة غير متوازن (المدين ≠ الدائن).'],
   LINES_NOT_REPRESENTED: ['Some ledger lines do not reach an account of the report.', 'بعض أسطر الدفتر لا تصل إلى حساب في التقرير.'],
   OPENING_ENTRY_MISSING: ['The year has no opening entry although earlier years exist.', 'لا يوجد قيد افتتاحي للسنة رغم وجود سنوات سابقة.'],

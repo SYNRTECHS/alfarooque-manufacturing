@@ -36,6 +36,7 @@ export default function IncomeStatementPage() {
     const q = { report: 'income-statement' };
     for (const k of ['fiscal_year', 'from', 'to', 'branch', 'cost_center']) if (form[k]) q[k] = form[k];
     if (form.compare) q.compare = 'previous_year';
+    if (form.include_unverified) q.include_unverified = 'true';
     setQuery(q);
   }
   const toggle = key => setOpen(s => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
@@ -61,6 +62,7 @@ export default function IncomeStatementPage() {
         <BranchField dims={dims} value={form.branch} onChange={v => setForm({ ...form, branch: v })} lang={lang} />
         <CostCenterField dims={dims} value={form.cost_center} onChange={v => setForm({ ...form, cost_center: v })} lang={lang} />
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.compare} onChange={e => setForm({ ...form, compare: e.target.checked })} />{L('Compare with the previous year', 'مقارنة بالسنة السابقة')}</label>
+        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={!!form.include_unverified} onChange={e => setForm({ ...form, include_unverified: e.target.checked })} />{L('Include entries not confirmed as posted', 'تضمين قيود لم يؤكد ترحيلها')}</label>
       </FilterCard>
 
       <GlassCard pad className="space-y-3">

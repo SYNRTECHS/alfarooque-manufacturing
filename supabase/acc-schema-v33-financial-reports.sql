@@ -17,7 +17,9 @@
 --                                  and the debit = credit proof over the complete unfiltered ledger of the window.
 --   acc_fr_opening_check           a fiscal year's opening entry against the closing of the year before, per account.
 --   acc_fr_dimensions              branches, cost centres, fiscal years, chart depth, product filters.
---   acc_fr_imported_posted         the one rule for which imported entries are posted (whitelist; see below).
+--   acc_fr_posting_checks          evidence that SmartLife's own journal list was read with every entry's posting state.
+--   acc_fr_classification_exceptions  an account an accountant approved to sit in a statement section that differs
+--                                  from its account type.
 --   acc_fy_year_bounds / acc_fy_close_preview   year-end closing PREVIEW only: the entry that would close revenue and
 --                                  expenses into equity, with every reason it could not be approved. Nothing is written;
 --                                  approval and reopen come in a later release.
@@ -30,10 +32,17 @@
 --   acc_fr_stock_card              one product's movements with running balance and moving average cost.
 --
 -- Rules
---   Imported entries count only when acc_fr_imported_posted(posting_status): 'posted', or NULL (the source did not say;
---     drafts are identified from SmartLife's journal list and stored as 'unposted', erp-schema-v02). Any other status is
---     left out and COUNTED in the trial balance's excluded_entries, never dropped silently.
---   A line without an account number is kept under the account 'UNASSIGNED' (in the totals and the proof).
+--   Imported posting state (column posting_class of acc_fr_ledger_lines):
+--     'posted'      posting_status = 'posted', or NULL for an entry the latest recorded journal-list check covered
+--                   (entry_seq <= acc_fr_posting_checks.covers_through_seq: the list held every entry up to that id with
+--                   its state, and every draft it showed is stored as 'unposted');
+--     'unverified'  NULL for a newer entry: nobody has confirmed it is not a draft. Left out unless a report asks to
+--                   include it, ALWAYS counted, and the report never says it is complete while one exists;
+--     'unposted' and any other status: left out and counted.
+--   A line without an account number is kept under the account 'UNASSIGNED' (one row per account number; in the
+--     totals and the proof, which compares every line with the amounts the account rows carry).
+--   An account whose type and statement section disagree (an asset under an expense heading) is shown by its TYPE and
+--     listed as a conflict until an accountant records an exception; statements are not complete while one exists.
 --   Ledger: posted entries only; the imported ledger before the cutover date and the native ledger on and after it
 --     (acc_report_window, 'combined' basis). A fiscal year's opening is the old ERP's opening entry of that year plus the
 --     year's movement before the first day; acc_fr_opening_check proves that entry equals the previous year's closing.
@@ -52,12 +61,13 @@
 --
 -- Rollback
 --   drop function if exists acc_fr_stock_card(uuid, date, date, text), acc_fr_product_balances(date, date, jsonb),
---     acc_fr_avg_step(numeric, numeric, boolean, numeric, numeric, numeric, text, boolean), acc_fr_stock_log_gaps(date),
+--     acc_fr_branch_key(text), acc_fr_posting_class(text, bigint), acc_fr_stock_log_gaps(date),
 --     acc_fr_stock_movements(uuid), acc_fy_close_preview(integer, text), acc_fy_year_bounds(integer),
 --     acc_fr_dimensions(), acc_fr_opening_check(date), acc_fr_trial_balance(date, date, jsonb), acc_fr_accounts(),
---     acc_fr_scope_lines(date, date), acc_fr_imported_posted(text);
+--     acc_fr_scope_lines(date, date, boolean), acc_fr_valuation(uuid, date, text);
 --   drop view if exists acc_fr_ledger_lines;
---   drop table if exists acc_source_stock_coverage, acc_source_stock_movements, acc_fr_warehouse_links, acc_fr_account_classes;
+--   drop table if exists acc_source_stock_coverage, acc_source_stock_movements, acc_fr_warehouse_links, acc_fr_account_classes,
+--     acc_fr_classification_exceptions, acc_fr_posting_checks;
 
 begin;
 
@@ -68,10 +78,12 @@ create table if not exists acc_fr_account_classes (
                                        'cost_of_sales', 'purchase_returns', 'purchase_discounts', 'inventory_adjustments',
                                        'ga_expenses', 'selling_expenses', 'other_expenses', 'other_income')),
   party        text check (party in ('customer', 'supplier')),
+  party_mixed  boolean not null default false,   -- named by both sales and purchase documents: party decided per account
   note         text,
   updated_at   timestamptz not null default now(),
   updated_by   uuid,
-  check (section is not null or party is not null)
+  check (section is not null or party is not null or party_mixed),
+  check (not (party_mixed and party is not null))
 );
 alter table acc_fr_account_classes enable row level security;
 comment on table acc_fr_account_classes is
@@ -105,27 +117,72 @@ on conflict (heading_code) do nothing;
 -- the old ERP's customers heading.
 -- One row per heading (a heading named by both sales and purchase documents is mixed and is left for an account-level
 -- decision).
-insert into acc_fr_account_classes (heading_code, party, note)
-select x.account_code, min(x.party), 'Parent heading of the party accounts named by imported ' || min(x.record_type) || ' records'
+insert into acc_fr_account_classes (heading_code, party, party_mixed, note)
+select x.account_code, case when count(distinct x.party) = 1 then min(x.party) end, count(distinct x.party) > 1,
+       case when count(distinct x.party) = 1 then 'Parent heading of the party accounts named by imported ' || min(x.record_type) || ' records'
+            else 'Mixed: named by both sales and purchase documents; the party is decided per account' end
   from (select distinct p.account_code, r.record_type, case when r.record_type = 'sales_invoice' then 'customer' else 'supplier' end as party
           from erp_financial_source_records r
           join acc_chart_of_accounts c on c.account_code = r.raw_payload->>'account_num'
           join acc_chart_of_accounts p on p.id = c.parent_id
          where r.record_type in ('sales_invoice', 'purchase_invoice') and not coalesce(p.is_postable, false)) x
  group by x.account_code
-having count(distinct x.party) = 1
-on conflict (heading_code) do update set party = coalesce(acc_fr_account_classes.party, excluded.party);
+on conflict (heading_code) do update
+  set party = case when excluded.party_mixed or acc_fr_account_classes.party_mixed then null else coalesce(acc_fr_account_classes.party, excluded.party) end,
+      party_mixed = acc_fr_account_classes.party_mixed or excluded.party_mixed;
+-- The customers heading by its name, unless the documents showed it mixed.
 insert into acc_fr_account_classes (heading_code, party, note)
 select c.account_code, 'customer', 'SmartLife heading: customers'
   from acc_chart_of_accounts c where c.account_code = '10201' and c.name like '%العملاء%'
-on conflict (heading_code) do update set party = coalesce(acc_fr_account_classes.party, excluded.party);
+on conflict (heading_code) do update set party = coalesce(acc_fr_account_classes.party, excluded.party)
+ where not acc_fr_account_classes.party_mixed;
+
+-- An account approved to sit in a section its type would not put it in (a legacy classification). Without a row here
+-- the account's type decides and the conflict is reported.
+create table if not exists acc_fr_classification_exceptions (
+  account_code text primary key,
+  section      text not null check (section in ('assets', 'liabilities', 'equity', 'sales', 'sales_returns', 'sales_discounts',
+                                                'cost_of_sales', 'purchase_returns', 'purchase_discounts', 'inventory_adjustments',
+                                                'ga_expenses', 'selling_expenses', 'other_expenses', 'other_income')),
+  note         text not null,
+  approved_by  uuid not null,
+  approved_at  timestamptz not null default now()
+);
+alter table acc_fr_classification_exceptions enable row level security;
 
 -- ------------------------------------------------------------------ which imported entries are posted
--- Verified 2026-12-17 on production: erp_smartlife_journal_entries_posting_status_check allows NULL, 'posted' and
--- 'unposted'; 11,225 entries are NULL and 12 'unposted'. NULL means the entry read did not report a state; drafts are
--- marked 'unposted' from SmartLife's journal list. Only these two values count as posted.
-create or replace function acc_fr_imported_posted(p_status text) returns boolean language sql immutable as $$
-  select p_status is null or p_status = 'posted';
+-- The entry read of the old ERP does not say whether an entry is a draft (apps/shared/journalEntries.js stores NULL);
+-- only its journal list does. A NULL entry counts as posted only when a recorded read of that list covered it.
+create table if not exists acc_fr_posting_checks (
+  id                 uuid primary key default gen_random_uuid(),
+  source_system      text not null default 'smartlife',
+  checked_at         timestamptz not null,
+  covers_through_seq bigint not null check (covers_through_seq > 0),
+  entries_checked    integer not null check (entries_checked >= 0),
+  drafts_found       integer not null check (drafts_found >= 0),
+  evidence           text not null,
+  recorded_at        timestamptz not null default now(),
+  recorded_by        uuid,
+  unique (source_system, checked_at)
+);
+alter table acc_fr_posting_checks enable row level security;
+-- The one read on record: SmartLife's general journal with "status = all", captured 2026-12-10 12:53:21 UTC
+-- (data/smartlife-capture/journal-entries.json, SHA-256 5e001c5d735be6a646544c5acab37fa406aef52dee6dd932a0f9a28a4893d54b):
+-- 11,133 entries, ids 5 to 11677, 11,121 posted and 12 drafts (ids 1572, 2125, 2667, 3116, 3150, 3320, 3549, 4520,
+-- 4540, 5848, 7275, 9426), the same 12 stored here as 'unposted'. Entries with a higher id were never checked.
+insert into acc_fr_posting_checks (source_system, checked_at, covers_through_seq, entries_checked, drafts_found, evidence)
+values ('smartlife', timestamptz '2026-12-10 12:53:21+00', 11677, 11133, 12,
+        'SmartLife journal list, status = all: data/smartlife-capture/journal-entries.json sha256 5e001c5d735be6a646544c5acab37fa406aef52dee6dd932a0f9a28a4893d54b')
+on conflict (source_system, checked_at) do nothing;
+
+-- 'posted' | 'unverified' | 'unposted' | 'unknown' for one imported entry.
+create or replace function acc_fr_posting_class(p_status text, p_seq bigint) returns text language sql stable as $$
+  select case
+    when p_status = 'posted' then 'posted'
+    when p_status = 'unposted' then 'unposted'
+    when p_status is not null then 'unknown'
+    when p_seq is not null and p_seq <= (select max(c.covers_through_seq) from acc_fr_posting_checks c where c.source_system = 'smartlife') then 'posted'
+    else 'unverified' end;
 $$;
 
 -- ------------------------------------------------------------------ both ledgers, posted lines, with branch and cost centre
@@ -135,6 +192,7 @@ select 'native'::text as src, e.id::text as entry_key, e.entry_date, e.journal_n
        coalesce(e.source_type, 'manual') as entry_kind,
        coalesce(e.source_type, '') in ('opening_balance', 'opening_balance_reversal') as is_opening,
        coalesce(e.source_type, '') in ('year_end_close', 'year_end_close_reversal') as is_closing,
+       'posted'::text as posting_class,
        e.reference, e.description as entry_description, e.source_id::text as source_ref,
        c.account_code, c.name as account_name, l.description as line_description,
        l.debit::numeric as debit, l.credit::numeric as credit,
@@ -147,6 +205,8 @@ select 'native'::text as src, e.id::text as entry_key, e.entry_date, e.journal_n
 union all
 select 'imported'::text, e.entry_id, e.entry_date, e.entry_number,
        coalesce(e.entry_type, 'unknown'), coalesce(e.entry_type = 'open_dailymove', false), false,
+       case when e.posting_status = 'posted' then 'posted' when e.posting_status is not null then 'excluded'
+            when e.entry_seq <= chk.through then 'posted' else 'unverified' end,
        e.reference_number, e.description, e.related_id,
        coalesce(nullif(btrim(l.account_number), ''), 'UNASSIGNED'), l.account_name, l.statement,
        case when l.side = 'debit' then l.value else 0 end, case when l.side = 'credit' then l.value else 0 end,
@@ -155,18 +215,20 @@ select 'imported'::text, e.entry_id, e.entry_date, e.entry_number,
        e.entry_seq::numeric, l.id::text
   from public.erp_smartlife_journal_lines l
   join public.erp_smartlife_journal_entries e on e.tenant_id = l.tenant_id and e.source_system = l.source_system and e.entry_id = l.entry_id
+ cross join (select max(c.covers_through_seq) as through from public.acc_fr_posting_checks c where c.source_system = 'smartlife') chk
  where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife'
-   and acc_fr_imported_posted(e.posting_status);
+   and (e.posting_status is null or e.posting_status = 'posted');
 
 comment on view public.acc_fr_ledger_lines is
   'v33: posted ledger lines of the native books and of the imported SmartLife ledger copy, with branch and cost centre. Read through acc_fr_scope_lines, which applies the cutover rule.';
 
 -- ------------------------------------------------------------------ the lines of a window (rule of acc_report_window)
-create or replace function acc_fr_scope_lines(p_from date, p_to date)
+-- p_include_unverified: also the imported entries no journal-list read has confirmed (posting_class 'unverified').
+create or replace function acc_fr_scope_lines(p_from date, p_to date, p_include_unverified boolean default false)
 returns table (bucket text, src text, entry_key text, entry_date date, entry_no text, entry_kind text, is_opening boolean,
                reference text, entry_description text, source_ref text, account_code text, account_name text,
                line_description text, debit numeric, credit numeric, branch_id text, cost_center_number text,
-               cost_center_name text, entry_order numeric, line_key text)
+               cost_center_name text, entry_order numeric, line_key text, posting_class text)
 language sql stable as $$
   with w as (select acc_report_window(p_from, p_to, 'combined') as j),
   v as (select (j->>'imp_open_from')::date as iof, (j->>'imp_open_to')::date as iot,
@@ -179,18 +241,22 @@ language sql stable as $$
            else 'movement' end,
          l.src, l.entry_key, l.entry_date, l.entry_no, l.entry_kind, l.is_opening, l.reference, l.entry_description, l.source_ref,
          l.account_code, l.account_name, l.line_description, l.debit, l.credit, l.branch_id, l.cost_center_number,
-         l.cost_center_name, l.entry_order, l.line_key
+         l.cost_center_name, l.entry_order, l.line_key, l.posting_class
     from public.acc_fr_ledger_lines l cross join v
-   where (l.src = 'native' and l.entry_date >= v.nfr and l.entry_date < v.nto and not l.is_opening)
+   where (l.posting_class = 'posted' or (p_include_unverified and l.posting_class = 'unverified')) and ((l.src = 'native' and l.entry_date >= v.nfr and l.entry_date < v.nto and not l.is_opening)
       or (l.src = 'imported'
           and ((l.is_opening and l.entry_date >= v.iof and l.entry_date < v.iot)
-            or (not l.is_opening and l.entry_date >= v.ifr and l.entry_date < v.ito)));
+            or (not l.is_opening and l.entry_date >= v.ifr and l.entry_date < v.ito))));
 $$;
 
 -- ------------------------------------------------------------------ the chart as a tree
+-- section_source: 'exception' (approved), 'heading', 'type' (no mapped heading), 'type_override' (the heading's section
+-- belongs to the other statement than the account's type: the type decides and class_conflict is true), 'prefix'
+-- (an imported number missing from the chart, placed under the heading its number starts with), 'none'.
 create or replace function acc_fr_accounts()
 returns table (account_code text, account_id uuid, name text, name_ar text, account_type text, parent_code text, level integer,
-               path text[], is_postable boolean, is_active boolean, in_chart boolean, section text, section_source text, party text)
+               path text[], is_postable boolean, is_active boolean, in_chart boolean, section text, section_source text, party text,
+               class_conflict boolean, heading_section text)
 language sql stable as $$
   with recursive t as (
     select c.id, c.account_code, 1 as level, array[c.account_code] as path
@@ -206,25 +272,43 @@ language sql stable as $$
            coalesce(c.is_postable, true) as is_postable, coalesce(c.is_active, true) as is_active, true as in_chart,
            (select k.section from unnest(t.path) with ordinality u(code, ord) join acc_fr_account_classes k on k.heading_code = u.code
              where k.section is not null order by u.ord desc limit 1) as mapped,
+           -- the nearest heading that says anything about the party; a mixed heading says "decide per account" (null)
            (select k.party from unnest(t.path) with ordinality u(code, ord) join acc_fr_account_classes k on k.heading_code = u.code
-             where k.party is not null order by u.ord desc limit 1) as party
+             where k.party is not null or k.party_mixed order by u.ord desc limit 1) as party,
+           x.section as excepted
       from t join acc_chart_of_accounts c on c.id = t.id left join acc_chart_of_accounts p on p.id = c.parent_id
+      left join acc_fr_classification_exceptions x on x.account_code = c.account_code
   ),
+  -- one row per account number (a blank number and a literal 'UNASSIGNED' are the same row, never two)
   ledger_only as (
     select coalesce(nullif(btrim(l.account_number), ''), 'UNASSIGNED') as account_code,
-           case when coalesce(btrim(l.account_number), '') = '' then 'Unassigned account (line without an account number)' else max(l.account_name) end as name
+           case when bool_or(coalesce(btrim(l.account_number), '') = '') then 'Unassigned account (lines without an account number)'
+                else max(l.account_name) end as name
       from erp_smartlife_journal_lines l
      where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife'
        and not exists (select 1 from acc_chart_of_accounts c where c.account_code = coalesce(nullif(btrim(l.account_number), ''), 'UNASSIGNED'))
-     group by coalesce(nullif(btrim(l.account_number), ''), 'UNASSIGNED'), coalesce(btrim(l.account_number), '') = ''
+     group by 1
+  ),
+  typed as (
+    select c.*,
+           case c.account_type when 'Asset' then 'assets' when 'Liability' then 'liabilities' when 'Equity' then 'equity'
+                               when 'Revenue' then 'other_income' when 'Expense' then 'other_expenses' end as by_type,
+           case when c.account_type in ('Asset', 'Liability', 'Equity') then 'position' when c.account_type in ('Revenue', 'Expense') then 'income' end as type_family,
+           case when c.mapped in ('assets', 'liabilities', 'equity') then 'position' when c.mapped is not null then 'income' end as mapped_family
+      from charted c
   ),
   resolved as (
     select account_code, account_id, name, name_ar, account_type, parent_code, level, path, is_postable, is_active, in_chart,
-           coalesce(mapped, case account_type when 'Asset' then 'assets' when 'Liability' then 'liabilities' when 'Equity' then 'equity'
-                                              when 'Revenue' then 'other_income' when 'Expense' then 'other_expenses' end, 'unclassified') as section,
-           case when mapped is not null then 'heading' when account_type is not null then 'type' else 'none' end as section_source,
-           party
-      from charted
+           case when excepted is not null then excepted
+                when mapped is not null and type_family is not null and type_family <> mapped_family then by_type
+                else coalesce(mapped, by_type, 'unclassified') end as section,
+           case when excepted is not null then 'exception'
+                when mapped is not null and type_family is not null and type_family <> mapped_family then 'type_override'
+                when mapped is not null then 'heading' when account_type is not null then 'type' else 'none' end as section_source,
+           party,
+           excepted is null and mapped is not null and type_family is not null and type_family <> mapped_family as class_conflict,
+           mapped as heading_section
+      from typed
   )
   select * from resolved
   union all
@@ -233,7 +317,7 @@ language sql stable as $$
   -- unclassified at level 1.
   select o.account_code, null, coalesce(o.name, ''), null, null, h.account_code, coalesce(h.level + 1, 1),
          coalesce(h.path, array[]::text[]) || o.account_code, true, true, false,
-         coalesce(h.section, 'unclassified'), case when h.account_code is null then 'none' else 'prefix' end, h.party
+         coalesce(h.section, 'unclassified'), case when h.account_code is null then 'none' else 'prefix' end, h.party, false, h.heading_section
     from ledger_only o
     left join lateral (select r.* from resolved r where o.account_code <> 'UNASSIGNED' and o.account_code like r.account_code || '%' and not r.is_postable
                         order by length(r.account_code) desc limit 1) h on true;
@@ -241,7 +325,7 @@ $$;
 
 -- ------------------------------------------------------------------ the engine: trial balance
 -- p_filters: {branch, cost_center, account_type ('Asset'|'Liability'|'Equity'|'Revenue'|'Expense'|'untyped'), search,
---             party ('customer'|'supplier'), include_zero (true|false)}
+--             party ('customer'|'supplier'), include_zero (true|false), include_unverified (true|false)}
 create or replace function acc_fr_trial_balance(p_from date, p_to date, p_filters jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable as $$
 declare
@@ -252,54 +336,72 @@ declare
   v_search text := nullif(btrim(coalesce(f->>'search', '')), '');
   v_party text := nullif(btrim(coalesce(f->>'party', '')), '');
   v_zero boolean := lower(coalesce(f->>'include_zero', '')) in ('true', '1', 'yes');
+  v_unv boolean := lower(coalesce(f->>'include_unverified', '')) in ('true', '1', 'yes');
   v_w jsonb; v_rows jsonb; v_totals jsonb; v_check jsonb; v_closing jsonb; v_warn jsonb := '[]'::jsonb; v_fs date; v_max integer;
-  v_excluded jsonb;
+  v_excluded jsonb; v_unverified jsonb; v_conflicts jsonb;
 begin
   if v_type is not null and v_type not in ('Asset', 'Liability', 'Equity', 'Revenue', 'Expense', 'untyped') then raise exception 'ACC:INVALID_FILTER'; end if;
   if v_party is not null and v_party not in ('customer', 'supplier') then raise exception 'ACC:INVALID_FILTER'; end if;
   if length(coalesce(v_search, '')) > 100 then raise exception 'ACC:INVALID_FILTER'; end if;
   v_w := acc_report_window(p_from, p_to, 'combined');
 
-  with s as (select * from acc_fr_scope_lines(p_from, p_to)),
+  with s as (select * from acc_fr_scope_lines(p_from, p_to, v_unv)),
   chk as (
     select coalesce(sum(s.debit) filter (where s.bucket = 'opening'), 0) as od, coalesce(sum(s.credit) filter (where s.bucket = 'opening'), 0) as oc,
            coalesce(sum(s.debit) filter (where s.bucket = 'movement'), 0) as md, coalesce(sum(s.credit) filter (where s.bucket = 'movement'), 0) as mc,
            coalesce(sum(s.debit) filter (where s.bucket = 'closing'), 0) as cd, coalesce(sum(s.credit) filter (where s.bucket = 'closing'), 0) as cc,
            count(*) filter (where s.bucket in ('opening', 'movement')) as n
       from s),
-  -- every scoped line must reach an account row of the report (an account missing from the tree would drop it)
+  -- every scoped line must reach exactly one account row: the amounts the account rows carry (a missing row drops a
+  -- line, a duplicated row counts it twice) must equal the lines, and every account key must be unique
+  own_all as (
+    select s.account_code, sum(s.debit) as d, sum(s.credit) as c from s where s.bucket in ('opening', 'movement') group by s.account_code),
+  keys as (select count(*) as n, count(distinct a.account_code) as distinct_n from acc_fr_accounts() a),
   rep as (
-    select coalesce(sum(s.debit), 0) as d, coalesce(sum(s.credit), 0) as c
-      from s where s.bucket in ('opening', 'movement') and s.account_code in (select a.account_code from acc_fr_accounts() a))
+    select coalesce(sum(o.d), 0) as d, coalesce(sum(o.c), 0) as c, (select n = distinct_n from keys) as unique_keys
+      from own_all o join acc_fr_accounts() a on a.account_code = o.account_code)
   select jsonb_build_object(
            'opening_debit', round(od, 4), 'opening_credit', round(oc, 4), 'movement_debit', round(md, 4), 'movement_credit', round(mc, 4),
            'total_debit', round(od + md, 4), 'total_credit', round(oc + mc, 4), 'difference', round(od + md - oc - mc, 8),
            'balanced', abs(od + md - oc - mc) < 0.00005 and abs(od - oc) < 0.00005 and abs(md - mc) < 0.00005, 'lines', n,
            'represented_debit', round(rep.d, 4), 'represented_credit', round(rep.c, 4),
-           'all_lines_represented', abs(rep.d - od - md) < 0.00005 and abs(rep.c - oc - mc) < 0.00005),
+           'account_keys_unique', rep.unique_keys,
+           'all_lines_represented', rep.unique_keys and abs(rep.d - od - md) < 0.00005 and abs(rep.c - oc - mc) < 0.00005),
          jsonb_build_object('debit', round(cd, 4), 'credit', round(cc, 4))
     into v_check, v_closing
     from chk, rep;
 
-  -- imported entries of the window that are not posted (drafts, or a status this report does not know): left out, counted
-  select jsonb_build_object('entries', count(distinct e.entry_id),
-           'debit', round(coalesce(sum(l.value) filter (where l.side = 'debit'), 0), 4),
-           'credit', round(coalesce(sum(l.value) filter (where l.side = 'credit'), 0), 4),
-           'statuses', coalesce(jsonb_agg(distinct coalesce(e.posting_status, '(none)')) filter (where e.entry_id is not null), '[]'::jsonb),
-           'entry_numbers', coalesce(jsonb_agg(distinct e.entry_number) filter (where e.entry_id is not null), '[]'::jsonb))
-    into v_excluded
-    from erp_smartlife_journal_entries e
-    join erp_smartlife_journal_lines l on l.tenant_id = e.tenant_id and l.source_system = e.source_system and l.entry_id = e.entry_id
-   where e.tenant_id = 'alfarooque' and e.source_system = 'smartlife' and not acc_fr_imported_posted(e.posting_status)
-     and ((e.entry_type = 'open_dailymove' and e.entry_date >= (v_w->>'imp_open_from')::date and e.entry_date < (v_w->>'imp_open_to')::date)
-       or (coalesce(e.entry_type, '') <> 'open_dailymove' and e.entry_date >= (v_w->>'imp_from')::date and e.entry_date < (v_w->>'imp_to')::date));
+  -- imported entries of the window that are not confirmed posted: drafts and unknown statuses (always left out) and
+  -- entries no journal-list read covered ('unverified': left out unless include_unverified). Counted, never silent.
+  with x as (
+    select e.entry_id, e.entry_number, coalesce(e.posting_status, '(none)') as status, acc_fr_posting_class(e.posting_status, e.entry_seq) as cls,
+           l.side, l.value
+      from erp_smartlife_journal_entries e
+      join erp_smartlife_journal_lines l on l.tenant_id = e.tenant_id and l.source_system = e.source_system and l.entry_id = e.entry_id
+     where e.tenant_id = 'alfarooque' and e.source_system = 'smartlife'
+       and ((e.entry_type = 'open_dailymove' and e.entry_date >= (v_w->>'imp_open_from')::date and e.entry_date < (v_w->>'imp_open_to')::date)
+         or (coalesce(e.entry_type, '') <> 'open_dailymove' and e.entry_date >= (v_w->>'imp_from')::date and e.entry_date < (v_w->>'imp_to')::date)))
+  select jsonb_build_object('entries', count(distinct entry_id) filter (where cls in ('unposted', 'unknown')),
+           'debit', round(coalesce(sum(value) filter (where side = 'debit' and cls in ('unposted', 'unknown')), 0), 4),
+           'credit', round(coalesce(sum(value) filter (where side = 'credit' and cls in ('unposted', 'unknown')), 0), 4),
+           'statuses', coalesce(jsonb_agg(distinct status) filter (where cls in ('unposted', 'unknown')), '[]'::jsonb),
+           'entry_numbers', coalesce(jsonb_agg(distinct entry_number) filter (where cls in ('unposted', 'unknown')), '[]'::jsonb)),
+         jsonb_build_object('entries', count(distinct entry_id) filter (where cls = 'unverified'),
+           'debit', round(coalesce(sum(value) filter (where side = 'debit' and cls = 'unverified'), 0), 4),
+           'credit', round(coalesce(sum(value) filter (where side = 'credit' and cls = 'unverified'), 0), 4),
+           'included', v_unv,
+           'checked_through_seq', (select max(c.covers_through_seq) from acc_fr_posting_checks c where c.source_system = 'smartlife'),
+           'checked_at', (select max(c.checked_at) from acc_fr_posting_checks c where c.source_system = 'smartlife'))
+    into v_excluded, v_unverified
+    from x;
+  v_check := v_check || jsonb_build_object('posting_verified', coalesce((v_unverified->>'entries')::integer, 0) = 0);
 
   with own as (
     select s.account_code, max(s.account_name) as line_name,
            coalesce(sum(s.debit - s.credit) filter (where s.bucket = 'opening'), 0) as opening,
            coalesce(sum(s.debit) filter (where s.bucket = 'movement'), 0) as debit,
            coalesce(sum(s.credit) filter (where s.bucket = 'movement'), 0) as credit
-      from acc_fr_scope_lines(p_from, p_to) s
+      from acc_fr_scope_lines(p_from, p_to, v_unv) s
      where s.bucket in ('opening', 'movement')
        and (v_branch is null or s.branch_id = v_branch) and (v_cc is null or s.cost_center_number = v_cc)
      group by s.account_code),
@@ -322,7 +424,7 @@ begin
      group by u.code),
   shaped as (
     select a.account_code, a.account_id, a.name, a.name_ar, a.account_type, a.parent_code, a.level, a.is_postable, a.in_chart,
-           a.section, a.section_source, a.party,
+           a.section, a.section_source, a.party, a.class_conflict, a.heading_section,
            exists (select 1 from m where m.account_code = a.account_code) as matched,
            a.opening as own_opening, a.debit as own_debit, a.credit as own_credit,
            u.opening, u.debit, u.credit, u.opening + u.debit - u.credit as closing, u.accounts
@@ -331,6 +433,7 @@ begin
            'account_code', s.account_code, 'account_id', s.account_id, 'name', s.name, 'name_ar', s.name_ar,
            'account_type', s.account_type, 'parent_code', s.parent_code, 'level', s.level, 'is_postable', s.is_postable,
            'in_chart', s.in_chart, 'section', s.section, 'section_source', s.section_source, 'party', s.party, 'matched', s.matched,
+           'class_conflict', s.class_conflict, 'heading_section', s.heading_section,
            'has_children', exists (select 1 from shaped c where c.parent_code = s.account_code),
            'accounts', s.accounts,
            'own_opening', round(s.own_opening, 4), 'own_debit', round(s.own_debit, 4), 'own_credit', round(s.own_credit, 4),
@@ -354,23 +457,32 @@ begin
   v_fs := (v_w->>'fiscal_year_start')::date;
   if v_fs is not null
      and not exists (select 1 from erp_smartlife_journal_entries e where e.tenant_id = 'alfarooque' and e.source_system = 'smartlife'
-                       and e.entry_type = 'open_dailymove' and acc_fr_imported_posted(e.posting_status)
+                       and e.entry_type = 'open_dailymove' and acc_fr_posting_class(e.posting_status, e.entry_seq) = 'posted'
                        and e.entry_date >= v_fs and e.entry_date < (v_fs + interval '1 year')::date)
      and exists (select 1 from erp_smartlife_journal_entries e where e.tenant_id = 'alfarooque' and e.source_system = 'smartlife' and e.entry_date < v_fs) then
     v_warn := v_warn || jsonb_build_array('OPENING_ENTRY_MISSING');
   end if;
-  if v_cc is not null and exists (select 1 from acc_fr_scope_lines(p_from, p_to) s where s.src = 'native') then
+  if v_cc is not null and exists (select 1 from acc_fr_scope_lines(p_from, p_to, v_unv) s where s.src = 'native') then
     v_warn := v_warn || jsonb_build_array('NATIVE_LINES_HAVE_NO_COST_CENTER');
   end if;
-  if v_branch is not null and exists (select 1 from acc_fr_scope_lines(p_from, p_to) s where s.src = 'native') then
+  if v_branch is not null and exists (select 1 from acc_fr_scope_lines(p_from, p_to, v_unv) s where s.src = 'native') then
     v_warn := v_warn || jsonb_build_array('NATIVE_LINES_HAVE_NO_BRANCH');
   end if;
   select coalesce(max(level), 0) into v_max from acc_fr_accounts();
+  -- accounts with figures whose type and heading section disagree (shown by type until an exception is approved)
+  select coalesce(jsonb_agg(jsonb_build_object('account_code', x->>'account_code', 'account_type', x->>'account_type',
+           'heading_section', x->>'heading_section', 'shown_as', x->>'section') order by x->>'account_code'), '[]'::jsonb)
+    into v_conflicts
+    from jsonb_array_elements(v_rows) x where (x->>'class_conflict')::boolean and (x->>'matched')::boolean;
+  v_check := v_check || jsonb_build_object('classification_resolved', jsonb_array_length(v_conflicts) = 0,
+    'complete', (v_check->>'balanced')::boolean and (v_check->>'all_lines_represented')::boolean and (v_check->>'posting_verified')::boolean);
 
   return jsonb_build_object('date_from', p_from, 'date_to', p_to, 'scope', v_w, 'cutover_date', v_w->'cutover_date',
     'fiscal_year_start', v_w->'fiscal_year_start',
-    'filters', jsonb_build_object('branch', v_branch, 'cost_center', v_cc, 'account_type', v_type, 'search', v_search, 'party', v_party, 'include_zero', v_zero),
+    'filters', jsonb_build_object('branch', v_branch, 'cost_center', v_cc, 'account_type', v_type, 'search', v_search, 'party', v_party,
+                                  'include_zero', v_zero, 'include_unverified', v_unv),
     'rows', v_rows, 'totals', v_totals, 'ledger_check', v_check, 'closing_entries', v_closing, 'excluded_entries', v_excluded,
+    'unverified_entries', v_unverified, 'classification_conflicts', v_conflicts,
     'max_level', v_max, 'warnings', v_warn);
 end $$;
 
@@ -385,7 +497,7 @@ begin
   v_prev := (p_year_start - interval '1 year')::date;
   with l as (
     select x.account_code, x.is_opening, x.entry_date, x.debit - x.credit as net
-      from acc_fr_ledger_lines x where x.src = 'imported' and x.entry_date >= v_prev and x.entry_date < (p_year_start + interval '1 year')::date),
+      from acc_fr_ledger_lines x where x.src = 'imported' and x.posting_class = 'posted' and x.entry_date >= v_prev and x.entry_date < (p_year_start + interval '1 year')::date),
   prev as (select account_code, sum(net) as net from l where entry_date < p_year_start and (not is_opening or entry_date >= v_prev) group by 1),
   open as (select account_code, sum(net) as net from l where entry_date >= p_year_start and is_opening group by 1),
   j as (select coalesce(p.account_code, o.account_code) as account_code, coalesce(p.net, 0) as closing_before, coalesce(o.net, 0) as opening
@@ -403,7 +515,7 @@ begin
     into v_rows, v_sum
     from k;
   return jsonb_build_object('year_start', p_year_start, 'previous_year_start', v_prev,
-    'has_opening_entry', exists (select 1 from acc_fr_ledger_lines x where x.src = 'imported' and x.is_opening and x.entry_date >= p_year_start and x.entry_date < (p_year_start + interval '1 year')::date),
+    'has_opening_entry', exists (select 1 from acc_fr_ledger_lines x where x.src = 'imported' and x.posting_class = 'posted' and x.is_opening and x.entry_date >= p_year_start and x.entry_date < (p_year_start + interval '1 year')::date),
     'summary', v_sum, 'differences', v_rows);
 end $$;
 
@@ -427,6 +539,10 @@ begin
                 from (select l.entry_date, count(distinct l.src || ':' || l.entry_key) as n from acc_fr_ledger_lines l group by l.entry_date) d
                group by 1) y), '[]'::jsonb),
     'max_level', (select coalesce(max(level), 0) from acc_fr_accounts()),
+    -- native warehouses not linked to an old ERP branch (a linked one is the same place as its branch above)
+    'warehouses', coalesce((select jsonb_agg(jsonb_build_object('id', w.id::text, 'name', w.name) order by w.name)
+                              from inv_warehouses w where not exists (select 1 from acc_fr_warehouse_links k where k.warehouse_id = w.id)), '[]'::jsonb),
+    'company', (select jsonb_build_object('name', company_name, 'name_ar', company_name_ar) from acc_settings order by updated_at limit 1),
     'equity_accounts', coalesce((select jsonb_agg(jsonb_build_object('account_code', a.account_code, 'name', a.name, 'name_ar', a.name_ar) order by a.account_code collate "C")
                                    from acc_fr_accounts() a where a.section = 'equity' and a.is_postable and a.in_chart and a.is_active), '[]'::jsonb),
     'cutover_date', (select cutover_date from acc_settings order by updated_at limit 1),
@@ -483,9 +599,9 @@ begin
     from jsonb_array_elements(v_tb->'rows') x
    where (x->>'matched')::boolean and x->>'section' = 'unclassified'
      and round((x->>'own_opening')::numeric + (x->>'own_debit')::numeric - (x->>'own_credit')::numeric, 4) <> 0;
+  -- accounts whose type and heading disagree: shown (and closed or not) by their type, listed until an exception exists
   select coalesce(jsonb_agg(x->>'account_code' order by x->>'account_code'), '[]'::jsonb) into v_mismatch
-    from jsonb_array_elements(v_tb->'rows') x
-   where (x->>'matched')::boolean and x->>'section' = any(pl_sections) and x->>'account_type' in ('Asset', 'Liability', 'Equity');
+    from jsonb_array_elements(v_tb->'classification_conflicts') x;
   select coalesce(jsonb_agg(x->>'account_code' order by x->>'account_code'), '[]'::jsonb) into v_open_pl
     from jsonb_array_elements(v_tb->'rows') x
    where (x->>'matched')::boolean and x->>'section' = any(pl_sections) and round((x->>'own_opening')::numeric, 4) <> 0;
@@ -516,6 +632,9 @@ begin
   if jsonb_array_length(v_mismatch) > 0 then
     v_info := v_info || jsonb_build_array(jsonb_build_object('code', 'TYPE_SECTION_MISMATCH', 'accounts', v_mismatch));
   end if;
+  if coalesce((v_tb->'unverified_entries'->>'entries')::integer, 0) > 0 then
+    v_info := v_info || jsonb_build_array(jsonb_build_object('code', 'UNVERIFIED_ENTRIES', 'entries', v_tb->'unverified_entries'->'entries'));
+  end if;
   if coalesce((v_tb->'excluded_entries'->>'entries')::integer, 0) > 0 then
     v_info := v_info || jsonb_build_array(jsonb_build_object('code', 'EXCLUDED_ENTRIES', 'entries', v_tb->'excluded_entries'->'entries'));
   end if;
@@ -528,7 +647,7 @@ begin
     'lines', v_lines, 'net_result', -v_net,
     'total_debit', (select coalesce(sum((x->>'debit')::numeric), 0) from jsonb_array_elements(v_lines) x),
     'total_credit', (select coalesce(sum((x->>'credit')::numeric), 0) from jsonb_array_elements(v_lines) x),
-    'ledger_check', v_tb->'ledger_check', 'excluded_entries', v_tb->'excluded_entries',
+    'ledger_check', v_tb->'ledger_check', 'excluded_entries', v_tb->'excluded_entries', 'unverified_entries', v_tb->'unverified_entries',
     'blockers', v_info, 'would_be_ready', jsonb_array_length(v_info) = 0, 'approval_available', false);
 end $$;
 
@@ -617,44 +736,59 @@ create table if not exists acc_fr_warehouse_links (
 alter table acc_fr_warehouse_links enable row level security;
 
 -- The periods of the old ERP's stock operations that are not covered by a complete import, for a report up to p_to:
--- every calendar year from the first imported document up to p_to (and before the cutover date).
+-- every calendar year from the first imported document or ledger entry up to p_to (and before the cutover date). The
+-- capture reports are company-wide (all warehouses in one report), so coverage is per operation and period; adjoining
+-- capture periods are combined (range union). Opening balances are an expected operation too.
 create or replace function acc_fr_stock_log_gaps(p_to date) returns jsonb language plpgsql stable as $$
 declare v_cut date; v_first date; v_last date; v_out jsonb;
 begin
   select cutover_date into v_cut from acc_settings order by updated_at limit 1;
-  select min(record_date) into v_first from erp_financial_source_records where record_type in ('purchase_invoice', 'sales_invoice');
+  select least((select min(record_date) from erp_financial_source_records where record_type in ('purchase_invoice', 'sales_invoice')),
+               (select min(entry_date) from erp_smartlife_journal_entries where tenant_id = 'alfarooque' and source_system = 'smartlife'))
+    into v_first;
   if v_first is null then return '[]'::jsonb; end if;
   v_last := least(p_to, coalesce(v_cut - 1, p_to));
   if v_last < v_first then return '[]'::jsonb; end if;
+  with cov as (
+    select c.operation, range_agg(daterange(c.date_from, c.date_to, '[]')) as r
+      from acc_source_stock_coverage c
+     where c.source_system = 'smartlife' and c.rows_imported >= c.rows_expected
+     group by c.operation)
   select coalesce(jsonb_agg(jsonb_build_object('operation', o.op, 'year', y.y) order by y.y, o.op), '[]'::jsonb) into v_out
     from generate_series(extract(year from v_first)::integer, extract(year from v_last)::integer) as y(y)
-    cross join unnest(array['stock_import', 'stock_exchange', 'stock_transfer_report']) as o(op)
-   where not exists (select 1 from acc_source_stock_coverage c
-                      where c.operation = o.op and c.rows_imported >= c.rows_expected
-                        and c.date_from <= greatest(make_date(y.y, 1, 1), v_first) and c.date_to >= least(make_date(y.y, 12, 31), v_last));
+    cross join unnest(array['opening_balance', 'stock_import', 'stock_exchange', 'stock_transfer_report']) as o(op)
+    left join cov on cov.operation = o.op
+   where not coalesce(cov.r @> daterange(greatest(make_date(y.y, 1, 1), v_first), least(make_date(y.y, 12, 31), v_last), '[]'), false);
   return v_out;
 end $$;
 
 -- Every stock movement of one product (or all products): one shape whatever the source.
---   qty_in / qty_out are never both non-zero. For an incoming row, in_kind says how it is valued:
---     'cost'     brings its own cost (purchase, receipt, positive adjustment); cost null = the cost is unknown
---     'return'   comes back at the running average (sales return, native return_in)
---     'transfer' moves stock between warehouses at the source cost; value-neutral when no warehouse is chosen
---   branch_id is one key per place: a native warehouse linked to an old ERP branch uses the branch id.
+--   qty_in / qty_out are never both non-zero. kind says how the row is valued:
+--     in rows:  'cost' (brings its own cost; null = unknown), 'return' (at the running average), 'transfer' (an internal
+--               transfer: the destination takes the source's average and its uncertainty)
+--     out rows: 'issue', 'transfer', 'reversal' (a deleted goods receipt: takes out its own cost, like
+--               inv_delete_goods_receipt)
+--   pair_key ties the two legs of a transfer. branch_id is one key per place (a native warehouse linked to an old ERP
+--   branch uses the branch id).
 create or replace function acc_fr_stock_movements(p_product uuid default null)
 returns table (src text, move_key text, product_id uuid, move_date date, move_at timestamptz, move_type text, qty_in numeric, qty_out numeric,
-               price numeric, cost numeric, in_kind text, branch_id text, branch_name text, doc_kind text, doc_id text, doc_ref text, created_by text)
+               price numeric, cost numeric, kind text, pair_key text, branch_id text, branch_name text, doc_kind text, doc_id text, doc_ref text, created_by text)
 language plpgsql stable as $$
 declare v_cut date;
 begin
   select cutover_date into v_cut from acc_settings order by updated_at limit 1;
   return query
+  -- native: inv_stock_movements as written by inv_stock_apply (every row carries the unit cost it was valued at)
   select 'native'::text, m.id::text, m.product_id, (m.created_at at time zone 'Asia/Riyadh')::date, m.created_at, m.movement_type,
          case when m.movement_type in ('receipt', 'transfer_in', 'adjustment_in', 'return_in') then m.qty else 0::numeric end,
          case when m.movement_type in ('receipt', 'transfer_in', 'adjustment_in', 'return_in') then 0::numeric else m.qty end,
-         m.unit_cost, case when m.movement_type in ('receipt', 'adjustment_in', 'transfer_in') then m.unit_cost end,
-         case m.movement_type when 'return_in' then 'return' when 'transfer_in' then 'transfer'
-                              when 'receipt' then 'cost' when 'adjustment_in' then 'cost' end,
+         m.unit_cost, m.unit_cost,
+         case when m.movement_type = 'transfer_in' then 'transfer' when m.movement_type = 'return_in' then 'return'
+              when m.movement_type in ('receipt', 'adjustment_in') then 'cost'
+              when m.movement_type = 'transfer_out' then 'transfer'
+              when m.movement_type = 'adjustment_out' and m.reference_type = 'goods_receipt_deleted' then 'reversal'
+              else 'issue' end,
+         case when m.movement_type in ('transfer_in', 'transfer_out') then 'native:' || coalesce(m.reference_id::text, m.reference, '') || ':' || m.product_id::text end,
          coalesce(k.source_branch_id, m.warehouse_id::text), w.name, coalesce(m.reference_type, 'stock_movement'), m.reference_id::text, m.reference, u.email
     from inv_stock_movements m
     left join inv_warehouses w on w.id = m.warehouse_id
@@ -663,26 +797,36 @@ begin
    where m.product_id is not null and (p_product is null or m.product_id = p_product)
      and (v_cut is null or (m.created_at at time zone 'Asia/Riyadh')::date >= v_cut)
   union all
+  -- the old ERP's captured log (issues, receipts, transfers); returns repeated from documents are document_backed
   select 'smartlife_log'::text, s.row_key, p.id, s.movement_date, s.movement_at,
          case s.operation when 'stock_import' then 'stock_receipt' when 'stock_exchange' then 'stock_issue'
                           when 'stock_transfer_report' then case when s.qty_in > 0 then 'transfer_in' else 'transfer_out' end
                           else coalesce(s.operation_type, s.operation) end,
          s.qty_in, s.qty_out, s.unit_cost, case when s.qty_in > 0 then s.unit_cost end,
-         case when s.qty_in > 0 then case when s.operation = 'stock_transfer_report' then 'transfer' else 'cost' end end,
+         case when s.operation = 'stock_transfer_report' then 'transfer' when s.qty_in > 0 then 'cost' else 'issue' end,
+         case when s.operation = 'stock_transfer_report' then 'log:' || regexp_replace(s.row_key, ':(out|in)$', '') end,
          s.branch_id, s.branch_name, s.operation, s.document_id, s.document_reference, s.created_by_name
     from acc_source_stock_movements s
     join inv_products p on p.id = coalesce(s.product_id,
            (select x.id from inv_products x where x.source_system = s.source_system and x.source_record_id = s.source_product_id limit 1),
            (select x.id from inv_products x where x.sku = s.product_code order by x.id limit 1))
    where not s.document_backed and (p_product is null or p.id = p_product) and (v_cut is null or s.movement_date < v_cut)
-     -- only completed movements; a transfer counts only with both of its legs and status completed
+     -- only completed movements; a transfer leg counts only with its counterpart: same product, same quantity, the
+     -- opposite direction, the same day, also completed and eligible
      and (case when s.operation = 'stock_transfer_report'
                then s.status = 'completed'
                     and exists (select 1 from acc_source_stock_movements t
                                  where t.source_system = s.source_system and t.operation = 'stock_transfer_report' and t.status = 'completed'
-                                   and t.row_key = regexp_replace(s.row_key, ':(out|in)$', '') || case when s.qty_in > 0 then ':out' else ':in' end)
+                                   and not t.document_backed
+                                   and t.row_key = regexp_replace(s.row_key, ':(out|in)$', '') || case when s.qty_in > 0 then ':out' else ':in' end
+                                   and t.movement_date = s.movement_date
+                                   and t.qty_in = s.qty_out and t.qty_out = s.qty_in
+                                   and coalesce(t.product_id::text, t.source_product_id, t.product_code, t.product_name)
+                                       is not distinct from coalesce(s.product_id::text, s.source_product_id, s.product_code, s.product_name)
+                                   and (v_cut is null or t.movement_date < v_cut))
                else coalesce(s.status, 'completed') = 'completed' end)
   union all
+  -- the item lines of the imported purchase and sales documents (purchases, sales and their returns)
   select 'smartlife_document'::text, r.record_type || ':' || r.external_id || ':' || i.ord, p.id, r.record_date,
          case when coalesce(r.raw_payload->>'date', '') ~ '^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}' then ((r.raw_payload->>'date')::timestamp at time zone 'Asia/Riyadh') end,
          case when r.record_type = 'purchase_invoice' then case when q.qty >= 0 then 'purchase' else 'purchase_return' end
@@ -691,7 +835,8 @@ begin
          case when (r.record_type = 'purchase_invoice') = (q.qty >= 0) then 0::numeric else abs(q.qty) end,
          q.price,
          case when r.record_type = 'purchase_invoice' and q.qty > 0 then q.price end,
-         case when r.record_type = 'purchase_invoice' and q.qty > 0 then 'cost' when r.record_type = 'sales_invoice' and q.qty < 0 then 'return' end,
+         case when r.record_type = 'purchase_invoice' and q.qty > 0 then 'cost' when r.record_type = 'sales_invoice' and q.qty < 0 then 'return' else 'issue' end,
+         null::text,
          nullif(r.raw_payload->>'warehouse_id', ''), null::text, r.record_type, r.external_id,
          coalesce(r.source_reference, r.raw_payload->>'reference_no'), null::text
     from erp_financial_source_records r
@@ -706,74 +851,120 @@ begin
      and (p_product is null or p.id = p_product) and (v_cut is null or r.record_date < v_cut);
 end $$;
 
--- One step of the moving average, shared by the balances and the stock card. State: quantity, average, and whether
--- units of unknown cost are still in stock (then the average is not known and no value is shown).
---   consolidated: no warehouse chosen, so a transfer moves quantity only and never changes the value.
-create or replace function acc_fr_avg_step(p_q numeric, p_avg numeric, p_unknown boolean, p_in numeric, p_out numeric, p_cost numeric,
-                                           p_kind text, p_consolidated boolean, out q numeric, out avg_cost numeric, out unknown boolean)
-language plpgsql immutable as $$
+-- A warehouse filter as given (an old ERP branch id, or a native warehouse id) -> the one key of that place.
+create or replace function acc_fr_branch_key(p_branch text) returns text language sql stable as $$
+  select case when nullif(btrim(coalesce(p_branch, '')), '') is null then null
+              else coalesce((select k.source_branch_id from acc_fr_warehouse_links k where k.warehouse_id::text = btrim(p_branch)), btrim(p_branch)) end;
+$$;
+
+-- The valuation engine: every movement up to p_to in date order with the balance after it. State is kept per product
+-- AND warehouse, as the inventory writer keeps inv_stock: moving average on every increase (rounded to 4 decimals), a
+-- deleted receipt takes out its own cost, a transfer moves the source's average and its uncertainty to the destination
+-- in one step. A warehouse holding units of unknown cost has no value until those units have left. The company figure
+-- is the sum over warehouses (value = sum of quantity x average). With p_branch every warehouse is still read (a transfer
+-- into it needs its source's state) and only that warehouse's rows and balance are returned.
+create or replace function acc_fr_valuation(p_product uuid, p_to date, p_branch text default null)
+returns table (product_id uuid, src text, move_key text, move_date date, move_at timestamptz, move_type text, qty_in numeric, qty_out numeric,
+               price numeric, branch_id text, branch_name text, doc_kind text, doc_id text, doc_ref text, created_by text,
+               internal boolean, bal_qty numeric, bal_value numeric, bal_avg numeric, bal_unknown boolean, last_cost numeric, seq bigint)
+language plpgsql stable as $$
+declare
+  v_branch text := acc_fr_branch_key(p_branch); v_seq bigint := 0;
+  r record; cur uuid; st jsonb; pend jsonb; b jsonb; k text; q numeric; a numeric; u boolean; nq numeric; srcst jsonb;
+  tq numeric; tv numeric; tu boolean; lc numeric; inq numeric; inc numeric; inu boolean; e record;
 begin
-  q := p_q; avg_cost := p_avg; unknown := p_unknown;
-  if p_in > 0 then
-    if p_kind = 'transfer' and p_consolidated then
-      null;                                                     -- value-neutral inside the company
-    elsif p_kind = 'return' then
-      if avg_cost is null then unknown := true; end if;              -- back at the running average
-    elsif p_cost is null then
-      unknown := true;                                          -- received without a cost
-    elsif q <= 0 or avg_cost is null then
-      avg_cost := p_cost;                                       -- nothing (or less than nothing) left at an older cost
-      if q <= 0 then unknown := false; end if;                  -- units of unknown cost still in stock keep it unknown
-    else
-      avg_cost := (q * avg_cost + p_in * p_cost) / (q + p_in);
+  cur := null;
+  for r in select m.* from acc_fr_stock_movements(p_product) m
+            where m.move_date <= p_to
+            order by m.product_id, m.move_date, m.move_at nulls first, (m.qty_in > 0 and m.kind = 'transfer'), m.src, m.move_key loop
+    if cur is distinct from r.product_id then
+      cur := r.product_id; st := '{}'::jsonb; pend := '{}'::jsonb; lc := null;
     end if;
-  end if;
-  q := q + p_in - p_out;
-  if q <= 0 then unknown := false; end if;                      -- every unit of unknown cost has left
+    k := coalesce(r.branch_id, '');
+    b := coalesce(st->k, jsonb_build_object('q', 0, 'a', null, 'u', false));
+    q := (b->>'q')::numeric; a := (b->>'a')::numeric; u := (b->>'u')::boolean;
+    if r.qty_in > 0 then
+      inq := r.qty_in; inc := r.cost; inu := false;
+      if r.kind = 'transfer' then
+        srcst := case when r.pair_key is not null then pend->r.pair_key end;
+        if srcst is not null then                                   -- the source leg was read: its average and uncertainty
+          inc := (srcst->>'a')::numeric; inu := (srcst->>'u')::boolean or inc is null;
+          pend := pend - r.pair_key;
+        elsif inc is null then inu := true; end if;                 -- a leg from a warehouse outside the filter, no cost
+      elsif r.kind = 'return' then
+        inc := a; inu := a is null;                                 -- back at the running average
+      elsif inc is null then
+        inu := true;                                                -- received without a cost
+      end if;
+      if inc is not null and not inu then
+        a := case when q <= 0 or a is null then inc else round((q * a + inq * inc) / (q + inq), 4) end;
+        if r.kind = 'cost' then lc := inc; end if;
+      end if;
+      if inu then u := true; end if;
+      q := q + inq;
+    elsif r.qty_out > 0 then
+      if r.kind = 'transfer' and r.pair_key is not null then
+        pend := pend || jsonb_build_object(r.pair_key, jsonb_build_object('a', a, 'u', u and q > 0));
+      elsif r.kind = 'reversal' and r.cost is not null and a is not null then
+        nq := q - r.qty_out;                                        -- inv_delete_goods_receipt: value less the receipt's own cost
+        a := case when nq > 0 then round(greatest(q * a - r.qty_out * r.cost, 0) / nq, 4) else a end;
+      end if;
+      q := q - r.qty_out;
+    end if;
+    if q <= 0 then u := false; end if;                              -- every unit of unknown cost has left this warehouse
+    st := st || jsonb_build_object(k, jsonb_build_object('q', q, 'a', a, 'u', u));
+    if v_branch is not null and r.branch_id is distinct from v_branch then continue; end if;
+    -- the company (or the filtered warehouse) after this movement
+    tq := 0; tv := 0; tu := false;
+    for e in select (x.value->>'q')::numeric as eq, (x.value->>'a')::numeric as ea, (x.value->>'u')::boolean as eu
+               from jsonb_each(st) x where v_branch is null or x.key = v_branch loop
+      tq := tq + e.eq;
+      if e.eq <> 0 and (e.eu or e.ea is null) then tu := true; elsif e.eq <> 0 then tv := tv + e.eq * e.ea; end if;
+    end loop;
+    product_id := r.product_id; src := r.src; move_key := r.move_key; move_date := r.move_date; move_at := r.move_at; move_type := r.move_type;
+    qty_in := r.qty_in; qty_out := r.qty_out; price := r.price; branch_id := r.branch_id; branch_name := r.branch_name;
+    doc_kind := r.doc_kind; doc_id := r.doc_id; doc_ref := r.doc_ref; created_by := r.created_by;
+    -- an internal transfer leg moves stock between warehouses: not company incoming or outgoing
+    internal := v_branch is null and r.kind = 'transfer' and r.pair_key is not null;
+    bal_qty := tq; bal_unknown := tu; bal_value := case when tu then null else tv end;
+    bal_avg := case when tu then null when tq > 0 then tv / tq else a end;
+    last_cost := lc;
+    v_seq := v_seq + 1; seq := v_seq;                               -- the processing order (the balance is after this row)
+    return next;
+  end loop;
 end $$;
 
 -- Products balances. p_filters: {branch, category, brand, unit, category_type, search, non_zero (true|false)}
+-- Quantities keep full precision through the valuation; money is rounded after the multiplication; the footer adds the
+-- rounded figures the rows show.
 create or replace function acc_fr_product_balances(p_from date, p_to date, p_filters jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable as $$
 declare
   f jsonb := coalesce(p_filters, '{}'::jsonb);
-  v_branch text := nullif(btrim(coalesce(f->>'branch', '')), '');
+  v_branch text := acc_fr_branch_key(f->>'branch');
   v_nonzero boolean := lower(coalesce(f->>'non_zero', '')) in ('true', '1', 'yes');
   v_search text := nullif(btrim(coalesce(f->>'search', '')), '');
-  r record; st record; cur uuid; q numeric; avgc numeric; unk boolean; lastc numeric; op numeric; qin numeric; qout numeric; n integer;
-  a_id uuid[] := '{}'; a_op numeric[] := '{}'; a_in numeric[] := '{}'; a_out numeric[] := '{}'; a_q numeric[] := '{}';
-  a_avg numeric[] := '{}'; a_last numeric[] := '{}'; a_n integer[] := '{}'; a_unk boolean[] := '{}';
   v_rows jsonb := '[]'::jsonb; v_totals jsonb; v_sources jsonb; v_gaps jsonb;
 begin
   if p_from is null or p_to is null or p_from > p_to then raise exception 'ACC:INVALID_DATE_RANGE'; end if;
   if length(coalesce(v_search, '')) > 100 then raise exception 'ACC:INVALID_FILTER'; end if;
-  cur := null;
-  for r in select m.* from acc_fr_stock_movements(null) m
-            where m.move_date <= p_to and (v_branch is null or m.branch_id = v_branch)
-            order by m.product_id, m.move_date, m.move_at nulls first, m.src, m.move_key loop
-    if cur is distinct from r.product_id then
-      if cur is not null then
-        a_id := a_id || cur; a_op := a_op || op; a_in := a_in || qin; a_out := a_out || qout; a_q := a_q || q;
-        a_avg := a_avg || avgc; a_last := a_last || lastc; a_n := a_n || n; a_unk := a_unk || unk;
-      end if;
-      cur := r.product_id; q := 0; avgc := null; unk := false; lastc := null; op := 0; qin := 0; qout := 0; n := 0;
-    end if;
-    st := acc_fr_avg_step(q, avgc, unk, r.qty_in, r.qty_out, r.cost, r.in_kind, v_branch is null);
-    q := st.q; avgc := st.avg_cost; unk := st.unknown;
-    if r.qty_in > 0 and r.in_kind = 'cost' and r.cost is not null then lastc := r.cost; end if;
-    if r.move_date < p_from then op := op + r.qty_in - r.qty_out;
-    else qin := qin + r.qty_in; qout := qout + r.qty_out; n := n + 1; end if;
-  end loop;
-  if cur is not null then
-    a_id := a_id || cur; a_op := a_op || op; a_in := a_in || qin; a_out := a_out || qout; a_q := a_q || q;
-    a_avg := a_avg || avgc; a_last := a_last || lastc; a_n := a_n || n; a_unk := a_unk || unk;
-  end if;
-
-  with p as (
+  with v as (select * from acc_fr_valuation(null, p_to, v_branch)),
+  agg as (
+    select v.product_id,
+           coalesce(sum(v.qty_in - v.qty_out) filter (where v.move_date < p_from), 0) as opening,
+           coalesce(sum(v.qty_in) filter (where v.move_date >= p_from and not v.internal), 0) as qin,
+           coalesce(sum(v.qty_out) filter (where v.move_date >= p_from and not v.internal), 0) as qout,
+           count(*) filter (where v.move_date >= p_from) as n
+      from v group by v.product_id),
+  fin as (
+    select distinct on (v.product_id) v.product_id, v.bal_qty, v.bal_value, v.bal_avg, v.bal_unknown, v.last_cost
+      from v order by v.product_id, v.seq desc),
+  p as (
     select p.id, p.sku, p.name, p.name_ar, p.cost_price, p.selling_price, c.name as category, c.type as category_type, b.name as brand, u.name as unit,
-           p.category_id, p.brand_id, p.unit_id, k.id as k_id, k.op, k.qin, k.qout, k.q, k.avgc, k.lastc, k.n, k.unk
+           g.opening as g_open, g.qin as g_in, g.qout as g_out, g.n, l.bal_qty, l.bal_value, l.bal_avg, l.bal_unknown, l.last_cost, g.product_id is not null as has_movements
       from inv_products p
-      left join unnest(a_id, a_op, a_in, a_out, a_q, a_avg, a_last, a_n, a_unk) as k(id, op, qin, qout, q, avgc, lastc, n, unk) on k.id = p.id
+      left join agg g on g.product_id = p.id
+      left join fin l on l.product_id = p.id
       left join inv_categories c on c.id = p.category_id
       left join inv_brands b on b.id = p.brand_id
       left join inv_units u on u.id = p.unit_id
@@ -783,29 +974,30 @@ begin
        and (nullif(f->>'category_type', '') is null or c.type = f->>'category_type')
        and (v_search is null or p.sku ilike '%' || v_search || '%' or p.name ilike '%' || v_search || '%' or coalesce(p.name_ar, '') ilike '%' || v_search || '%')),
   x as (
-    select p.*, round(coalesce(p.op, 0), 4) as opening, round(coalesce(p.qin, 0), 4) as qty_in, round(coalesce(p.qout, 0), 4) as qty_out,
-           round(coalesce(p.q, 0), 4) as current_qty, case when coalesce(p.unk, false) then null else p.avgc end as average_cost,
-           p.lastc as last_cost, coalesce(p.n, 0) as movements, p.k_id is not null as has_movements,
-           case when coalesce(p.unk, false) then 'uncosted_receipts' when coalesce(p.q, 0) <> 0 and p.avgc is null then 'no_cost' else 'complete' end as valuation
+    select p.*, coalesce(p.g_open, 0) as opening_q, coalesce(p.g_in, 0) as in_q, coalesce(p.g_out, 0) as out_q, coalesce(p.bal_qty, 0) as cur_q,
+           case when coalesce(p.bal_unknown, false) then 'uncosted_receipts' when coalesce(p.bal_qty, 0) <> 0 and p.bal_value is null then 'no_cost' else 'complete' end as valuation
       from p),
-  z as (select x.*, round(current_qty * average_cost, 4) as stock_value, round(current_qty * nullif(selling_price, 0), 4) as selling_value from x),
-  y as (select * from z where not v_nonzero or current_qty <> 0 or opening <> 0 or qty_in <> 0 or qty_out <> 0)
+  z as (
+    select x.*, round(x.opening_q, 4) as opening, round(x.in_q, 4) as qty_in, round(x.out_q, 4) as qty_out, round(x.cur_q, 4) as current_qty,
+           case when x.cur_q = 0 then 0 when x.valuation = 'complete' then round(x.bal_value, 4) end as stock_value,
+           round(x.cur_q * nullif(x.selling_price, 0), 4) as selling_value
+      from x),
+  y as (select * from z where not v_nonzero or cur_q <> 0 or opening_q <> 0 or in_q <> 0 or out_q <> 0)
   select coalesce(jsonb_agg(jsonb_build_object(
            'product_id', id, 'code', sku, 'name', name, 'name_ar', name_ar, 'category', category, 'category_type', category_type, 'brand', brand, 'unit', unit,
            'opening_qty', opening, 'qty_in', qty_in, 'qty_out', qty_out, 'current_qty', current_qty,
-           'unit_cost', round(nullif(cost_price, 0), 4), 'average_cost', round(average_cost, 4), 'last_cost', round(last_cost, 4),
-           'stock_value', stock_value, 'valuation', valuation,
+           'unit_cost', round(nullif(cost_price, 0), 4), 'average_cost', case when valuation = 'complete' then round(bal_avg, 4) end,
+           'last_cost', round(last_cost, 4), 'stock_value', stock_value, 'valuation', valuation,
            'selling_price', round(nullif(selling_price, 0), 4), 'selling_value', selling_value,
-           'movements', movements, 'has_movements', has_movements) order by sku collate "C", name), '[]'::jsonb),
-         -- totals are the sums of the four-decimal figures the rows show
+           'movements', coalesce(n, 0), 'has_movements', has_movements) order by sku collate "C", name), '[]'::jsonb),
          jsonb_build_object('products', count(*), 'opening_qty', coalesce(sum(opening), 0), 'qty_in', coalesce(sum(qty_in), 0),
            'qty_out', coalesce(sum(qty_out), 0), 'current_qty', coalesce(sum(current_qty), 0),
            'stock_value', coalesce(sum(stock_value), 0),
-           'stock_value_missing', count(*) filter (where current_qty <> 0 and stock_value is null),
+           'stock_value_missing', count(*) filter (where cur_q <> 0 and stock_value is null),
            'uncosted_products', count(*) filter (where valuation = 'uncosted_receipts'),
            'selling_value', coalesce(sum(selling_value), 0),
-           'selling_value_missing', count(*) filter (where current_qty <> 0 and selling_value is null),
-           'negative_products', count(*) filter (where current_qty < 0))
+           'selling_value_missing', count(*) filter (where cur_q <> 0 and selling_value is null),
+           'negative_products', count(*) filter (where cur_q < 0))
     into v_rows, v_totals
     from y;
 
@@ -825,11 +1017,10 @@ begin
     'rows', v_rows, 'totals', v_totals, 'sources', v_sources);
 end $$;
 
--- One product's movements with the running balance and the moving average cost after each row.
+-- One product's movements with the balance and moving average cost after each row (company or one warehouse).
 create or replace function acc_fr_stock_card(p_product uuid, p_from date, p_to date, p_branch text default null) returns jsonb
 language plpgsql stable as $$
-declare r record; st record; q numeric := 0; avgc numeric; unk boolean := false; op numeric := 0; opavg numeric; v_lines jsonb := '[]'::jsonb; v_prod jsonb;
-  v_branch text := nullif(btrim(coalesce(p_branch, '')), ''); v_gaps jsonb;
+declare v_prod jsonb; v_branch text := acc_fr_branch_key(p_branch); v_gaps jsonb; v_open record; v_close record; v_lines jsonb;
 begin
   if p_product is null then raise exception 'ACC:PRODUCT_REQUIRED'; end if;
   if p_from is null or p_to is null or p_from > p_to then raise exception 'ACC:INVALID_DATE_RANGE'; end if;
@@ -837,21 +1028,22 @@ begin
                             'unit_cost', nullif(p.cost_price, 0), 'selling_price', nullif(p.selling_price, 0), 'source_record_id', p.source_record_id)
     into v_prod from inv_products p left join inv_units u on u.id = p.unit_id left join inv_categories c on c.id = p.category_id where p.id = p_product;
   if v_prod is null then raise exception 'ACC:PRODUCT_NOT_FOUND'; end if;
-  for r in select m.* from acc_fr_stock_movements(p_product) m
-            where m.move_date <= p_to and (v_branch is null or m.branch_id = v_branch)
-            order by m.move_date, m.move_at nulls first, m.src, m.move_key loop
-    st := acc_fr_avg_step(q, avgc, unk, r.qty_in, r.qty_out, r.cost, r.in_kind, v_branch is null);
-    q := st.q; avgc := st.avg_cost; unk := st.unknown;
-    if r.move_date < p_from then op := q; opavg := case when unk then null else avgc end; continue; end if;
-    v_lines := v_lines || jsonb_build_array(jsonb_build_object('src', r.src, 'key', r.move_key, 'date', r.move_date, 'at', r.move_at, 'type', r.move_type,
-      'doc_kind', r.doc_kind, 'doc_id', r.doc_id, 'doc_ref', r.doc_ref, 'price', round(r.price, 4), 'qty_in', round(r.qty_in, 4), 'qty_out', round(r.qty_out, 4),
-      'balance', round(q, 4), 'average_cost', case when unk then null else round(avgc, 4) end,
-      'branch_id', r.branch_id, 'branch_name', r.branch_name, 'created_by', r.created_by));
-  end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('src', v.src, 'key', v.move_key, 'date', v.move_date, 'at', v.move_at, 'type', v.move_type,
+      'doc_kind', v.doc_kind, 'doc_id', v.doc_id, 'doc_ref', v.doc_ref, 'price', round(v.price, 4), 'qty_in', round(v.qty_in, 4), 'qty_out', round(v.qty_out, 4),
+      'internal', v.internal, 'balance', round(v.bal_qty, 4), 'average_cost', round(v.bal_avg, 4), 'value', round(v.bal_value, 4),
+      'branch_id', v.branch_id, 'branch_name', v.branch_name, 'created_by', v.created_by)
+      order by v.seq) filter (where v.move_date >= p_from), '[]'::jsonb)
+    into v_lines
+    from acc_fr_valuation(p_product, p_to, v_branch) v;
+  select v.bal_qty, v.bal_avg, v.bal_unknown into v_open
+    from acc_fr_valuation(p_product, p_from - 1, v_branch) v order by v.seq desc limit 1;
+  select v.bal_qty, v.bal_avg, v.bal_unknown into v_close
+    from acc_fr_valuation(p_product, p_to, v_branch) v order by v.seq desc limit 1;
   v_gaps := acc_fr_stock_log_gaps(p_to);
   return jsonb_build_object('product', v_prod, 'date_from', p_from, 'date_to', p_to, 'branch', v_branch,
-    'opening_qty', round(op, 4), 'opening_average_cost', round(opavg, 4), 'closing_qty', round(q, 4),
-    'closing_average_cost', case when unk then null else round(avgc, 4) end, 'valuation', case when unk then 'uncosted_receipts' else 'complete' end,
+    'opening_qty', round(coalesce(v_open.bal_qty, 0), 4), 'opening_average_cost', round(v_open.bal_avg, 4),
+    'closing_qty', round(coalesce(v_close.bal_qty, 0), 4), 'closing_average_cost', round(v_close.bal_avg, 4),
+    'valuation', case when coalesce(v_close.bal_unknown, false) then 'uncosted_receipts' else 'complete' end,
     'lines', v_lines, 'log_gaps', v_gaps, 'log_missing', jsonb_array_length(v_gaps) > 0);
 end $$;
 
@@ -860,7 +1052,8 @@ end $$;
 do $$
 declare r text; f text; t text;
 begin
-  foreach t in array array['acc_fr_ledger_lines', 'acc_fr_account_classes', 'acc_source_stock_movements', 'acc_source_stock_coverage', 'acc_fr_warehouse_links'] loop
+  foreach t in array array['acc_fr_ledger_lines', 'acc_fr_account_classes', 'acc_source_stock_movements', 'acc_source_stock_coverage', 'acc_fr_warehouse_links',
+                           'acc_fr_posting_checks', 'acc_fr_classification_exceptions'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array array['anon', 'authenticated'] loop
       if exists (select 1 from pg_roles where rolname = r) then execute format('revoke all on public.%I from %I', t, r); end if;
@@ -868,9 +1061,9 @@ begin
     if exists (select 1 from pg_roles where rolname = 'service_role') then execute format('grant all on public.%I to service_role', t); end if;
   end loop;
   foreach f in array array[
-    'acc_fr_imported_posted(text)', 'acc_fr_scope_lines(date,date)', 'acc_fr_accounts()', 'acc_fr_trial_balance(date,date,jsonb)', 'acc_fr_opening_check(date)',
+    'acc_fr_posting_class(text,bigint)', 'acc_fr_scope_lines(date,date,boolean)', 'acc_fr_accounts()', 'acc_fr_trial_balance(date,date,jsonb)', 'acc_fr_opening_check(date)',
     'acc_fr_dimensions()', 'acc_fy_year_bounds(integer)', 'acc_fy_close_preview(integer,text)', 'acc_fr_stock_log_gaps(date)',
-    'acc_fr_stock_movements(uuid)', 'acc_fr_avg_step(numeric,numeric,boolean,numeric,numeric,numeric,text,boolean)',
+    'acc_fr_stock_movements(uuid)', 'acc_fr_branch_key(text)', 'acc_fr_valuation(uuid,date,text)',
     'acc_fr_product_balances(date,date,jsonb)', 'acc_fr_stock_card(uuid,date,date,text)'] loop
     execute format('revoke all on function %s from public', f);
     foreach r in array array['anon', 'authenticated'] loop

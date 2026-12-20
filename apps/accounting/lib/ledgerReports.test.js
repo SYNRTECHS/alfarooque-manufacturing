@@ -75,7 +75,9 @@ test('statement sections roll up only their own accounts, and keep accounts pres
   assert.deepEqual(sales.accounts.map(a => [a.account_code, a.amount, a.previous]), [['401', 1000, 800], ['40101', 1000, 0], ['40102', 0, 800]]);
   assert.equal(is.sections.find(s => s.key === 'sales_returns').amount, 100);
   assert.equal(is.totals.net_sales, 900);
-  assert.equal(is.totals.complete, true);
+  /* Changed in round 3: 'complete' now also needs the ledger checks (this fixture has none); classification is 'classified'. */
+  assert.equal(is.totals.classified, true);
+  assert.equal(is.totals.complete, false, 'no ledger check given: never claimed complete');
 });
 
 test('income statement: movement of accounts without a section is disclosed and marks the statement incomplete', () => {
@@ -93,4 +95,51 @@ test('financial position: the earlier-years row shows when either period has it'
   const t = r.financialPositionTable(fp, 'en');
   const line = t.rows.find(x => x.label === 'Results of earlier years not closed');
   assert.deepEqual([line.amount, line.previous], [0, 12000]);
+});
+
+const okLedger = { balanced: true, all_lines_represented: true, posting_verified: true };
+
+test('round 3: a sales account below a returns account below a sales heading is shown once, under the sales heading', () => {
+  const tb = { date_from: 'a', date_to: 'b', ledger_check: okLedger, rows: [
+    { ...row('401', null, 1, false), section: 'sales', has_children: true },
+    { ...row('40199', '401', 2, false), section: 'sales_returns', has_children: true },
+    { ...row('4019901', '40199', 3, true, [0, 0, 700]), section: 'sales' },
+  ] };
+  const sales = r.incomeStatement(tb).sections.find(s => s.key === 'sales');
+  assert.deepEqual(sales.accounts.map(a => [a.account_code, a.parent_code, a.amount]), [['401', null, 700], ['4019901', '401', 700]]);
+  assert.equal(sales.accounts.filter(a => a.parent_code === null).length, 1, 'one root: the amount cannot be added twice');
+});
+
+test('round 3: the income statement carries the ledger checks; an incomplete ledger is never certified', () => {
+  const rows = [{ ...row('40101', null, 1, true, [0, 0, 100000]), section: 'sales' }, { ...row('10101', null, 1, true, [0, 70000, 0]), section: 'assets' }];
+  const bad = r.incomeStatement({ date_from: 'a', date_to: 'b', rows, ledger_check: { balanced: false, all_lines_represented: true, posting_verified: true, difference: 30000 } });
+  assert.deepEqual([bad.totals.reconciles, bad.totals.classified, bad.totals.complete], [true, true, false]);
+  const t = r.incomeStatementTable(bad, 'en');
+  assert.equal(t.checks.find(c => /complete unfiltered ledger/.test(c.label)).ok, false);
+  assert.equal(t.checks.at(-1).ok, false, 'the statement is not complete');
+  const good = r.incomeStatement({ date_from: 'a', date_to: 'b', rows, ledger_check: okLedger, classification_conflicts: [] });
+  assert.equal(good.totals.complete, true);
+});
+
+test('round 3: unclassified activity is disclosed even when it nets to zero, and for the comparative year', () => {
+  const cur = { date_from: 'a', date_to: 'b', ledger_check: okLedger, rows: [{ ...row('9', null, 1, true, [0, 500, 500]), section: 'unclassified' }] };
+  const prev = { date_from: 'c', date_to: 'd', ledger_check: okLedger, rows: [{ ...row('8', null, 1, true, [0, 0, 40]), section: 'unclassified' }] };
+  const is = r.incomeStatement(cur, prev);
+  assert.equal(is.totals.classified, false);
+  const t = r.incomeStatementTable(is, 'en');
+  assert.deepEqual(t.rows.filter(x => ['8', '9'].includes(x.account_code)).map(x => [x.account_code, x.amount, x.previous]), [['8', 0, -40], ['9', 0, 0]]);
+});
+
+test('round 3: drill-down carries every filter that shapes the figure, and the section', () => {
+  const href = r.statementHref({ account_id: 'id1', account_code: '401', has_children: true, section: 'sales' }, '2026-01-01', '2026-12-31',
+    { branch: '2', cost_center: 'CC1', account_type: 'Revenue', party: 'customer', search: 'x', include_unverified: true });
+  const q = new URL(href, 'http://h').searchParams;
+  assert.deepEqual(['branch', 'cost_center', 'account_type', 'party', 'search', 'include_unverified', 'descendants', 'section'].map(k => q.get(k)),
+    ['2', 'CC1', 'Revenue', 'customer', 'x', '1', '1', 'sales']);
+});
+
+test('round 3: exact four-decimal conversion up to the range a double can hold', () => {
+  assert.equal(r.fromUnits(1234567890123n), 123456789.0123);
+  assert.equal(r.fromUnits(-5n), -0.0005);
+  assert.equal(r.fromUnits(5499999999999999n), 549999999999.9999);
 });

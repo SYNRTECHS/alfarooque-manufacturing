@@ -31,6 +31,7 @@ export default function FinancialPositionPage() {
     if (form.as_of) q.as_of = form.as_of; else if (form.fiscal_year) q.fiscal_year = form.fiscal_year;
     if (form.branch) q.branch = form.branch;
     if (form.compare) q.compare = 'previous_year';
+    if (form.include_unverified) q.include_unverified = 'true';
     setCollapsed(new Set());
     setQuery(q);
   }
@@ -59,6 +60,7 @@ export default function FinancialPositionPage() {
         <PeriodFields dims={dims} value={form} onChange={setForm} lang={lang} asOf />
         <BranchField dims={dims} value={form.branch} onChange={v => setForm({ ...form, branch: v })} lang={lang} />
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.compare} onChange={e => setForm({ ...form, compare: e.target.checked })} />{L('Compare with the previous year', 'مقارنة بالسنة السابقة')}</label>
+        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={!!form.include_unverified} onChange={e => setForm({ ...form, include_unverified: e.target.checked })} />{L('Include entries not confirmed as posted', 'تضمين قيود لم يؤكد ترحيلها')}</label>
       </FilterCard>
 
       <GlassCard pad className="space-y-3">
