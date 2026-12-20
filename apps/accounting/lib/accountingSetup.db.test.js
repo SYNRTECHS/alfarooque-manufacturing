@@ -422,6 +422,76 @@ test('a difference below one halala in the old ERP is never plugged: refused, ex
   assert.deepEqual([Number(plain.opening.rounding_amount), plain.opening.rounding_account_id, plain.opening.line_count], [0, null, 7]);
 });
 
+test('v34: the stored opening balances at four decimals even when the old ERP carries more, and an entry stored out of balance is corrected', { skip }, async () => {
+  const V34 = 'acc-schema-v34-ledger-storage-scale.sql';
+  // v21 adds the rounding account an administrator names for the opening (acc_settings.opening_rounding_account_id).
+  const dbWithRounding = async () => { const d = await db0(); await d.exec(read('acc-schema-v21-setup-suggestions.sql')); return d; };
+  // Both sides agree at full precision (20.00008), but 10.00004 + 10.00004 stores as 20.0000 against 20.0001.
+  const fractions = async db => {
+    await db.query("insert into erp_smartlife_journal_entries (entry_id, entry_date, entry_type, fiscal_year, posting_status) values ('f26', '2026-02-16', 'manual', '2026', 'posted')");
+    await db.query("insert into erp_smartlife_journal_lines (entry_id, line_index, side, value, account_number) values ('f26', 0, 'debit', 10.00004, '5101'), ('f26', 1, 'debit', 10.00004, '3101'), ('f26', 2, 'credit', 20.00008, '1101')");
+  };
+  const stored = async db => (await db.query('select coalesce(sum(debit), 0) - coalesce(sum(credit), 0) d, count(*) n from acc_journal_lines l join acc_opening_balances o on o.entry_id = l.entry_id where o.reversed_at is null')).rows[0];
+  const postWith = (db, total, code) => db.query('select acc_post_opening_balance($1::date, $2::numeric, $3, (select id from acc_chart_of_accounts where account_code = $4)) as r', ['2026-04-01', total, ACTOR, code]).then(r => r.rows[0].r);
+
+  // The defect as it happened in production: the old functions store an entry that is out by 0.0001 and cannot be reversed.
+  const old = await ready(await dbWithRounding(), '2026-04-01');
+  await fractions(old);
+  const shown = await preview(old, '2026-04-01');
+  assert.deepEqual([shown.balanced, shown.blockers], [true, []], 'the old ERP sides agree at full precision');
+  await rpc(old, 'acc_set_opening_rounding_account((select id from acc_chart_of_accounts where account_code = $1), $2::uuid)', ['5101', ACTOR]);
+  await postWith(old, shown.totals.expected_total, '5101');
+  assert.equal(String(Number((await stored(old)).d)), '-0.0001', 'reproduced: stored debit is short by 0.0001');
+  await rejects(rpc(old, 'acc_reverse_opening_balance($1, $2)', ['correct it', ACTOR]), 'UNBALANCED_JOURNAL');
+
+  // The migration corrects that entry: one labelled line on the chosen rounding account, audited, and nothing else moves.
+  const linesBefore = Number((await stored(old)).n);
+  await old.exec(read(V34));
+  assert.deepEqual([Number((await stored(old)).d), Number((await stored(old)).n)], [0, linesBefore + 1]);
+  assert.equal(await n(old, "select count(*) n from acc_journal_lines where description like 'Difference below one halala%' and debit = 0.0001 and account_id = (select id from acc_chart_of_accounts where account_code = '5101')"), 1);
+  const head = (await old.query('select total_debit - total_credit d from acc_journal_entries')).rows[0];
+  const opening = (await old.query('select rounding_amount, rounding_account_id from acc_opening_balances')).rows[0];
+  assert.deepEqual([Number(head.d), Number(opening.rounding_amount), opening.rounding_account_id], [0, 0.0001, (await account(old, '5101')).id]);
+  assert.equal(await n(old, "select count(*) n from acc_setup_audit where area = 'opening_balance' and action = 'storage_scale_correction'"), 1);
+  const audit = (await old.query("select actor, detail from acc_setup_audit where action = 'storage_scale_correction'")).rows[0];
+  assert.deepEqual([audit.actor, audit.detail.applied_by, audit.detail.original_posted_by, Number(audit.detail.before.stored_difference)], [null, 'migration acc-schema-v34', ACTOR, -0.0001], 'the correction is recorded as the migration\'s, not as the person who posted');
+  assert.equal((await tb(old, '2026-04-01', '2026-04-01')).balanced, true);
+  await old.exec(read(V34));
+  assert.deepEqual([Number((await stored(old)).n), await n(old, "select count(*) n from acc_setup_audit where action = 'storage_scale_correction'")], [linesBefore + 1, 1], 'running it again changes nothing');
+  await rpc(old, 'acc_reverse_opening_balance($1, $2)', ['can be reversed again', ACTOR]);
+  assert.equal(await n(old, 'select coalesce(sum(debit), 0) - coalesce(sum(credit), 0) n from acc_journal_lines'), 0);
+
+  // Exactly as in production: the old ERP sides differ by 0.0000001, the old function kept that rounding line with
+  // both sides stored as zero, and the stored entry is out by 0.0001. The zero line takes the amount; no line is added.
+  const prod = await ready(await dbWithRounding(), '2026-04-01');
+  await prod.query("insert into erp_smartlife_journal_entries (entry_id, entry_date, entry_type, fiscal_year, posting_status) values ('p26', '2026-02-16', 'manual', '2026', 'posted')");
+  await prod.query("insert into erp_smartlife_journal_lines (entry_id, line_index, side, value, account_number) values ('p26', 0, 'debit', 10.00004, '5101'), ('p26', 1, 'debit', 10.00004, '3101'), ('p26', 2, 'credit', 20.0000801, '1101')");
+  const tiny = await preview(prod, '2026-04-01');
+  assert.deepEqual([tiny.blockers, tiny.totals.difference_below_one_halala], [['OPENING_NOT_BALANCED'], true]);
+  await postWith(prod, tiny.totals.expected_total, '5101');
+  const zeroLines = () => n(prod, 'select count(*) n from acc_journal_lines where debit = 0 and credit = 0');
+  assert.deepEqual([String(Number((await stored(prod)).d)), await zeroLines()], ['-0.0001', 1], 'reproduced: out by 0.0001 with a zero rounding line');
+  const prodLines = Number((await stored(prod)).n);
+  await prod.exec(read(V34));
+  assert.deepEqual([Number((await stored(prod)).d), Number((await stored(prod)).n), await zeroLines()], [0, prodLines, 0]);
+  assert.equal(Number((await prod.query('select rounding_amount from acc_opening_balances')).rows[0].rounding_amount), 0.0001);
+  assert.equal((await tb(prod, '2026-04-01', '2026-04-01')).balanced, true);
+
+  // With the migration in place a new opening is stored in balance, and never without a named account.
+  const db = await ready(await dbWithRounding(), '2026-04-01');
+  await db.exec(read(V34));
+  await fractions(db);
+  const total = (await preview(db, '2026-04-01')).totals.expected_total;
+  await rejects(post(db, '2026-04-01', total), 'OPENING_NOT_BALANCED');
+  assert.equal(await n(db, 'select count(*) n from acc_journal_entries'), 0);
+  const done = await postWith(db, total, '5101');
+  assert.deepEqual([Number((await stored(db)).d), Number(done.opening.rounding_amount)], [0, 0.0001]);
+  assert.equal((await tb(db, '2026-04-01', '2026-04-01')).balanced, true);
+  await rejects(db.query("select acc_post_journal_by_account(date '2026-04-02', 'x', 'x', 'manual', gen_random_uuid(), $1::jsonb, $2)", [JSON.stringify([
+    { account_id: (await account(db, '5101')).id, debit: 10.00004, credit: 0 }, { account_id: (await account(db, '3101')).id, debit: 10.00004, credit: 0 },
+    { account_id: (await account(db, '1101')).id, debit: 0, credit: 20.00008 }]), ACTOR]), 'UNBALANCED_JOURNAL');
+});
+
 test('reversal needs a reason, nets the books to zero, and lets a corrected opening be posted', { skip }, async () => {
   const db = await ready(await db0(), '2026-04-01');
   await rejects(call(db, 'acc_reverse_opening_balance', 'nothing there', ACTOR), 'OPENING_NOT_POSTED');
