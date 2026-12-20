@@ -553,7 +553,7 @@ export default function DocumentEditor({ kind }) {
               {caps && !caps[cfg.cap] && (
                 <p className="mt-3 text-xs text-[color:var(--tx-3)]">
                   {isSale
-                    ? L('Posting sales invoices is switched off: this system is not yet onboarded with ZATCA for Phase 2 and the posting accounts are not approved. Drafts are saved and can be posted once that is done.', 'ترحيل فواتير المبيعات متوقف: لم يكتمل ربط هذا النظام مع هيئة الزكاة والضريبة والجمارك (المرحلة الثانية) ولم تُعتمد حسابات الترحيل. تُحفظ المسودات ويمكن ترحيلها بعد ذلك.')
+                    ? L('Sales invoice posting is off. You can save a draft for review. Fiscal issuance requires a new invoice created after the approved activation time.', 'ترحيل فواتير المبيعات متوقف. يمكنك حفظ مسودة للمراجعة. يتطلب الإصدار الضريبي إنشاء فاتورة جديدة بعد وقت التفعيل المعتمد.')
                     : L('Posting purchase invoices is switched off until the posting accounts are approved in Settings › Accounting. Drafts are saved and can be posted once that is done.', 'ترحيل فواتير المشتريات متوقف حتى اعتماد حسابات الترحيل في الإعدادات › المحاسبة. تُحفظ المسودات ويمكن ترحيلها بعد ذلك.')}
                 </p>
               )}
