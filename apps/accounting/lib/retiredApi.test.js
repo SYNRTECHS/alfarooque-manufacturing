@@ -77,8 +77,11 @@ test('/api/journal-entries: every route file binds to the journal handlers, has 
     const source = read(file);
     const methods = exportsOf(source);
     assert.ok(Object.keys(methods).length >= 1, `${file} exports its methods`);
-    for (const [method, bound] of Object.entries(methods)) assert.equal(bound, `handlers.${method}`, `${file} ${method}`);
-    assert.ok(source.includes("createVoucherRoutes('journal')"), `${file} serves manual journals`);
+    /* The ledger-core routes (v32: the full entry view, approval, recurring templates) bind lib/ledgerCoreRoutes.js the
+       same way; they write only through acc_ledger_* / acc_recurring_* functions, which create drafts via acc_save_voucher. */
+    const ledgerCore = source.includes('createLedgerRoutes()');
+    for (const [method, bound] of Object.entries(methods)) assert.equal(bound, `${ledgerCore ? 'routes' : 'handlers'}.${method}`, `${file} ${method}`);
+    assert.ok(ledgerCore || source.includes("createVoucherRoutes('journal')"), `${file} serves manual journals`);
     assert.doesNotMatch(source, /getDb|\.from\(|\.rpc\(|supabase/i, `${file} has no database access of its own`);
   }
   assert.equal(exportsOf(read('app/api/journal-entries/[id]/route.js')).PUT, undefined);

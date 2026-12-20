@@ -28,20 +28,23 @@ const NAV_GROUPS = [
   ] },
   { group: 'Accounting System', groupAr: 'النظام المحاسبي', collapsible: true, items: [
     { href: '/smartlife/accounting-system', label: 'Accounting System', labelAr: 'النظام المحاسبي', icon: 'chart' },
-    { href: '/smartlife/accounts', label: 'Chart of Accounts', labelAr: 'دليل الحسابات', icon: 'ledger' },
-    { href: '/smartlife/account-balances', label: 'Account Balances', labelAr: 'أرصدة الحسابات', icon: 'balance' },
-    { href: '/smartlife/daily-move', label: 'Daily Move', labelAr: 'اليومية العامة', icon: 'ledger' },
+    /* Native ledger-core pages (v32); the old snapshot routes redirect to them (middleware.js NATIVE_REDIRECTS). */
+    { href: '/chart-of-accounts', label: 'Chart of Accounts', labelAr: 'دليل الحسابات', icon: 'ledger' },
+    { href: '/account-balances', label: 'Account Balances', labelAr: 'أرصدة الحسابات', icon: 'balance' },
+    { href: '/journal-entries/ledger', label: 'Daily Move', labelAr: 'اليومية العامة', icon: 'ledger' },
     { href: '/smartlife/receipts', label: 'Receipts', labelAr: 'سندات القبض', icon: 'invoice' },
     { href: '/smartlife/cash-receipts', label: 'Cash Receipts', labelAr: 'سندات القبض النقدي', icon: 'invoice' },
     { href: '/smartlife/trial-balance', label: 'Trial Balance', labelAr: 'ميزان المراجعة', icon: 'balance' },
     { href: '/smartlife/income-statement', label: 'Income Statement', labelAr: 'قائمة الدخل', icon: 'chart' },
     { href: '/smartlife/financial-position', label: 'Financial Position', labelAr: 'المركز المالي', icon: 'chart' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Statement', labelAr: 'قائمة التدفقات النقدية', icon: 'chart' },
-    { href: '/smartlife/cost-centers', label: 'Cost Centers', labelAr: 'مراكز التكلفة', icon: 'target' },
+    { href: '/cost-centers', label: 'Cost Centers', labelAr: 'مراكز التكلفة', icon: 'target' },
     /* Kept in this application's books (v25): cash and bank balances and transfers between them. */
     { href: '/banking', label: 'Cash & Bank', labelAr: 'النقدية والبنوك', icon: 'balance' },
     { href: '/banking/transfers', label: 'Transfers', labelAr: 'التحويلات', icon: 'balance' },
     { href: '/journal-entries', label: 'Journal Entries', labelAr: 'قيود اليومية', icon: 'ledger' },
+    { href: '/journal-entries/recurring', label: 'Recurring Journal Entries', labelAr: 'قيود اليومية المتكررة', icon: 'ledger' },
+    { href: '/chart-of-accounts/statement', label: 'Account Statement', labelAr: 'كشف حساب', icon: 'ledger' },
     { href: '/vat', label: 'VAT Report', labelAr: 'تقرير ضريبة القيمة المضافة', icon: 'percent-doc' },
     /* Invoices and bills are native documents again (Sales and Purchasing groups). Receipt and payment vouchers,
        expenses, cash and bank, transfers and manual journal entries are kept in this application's books (v25) and
@@ -88,8 +91,8 @@ const NAV_GROUPS = [
     { href: '/smartlife/financial-reports', label: 'Financial Reports', labelAr: 'التقارير المالية', icon: 'chart' },
     { href: '/reports/books', label: 'Books Reports', labelAr: 'تقارير الدفاتر', icon: 'ledger' },
     { href: '/reports', label: 'Optional Reports', labelAr: 'تقارير اختيارية', icon: 'chart' },
-    { href: '/smartlife/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
-    { href: '/smartlife/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },
+    { href: '/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
+    { href: '/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Report', labelAr: 'تقرير التدفقات النقدية', icon: 'chart' },
   ] },
   /* One page per document type: native Alfarooque documents and imported SmartLife history in a single server-paged
