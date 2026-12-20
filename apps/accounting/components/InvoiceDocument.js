@@ -77,8 +77,16 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
   const t = L[isAr ? 'ar' : 'en'];
   const dir = isAr ? 'rtl' : 'ltr';
   const history = invoice?._history;
-  const originalName = history?.seller || (isAr ? 'البائع حسب السجل الأصلي' : 'Seller details unavailable in archive');
-  const ENTITY = isPurchase ? CURRENT_COMPANY : { name_ar: originalName, name_en: originalName, vat_number: history?.vat };
+  /* A historical sales invoice shows the seller recorded in its archived ZATCA artifact when there is one (name and VAT
+     number as archived). Everything the artifact does not carry (address, CR, phone, e-mail) and the whole letterhead
+     of an invoice without an artifact come from the company's registered identity, and the document says so: nothing
+     is presented as archived that is not. */
+  const archivedSeller = !isPurchase && history?.seller ? history.seller : null;
+  const ENTITY = isPurchase ? CURRENT_COMPANY
+    : { ...CURRENT_COMPANY, ...(archivedSeller ? { name_ar: archivedSeller, name_en: archivedSeller } : {}), vat_number: history?.vat || CURRENT_COMPANY.vat_number };
+  const sellerNote = !isPurchase && (archivedSeller
+    ? (isAr ? 'اسم البائع والرقم الضريبي كما في السجل الأصلي؛ بقية البيانات من هوية الشركة المسجلة.' : 'Seller name and VAT number as archived; other details from the company\'s registered identity.')
+    : (isAr ? 'لا يوجد سجل بائع أصلي لهذه الفاتورة؛ بيانات الشركة من هويتها المسجلة.' : 'No archived seller record for this invoice; company details are from its registered identity.'));
   const eName = isAr ? ENTITY.name_ar : ENTITY.name_en;
   const eAddr = isAr ? ENTITY.address_ar : ENTITY.address_en;
   const box = { border: '1px solid #d8d4cc' };
@@ -145,7 +153,6 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         }
       `}</style>
 
-      {!isPurchase && <p dir="auto" className="text-center font-semibold">Historical copy · نسخة تاريخية · SmartLife</p>}
       <img src="/logo.png" alt="" aria-hidden="true" className="idoc-watermark" style={{
         position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
         width: 380, height: 'auto', opacity: 0.06, zIndex: 0, pointerEvents: 'none',
@@ -155,13 +162,13 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         display: 'none', paddingTop: 8, borderTop: '1px solid #d8d4cc',
         fontSize: 9.5, color: '#8c8a80', textAlign: 'center', zIndex: 1,
       }}>
-        <div style={{ whiteSpace: 'nowrap' }}>
+        <div style={{ overflowWrap: 'anywhere' }}>
           {eName}
           {eAddr && <span> · {eAddr}</span>}
           {ENTITY.cr_number && <span> · {t.cr}: {ENTITY.cr_number}</span>}
           {ENTITY.vat_number && <span> · {t.vatNo}: {ENTITY.vat_number}</span>}
         </div>
-        <div dir="ltr" style={{ whiteSpace: 'nowrap' }}>
+        <div dir="ltr" style={{ overflowWrap: 'anywhere' }}>
           {ENTITY.phone && <span>☎ {ENTITY.phone}</span>}
           {ENTITY.email && <span> · ✉ {ENTITY.email}</span>}
           {ENTITY.website && <span> · {t.website}: {ENTITY.website}</span>}
@@ -185,6 +192,7 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
                 {first(inv, ['due_date']) && <tr><td style={{ color: '#6b6b63', paddingInlineEnd: 10 }}>{t.dueDate}</td><td dir="ltr">{dateStr(first(inv, ['due_date']))}</td></tr>}
               </tbody>
             </table>
+            {!isPurchase && <div dir="auto" style={{ marginTop: 6, display: 'inline-block', border: '1px solid #d8d4cc', borderRadius: 4, padding: '1px 8px', fontSize: 10.5, color: '#6b6b63' }}>Historical copy · نسخة تاريخية</div>}
           </div>
         )}
         {isAr ? (
@@ -194,11 +202,11 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
                 {splitCompanyName(eName).map((line, i) => line && <div key={i}>{line}</div>)}
               </div>
               <div style={{ color: '#6b6b63', marginTop: 3 }}>{eAddr}</div>
-              <div style={{ color: '#6b6b63', whiteSpace: 'nowrap' }}>
+              <div style={{ color: '#6b6b63', overflowWrap: 'anywhere' }}>
                 {ENTITY.phone && <span>☎ {ENTITY.phone}</span>}
                 {ENTITY.cr_number && <span> · {t.cr}: {ENTITY.cr_number}</span>}
               </div>
-              {ENTITY.vat_number && <div style={{ color: '#6b6b63', whiteSpace: 'nowrap' }}>{t.vatNo}: {ENTITY.vat_number}</div>}
+              {ENTITY.vat_number && <div style={{ color: '#6b6b63', overflowWrap: 'anywhere' }}>{t.vatNo}: {ENTITY.vat_number}</div>}
             </div>
             <img src="/logo.png" alt="" style={{ height: 62, width: 'auto', flexShrink: 0 }} />
           </div>
@@ -210,11 +218,11 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
                 {splitCompanyName(eName).map((line, i) => line && <div key={i}>{line}</div>)}
               </div>
               <div style={{ color: '#6b6b63', marginTop: 3 }}>{eAddr}</div>
-              <div style={{ color: '#6b6b63', whiteSpace: 'nowrap' }} dir="ltr">
+              <div style={{ color: '#6b6b63', overflowWrap: 'anywhere' }} dir="ltr">
                 {ENTITY.phone && <span>☎ {ENTITY.phone}</span>}
                 {ENTITY.cr_number && <span> · {t.cr}: {ENTITY.cr_number}</span>}
               </div>
-              {ENTITY.vat_number && <div style={{ color: '#6b6b63', whiteSpace: 'nowrap' }} dir="ltr">{t.vatNo}: {ENTITY.vat_number}</div>}
+              {ENTITY.vat_number && <div style={{ color: '#6b6b63', overflowWrap: 'anywhere' }} dir="ltr">{t.vatNo}: {ENTITY.vat_number}</div>}
             </div>
           </div>
         )}
@@ -228,6 +236,7 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
                 {first(inv, ['due_date']) && <tr><td style={{ color: '#6b6b63', paddingInlineEnd: 10 }}>{t.dueDate}</td><td dir="ltr">{dateStr(first(inv, ['due_date']))}</td></tr>}
               </tbody>
             </table>
+            {!isPurchase && <div dir="auto" style={{ marginTop: 6, display: 'inline-block', border: '1px solid #d8d4cc', borderRadius: 4, padding: '1px 8px', fontSize: 10.5, color: '#6b6b63' }}>Historical copy · نسخة تاريخية</div>}
           </div>
         )}
       </div>
@@ -238,6 +247,7 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         <div style={{ ...box, borderRadius: 8, padding: '10px 14px', marginTop: 14, display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           <div><span style={{ color: '#6b6b63' }}>{partyLabel}: </span><b>{partyName}</b></div>
         </div>
+        {sellerNote && <div style={{ marginTop: 6, fontSize: 10.5, color: '#8c8a80' }}>{sellerNote}</div>}
 
         <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 14 }}>
           <thead>
@@ -315,13 +325,13 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         marginTop: 24, paddingTop: 8, borderTop: '1px solid #d8d4cc',
         fontSize: 9.5, color: '#8c8a80', textAlign: 'center', position: 'relative', zIndex: 1,
       }}>
-        <div style={{ whiteSpace: 'nowrap' }}>
+        <div style={{ overflowWrap: 'anywhere' }}>
           {eName}
           {eAddr && <span> · {eAddr}</span>}
           {ENTITY.cr_number && <span> · {t.cr}: {ENTITY.cr_number}</span>}
           {ENTITY.vat_number && <span> · {t.vatNo}: {ENTITY.vat_number}</span>}
         </div>
-        <div dir="ltr" style={{ whiteSpace: 'nowrap' }}>
+        <div dir="ltr" style={{ overflowWrap: 'anywhere' }}>
           {ENTITY.phone && <span>☎ {ENTITY.phone}</span>}
           {ENTITY.email && <span> · ✉ {ENTITY.email}</span>}
           {ENTITY.website && <span> · {t.website}: {ENTITY.website}</span>}

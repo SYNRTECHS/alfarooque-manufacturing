@@ -315,13 +315,41 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
       const h = 17, w = Math.min(30, h * (logo.w / logo.h || 1));
       try { doc.addImage(logo.data, 'PNG', M_LEFT, HEADER_TOP, w, h, undefined, 'FAST'); } catch (_) {}
     }
-    /* centre: company block */
-    const cx = PAGE_W / 2;
-    drawText(company.name, cx, HEADER_TOP + 4, { align: 'center', size: 10.5, bold: true, color: TXT });
-    drawText(company.address, cx, HEADER_TOP + 8.4, { align: 'center', size: 7.3, color: MUTED });
-    drawText(`${S.cr}: ${COMPANY.cr}    ${S.vat}: ${COMPANY.vat}`, cx, HEADER_TOP + 12.2, { align: 'center', size: 7.3, color: MUTED });
-    drawText(`${S.phone}: ${COMPANY.phone}    ${S.email}: ${COMPANY.email}`, cx, HEADER_TOP + 16, { align: 'center', size: 7.3, color: MUTED });
-    drawText(ar ? 'المحاسبة ونظام تخطيط موارد المؤسسة' : 'Accounting & ERP', cx, HEADER_TOP + 19.2, { align: 'center', size: 6.8, bold: true, color: BRAND });
+    /* centre: company block, kept inside the space between the logo and the report block (a long legal name, in Arabic
+       above all, wraps to a second line or shrinks instead of running under the title) */
+    const zoneL = M_LEFT + 33, zoneR = PAGE_W - M_RIGHT - 62;
+    const cx = (zoneL + zoneR) / 2, zoneW = zoneR - zoneL;
+    const widthOf = (str, size, bold) => {
+      if (hasArabic(str)) return renderTextImage(str, { fontPt: size, bold, color: rgbToHex(TXT) }).wMm;
+      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
+      return doc.getTextWidth(str);
+    };
+    const fitLines = (str, size, bold, maxLines) => {
+      const words = String(str || '').split(/\s+/).filter(Boolean);
+      let sz = size;
+      for (;;) {
+        const lines = []; let cur = '';
+        for (const w of words) {
+          const next = cur ? `${cur} ${w}` : w;
+          if (cur && widthOf(next, sz, bold) > zoneW) { lines.push(cur); cur = w; } else cur = next;
+        }
+        if (cur) lines.push(cur);
+        if (lines.length <= maxLines || sz <= 5.8) return { lines, size: sz };
+        sz -= 0.3;
+      }
+    };
+    let cy = HEADER_TOP + 3.6;
+    const block = (str, size, bold, color, maxLines, lh) => {
+      if (!String(str || '').trim()) return;
+      const fit = fitLines(str, size, bold, maxLines);
+      for (const line of fit.lines) { drawText(line, cx, cy, { align: 'center', size: fit.size, bold, color }); cy += lh; }
+    };
+    block(company.name, 10, true, TXT, 2, 4);
+    block(company.address, 7.2, false, MUTED, 1, 3.4);
+    block(`${S.cr}: ${COMPANY.cr}    ${S.vat}: ${COMPANY.vat}`, 7.2, false, MUTED, 1, 3.6);
+    block(`${S.phone}: ${COMPANY.phone}    ${S.email}: ${COMPANY.email}`, 7.2, false, MUTED, 1, 3.6);
+    if (cy + 3.4 <= TABLE_TOP - 3.5) block(ar ? 'المحاسبة ونظام تخطيط موارد المؤسسة' : 'Accounting & ERP', 6.8, true, BRAND, 1, 3.4);
+    const dividerY = Math.min(Math.max(HEADER_TOP + 21.5, cy - 1.2), TABLE_TOP - 2.5);
     /* right: report block — report name (bold, prominent), the real
        period/date range underneath (smaller, plain), then Generated. No
        "AL FAROOQUE ERP —" prefix, no filter-description suffix, no
@@ -348,7 +376,7 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
     drawText(`${S.generated}: ${genDate}`, rx, afterPeriod + 5, { align: 'right', size: 7.3, color: MUTED });
     /* divider */
     doc.setDrawColor(...BRAND); doc.setLineWidth(0.5);
-    doc.line(M_LEFT, HEADER_TOP + 21.5, PAGE_W - M_RIGHT, HEADER_TOP + 21.5);
+    doc.line(M_LEFT, dividerY, PAGE_W - M_RIGHT, dividerY);
   }
 
   function drawReportMeta() {
