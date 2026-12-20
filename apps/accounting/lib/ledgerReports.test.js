@@ -75,17 +75,19 @@ test('statement sections roll up only their own accounts, and keep accounts pres
   assert.deepEqual(sales.accounts.map(a => [a.account_code, a.amount, a.previous]), [['401', 1000, 800], ['40101', 1000, 0], ['40102', 0, 800]]);
   assert.equal(is.sections.find(s => s.key === 'sales_returns').amount, 100);
   assert.equal(is.totals.net_sales, 900);
-  /* Changed in round 3: 'complete' now also needs the ledger checks (this fixture has none); classification is 'classified'. */
+  /* Changed in round 3: 'complete' now also needs the ledger checks (this fixture has none); classification is 'classified'.
+     Changed in round 4: there is no 'complete' verdict any more; it is asserted absent. */
   assert.equal(is.totals.classified, true);
-  assert.equal(is.totals.complete, false, 'no ledger check given: never claimed complete');
+  assert.equal('complete' in is.totals, false, 'no completeness verdict is given');
 });
 
 test('income statement: movement of accounts without a section is disclosed and marks the statement incomplete', () => {
   const tb = { date_from: 'a', date_to: 'b', rows: [{ ...row('9', null, 1, true, [0, 0, 5000]), section: 'unclassified' }, { ...row('50101', null, 1, true, [0, 1000, 0]), section: 'ga_expenses' }] };
   const is = r.incomeStatement(tb);
-  assert.deepEqual([is.totals.net_result, is.totals.complete, is.totals.unclassified_movement], [-1000, false, -5000]);
+  /* Changed in round 4: was totals.complete false; now totals.classified false (no completeness verdict exists). */
+  assert.deepEqual([is.totals.net_result, is.totals.classified, is.totals.unclassified_movement], [-1000, false, -5000]);
   const t = r.incomeStatementTable(is, 'en');
-  assert.equal(t.checks[1].ok, false);
+  assert.equal(t.checks.find(c => c.key === 'classified').ok, false);
   assert.ok(t.rows.some(x => x.account_code === '9'));
 });
 
@@ -110,15 +112,16 @@ test('round 3: a sales account below a returns account below a sales heading is 
   assert.equal(sales.accounts.filter(a => a.parent_code === null).length, 1, 'one root: the amount cannot be added twice');
 });
 
+/* Changed in round 4: 'reconciles' and 'complete' (verdicts) were removed. The replacement assertions: the unbalanced
+   ledger is a finding with its difference in the checks panel, and the figures are still shown. */
 test('round 3: the income statement carries the ledger checks; an incomplete ledger is never certified', () => {
   const rows = [{ ...row('40101', null, 1, true, [0, 0, 100000]), section: 'sales' }, { ...row('10101', null, 1, true, [0, 70000, 0]), section: 'assets' }];
-  const bad = r.incomeStatement({ date_from: 'a', date_to: 'b', rows, ledger_check: { balanced: false, all_lines_represented: true, posting_verified: true, difference: 30000 } });
-  assert.deepEqual([bad.totals.reconciles, bad.totals.classified, bad.totals.complete], [true, true, false]);
+  const bad = r.incomeStatement({ date_from: 'a', date_to: 'b', rows, ledger_check: { balanced: false, all_lines_represented: true, difference: 30000, total_debit: 70000, total_credit: 100000 } });
+  assert.deepEqual([bad.totals.net_result, bad.totals.classified, 'complete' in bad.totals, 'reconciles' in bad.totals], [100000, true, false, false]);
   const t = r.incomeStatementTable(bad, 'en');
-  assert.equal(t.checks.find(c => /complete unfiltered ledger/.test(c.label)).ok, false);
-  assert.equal(t.checks.at(-1).ok, false, 'the statement is not complete');
-  const good = r.incomeStatement({ date_from: 'a', date_to: 'b', rows, ledger_check: okLedger, classification_conflicts: [] });
-  assert.equal(good.totals.complete, true);
+  const bal = t.checks.find(c => c.key === 'balanced');
+  assert.deepEqual([bal.ok, bal.value], [false, 30000]);
+  assert.ok(!t.checks.some(c => /complete\b/i.test(c.label) && c.ok === true), 'no check claims the statement is complete');
 });
 
 test('round 3: unclassified activity is disclosed even when it nets to zero, and for the comparative year', () => {
@@ -132,9 +135,12 @@ test('round 3: unclassified activity is disclosed even when it nets to zero, and
 
 test('round 3: drill-down carries every filter that shapes the figure, and the section', () => {
   const href = r.statementHref({ account_id: 'id1', account_code: '401', has_children: true, section: 'sales' }, '2026-01-01', '2026-12-31',
-    { branch: '2', cost_center: 'CC1', account_type: 'Revenue', party: 'customer', search: 'x', include_unverified: true });
+    { branch: '2', cost_center: 'CC1', account_type: 'Revenue', party: 'customer', search: 'x', exclude_unconfirmed: true }, { section: true });
   const q = new URL(href, 'http://h').searchParams;
-  assert.deepEqual(['branch', 'cost_center', 'account_type', 'party', 'search', 'include_unverified', 'descendants', 'section'].map(k => q.get(k)),
+  /* Changed in round 4: the flag is now exclude_unconfirmed, and 'section' is sent only for statement rows. */
+  assert.equal(new URL(r.statementHref({ account_id: 'id1', account_code: '401', has_children: true, section: 'sales' }, 'a', 'b', {}), 'http://h').searchParams.get('section'), null,
+    'a trial balance heading sends no section');
+  assert.deepEqual(['branch', 'cost_center', 'account_type', 'party', 'search', 'exclude_unconfirmed', 'descendants', 'section'].map(k => q.get(k)),
     ['2', 'CC1', 'Revenue', 'customer', 'x', '1', '1', 'sales']);
 });
 

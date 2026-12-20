@@ -140,3 +140,20 @@ unconfirmed entries now gives 31,087,384.8709 each side, assets 6,937,140.6990 a
 imported entry dated after the cutover is no longer counted). Shown to four decimals per account, the imported
 balances add up to -0.0001: the financial position shows that difference and names it as rounding (the ledger
 balances at full precision); it is the same 0.0001 that JE-2026-00001 carries on 5010808.
+
+## Checks, not verdicts (round 4, 2026-12-20)
+
+The reports no longer say "complete", "reconciled" or "verified". Each shows its figures and a checks panel: ledger
+debit = credit (with the difference), journals that do not balance on their own, journal headers without lines,
+lines without an account number, lines that reach no account row, entries left out (drafts, unknown statuses),
+imported entries whose posting state no evidence confirms, accounts whose type does not fit their heading, and the
+fiscal year's opening against the previous year's closing. A check that finds nothing does not prove the figures are
+right; a finding is shown beside the figures and never hides them.
+
+Posting state: the id-range rule above was removed. Evidence is recorded per entry (`acc_fr_posting_evidence`, loaded
+by the final import after the SmartLife freeze; nothing is seeded). Until then every imported 2026 entry stored without
+a status is counted and disclosed as unconfirmed; "Leave out entries whose posting is not confirmed" removes them.
+Default 2026 figures (read-only, 2026-12-20): trial balance 31,087,384.8709 each side, assets 6,937,140.6990,
+liabilities and equity 9,277,718.7854, net loss 2,340,578.0864. Checks on production for 2026: no journal out of
+balance on its own, no header without lines, no line without an account, no type conflict, and the 2026 opening carries
+the 2025 closing (equity difference not explained by the result: 0.000008, rounding of 13-decimal values).

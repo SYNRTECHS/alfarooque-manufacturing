@@ -36,6 +36,9 @@ const DDL = `
     value numeric not null default 0, account_id text, account_number text, account_name text, cost_center_id text, cost_center_name text,
     cost_center_number text, statement text, branch_id text);
   create table inv_categories (id uuid primary key default gen_random_uuid(), name text, name_ar text, type text);
+  create table inv_goods_receipts (id uuid primary key default gen_random_uuid(), receipt_date date not null default current_date);
+  create table inv_goods_issues (id uuid primary key default gen_random_uuid(), issue_date date not null default current_date);
+  create table inv_stock_transfers (id uuid primary key default gen_random_uuid(), transfer_date date not null default current_date);
   create table inv_brands (id uuid primary key default gen_random_uuid(), name text);
   create table inv_units (id uuid primary key default gen_random_uuid(), name text);
   alter table inv_products add column sku text, add column name_ar text, add column category_id uuid, add column brand_id uuid, add column unit_id uuid,
@@ -216,9 +219,10 @@ test('the opening of 2026 is the closing of 2025: balance-sheet accounts carried
   const chk = await rpc(db, 'acc_fr_opening_check($1::date)', ['2026-01-01']);
   assert.equal(chk.has_opening_entry, true);
   assert.equal(chk.summary.result_closed, -60, 'a profit of 60 in 2025');
-  assert.equal(chk.summary.result_left_open, 0);
-  assert.deepEqual(chk.differences.map(d => [d.account_code, d.difference]).sort(), [['20102', -60], ['40101', 100], ['50101', -40]]);
-  assert.equal(chk.summary.balance_sheet_difference, -60, 'only the equity account that received the result differs');
+  /* Changed in round 4 (the check now judges each account): was result_left_open 0, a raw differences list and
+     balance_sheet_difference -60. Now: nothing unexplained, the equity difference equals the result transferred. */
+  assert.deepEqual(chk.unexplained, []);
+  assert.deepEqual([chk.summary.equity_difference, chk.summary.equity_unexplained, chk.applicable, chk.carries_forward], [-60, 0, true, true]);
 });
 
 test('income statement 2026: sections from the headings, the stock adjustment in cost of sales, reconciled with the trial balance', { skip }, async () => {
@@ -229,7 +233,8 @@ test('income statement 2026: sections from the headings, the stock adjustment in
     [200, 50, 5, 120, -0.396, 70.5, 10, 1.25]);
   assert.deepEqual([is.totals.net_sales, is.totals.total_cost, is.totals.gross_profit, is.totals.total_expenses, is.totals.net_result],
     [145, 119.604, 25.396, 80.5, -53.854]);
-  assert.equal(is.totals.reconciles, true);
+  /* Changed in round 4: 'reconciles' (a verdict) was removed; the two sums of the same rows are still both reported. */
+  assert.equal(is.totals.net_result, is.totals.net_result_from_trial_balance);
   assert.equal(is.previous_totals.net_result, 60);
   const table = shape.incomeStatementTable(is, 'en');
   assert.equal(table.rows.at(-1).amount, -53.854);
@@ -245,13 +250,17 @@ test('financial position at 2026-12-31: assets = liabilities + equity + result, 
   assert.deepEqual([fp.previous_totals.assets, fp.previous_totals.result, fp.previous_totals.balanced], [1075, 60, true]);
   const t = shape.financialPositionTable(fp, 'en', { maxLevel: 1 });
   assert.ok(t.rows.every(r => !r._indent || r._indent <= 1), 'level selection keeps headings only');
-  assert.ok(t.checks.every(c => c.ok));
+  /* Changed in round 4: was every check ok; information-only checks (ok null, e.g. the 2025 draft left out) are not
+     findings, so the assertion is that no check found anything. */
+  assert.deepEqual(t.checks.filter(c => c.ok === false).map(c => c.key), ['unconfirmed', 'unconfirmed'],
+    'the only findings: the fixture\'s imported entries carry no posting evidence (both years)');
 });
 
 test('year-end closing is a preview: SmartLife years are kept there; the entry balances; every reason it could not be approved is shown', { skip }, async () => {
   const kept = await base();
   const p0 = await rpc(kept.db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.equal(p0.would_be_ready, false);
+  /* Changed in round 4: 'would_be_ready' (a verdict) was removed; the reasons are asserted instead. */
+  assert.ok(p0.blockers.length > 0);
   assert.equal(p0.approval_available, false);
   assert.ok(p0.blockers.some(b => b.code === 'YEAR_KEPT_IN_SMARTLIFE'), 'no cutover: SmartLife closes its own years');
   await refuses(rpc(kept.db, 'acc_fy_close_preview($1, $2)', [2026, '10101']), 'INVALID_EQUITY_ACCOUNT');
@@ -262,7 +271,7 @@ test('year-end closing is a preview: SmartLife years are kept there; the entry b
     [JSON.stringify([{ account_id: await id('1020101'), debit: 100, credit: 0 }, { account_id: await id('40101'), debit: 0, credit: 100 }]), ACTOR]);
   const before = (await db.query('select count(*)::int n from acc_journal_entries')).rows[0].n;
   const p = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.equal(p.would_be_ready, true, JSON.stringify(p.blockers));
+  assert.deepEqual(p.blockers.map(b => b.code), ['UNCONFIRMED_ENTRIES'], 'the only reason: no posting evidence for the imported entries (round 4: replaces would_be_ready true)');
   /* imported before the cutover (other income of 2026-07-01 is native territory, left out) + the native sale */
   assert.equal(Number(p.net_result), 44.896);
   assert.equal(Number(p.total_debit), Number(p.total_credit));
@@ -412,14 +421,16 @@ test('a line without an account number stays in the report under UNASSIGNED: in 
   await db.query(`insert into erp_smartlife_journal_lines (entry_id, line_index, side, value, account_number, branch_id) values
                   ('5001', 0, 'debit', 1000, '10101', '1'), ('5001', 1, 'credit', 1000, '  ', '1')`);
   const t = await tb(db, '2026-01-01', '2026-12-31');
-  const u = byCode(t, 'UNASSIGNED');
+  /* Changed in round 4: lines without a number have their own key '' (was 'UNASSIGNED', which a real account could use). */
+  const u = byCode(t, '');
   assert.deepEqual([u.matched, u.credit, u.section, u.in_chart], [true, 1000, 'unclassified', false]);
   assert.equal(t.totals.debit, t.totals.credit, 'the unassigned credit is in the totals');
   assert.deepEqual([t.ledger_check.balanced, t.ledger_check.all_lines_represented], [true, true]);
   const fp = shape.financialPosition(t);
   assert.deepEqual([fp.totals.unclassified_net, fp.totals.balanced], [-1000, true]);
   const p = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.ok(p.blockers.some(b => b.code === 'UNCLASSIFIED_ACCOUNTS' && b.accounts.includes('UNASSIGNED')));
+  assert.ok(p.blockers.some(b => b.code === 'UNCLASSIFIED_ACCOUNTS' && b.accounts.includes('')));
+  assert.equal(t.ledger_check.lines_without_account, 1);
 });
 
 test('a heading named by both sales and purchase documents gets no party, and the migration does not abort', { skip }, async () => {
@@ -518,37 +529,44 @@ const addEntry = async (db, id, date, status, lines) => {
   }
 };
 
-test('a NULL-status entry is posted only when a recorded journal-list check covered it; newer ones are unverified, left out and counted', { skip }, async () => {
+/* Replaces the round-3 test 'a NULL-status entry is posted only when a recorded journal-list check covered it': the id
+   threshold was removed (review #5: a range of ids does not prove each entry). Its assertions became: an entry with
+   no evidence is unconfirmed (counted, disclosed, left out on request); evidence decides per entry. */
+test('posting state per entry: no evidence = unconfirmed (counted and disclosed); evidence posted = confirmed; evidence draft = left out', { skip }, async () => {
   const { db } = await setup();
-  const check = (await db.query('select covers_through_seq::int s, drafts_found, entries_checked from acc_fr_posting_checks')).rows;
-  assert.deepEqual(check, [{ s: 11677, drafts_found: 12, entries_checked: 11133 }], 'the recorded check of the captured journal list');
   const before = await tb(db, '2026-01-01', '2026-12-31');
-  await addEntry(db, '11700', '2026-09-01', null, [['1020101', 'debit', 25000], ['40101', 'credit', 25000]]);   // newer than the check
-  await addEntry(db, '11600', '2026-09-02', null, [['10101', 'debit', 3], ['60101', 'credit', 3]]);             // covered by the check
+  assert.equal(before.unconfirmed_entries.entries, 10, 'the fixture\'s NULL-status 2026 entries carry no evidence');
+  await addEntry(db, '11700', '2026-09-01', null, [['1020101', 'debit', 25000], ['40101', 'credit', 25000]]);
+  await addEntry(db, '11600', '2026-09-02', null, [['10101', 'debit', 3], ['60101', 'credit', 3]]);
+  await addEntry(db, '1572', '2026-09-03', null, [['10101', 'debit', 7], ['40101', 'credit', 7]]);
+  const ev = (id, status) => db.query(`insert into acc_fr_posting_evidence (entry_id, status, checked_at, evidence) values ($1, $2, '2026-12-10T12:53:21Z', 'journal list')`, [id, status]);
+  await ev('11600', 'posted');
+  await ev('1572', 'unposted');                                       // stored without a status, the list says draft
   const t = await tb(db, '2026-01-01', '2026-12-31');
-  assert.equal(t.totals.debit, before.totals.debit + 3, 'only the covered entry counts');
-  assert.deepEqual([t.unverified_entries.entries, t.unverified_entries.debit, t.unverified_entries.included], [1, 25000, false]);
-  assert.deepEqual([t.ledger_check.posting_verified, t.ledger_check.complete, t.ledger_check.balanced], [false, false, true]);
-  assert.match(shape.trialBalanceTable(t, 'en').warnings.join(' '), /1 imported entries whose posting was never confirmed are left out/);
-  const inc = await tb(db, '2026-01-01', '2026-12-31', { include_unverified: true });
-  assert.equal(inc.totals.debit, before.totals.debit + 25003);
-  assert.deepEqual([inc.unverified_entries.included, inc.ledger_check.complete], [true, false], 'included or not, it is never complete');
-  const is = shape.incomeStatement(t);
-  assert.equal(is.totals.complete, false);
-  assert.equal(shape.incomeStatementTable(is, 'en').checks.find(c => /confirmed as posted/.test(c.label)).ok, false);
+  assert.equal(t.totals.debit, before.totals.debit + 25003, 'the unconfirmed entry and the confirmed one count; the draft does not');
+  assert.deepEqual([t.unconfirmed_entries.entries, t.unconfirmed_entries.debit, t.unconfirmed_entries.included], [11, before.unconfirmed_entries.debit + 25000, true]);
+  assert.ok(t.excluded_entries.entry_numbers.includes('SL-1572'), 'evidence of a draft leaves it out, listed');
+  const panel = shape.trialBalanceTable(t, 'en').checks;
+  assert.equal(panel.find(c => c.key === 'unconfirmed').ok, false);
+  assert.match(shape.trialBalanceTable(t, 'en').warnings.join(' '), /The figures include 11 imported entries whose posting state no evidence confirms/);
+  const x = await tb(db, '2026-01-01', '2026-12-31', { exclude_unconfirmed: true });
+  assert.equal(x.unconfirmed_entries.included, false);
+  assert.equal(x.totals.debit, 3, 'left out on request: only the movement of the one confirmed entry remains');
   const p = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.ok(p.blockers.some(b => b.code === 'UNVERIFIED_ENTRIES'));
+  assert.ok(p.blockers.some(b => b.code === 'UNCONFIRMED_ENTRIES'));
 });
 
 test('a blank account number and a literal UNASSIGNED number are one row; every line is represented exactly once', { skip }, async () => {
   const { db } = await setup();
   await addEntry(db, '6001', '2026-10-01', null, [['10101', 'debit', 1500], ['', 'credit', 1000], ['UNASSIGNED', 'credit', 500]]);
-  const rows = (await db.query("select account_code from acc_fr_accounts() where account_code = 'UNASSIGNED'")).rows;
-  assert.equal(rows.length, 1);
+  /* Changed in round 4: a blank number and a literal 'UNASSIGNED' number are now two rows (was one merged row). */
+  const rows = (await db.query("select account_code, name from acc_fr_accounts() where account_code in ('', 'UNASSIGNED') order by account_code")).rows;
+  assert.deepEqual(rows.map(r => r.account_code), ['', 'UNASSIGNED']);
+  assert.equal(rows[0].name, 'Lines without an account number');
   const keys = (await db.query('select count(*)::int n, count(distinct account_code)::int d from acc_fr_accounts()')).rows[0];
   assert.equal(keys.n, keys.d, 'account keys are unique');
   const t = await tb(db, '2026-01-01', '2026-12-31');
-  assert.equal(byCode(t, 'UNASSIGNED').credit, 1500);
+  assert.deepEqual([byCode(t, '').credit, byCode(t, 'UNASSIGNED').credit], [1000, 500], 'the unresolved 1,000 is never attributed to a real account');
   assert.equal(t.totals.debit, t.totals.credit, 'footer balances: no duplicated account row');
   assert.deepEqual([t.ledger_check.account_keys_unique, t.ledger_check.all_lines_represented], [true, true]);
 });
@@ -563,10 +581,12 @@ test('an account typed against its heading is shown by its type, listed as a con
   assert.deepEqual(t.classification_conflicts.map(c => c.account_code), ['30199']);
   const is = shape.incomeStatement(t);
   assert.equal(is.totals.net_result, -53.854, 'the equipment is not an expense');
-  assert.equal(is.totals.complete, false);
+  /* Changed in round 4: was is.totals.complete false; the conflict is now a finding in the checks panel. */
+  assert.equal(shape.incomeStatementTable(is, 'en').checks.find(c => c.key === 'conflicts').ok, false);
   const fp = shape.financialPosition(t);
   assert.deepEqual([fp.totals.assets, fp.totals.equity, fp.totals.balanced], [61351.146, 61060, true]);
-  assert.equal(shape.financialPositionTable(fp, 'en').checks.find(c => /disagrees/.test(c.label)).ok, false);
+  /* Changed in round 4: the check is found by its key (its label now says "does not fit"). */
+  assert.equal(shape.financialPositionTable(fp, 'en').checks.find(c => c.key === 'conflicts').ok, false);
   await db.query("insert into acc_fr_classification_exceptions (account_code, section, note, approved_by) values ('30199', 'cost_of_sales', 'legacy', $1)", [ACTOR]);
   const t2 = await tb(db, '2026-01-01', '2026-12-31');
   assert.deepEqual([byCode(t2, '30199').section, byCode(t2, '30199').section_source, t2.classification_conflicts.length], ['cost_of_sales', 'exception', 0]);
@@ -706,7 +726,8 @@ test('production cutover shape: the opening is counted once; imported history be
   /* Income statement and financial position for 2026 count the year once. */
   const is = shape.incomeStatement(year);
   close(is.totals.net_result, preIs.totals.net_result - 40, 'the year\'s result: imported result to 2026-12-19 less the native rent');
-  assert.equal(is.totals.reconciles, true);
+  /* Changed in round 4: was is.totals.reconciles true (verdict removed); both sums are still equal. */
+  assert.equal(is.totals.net_result, is.totals.net_result_from_trial_balance);
   const fp = shape.financialPosition(year);
   const preFp = shape.financialPosition(pre);
   close(fp.totals.assets, preFp.totals.assets - 40, 'assets');
@@ -716,4 +737,91 @@ test('production cutover shape: the opening is counted once; imported history be
   assert.deepEqual([fp.totals.difference, fp.totals.balanced, fp.totals.rounding_only], [0.0001, false, true]);
   assert.equal(preFp.totals.difference, 0.0001);
   assert.match(shape.financialPositionTable(fp, 'en').checks[0].label, /difference 0.0001 from rounding/);
+});
+
+/* ------------------------------------------------------------------ round 4 (review of e2aeee2): checks, not verdicts */
+
+test('checks: two uneven journals that cancel in the totals, a header without lines, a wrong opening and a same-statement type conflict are all findings beside the figures', { skip }, async () => {
+  const { db } = await setup();
+  /* S1-29: a sale missing its expense debit and a purchase missing its payable credit: the totals still agree. */
+  await addEntry(db, '9101', '2026-10-01', null, [['10101', 'debit', 70000], ['40101', 'credit', 100000]]);
+  await addEntry(db, '9102', '2026-10-02', null, [['10206', 'debit', 30000]]);
+  /* S1-30: a posted header whose lines were lost. */
+  await db.query(`insert into erp_smartlife_journal_entries (entry_id, entry_number, entry_date, entry_type, branch_id, fiscal_year) values ('9103', 'SL-9103', '2026-10-03', 'sales', '1', '2026')`);
+  /* S1-25: accumulated depreciation typed Asset under the liabilities heading 203. */
+  await db.query("insert into acc_chart_of_accounts (account_code, name, account_type, parent_id, is_postable) values ('20399', 'Accumulated depreciation', 'Asset', (select id from acc_chart_of_accounts where account_code = '203'), true)");
+  await addEntry(db, '9104', '2026-10-04', null, [['50101', 'debit', 30], ['20399', 'credit', 30]]);
+  const t = await tb(db, '2026-01-01', '2026-12-31');
+  assert.equal(t.ledger_check.balanced, true, 'the totals agree: the aggregate test finds nothing');
+  assert.deepEqual([t.uneven_entries.entries, t.uneven_entries.difference], [2, 0]);
+  assert.deepEqual(t.uneven_entries.list.map(x => [x.entry_no, x.difference]).sort(), [['SL-9101', -30000], ['SL-9102', 30000]]);
+  assert.deepEqual([t.entries_without_lines.entries, t.entries_without_lines.list[0].entry_no], [1, 'SL-9103']);
+  const dep = byCode(t, '20399');
+  assert.deepEqual([dep.section, dep.class_conflict, dep.heading_section], ['assets', true, 'liabilities'], 'a contra asset is shown under assets by its type');
+  const is = shape.incomeStatement(t);
+  const panel = shape.incomeStatementTable(is, 'en').checks;
+  const found = k => panel.find(c => c.key === k);
+  assert.deepEqual([found('balanced').ok, found('uneven_entries').ok, found('entries_without_lines').ok, found('conflicts').ok], [true, false, false, false]);
+  close(is.totals.net_result, 99916.146, 'the figures are shown as the ledger has them, never adjusted');
+  const fp = shape.financialPosition(t);
+  assert.ok(shape.financialPositionTable(fp, 'en').checks.some(c => c.key === 'uneven_entries' && c.ok === false));
+  /* S1-31: an opening entry that does not carry the previous closing (cash 960 -> 760, capital 1000 -> 800). */
+  await db.query("update erp_smartlife_journal_lines set value = 760 where entry_id = '2001' and account_number = '10101'");
+  await db.query("update erp_smartlife_journal_lines set value = 800 where entry_id = '2001' and account_number = '20101'");
+  const t2 = await tb(db, '2026-01-01', '2026-12-31');
+  assert.equal(t2.ledger_check.balanced, true);
+  assert.equal(t2.opening_check.carries_forward, false);
+  assert.deepEqual(t2.opening_check.unexplained.map(x => [x.account_code, x.difference]), [['10101', -200]]);
+  assert.equal(t2.opening_check.summary.equity_unexplained, 200);
+  assert.equal(shape.trialBalanceTable(t2, 'en').checks.find(c => c.key === 'opening').ok, false);
+  const p = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
+  assert.deepEqual(['UNEVEN_ENTRIES', 'ENTRIES_WITHOUT_LINES', 'OPENING_NOT_CARRIED', 'TYPE_SECTION_MISMATCH'].map(c => p.blockers.some(b => b.code === c)), [true, true, true, true]);
+});
+
+test('stock round 4: zero company quantity keeps the warehouses\' value; negative warehouses are counted; native document dates; zero-cost native receipts; native opening stock; same-day transfers without a time', { skip }, async () => {
+  const { db, P } = await setup();
+  const wA = (await db.query("insert into inv_warehouses (name) values ('A') returning id")).rows[0].id;
+  const wB = (await db.query("insert into inv_warehouses (name) values ('B') returning id")).rows[0].id;
+  const mv = (pid, wh, type, qty, cost, at, refType = null, refId = null) => db.query(
+    `insert into inv_stock_movements (product_id, warehouse_id, movement_type, qty, unit_cost, created_at, reference_type, reference_id) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [pid, wh, type, qty, cost, at, refType, refId]);
+  const bal = async (pid, f = {}, from = '2025-01-01', to = '2025-12-31') => (await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', [from, to, JSON.stringify(f)])).rows.find(x => x.product_id === pid);
+  /* S2-33: A holds 10 at 30, B is 10 short at 10: the company holds 0 units worth 200, and one warehouse is negative. */
+  await mv(P.p3, wA, 'receipt', 10, 30, '2025-08-01T08:00:00Z');
+  await mv(P.p3, wB, 'receipt', 5, 10, '2025-08-02T08:00:00Z');
+  await mv(P.p3, wB, 'issue', 15, 10, '2025-08-03T08:00:00Z');
+  const z = await bal(P.p3);
+  assert.deepEqual([z.current_qty, z.stock_value, z.negative_warehouses], [0, 200, 1]);
+  /* S2-34: a receipt dated 2025-12-31 and recorded on 2026-01-02 is December stock. */
+  const gr = (await db.query("insert into inv_goods_receipts (receipt_date) values ('2025-12-31') returning id")).rows[0].id;
+  await mv(P.p1, wA, 'receipt', 4, 6, '2026-01-02T08:00:00Z', 'goods_receipt', gr);
+  assert.equal((await bal(P.p1, { branch: wA })).current_qty, 4, 'counted in 2025 by its document date');
+  /* S2-14: a native receipt stored at cost 0 (the inventory writer stores an omitted cost as 0) has an unknown cost. */
+  await mv(P.p2, wA, 'receipt', 2, 0, '2025-09-01T08:00:00Z');
+  const zc = await bal(P.p2, { branch: wA });
+  assert.deepEqual([zc.current_qty, zc.valuation, zc.stock_value], [2, 'uncosted_receipts', null]);
+  /* S2-32: a native opening-stock receipt restates the historical closing: not counted again, and disclosed. */
+  await mv(P.p1, wB, 'receipt', 100, 20, '2025-10-01T08:00:00Z', 'opening_stock');
+  const os = await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', JSON.stringify({ branch: wB })]);
+  assert.equal(os.rows.find(x => x.product_id === P.p1).current_qty, 0);
+  assert.equal(os.sources.native_opening_stock_rows, 1);
+  /* S2-13: two transfers of one product on one day without a time: their order is unknown, so no value is shown. */
+  const add = (key, date, pid, qin, qout, branch) => db.query(
+    `insert into acc_source_stock_movements (row_key, operation, movement_date, product_id, qty_in, qty_out, unit_cost, branch_id, status, capture_file, raw_row)
+     values ($1, 'stock_transfer_report', $2, $3, $4, $5, 10, $6, 'completed', 't.jsonl', '{}'::jsonb)`, [key, date, pid, qin, qout, branch]);
+  await add('u:1:out', '2025-11-05', P.p1, 0, 2, '1'); await add('u:1:in', '2025-11-05', P.p1, 2, 0, '2');
+  await add('u:2:out', '2025-11-05', P.p1, 0, 1, '2'); await add('u:2:in', '2025-11-05', P.p1, 1, 0, '3');
+  const su = await bal(P.p1);
+  assert.deepEqual([su.valuation, su.stock_value, su.average_cost], ['sequence_uncertain', null, null]);
+  /* S2-15: a counterpart named by code resolves to the same product as a leg named by id. */
+  await db.query(`insert into acc_source_stock_movements (row_key, operation, movement_date, product_code, qty_in, qty_out, unit_cost, branch_id, status, capture_file, raw_row) values
+                  ('v:1:out', 'stock_transfer_report', '2025-12-01', 'B-2', 0, 1, 4, '2', 'completed', 't.jsonl', '{}'::jsonb)`);
+  await db.query(`insert into acc_source_stock_movements (row_key, operation, movement_date, product_id, qty_in, qty_out, unit_cost, branch_id, status, capture_file, raw_row) values
+                  ('v:1:in', 'stock_transfer_report', '2025-12-01', $1, 1, 0, 4, '1', 'completed', 't.jsonl', '{}'::jsonb)`, [P.p2]);
+  const card = await rpc(db, 'acc_fr_stock_card($1::uuid, $2::date, $3::date, null)', [P.p2, '2025-12-01', '2025-12-31']);
+  assert.deepEqual(card.lines.map(l => l.type).sort(), ['transfer_in', 'transfer_out'], 'both legs count: one product');
+  /* S2-12: a branch a native warehouse is linked to is listed even when the ledger never names it. */
+  await db.query("insert into acc_fr_warehouse_links (warehouse_id, source_branch_id) values ($1, '7')", [wA]);
+  const dims = await rpc(db, 'acc_fr_dimensions()');
+  assert.deepEqual(dims.branches.find(b => b.id === '7'), { id: '7', name: 'A', lines: 0 });
 });

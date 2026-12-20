@@ -36,7 +36,7 @@ export default function IncomeStatementPage() {
     const q = { report: 'income-statement' };
     for (const k of ['fiscal_year', 'from', 'to', 'branch', 'cost_center']) if (form[k]) q[k] = form[k];
     if (form.compare) q.compare = 'previous_year';
-    if (form.include_unverified) q.include_unverified = 'true';
+    if (form.exclude_unconfirmed) q.exclude_unconfirmed = 'true';
     setQuery(q);
   }
   const toggle = key => setOpen(s => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
@@ -62,7 +62,7 @@ export default function IncomeStatementPage() {
         <BranchField dims={dims} value={form.branch} onChange={v => setForm({ ...form, branch: v })} lang={lang} />
         <CostCenterField dims={dims} value={form.cost_center} onChange={v => setForm({ ...form, cost_center: v })} lang={lang} />
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.compare} onChange={e => setForm({ ...form, compare: e.target.checked })} />{L('Compare with the previous year', 'مقارنة بالسنة السابقة')}</label>
-        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={!!form.include_unverified} onChange={e => setForm({ ...form, include_unverified: e.target.checked })} />{L('Include entries not confirmed as posted', 'تضمين قيود لم يؤكد ترحيلها')}</label>
+        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={!!form.exclude_unconfirmed} onChange={e => setForm({ ...form, exclude_unconfirmed: e.target.checked })} />{L('Leave out entries whose posting is not confirmed', 'استبعاد قيود لم تؤكد حالة ترحيلها')}</label>
       </FilterCard>
 
       <GlassCard pad className="space-y-3">
@@ -92,7 +92,7 @@ export default function IncomeStatementPage() {
                         {isOpen && s.accounts.map(a => (
                           <div key={a.account_code} className={`grid ${head} gap-3 px-3 py-1 text-[13px] text-[color:var(--tx-2)]`} style={{ paddingInlineStart: `${1.5 + a.level * 0.75}rem` }}>
                             <div className="min-w-0 truncate"><span className="tabular-nums text-[color:var(--tx-3)]" dir="ltr">{a.account_code}</span>{' '}
-                              <DrillLink href={statementHref(a, data.date_from, data.date_to, data.filters)}>{lang === 'ar' ? a.name_ar || a.name : a.name}</DrillLink></div>
+                              <DrillLink href={statementHref(a, data.date_from, data.date_to, data.filters, { section: true })}>{lang === 'ar' ? a.name_ar || a.name : a.name}</DrillLink></div>
                             <div className="w-32 text-end tabular-nums sm:w-40"><Amount value={a.amount} lang={lang} /></div>
                             {cmp && <div className="w-32 text-end tabular-nums sm:w-40"><Amount value={a.previous} lang={lang} /></div>}
                           </div>
@@ -106,6 +106,8 @@ export default function IncomeStatementPage() {
             </div>
             {data.unclassified_movement.length > 0 && <Notices warnings={[L(`Accounts without a statement section moved in this period; this statement leaves them out: ${data.unclassified_movement.map(a => a.account_code).join(', ')}.`,
               `حسابات بلا تصنيف تحركت في الفترة ولم تدخل في هذه القائمة: ${data.unclassified_movement.map(a => a.account_code).join('، ')}.`)]} />}
+            {(data.previous_unclassified_movement || []).length > 0 && <Notices warnings={[L(`Previous year: accounts without a statement section moved and are left out: ${data.previous_unclassified_movement.map(a => a.account_code).join(', ')}.`,
+              `السنة السابقة: حسابات بلا تصنيف تحركت ولم تدخل في القائمة: ${data.previous_unclassified_movement.map(a => a.account_code).join('، ')}.`)]} />}
             <Checks lang={lang} checks={table.checks} />
           </>
         )}

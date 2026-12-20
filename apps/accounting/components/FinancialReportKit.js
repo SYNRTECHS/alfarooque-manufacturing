@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { GlassCard, GlassButton, GlassSelect, GlassField, GlassInput, GlassBadge, GlassSkeletonRows, toast } from '@/components/glass';
 import { exportReportPdf } from '@/lib/reportPdf';
+import { useModulePermission } from '@/lib/useModulePermission';
 
 export const useL = lang => (en, ar) => (lang === 'ar' ? ar : en);
 
@@ -96,15 +97,28 @@ export function Notices({ warnings = [], notes = [] }) {
   );
 }
 
+/* The checks panel: what each check tested and its numbers. A passing check means only that this test found nothing;
+   it never says the books are right. A finding is a warning beside the figures, never a reason to hide them. */
 export function Checks({ checks = [], lang }) {
   const L = useL(lang);
   if (!checks.length) return null;
   return (
-    <ul className="flex flex-wrap gap-2" aria-label={L('Checks', 'التحقق')}>
-      {checks.map((c, i) => (
-        <li key={i}><GlassBadge tone={c.ok === null ? 'neutral' : c.ok ? 'emerald' : 'red'}>{c.ok === null ? '–' : c.ok ? '✓' : '✗'} {c.label}{c.ok === false && c.value != null ? `: ${fmt(c.value)}` : ''}</GlassBadge></li>
-      ))}
-    </ul>
+    <section aria-label={L('Checks', 'التحقق')} className="space-y-1.5 rounded-xl border border-[color:var(--bd)] p-3">
+      <h2 className="text-xs font-semibold text-[color:var(--tx-3)]">{L('Checks (a check that finds nothing does not prove the figures are right)', 'التحقق (عدم وجود ملاحظة لا يثبت صحة الأرقام)')}</h2>
+      <ul className="space-y-1">
+        {checks.map((c, i) => (
+          <li key={i} className="text-xs">
+            <GlassBadge tone={c.ok === null ? 'neutral' : c.ok ? 'emerald' : 'amber'}>{c.ok === null ? L('info', 'معلومة') : c.ok ? L('nothing found', 'لا ملاحظة') : L('found', 'ملاحظة')}</GlassBadge>{' '}
+            <span>{c.label}</span>{c.ok === false && c.value != null ? <span dir="ltr"> ({fmt(c.value) ?? c.value})</span> : null}
+            {Array.isArray(c.details) && c.details.length > 0 && (
+              <details className="ms-6 mt-1"><summary className="cursor-pointer text-[color:var(--tx-3)]">{L('Details', 'التفاصيل')}</summary>
+                <ul className="list-disc ps-5">{c.details.map((d, j) => <li key={j} dir="auto">{String(d)}</li>)}</ul>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -181,6 +195,9 @@ export function FilterCard({ children, onApply, lang, busy }) {
 export function ExportBar({ table, xlsxQuery, lang, fileName, orientation = 'landscape', disabled }) {
   const L = useL(lang);
   const [busy, setBusy] = useState('');
+  /* Excel is refused by the server without Export; the PDF (a download) needs Export and printing needs Print, so a user
+     denied either does not get the button. */
+  const perm = useModulePermission('financial-reports');
   async function pdf(action) {
     if (!table) return;
     setBusy(action);
@@ -188,7 +205,7 @@ export function ExportBar({ table, xlsxQuery, lang, fileName, orientation = 'lan
       await exportReportPdf({
         title: table.title, period: table.period, lang, orientation, fileName: `${fileName}.pdf`, action,
         summary: [...(table.notes || []).map(n => ['', n]), ...(table.warnings || []).map(w => [L('Attention', 'تنبيه'), w]),
-          ...(table.checks || []).map(c => [c.label, c.ok === null ? L('not tested', 'غير مختبر') : c.ok ? L('holds', 'صحيح') : `${L('difference', 'فرق')} ${fmt(c.value) || ''}`])],
+          ...(table.checks || []).map(c => [c.label, c.ok === null ? L('information', 'معلومة') : c.ok ? L('nothing found', 'لا ملاحظة') : `${L('found', 'ملاحظة')} ${fmt(c.value) || ''}`])],
         columns: table.columns.map(c => ({ key: c.key, header: c.label })),
         rows: table.rows.map(r => Object.fromEntries(table.columns.map((c, i) => {
           const v = r[c.key];
@@ -203,9 +220,9 @@ export function ExportBar({ table, xlsxQuery, lang, fileName, orientation = 'lan
   const href = xlsxQuery ? `/api/financial-reports?${new URLSearchParams({ ...xlsxQuery, format: 'xlsx', lang }).toString()}` : null;
   return (
     <div className="flex flex-wrap gap-2 print:hidden">
-      {href && <a href={disabled ? undefined : href} aria-disabled={disabled} className={disabled ? 'pointer-events-none opacity-50' : ''}><GlassButton variant="secondary" size="sm" disabled={disabled}>{L('Excel', 'إكسل')}</GlassButton></a>}
-      <GlassButton variant="secondary" size="sm" disabled={disabled || !table} loading={busy === 'save'} onClick={() => pdf('save')}>PDF</GlassButton>
-      <GlassButton variant="secondary" size="sm" disabled={disabled || !table} loading={busy === 'print'} onClick={() => pdf('print')}>{L('Print', 'طباعة')}</GlassButton>
+      {href && perm.export && <a href={disabled ? undefined : href} aria-disabled={disabled} className={disabled ? 'pointer-events-none opacity-50' : ''}><GlassButton variant="secondary" size="sm" disabled={disabled}>{L('Excel', 'إكسل')}</GlassButton></a>}
+      {perm.export && <GlassButton variant="secondary" size="sm" disabled={disabled || !table} loading={busy === 'save'} onClick={() => pdf('save')}>PDF</GlassButton>}
+      {perm.print && <GlassButton variant="secondary" size="sm" disabled={disabled || !table} loading={busy === 'print'} onClick={() => pdf('print')}>{L('Print', 'طباعة')}</GlassButton>}
     </div>
   );
 }

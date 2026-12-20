@@ -59,8 +59,8 @@ function ledgerFilters(q = {}) {
     if (v) f[k] = v.slice(0, 100);
   }
   if (q.include_zero === true || q.include_zero === 'true' || q.include_zero === '1') f.include_zero = true;
-  /* imported entries no journal-list read confirmed as posted: left out unless asked for (always counted) */
-  if (q.include_unverified === true || q.include_unverified === 'true' || q.include_unverified === '1') f.include_unverified = true;
+  /* imported entries whose posting state no evidence confirms: counted and disclosed; left out only on request */
+  if (q.exclude_unconfirmed === true || q.exclude_unconfirmed === 'true' || q.exclude_unconfirmed === '1') f.exclude_unconfirmed = true;
   return f;
 }
 
@@ -100,7 +100,7 @@ async function previousYear(sb, from, to, filters) {
 
 async function incomeStatement(sb, q = {}) {
   const p = await resolvePeriod(sb, q);
-  const filters = { ...ledgerFilters({ branch: q.branch, cost_center: q.cost_center, include_unverified: q.include_unverified }) };
+  const filters = { ...ledgerFilters({ branch: q.branch, cost_center: q.cost_center, exclude_unconfirmed: q.exclude_unconfirmed }) };
   const tb = await rpc(sb, 'acc_fr_trial_balance', { p_from: p.from, p_to: p.to, p_filters: filters });
   const prev = q.compare === 'previous_year' ? await previousYear(sb, p.from, p.to, filters) : null;
   return { ...shape.incomeStatement(tb, prev), compare_unavailable: q.compare === 'previous_year' && !prev, ledger_check: tb.ledger_check };
@@ -111,7 +111,7 @@ async function financialPosition(sb, q = {}) {
   if (!asOf && q.fiscal_year) asOf = (await rpc(sb, 'acc_fy_year_bounds', { p_fiscal_year: Number(q.fiscal_year) })).year_end;
   asOf = asOf || today();
   if (!isIsoDate(asOf)) throw bad('INVALID_DATE');
-  const filters = ledgerFilters({ branch: q.branch, include_unverified: q.include_unverified });
+  const filters = ledgerFilters({ branch: q.branch, exclude_unconfirmed: q.exclude_unconfirmed });
   const start = await rpc(sb, 'acc_fiscal_year_start', { p_date: asOf });
   const tb = await rpc(sb, 'acc_fr_trial_balance', { p_from: start, p_to: asOf, p_filters: filters });
   let prev = null;

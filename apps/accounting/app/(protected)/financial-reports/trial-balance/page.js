@@ -3,7 +3,8 @@
 /* Trial balance over the ledger-report engine (acc_fr_trial_balance, migration v33): the imported SmartLife ledger
    before the cutover date and the books kept here after it, posted entries only. Opening balances are computed from
    the stored ledger (the fiscal year's opening entry plus the movement before the first day). Totals add each account
-   once; the debit = credit proof is on the complete unfiltered ledger. */
+   once; the checks panel (ledger balance, each journal, lines and headers, conflicts, unconfirmed entries) is computed on
+   the complete unfiltered ledger and never declares the books correct. */
 
 import { useMemo, useState } from 'react';
 import PageHeader from '@/components/PageHeader';
@@ -16,7 +17,7 @@ export default function TrialBalancePage() {
   const { lang } = useLanguage();
   const L = useL(lang);
   const { dims } = useDimensions();
-  const [form, setForm] = useState({ fiscal_year: currentYear(), from: '', to: '', branch: '', cost_center: '', account_type: '', party: '', search: '', include_zero: false, include_unverified: false });
+  const [form, setForm] = useState({ fiscal_year: currentYear(), from: '', to: '', branch: '', cost_center: '', account_type: '', party: '', search: '', include_zero: false, exclude_unconfirmed: false });
   const [query, setQuery] = useState({ report: 'trial-balance', fiscal_year: currentYear() });
   const [level, setLevel] = useState('');
   const [showParents, setShowParents] = useState(true);
@@ -30,7 +31,7 @@ export default function TrialBalancePage() {
     if (form.to) q.to = form.to;
     for (const k of ['branch', 'cost_center', 'account_type', 'party', 'search']) if (form[k]) q[k] = form[k];
     if (form.include_zero) q.include_zero = 'true';
-    if (form.include_unverified) q.include_unverified = 'true';
+    if (form.exclude_unconfirmed) q.exclude_unconfirmed = 'true';
     setCollapsed(new Set());
     setQuery(q);
   }
@@ -70,7 +71,7 @@ export default function TrialBalancePage() {
         </GlassField>
         <GlassField label={L('Search', 'بحث')}><GlassInput value={form.search} maxLength={100} onChange={e => setForm({ ...form, search: e.target.value })} placeholder={L('Number or name', 'الرقم أو الاسم')} /></GlassField>
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.include_zero} onChange={e => setForm({ ...form, include_zero: e.target.checked })} />{L('Zero-balance accounts', 'الحسابات الصفرية')}</label>
-        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.include_unverified} onChange={e => setForm({ ...form, include_unverified: e.target.checked })} />{L('Include entries not confirmed as posted', 'تضمين قيود لم يؤكد ترحيلها')}</label>
+        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={form.exclude_unconfirmed} onChange={e => setForm({ ...form, exclude_unconfirmed: e.target.checked })} />{L('Leave out entries whose posting is not confirmed', 'استبعاد قيود لم تؤكد حالة ترحيلها')}</label>
       </FilterCard>
 
       <GlassCard pad className="space-y-3">
