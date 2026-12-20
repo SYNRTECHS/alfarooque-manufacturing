@@ -400,14 +400,14 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
         const col = index % 5;
         const row = Math.floor(index / 5);
         const x = M_LEFT + col * width;
-        const boxY = y + row * 17;
-        doc.setFillColor(...STRIPE); doc.setDrawColor(...BORDER); doc.roundedRect(x, boxY, width - 2, 14.5, 1.2, 1.2, 'FD');
+        const boxY = y + row * 19;
+        doc.setFillColor(...STRIPE); doc.setDrawColor(...BORDER); doc.roundedRect(x, boxY, width - 2, 16.5, 1.2, 1.2, 'FD');
         const inner = width - 6;
-        const lab = fitLines(label, 6.2, false, 2, inner); const val = fitLines(value, 8, true, 1, inner);
-        lab.lines.slice(0, 2).forEach((line, k) => drawText(line, x + 2, boxY + 3.3 + k * 2.7, { size: lab.size, color: MUTED }));
-        drawText(val.lines[0] || '', x + 2, boxY + 12.2, { size: val.size, bold: true, color: TXT });
+        const lab = fitLines(label, 6.0, false, 3, inner); const val = fitLines(value, 8, true, 1, inner);
+        lab.lines.slice(0, 3).forEach((line, k) => drawText(line, x + 2, boxY + 3.1 + k * 2.5, { size: lab.size, color: MUTED }));
+        drawText(val.lines[0] || '', x + 2, boxY + 14.3, { size: val.size, bold: true, color: TXT });
       });
-      y += Math.ceil(summary.length / 5) * 17 + 2;
+      y += Math.ceil(summary.length / 5) * 19 + 2;
     }
     return y;
   }

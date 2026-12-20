@@ -119,11 +119,11 @@ function toUnits(value) {
 const fromUnits = units => units / 10000;
 const sumUnits = values => values.reduce((t, v) => t + toUnits(v), 0);
 
-function formatAmount(value, { decimals = 2, blankZero = false } = {}) {
+function formatAmount(value, { decimals = 2, blankZero = false, places = null } = {}) {
   const units = typeof value === 'number' && !Number.isInteger(value) ? toUnits(value) : toUnits(value);
   if (blankZero && units === 0) return '';
   const n = fromUnits(units);
-  const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: 4 });
+  const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: places === null ? 4 : places });
   return n < 0 ? `(${text})` : text;
 }
 

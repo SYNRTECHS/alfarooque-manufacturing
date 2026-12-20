@@ -6,6 +6,7 @@
    screen. Keep calls going through this helper so a change to the export layer is made in one place. */
 
 import { exportReportPdf } from '@/lib/reportPdf';
+import { plainText } from '@/lib/plainText';
 
 /* format: 'excel' | 'pdf' | 'print'.
    columns: [{ key, en, ar, money? }]; rows: plain objects read by key (money as numbers or decimal text).
@@ -19,7 +20,7 @@ export async function exportLedger({ format, title, columns, rows, lang = 'en', 
       body: JSON.stringify({
         sheetName: String(title).slice(0, 31), filename: `${fileName}.xlsx`, rtl: ar,
         columns: columns.map(c => ({ key: c.key, header: header(c) })),
-        rows: rows.map(r => Object.fromEntries(columns.map(c => [c.key, c.money ? (r[c.key] === '' || r[c.key] == null ? null : Number(r[c.key])) : (r[c.key] ?? '')]))),
+        rows: rows.map(r => Object.fromEntries(columns.map(c => [c.key, c.money ? (r[c.key] === '' || r[c.key] == null ? null : Number(r[c.key])) : plainText(r[c.key] ?? '')]))),
       }),
     });
     const isJson = (response.headers.get('content-type') || '').includes('application/json');
@@ -33,13 +34,13 @@ export async function exportLedger({ format, title, columns, rows, lang = 'en', 
     if (v === '' || v == null) return '';
     const n = Number(v);
     if (!Number.isFinite(n)) return String(v);
-    const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // printed to the halala; Excel keeps the stored figure
     return n < 0 ? `(${text})` : text;
   };
   await exportReportPdf({
     title, lang, period, totals, summary, fileName: `${fileName}.pdf`, action: format === 'print' ? 'print' : 'save',
     orientation: orientation || (columns.length > 7 ? 'landscape' : 'portrait'),
     columns: columns.map(c => ({ key: c.key, header: header(c) })),
-    rows: rows.map(r => Object.fromEntries(columns.map(c => [c.key, c.money ? fmt(r[c.key]) : (r[c.key] ?? '')]))),
+    rows: rows.map(r => Object.fromEntries(columns.map(c => [c.key, c.money ? fmt(r[c.key]) : plainText(r[c.key] ?? '')]))),
   });
 }

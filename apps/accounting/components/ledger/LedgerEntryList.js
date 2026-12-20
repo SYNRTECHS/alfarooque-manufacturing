@@ -13,6 +13,7 @@ import ListPagination from '@/components/ListPagination';
 import { useLanguage } from '@/lib/i18n';
 import { voucherRequest, errorText } from '@/lib/voucherClient';
 import * as core from '@/lib/ledgerCore';
+import { plainText } from '@/lib/plainText';
 import { exportLedger } from '@/lib/ledgerExport';
 
 const todayIso = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
@@ -63,7 +64,7 @@ export default function LedgerEntryList() {
       }
       await exportLedger({ format, lang, title: L('Journal book', 'دفتر اليومية'), fileName: 'journal-book', period: `${from} to ${to}`, columns: COLUMNS,
         rows: all.map(r => ({ entry_no: r.entry_no || r.entry_key, entry_date: r.entry_date, kind: core.kindLabel(r.entry_kind, lang), reference: r.reference || '',
-          description: r.description || '', total_debit: r.total_debit, total_credit: r.total_credit })),
+          description: plainText(r.description) || '', total_debit: r.total_debit, total_credit: r.total_credit })),
         totals: [[L('Entries', 'القيود'), String(all.length)]] });
     } catch (e) { toast(errorText(e, lang) || e.message, 'error'); } finally { setBusy(''); }
   }
@@ -118,9 +119,9 @@ export default function LedgerEntryList() {
                           {r.grp === 'reversed_opening' && <GlassBadge tone="amber" className="ms-1">{L('Reversed / not counted', 'معكوس / غير محتسب')}</GlassBadge>}
                           {r.grp === 'imported_after_cutover' && <GlassBadge tone="amber" className="ms-1">{L('Imported after cutover: not counted; re-enter natively', 'مستورد بعد التحول: غير محتسب؛ أعد إدخاله')}</GlassBadge>}</GlassTd>
                         <GlassTd dir="ltr">{r.reference || '—'}</GlassTd>
-                        <GlassTd className="!whitespace-normal min-w-[200px]">{r.description || '—'}</GlassTd>
-                        <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{core.formatAmount(r.total_debit)}</span></GlassTd>
-                        <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{core.formatAmount(r.total_credit)}</span></GlassTd>
+                        <GlassTd className="!whitespace-normal min-w-[200px]">{plainText(r.description) || '—'}</GlassTd>
+                        <GlassTd className="text-end"><span dir="ltr" className="tabular-nums" title={core.formatAmount(r.total_debit)}>{core.formatAmount(r.total_debit, { places: 2 })}</span></GlassTd>
+                        <GlassTd className="text-end"><span dir="ltr" className="tabular-nums" title={core.formatAmount(r.total_credit)}>{core.formatAmount(r.total_credit, { places: 2 })}</span></GlassTd>
                       </tr>
                     ))}
                   </tbody>
