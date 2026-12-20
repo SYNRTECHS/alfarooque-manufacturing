@@ -424,6 +424,37 @@ test('a standard document is cleared and the stamped XML is stored', async () =>
 
 /* ---------- guards ---------- */
 
+test('the scheduled job recovers a posted invoice without preparing or sending it twice', async t => {
+  const key = 'ZATCA_NATIVE_ACTIVATED_AT';
+  const previous = process.env[key];
+  t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  delete process.env[key];
+  const doc = invoiceRow(12, { plain: true });
+  const ctx = setup({ tables: tablesWith(doc), settings: PLAIN_SETTINGS });
+  await onboard(ctx);
+  ctx.repo.state.devices.production = structuredClone(ctx.repo.state.devices.sandbox);
+  ctx.repo.state.devices.production.secrets.api_secret = ctx.zatca.state.productionSecret;
+  let reads = 0;
+  ctx.repo.listUnprepared = async (_start, _end, limit) => {
+    reads++;
+    assert.equal(limit, 5);
+    // Return the same candidate to model overlapping requests with a stale recovery read.
+    return [{ invoiceId: doc.invoice.id, doc: 'invoice' }];
+  };
+  Object.assign(ctx.repo.state.config, { active_environment: 'production', production_enabled: true });
+  assert.deepEqual((await ctx.s.processDue()).recovery, []);
+  assert.equal(reads, 0);
+
+  process.env[key] = '2026-12-10T00:00:00Z';
+  const results = await Promise.all([ctx.s.processDue(), ctx.s.processDue()]);
+  assert.deepEqual(results.flatMap(result => result.recovery.map(ref => ref.status)).sort(), ['already_prepared', 'prepared']);
+  assert.equal(documentCalls(ctx.zatca).length, 1);
+  const production = ctx.repo.state.submissions.filter(row => row.environment === 'production');
+  assert.equal(production.length, 1);
+  assert.equal(production[0].status, 'accepted');
+  assert.equal(production[0].attempt_count, 1);
+});
+
 test('without a CSID nothing is sent: the submission stays queued with the reason', async () => {
   const ctx = await prepared();
   const device = ctx.repo.state.devices.sandbox;

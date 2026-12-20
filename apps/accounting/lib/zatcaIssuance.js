@@ -48,7 +48,7 @@ async function postingBlocker(sb, service, id, action) {
 // The database allocates one chain entry per document and one claim per attempt.
 async function afterPosting(service, ref, actor) {
   try {
-    const { submission } = await service.prepareSubmission(ref, actor);
+    const { submission } = await service.prepareSubmission(ref, actor, { expectedEnvironment: 'production' });
     if (!submission || submission.environment !== 'production' || submission.invoice_id !== ref.invoiceId ||
         (submission.note_id || null) !== (ref.noteId || null) ||
         !['reporting','clearance'].includes(submission.mode)) return { status:'review', code:'IDENTITY_MISMATCH' };

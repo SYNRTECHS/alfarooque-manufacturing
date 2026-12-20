@@ -27,6 +27,7 @@
    (lib/zatcaApi.js), which uses one injected fetch. */
 
 const crypto = require('crypto');
+const { cutoverTime } = require('./zatcaCutover');
 const { buildZatcaInvoice, validateZatcaInvoice, INITIAL_PIH } = require('./zatcaPhase2');
 const { generateKeyPair, buildCsr, verifyCsr, csrToBase64, parseCertificate, publicKeyDerOf, ZatcaCryptoError } = require('./zatcaCrypto');
 const { signInvoice, verifySignedInvoice, invoiceHash } = require('./zatcaSigner');
@@ -590,9 +591,12 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
 
   /* Builds, chains and signs one native document for the active environment. ref: { invoiceId, doc, noteId }.
      Idempotent: a document already prepared for this environment is returned as it is. */
-  async function prepareSubmission(ref, actor) {
+  async function prepareSubmission(ref, actor, { expectedEnvironment } = {}) {
     const config = await repo.getConfig();
     const environment = config.active_environment;
+    if (expectedEnvironment && environment !== expectedEnvironment) {
+      fail(409, 'ENVIRONMENT_CHANGED', 'The active ZATCA environment changed. Nothing was prepared.');
+    }
     if (environment === 'production') {
       const blockers = productionBlockers(config, environmentLabel);
       if (blockers.length) fail(409, 'PRODUCTION_DISABLED', `ZATCA production is off: ${blockers.map(b => b.en).join(' ')} Nothing was prepared.`, { reasons: blockers });
@@ -658,7 +662,30 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
   /* Sends what is due: queued documents and failed ones whose wait is over. Stops at the first guard refusal. */
   async function processDue({ limit = 20 } = {}) {
     const config = await repo.getConfig();
-    const due = await repo.listDue(config.active_environment, now().toISOString(), MAX_ATTEMPTS, Math.min(Math.max(Number(limit) || 20, 1), 100));
+    const at = now();
+    const batchSize = Math.min(Math.max(Number(limit) || 20, 1), 100);
+    const recovery = [];
+    const start = cutoverTime(process.env.ZATCA_NATIVE_ACTIVATED_AT);
+    if (config.active_environment === 'production' && !productionBlockers(config, environmentLabel).length &&
+        Number.isFinite(start) && start <= at.getTime()) {
+      let candidates = [];
+      try {
+        candidates = await repo.listUnprepared(new Date(start).toISOString(), at.toISOString(), Math.min(batchSize, 5));
+      } catch (error) {
+        if (!(error instanceof ZatcaStoreError)) throw error;
+        recovery.push({ status: 'review', reason: error.code });
+      }
+      for (const ref of candidates) {
+        try {
+          const result = await prepareSubmission(ref, null, { expectedEnvironment: 'production' });
+          recovery.push({ ...ref, status: result.created ? 'prepared' : 'already_prepared' });
+        } catch (error) {
+          if (!(error instanceof ZatcaStoreError)) throw error;
+          recovery.push({ ...ref, status: 'review', reason: error.code });
+        }
+      }
+    }
+    const due = await repo.listDue(config.active_environment, at.toISOString(), MAX_ATTEMPTS, batchSize);
     const results = [];
     for (const row of due) {
       try {
@@ -671,7 +698,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
         break;
       }
     }
-    return { environment: config.active_environment, considered: due.length, results };
+    return { environment: config.active_environment, considered: due.length, results, recovery };
   }
 
   /* Open simplified documents and the time left to the 24-hour limit; overdue ones first. */
@@ -974,12 +1001,44 @@ function supabaseRepository(sb) {
       check(error, 'note submission');
       return data || null;
     },
+    async listUnprepared(start, end, limit) {
+      const { data: settings, error } = await sb.from('acc_settings')
+        .select('native_invoice_issuing_enabled').limit(1).maybeSingle();
+      check(error, 'recovery settings');
+      if (settings?.native_invoice_issuing_enabled !== true) return [];
+      // Filter out every existing submission, including rejected and uncertain attempts.
+      const invoice = type => sb.from('acc_invoices')
+        .select('id,posted_at,reversed_at,existing:acc_zatca_submissions!acc_zatca_submissions_invoice_id_fkey()')
+        .eq('source', 'native').gt('created_at', start).gt('posted_at', start).lte('posted_at', end)
+        .eq('existing.environment', 'production').eq('existing.document_type', type)
+        .is('existing.note_id', null).is('existing', null);
+      const results = await Promise.all([
+        invoice('invoice').order('posted_at').order('id').limit(limit),
+        invoice('credit_note').gt('reversed_at', start).lte('reversed_at', end).not('credit_note_number', 'is', null)
+          .order('reversed_at').order('id').limit(limit),
+        sb.from('acc_adjustment_notes')
+          .select('id,invoice_id,created_at,original:acc_invoices!acc_adjustment_notes_invoice_id_fkey!inner(),existing:acc_zatca_submissions!acc_zatca_submissions_note_id_fkey()')
+          .eq('doc_type', 'invoice').not('note_number', 'is', null).not('journal_entry_id', 'is', null)
+          .gt('created_at', start).lte('created_at', end)
+          .eq('original.source', 'native').gt('original.created_at', start).gt('original.posted_at', start)
+          .eq('existing.environment', 'production').is('existing', null)
+          .order('created_at').order('id').limit(limit),
+      ]);
+      for (const result of results) check(result.error, 'unprepared production documents');
+      const [invoices, reversals, notes] = results.map(result => result.data || []);
+      return [
+        ...invoices.map(row => ({ invoiceId: row.id, doc: 'invoice', issued: row.posted_at })),
+        ...reversals.map(row => ({ invoiceId: row.id, doc: 'credit_note', issued: row.reversed_at })),
+        ...notes.map(row => ({ invoiceId: row.invoice_id, noteId: row.id, issued: row.created_at })),
+      ].sort((a, b) => Date.parse(a.issued) - Date.parse(b.issued)).slice(0, limit)
+        .map(({ issued, ...ref }) => ref);
+    },
     async listDue(environment, at, maxAttempts, limit) {
-      const { data, error } = await sb.from('acc_zatca_submissions').select('id,document_number,status,attempt_count,next_attempt_at')
-        .eq('environment', environment).in('mode', ['reporting', 'clearance']).in('status', ['queued', 'failed']).lt('attempt_count', maxAttempts)
-        // queued, or failed with a wait that is over. A failed row without a next attempt (held for a person, or
-        // attempts used up) is left out here, in the query, so that such rows can never crowd out the ones that are due.
-        .or(`status.eq.queued,next_attempt_at.lte.${at}`).order('deadline_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(limit);
+      const queue = sb.from('acc_zatca_submissions').select('id,document_number,status,attempt_count,next_attempt_at')
+        .eq('environment', environment).in('mode', ['reporting', 'clearance']);
+      const due = environment === 'production' ? queue.eq('status', 'queued').eq('attempt_count', 0)
+        : queue.in('status', ['queued', 'failed']).lt('attempt_count', maxAttempts).or(`status.eq.queued,next_attempt_at.lte.${at}`);
+      const { data, error } = await due.order('deadline_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(limit);
       check(error, 'due submissions');
       return (data || []).filter(r => r.status === 'queued' || r.next_attempt_at);
     },
