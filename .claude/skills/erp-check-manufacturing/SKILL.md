@@ -329,3 +329,6 @@ Learned on this repository; re-check before relying on any figure.
   first, and record them in `replica/bugs.md`.
 - **Date-dependent tests**: never compare a statement to a fixed calendar date when the fixture writes rows dated
   `current_date` (CI runs in UTC; a fixed date breaks the day after the test was written).
+
+### WW-03 seller identity verified 2026-12-20
+Accounting settings and native document defaults use شركة اسماعيل الفاروقي للصناعات الخشبية ذات مسؤولية محدودة شركة شخص واحد and the Chamber English name Ismail Al-Farouqi Wooden Industries Company. VAT 312048700900003 and CR 4031098279 match the VAT certificate. Unified national number 7003731168 is distinct. Owner selected 4974 Jeddah 664 (جدة 664), 3rd Industrial City, Jeddah 22766-9527, JNIA4974. Both address proofs match, latest expired 2025-11-08. VAT certificate shows a different address (23838). Confirm portal data before onboarding. Supersedes earlier missing-street notes. No fiscal activation.

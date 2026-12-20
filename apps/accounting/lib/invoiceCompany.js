@@ -5,10 +5,10 @@
    the existing InvoiceDocument configuration moved here so the document and
    ZATCA endpoint cannot drift into separate company configurations. */
 const INVOICE_COMPANY = Object.freeze({
-  name_en: process.env.NEXT_PUBLIC_COMPANY_NAME_EN || 'ALFAROOQUE WOOD WORKS FACTORY',
-  name_ar: process.env.NEXT_PUBLIC_COMPANY_NAME_AR || 'مصنع الفاروق للأعمال الخشبية',
-  address_en: process.env.NEXT_PUBLIC_COMPANY_ADDRESS_EN || 'Bahara, Jeddah, Saudi Arabia',
-  address_ar: process.env.NEXT_PUBLIC_COMPANY_ADDRESS_AR || 'بحرة، جدة، المملكة العربية السعودية',
+  name_en: process.env.NEXT_PUBLIC_COMPANY_NAME_EN || 'Ismail Al-Farouqi Wooden Industries Company',
+  name_ar: process.env.NEXT_PUBLIC_COMPANY_NAME_AR || 'شركة اسماعيل الفاروقي للصناعات الخشبية ذات مسؤولية محدودة شركة شخص واحد',
+  address_en: process.env.NEXT_PUBLIC_COMPANY_ADDRESS_EN || '4974 Jeddah 664, 3rd Industrial City, Jeddah 22766-9527, Saudi Arabia',
+  address_ar: process.env.NEXT_PUBLIC_COMPANY_ADDRESS_AR || '4974 جدة 664، المدينة الصناعية الثالثة، جدة 22766-9527، المملكة العربية السعودية',
   cr_number: process.env.NEXT_PUBLIC_COMPANY_CR || '4031098279',
   vat_number: process.env.NEXT_PUBLIC_COMPANY_VAT || '312048700900003',
   phone: process.env.NEXT_PUBLIC_COMPANY_PHONE || '0564466661',

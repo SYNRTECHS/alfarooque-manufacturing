@@ -54,17 +54,8 @@
 /* Company profile (same branding across all four apps) — values match
    the primary WW-03 entity used by the quotation documents. Every field
    can be overridden per deployment with NEXT_PUBLIC_* env vars. */
-const COMPANY = {
-  name_en: process.env.NEXT_PUBLIC_COMPANY_NAME_EN || 'ALFAROOQUE WOOD WORKS FACTORY',
-  name_ar: process.env.NEXT_PUBLIC_COMPANY_NAME_AR || 'مصنع الفاروق للأعمال الخشبية',
-  address_en: process.env.NEXT_PUBLIC_COMPANY_ADDRESS_EN || 'Bahara, Jeddah, Saudi Arabia',
-  address_ar: process.env.NEXT_PUBLIC_COMPANY_ADDRESS_AR || 'بحرة، جدة، المملكة العربية السعودية',
-  cr: process.env.NEXT_PUBLIC_COMPANY_CR || '4031098279',
-  vat: process.env.NEXT_PUBLIC_COMPANY_VAT || '312048700900003',
-  phone: process.env.NEXT_PUBLIC_COMPANY_PHONE || '0564466661',
-  email: process.env.NEXT_PUBLIC_COMPANY_EMAIL || 'chairman@alfarooque.com',
-  website: process.env.NEXT_PUBLIC_COMPANY_WEBSITE || '',
-};
+const { INVOICE_COMPANY } = require('./invoiceCompany');
+const COMPANY = { ...INVOICE_COMPANY, cr: INVOICE_COMPANY.cr_number, vat: INVOICE_COMPANY.vat_number };
 
 const L = {
   en: { generated: 'Generated', preparedBy: 'Prepared By', cr: 'CR', vat: 'VAT', phone: 'Phone', email: 'Email', page: 'Page', of: 'of', admin: 'Administrator' },

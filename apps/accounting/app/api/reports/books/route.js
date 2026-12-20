@@ -1,5 +1,7 @@
 'use strict';
 
+const { INVOICE_COMPANY } = require('@/lib/invoiceCompany');
+
 /* Financial reports of the books kept here, alone ("native") and together with the imported SmartLife ledger
    ("combined"). Read-only. Permission: the Financial Reports module (View; Export for the Excel file).
 
@@ -61,7 +63,7 @@ export async function GET(req) {
     const data = await LOADERS[report](sb, query);
     if (!xlsx) return json({ report, data });
     const lang = get('lang') === 'ar' ? 'ar' : 'en';
-    const buffer = await buildTableWorkbook({ table: reportTable(report, data, lang), companyName: 'ALFAROOQUE WOOD WORKS FACTORY', lang });
+    const buffer = await buildTableWorkbook({ table: reportTable(report, data, lang), companyName: lang === 'ar' ? INVOICE_COMPANY.name_ar : INVOICE_COMPANY.name_en, lang });
     const stamp = [data.date_from, data.date_to, data.as_of].filter(Boolean).join('_') || 'report';
     return new Response(buffer, {
       status: 200,
