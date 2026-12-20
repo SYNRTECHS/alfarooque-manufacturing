@@ -26,7 +26,9 @@ export function Amount({ value, lang, missing }) {
     const label = missing || (lang === 'ar' ? 'غير متوفر' : 'Not available');
     return <span className="text-[color:var(--tx-4)]" title={label} aria-label={label}>—</span>;
   }
-  return <span dir="ltr" className={Number(value) < 0 ? 'text-red-700 dark:text-red-300' : ''}>{text}</span>;
+  /* Shown to the halala, as the accounting screens do; the stored four-decimal figure stays in the hover text and in exports. */
+  const short = Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return <span dir="ltr" title={short !== text ? text : undefined} className={Number(value) < 0 ? 'text-red-700 dark:text-red-300' : ''}>{short}</span>;
 }
 
 export async function getJson(url) {
@@ -232,10 +234,10 @@ export function TreeTable({ columns, rows, collapsed, onToggle, lang, cell, capt
   const L = useL(lang);
   return (
     <div className="overflow-x-auto rounded-xl border border-[color:var(--bd)]">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[720px] text-[13px]">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead className="bg-[color:var(--bg-2,#f8fafc)]">
-          <tr>{columns.map(c => <th key={c.key} scope="col" className={`px-3 py-2 font-semibold whitespace-nowrap ${c.money ? 'text-end' : 'text-start'}`}>{c.label}</th>)}</tr>
+          <tr>{columns.map(c => <th key={c.key} scope="col" className={`px-2 py-1.5 font-semibold whitespace-nowrap ${c.money ? 'text-end' : 'text-start'}`}>{c.label}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) => {
@@ -246,7 +248,7 @@ export function TreeTable({ columns, rows, collapsed, onToggle, lang, cell, capt
                 {columns.map((c, ci) => {
                   if (ci === 1) {
                     return (
-                      <td key={c.key} className="px-3 py-1.5" style={{ paddingInlineStart: `${0.75 + Math.max(0, (r._indent ?? ((r.level || 1) - 1))) * 1}rem` }}>
+                      <td key={c.key} className="px-2 py-1" style={{ paddingInlineStart: `${0.75 + Math.max(0, (r._indent ?? ((r.level || 1) - 1))) * 1}rem` }}>
                         <span className="inline-flex items-center gap-1.5">
                           {r.has_children && onToggle && !r._leafAtLevel
                             ? <button type="button" onClick={() => onToggle(r.account_code)} aria-expanded={open}
@@ -258,7 +260,7 @@ export function TreeTable({ columns, rows, collapsed, onToggle, lang, cell, capt
                       </td>
                     );
                   }
-                  return <td key={c.key} className={`px-3 py-1.5 ${c.money ? 'text-end tabular-nums whitespace-nowrap' : 'whitespace-nowrap'}`}>
+                  return <td key={c.key} className={`px-2 py-1 ${c.money ? 'text-end tabular-nums whitespace-nowrap' : 'whitespace-nowrap'}`}>
                     {c.money ? <Amount value={r[c.key]} lang={lang} /> : (cell ? cell(r, c) : r[c.key])}
                   </td>;
                 })}
