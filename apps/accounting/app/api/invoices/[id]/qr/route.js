@@ -1,42 +1,24 @@
 'use strict';
 
 const QRCode = require('qrcode');
-const { getDb } = require('@/lib/db');
-const { json, requireSession , requireAction } = require('@/lib/http');
-const { buildZatcaTlvBase64, ZatcaDataError } = require('@/lib/zatca');
-const { resolveInvoiceSeller } = require('@/lib/invoiceCompany');
+const { json, requireAction } = require('@/lib/http');
+const { store } = require('@/lib/zatcaHttp');
+const { customerQr } = require('@/lib/zatcaSigner');
 
-/* GET /api/invoices/[id]/qr — returns a data: URL PNG of the ZATCA Phase 1
-   QR code for this invoice, built from company settings (acc_settings)
-   + the invoice's own total/VAT. Rendered server-side so the Node
-   Buffer-based TLV encoder never needs to ship to the browser bundle. */
 export async function GET(req, props) {
-  const params = await props.params;
   const { response } = await requireAction(req, 'view');
   if (response) return response;
-
-  const sb = getDb();
-  const { data: invoice } = await sb.from('acc_invoices').select('*').eq('id', params.id).maybeSingle();
-  if (!invoice) return json({ error: 'Invoice not found.' }, 404);
-  if (invoice.status === 'Draft') return json({ error: 'A draft has no tax-invoice QR. Issue it first.' }, 409);
-
-  const { data: settings } = await sb.from('acc_settings').select('company_name, vat_number').maybeSingle();
-
+  const { id } = await props.params;
+  const noteId = new URL(req.url).searchParams.get('note');
+  if (noteId !== null && !/^[0-9a-f-]{36}$/i.test(noteId)) return json({ error: 'Invalid note.' }, 400);
   try {
-    const seller = resolveInvoiceSeller(settings || {});
-    const tlvBase64 = buildZatcaTlvBase64({
-      sellerName: seller.sellerName,
-      vatNumber: seller.vatNumber,
-      /* posted_at is when acc_post_invoice issued it (v05). Postgres returns microseconds; the TLV timestamp takes
-         milliseconds, so it is re-serialised as the same instant in ISO UTC. Older columns stay as pre-v05 fallbacks. */
-      timestamp: invoice.posted_at ? new Date(invoice.posted_at).toISOString() : (invoice.issued_at || invoice.created_at || invoice.invoice_date),
-      total: invoice.total_amount,
-      vatTotal: invoice.tax_amount,
-    });
-    const dataUrl = await QRCode.toDataURL(tlvBase64, { errorCorrectionLevel: 'M', margin: 4, width: 360 });
-    return json({ dataUrl, payload: tlvBase64 });
-  } catch (error) {
-    if (error instanceof ZatcaDataError) return json({ error: error.message, missing_field: error.field }, 422);
-    throw error;
+    const payload = await customerQr(store(), { invoiceId: id, doc: 'invoice', noteId });
+    if (!payload) return json({ error: 'No accepted production QR.' }, 409);
+    const dataUrl = await QRCode.toDataURL(payload, { errorCorrectionLevel: 'M', margin: 4, width: 600 });
+    const result = json({ dataUrl, payload });
+    result.headers.set('Cache-Control', 'private, no-store');
+    return result;
+  } catch {
+    return json({ error: 'Unable to verify the fiscal document.' }, 503);
   }
 }

@@ -45,20 +45,8 @@ export default function NativeDocumentDetail({ kind }) {
   const router = useRouter();
   const { data, loading, refresh } = useLiveData(`${cfg.api}/${id}`, 0);
   const [busy, setBusy] = useState(false);
-  /* ZATCA: zatcaTick reloads the status panel after "Prepare for ZATCA"; zatcaAccepted is true only when ZATCA has
-     accepted this invoice in the active environment, and decides what the printed page may say about it. */
   const [zatcaTick, setZatcaTick] = useState(0);
-  const [zatcaAccepted, setZatcaAccepted] = useState(false);
-  useEffect(() => {
-    if (kind !== 'invoice' || !id) return undefined;
-    let live = true;
-    fetch(`/api/invoices/${id}/zatca/status`, { credentials: 'same-origin' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(j => { if (live) setZatcaAccepted(['accepted', 'accepted_with_warnings'].includes(j?.zatca?.submission?.status)); })
-      .catch(() => { if (live) setZatcaAccepted(false); });
-    return () => { live = false; };
-  }, [kind, id, zatcaTick]);
-  const [qr, setQr] = useState(null);
+  const [stamp, setStamp] = useState(null);
   const [pay, setPay] = useState({ amount: '', account_key: 'bank', payment_date: new Date().toISOString().slice(0, 10), reference: '' });
   const [payKey, setPayKey] = useState(() => newIdempotencyKey());
   const [creditForm, setCreditForm] = useState({ mode: 'refund', amount: '', account_key: 'bank', reason: '', to_id: '', key: newIdempotencyKey() });
@@ -81,10 +69,30 @@ export default function NativeDocumentDetail({ kind }) {
   const doc = data && data[cfg.key];
   const status = doc && doc.status;
 
+  const stampKey = [kind, id, status, zatcaTick].join('/');
+  const qr = stamp?.key === stampKey ? stamp.url : null;
+  const blocked = kind === 'invoice' && !qr;
+  async function readStamp(noteId) {
+    const response = await fetch(`/api/invoices/${id}/qr${noteId ? '?note=' + encodeURIComponent(noteId) : ''}`, { cache: 'no-store' });
+    if (!response.ok) throw new Error('No production QR');
+    const { dataUrl } = await response.json();
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    return dataUrl;
+  }
   useEffect(() => {
-    if (kind !== 'invoice' || !id || !status || status === 'Draft' || status === 'Reversed') { setQr(null); return; }
-    fetch(`/api/invoices/${id}/qr`, { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(d => d && setQr(d.dataUrl)).catch(() => {});
-  }, [kind, id, status]);
+    if (kind !== 'invoice' || !id || !status || status === 'Draft') return;
+    let live = true;
+    readStamp().then(url => { if (live) setStamp({ key: stampKey, url }); })
+      .catch(() => { if (live) setStamp(null); });
+    return () => { live = false; };
+  }, [stampKey]);
+  async function printAdjustment(n) {
+    if (kind !== 'invoice') return setPrintNote(n);
+    try { setPrintNote({ ...n, qr: await readStamp(n.id) }); }
+    catch { window.alert(L('No accepted production QR for this note.', 'لا يوجد رمز معتمد لهذا الإشعار.')); }
+  }
 
   if (loading) return <div className="text-center text-slate-400 py-12">{L('Loading…', 'جارٍ التحميل…')}</div>;
   if (!doc) return <div className="text-center text-slate-400 py-12">{L('Not found.', 'غير موجود.')}</div>;
@@ -214,7 +222,7 @@ export default function NativeDocumentDetail({ kind }) {
   }
 
   return (
-    <div className="space-y-4 print:text-black">
+    <div className={blocked && !printNote ? "space-y-4 print:hidden" : "space-y-4 print:text-black"}>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex flex-wrap items-center gap-3">
           <Link href={cfg.list}><GlassButton variant="secondary" size="sm">{L('← Back', '→ رجوع')}</GlassButton></Link>
@@ -231,7 +239,7 @@ export default function NativeDocumentDetail({ kind }) {
           {perm.add && <GlassButton variant="secondary" onClick={duplicateDoc} disabled={busy}>{L('Duplicate', 'نسخ')}</GlassButton>}
           {status !== 'Draft' && perm.edit && <GlassButton variant="secondary" onClick={editNotes} disabled={busy}>{L('Edit note', 'تعديل الملاحظة')}</GlassButton>}
           {kind === 'invoice' && doc.invoice_number && ['Posted', 'Partially Paid', 'Paid'].includes(status) && perm.export && (
-            <GlassButton variant="secondary" onClick={() => { setWa(w => ({ ...w, open: !w.open })); loadWaHistory(); }} disabled={busy} aria-expanded={wa.open}>{L('Send by WhatsApp', 'إرسال عبر واتساب')}</GlassButton>
+            <GlassButton variant="secondary" onClick={() => { setWa(w => ({ ...w, open: !w.open })); loadWaHistory(); }} disabled={busy || blocked} aria-expanded={wa.open}>{L('Send by WhatsApp', 'إرسال عبر واتساب')}</GlassButton>
           )}
           {kind === 'invoice' && doc.invoice_number && ['Posted', 'Partially Paid', 'Paid'].includes(status) && perm.export && (
             <GlassButton variant="secondary" onClick={prepareZatca} disabled={busy}
@@ -239,7 +247,7 @@ export default function NativeDocumentDetail({ kind }) {
               {L('Prepare for ZATCA', 'تجهيز لزاتكا')}
             </GlassButton>
           )}
-          {perm.print && <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>}
+          {perm.print && !blocked && <GlassButton variant="secondary" onClick={() => window.print()}>{L('Print / PDF', 'طباعة / PDF')}</GlassButton>}
           {status === 'Draft' && perm.delete && <GlassButton variant="danger" onClick={del} disabled={busy}>{L('Delete draft', 'حذف المسودة')}</GlassButton>}
         </div>
       </div>
@@ -255,7 +263,7 @@ export default function NativeDocumentDetail({ kind }) {
             <p className="font-bold">{kind === 'invoice' ? 'Sales invoice / فاتورة مبيعات' : 'Purchase bill / فاتورة مشتريات'}</p>
             <p className="font-mono">{doc[cfg.number] || 'DRAFT — no number / مسودة'}</p>
             <p className="text-xs">{status} · {doc[cfg.date]}</p>
-            {kind === 'invoice' && !zatcaAccepted && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
+
           </div>
         </div>
       </div>
@@ -399,10 +407,9 @@ export default function NativeDocumentDetail({ kind }) {
         <div className="flex flex-wrap justify-between items-end gap-4 mt-4 pt-4 border-t border-white/10">
           {qr ? (
             <div className="text-center">
-              <img src={qr} alt="ZATCA Phase 1 QR" width={110} height={110} className="rounded bg-white p-1" />
-              {!zatcaAccepted && <p className="text-[10px] text-slate-500 mt-1">ZATCA Phase 1 QR only. Not cleared or reported to ZATCA by this app.</p>}
+              <img src={qr} alt="ZATCA Phase 2 QR" width={160} height={160} className="rounded bg-white p-1" />
             </div>
-          ) : <div />}
+          ) : blocked ? <p className="text-sm">{L('Print unavailable until production clearance or reporting is verified.', 'الطباعة غير متاحة حتى التحقق من الاعتماد أو الإبلاغ في بيئة الإنتاج.')}</p> : <div />}
           <div className="w-64 space-y-1 text-sm" dir="ltr">
             <div className="flex justify-between"><span className="text-slate-400">{L('Subtotal', 'المجموع الفرعي')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.subtotal)}</span></div>
             {Number(doc.discount_amount) > 0 && <div className="flex justify-between"><span className="text-slate-400">{L('Discount (already deducted)', 'الخصم (مخصوم أعلاه)')}</span><span className="text-[color:var(--tx)]">{doc.currency} {fmt(doc.discount_amount)}</span></div>}
@@ -431,7 +438,7 @@ export default function NativeDocumentDetail({ kind }) {
                     <td className="py-2">{n.reason}</td>
                     <td className="py-2 text-end" dir="ltr">{n.note_type === 'credit' ? '-' : ''}{fmt(n.tax_amount)}</td>
                     <td className="py-2 text-end font-semibold" dir="ltr">{n.note_type === 'credit' ? '-' : ''}{fmt(n.total_amount)}</td>
-                    <td className="py-2 text-end print:hidden">{perm.print && <GlassButton size="sm" variant="secondary" onClick={() => setPrintNote(n)}>{L('Print', 'طباعة')}</GlassButton>}</td>
+                    <td className="py-2 text-end print:hidden">{perm.print && <GlassButton size="sm" variant="secondary" onClick={() => printAdjustment(n)}>{L('Print', 'طباعة')}</GlassButton>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -454,7 +461,7 @@ export default function NativeDocumentDetail({ kind }) {
                 : (printNote.note_type === 'credit' ? 'Supplier credit / return record / سجل إشعار دائن من المورد' : 'Supplier debit note record / سجل إشعار مدين من المورد')}</p>
               <p className="font-mono">{printNote.note_number}</p>
               <p className="text-xs">{printNote.note_date} · {kind === 'invoice' ? 'Invoice' : 'Bill'} {doc[cfg.number]} ({doc[cfg.date]})</p>
-              {kind === 'invoice' && !zatcaAccepted && <p className="text-[10px]">Not cleared or reported to ZATCA by this application.</p>}
+              {printNote.qr && <img src={printNote.qr} width={150} height={150} alt="ZATCA Phase 2 QR" />}
             </div>
           </div>
           <p className="text-sm mb-1">{doc[cfg.party]}{doc[cfg.partyVat] ? ` · VAT ${doc[cfg.partyVat]}` : ''}</p>

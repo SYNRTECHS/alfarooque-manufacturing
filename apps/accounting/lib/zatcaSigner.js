@@ -511,7 +511,29 @@ function verifySignedInvoice({ xml, certificatePem }) {
   return { valid: errors.length === 0, errors, invoiceHash: hash, qr };
 }
 
+// Never substitute the locally generated standard QR for the authority's stamp.
+async function customerQr(store, ref) {
+  const state = await store.documentStatus(ref);
+  const row = state.submission;
+  if (!state.eligible || state.environment !== 'production' || row?.environment !== 'production' ||
+      !['accepted', 'accepted_with_warnings'].includes(row.status) ||
+      row.invoice_id !== ref.invoiceId || (row.note_id || null) !== (ref.noteId || null) ||
+      row.document_type !== state.document?.kind || !['clearance', 'reporting'].includes(row.mode)) return null;
+  const standard = row.mode === 'clearance';
+  const { xml } = await store.xmlOf(row.id, standard ? 'cleared' : 'signed');
+  if (invoiceHash(xml) !== row.invoice_hash) return null;
+  const root = parseXml(xml).root;
+  const refs = elements(root).filter(isQrReference);
+  if (refs.length !== 1 || pathText(root, ['UUID']) !== row.document_uuid) return null;
+  const payload = (pathText(refs[0], ['Attachment', 'EmbeddedDocumentBinaryObject']) || '').trim();
+  const qr = decodePhase2Qr(payload);
+  if (qr.invoiceHash !== row.invoice_hash || !qr.signature || !qr.publicKey?.length ||
+      invoiceFields(root).simplified !== !standard || (!standard && (!qr.certificateSignature?.length || payload !== row.qr))) return null;
+  return payload;
+}
+
 module.exports = {
+  customerQr,
   ZatcaSigningError,
   parseXml, canonicalInvoice, invoiceHash,
   phase2Qr, decodePhase2Qr,

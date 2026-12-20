@@ -237,3 +237,21 @@ test('signInvoice refuses documents it must not sign', () => {
   assert.throws(() => sign('<Other xmlns="urn:x"/>'), e => e.code === 'NOT_AN_INVOICE');
   assert.throws(() => sign('<Invoice'), e => e.code === 'XML_PARSE');
 });
+test('customer QR is bound to production, exact document, status, mode and returned XML', async () => {
+  const { customerQr } = require('./zatcaSigner');
+  for (const kind of ['invoice', 'credit_note', 'debit_note']) for (const b2b of [false,true]) {
+    const signed = sign(build({ ...(b2b ? standard : {}), ...(kind === 'invoice' ? {} : note), kind }));
+    const ref = { invoiceId: 'inv', noteId: kind === 'invoice' ? null : 'note' };
+    const row = { id: 's', invoice_id: 'inv', note_id: ref.noteId, document_type: kind, document_uuid: doc().uuid,
+      environment: 'production', status: 'accepted_with_warnings', invoice_hash: signed.invoiceHash,
+      mode: b2b ? 'clearance' : 'reporting', qr: b2b ? 'ignore-local' : signed.qr };
+    const store = { documentStatus: async () => ({ eligible: true, environment: 'production', submission: row, document: { kind } }),
+      xmlOf: async (id, type) => { assert.equal(type, b2b ? 'cleared' : 'signed'); return { xml: signed.xml }; } };
+    assert.equal(await customerQr(store, ref), signed.qr);
+    for (const [key, val] of Object.entries({ environment: 'sandbox', status: 'queued', invoice_id: 'other', note_id: 'other', mode: 'compliance', invoice_hash: 'wrong', document_uuid: 'wrong' })) {
+      const before = row[key]; row[key] = val;
+      assert.equal(await customerQr(store, ref), null);
+      row[key] = before;
+    }
+  }
+});

@@ -24,6 +24,11 @@ export async function POST(req, props) {
   const body = await req.json().catch(() => ({}));
   if (body.confirm !== true) return json({ error: 'Confirm the recipient before sending.', code: 'CONFIRM_REQUIRED' }, 400);
   try {
+    const { customerQr } = require('@/lib/zatcaSigner');
+    const { store } = require('@/lib/zatcaHttp');
+    if (!await customerQr(store(), { invoiceId: params.id, doc: 'invoice' })) {
+      return json({ error: 'Production clearance or reporting required.' }, 409);
+    }
     const { message, replayed } = await sendInvoice(getDb(), { invoiceId: params.id, recipient: body.recipient, idempotencyKey: req.headers.get('idempotency-key'), actor: session.sub });
     const out = { ...message, recipient: maskPhone(message.recipient) }; delete out.idempotency_key;
     return json({ message: out, replayed }, replayed ? 200 : 201);
