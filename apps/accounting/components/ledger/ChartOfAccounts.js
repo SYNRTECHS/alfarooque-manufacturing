@@ -38,6 +38,10 @@ export default function ChartOfAccounts({ mode = 'chart' }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(new Set());
+  const [groupsOpen, setGroupsOpen] = useState(new Set());   // the six type headers start collapsed, as in the reference
+  const [selected, setSelected] = useState(null);
+  const toggleGroup = d => setGroupsOpen(prev => { const next = new Set(prev); if (next.has(d)) next.delete(d); else next.add(d); return next; });
+  const openAllGroups = () => setGroupsOpen(new Set(['1', '2', '3', '4', '5', '6']));
   const [form, setForm] = useState(null);          // { account } | { parentId }
   const [action, setAction] = useState(null);      // { kind: 'deactivate'|'restore'|'delete', account }
   const [integrity, setIntegrity] = useState(null);
@@ -63,8 +67,6 @@ export default function ChartOfAccounts({ mode = 'chart' }) {
 
   const accounts = useMemo(() => (data ? data.accounts : []), [data]);
   const tree = useMemo(() => core.buildTree(accounts, { figures: core.accountFigures }), [accounts]);
-  /* first load: top two levels open */
-  useEffect(() => { if (data && expanded.size === 0) setExpanded(core.expandToLevel(tree.byId, 2)); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Search and filters keep every level: a match is shown with its ancestors, never cut out of the tree. */
   const hit = useMemo(() => {
     const passes = n => (!typeFilter || (typeFilter === 'none' ? !n.account_type : n.account_type === typeFilter))
@@ -157,11 +159,11 @@ export default function ChartOfAccounts({ mode = 'chart' }) {
         </div>
         {view === 'tree' && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <GlassButton size="sm" variant="secondary" onClick={() => setExpanded(core.expandAll(tree.byId))}>{L('Expand all', 'توسيع الكل')}</GlassButton>
-            <GlassButton size="sm" variant="secondary" onClick={() => setExpanded(new Set())}>{L('Collapse all', 'طي الكل')}</GlassButton>
+            <GlassButton size="sm" variant="secondary" onClick={() => { setExpanded(core.expandAll(tree.byId)); openAllGroups(); }}>{L('Expand all', 'توسيع الكل')}</GlassButton>
+            <GlassButton size="sm" variant="secondary" onClick={() => { setExpanded(new Set()); setGroupsOpen(new Set()); }}>{L('Collapse all', 'طي الكل')}</GlassButton>
             <span className="text-[color:var(--tx-3)]">{L('Expand to level', 'توسيع حتى المستوى')}</span>
             {Array.from({ length: Math.max(1, tree.maxDepth + 1) }, (_, i) => i + 1).map(n =>
-              <GlassButton key={n} size="sm" variant="secondary" onClick={() => setExpanded(core.expandToLevel(tree.byId, n))} aria-label={L(`Expand to level ${n}`, `توسيع حتى المستوى ${n}`)}>{n}</GlassButton>)}
+              <GlassButton key={n} size="sm" variant="secondary" onClick={() => { setExpanded(core.expandToLevel(tree.byId, n)); openAllGroups(); }} aria-label={L(`Expand to level ${n}`, `توسيع حتى المستوى ${n}`)}>{n}</GlassButton>)}
           </div>
         )}
         {data?.native_excluded_by_branch && <p className="mt-3 text-xs text-[color:var(--tx-3)]">{L('A branch filter shows the historical lines of that branch only: entries from the cutover carry no branch and are left out.', 'تصفية الفرع تُظهر السطور التاريخية لهذا الفرع فقط: القيود منذ التحول بلا فرع ولا تُحتسب.')}</p>}
@@ -177,8 +179,11 @@ export default function ChartOfAccounts({ mode = 'chart' }) {
           </div>
         ) : !data ? (
           <div className="p-4" role="status" aria-label={L('Loading', 'جارٍ التحميل')}><GlassSkeletonRows rows={8} cols={5} /></div>
-        ) : rows.length === 0 ? (
+        ) : view !== 'tree' && rows.length === 0 ? (
           <p className="p-8 text-center text-sm text-[color:var(--tx-3)]">{searching ? L('No account matches this search.', 'لا يوجد حساب مطابق.') : L('The chart has no accounts yet. Import it in Settings > Accounting setup.', 'لا توجد حسابات بعد. استوردها من الإعدادات > إعداد المحاسبة.')}</p>
+        ) : view === 'tree' ? (
+          <TreePane rows={rows} tree={tree} open={open} toggle={toggle} groupsOpen={groupsOpen} toggleGroup={toggleGroup} searching={searching} hit={hit} name={name} bal={bal} lang={lang}
+            isAdmin={isAdmin} canStatement={canStatement} statementLink={statementLink} selected={selected} setSelected={setSelected} setForm={setForm} setAction={setAction} branchName={branchName} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px]">
@@ -250,6 +255,99 @@ export default function ChartOfAccounts({ mode = 'chart' }) {
       {form && <AccountForm account={form.account} parentId={form.parentId} readOnly={!!form.readOnly} accounts={data.accounts} branches={data.branches || []} cutoverDate={data.cutover_date} lang={lang}
         onClose={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
       {action && <ActionDialog action={action} lang={lang} onClose={() => setAction(null)} onDone={() => { setAction(null); load(); }} />}
+    </div>
+  );
+}
+
+/* SmartLife-style compact tree (owner reference, 2026-12-20): six type headers above the top accounts (grouped by the
+   first digit of the account number: 1 Assets, 2 Liabilities and Equity, 3 Cost of goods sold, 4 Net Sales,
+   5 Expenses, 6 Income), dotted nesting guides, a square expand box, "Name #number", "+" to add a child and a pencil to
+   edit on the row, and the balance at the end. Clicking a name selects the account and shows its details beside the tree. */
+const GROUPS = [['1', 'Assets', 'الأصول'], ['2', 'Liabilities and Equity', 'الخصوم وحقوق الملكية'], ['3', 'Cost of goods sold', 'تكلفة البضاعة المباعة'],
+  ['4', 'Net Sales', 'صافي المبيعات'], ['5', 'Expenses', 'المصروفات'], ['6', 'Income', 'الإيرادات']];
+
+function TreePane({ rows, tree, open, toggle, groupsOpen, toggleGroup, searching, hit, name, bal, lang, isAdmin, canStatement, statementLink, selected, setSelected, setForm, setAction, branchName }) {
+  const L = (en, ar) => (lang === 'ar' ? ar : en);
+  const rootOf = n => (n.path.length ? tree.byId.get(n.path[0]) : n);
+  const entries = [];
+  for (const [digit, en, ar] of GROUPS) {
+    const own = rows.filter(n => String(rootOf(n).account_code || '').startsWith(digit));
+    const roots = tree.roots.filter(r => String(r.account_code || '').startsWith(digit));
+    if (searching && !own.length) continue;
+    const total = roots.reduce((t, r) => t + ((r.total && r.total.balance) || 0), 0);
+    entries.push({ kind: 'group', digit, label: L(en, ar), total, count: roots.length });
+    if (groupsOpen.has(digit) || searching) for (const n of own) entries.push({ kind: 'node', n });
+  }
+  const sel = selected ? tree.byId.get(selected) : null;
+  const guide = depth => Array.from({ length: depth }, (_, i) => <span key={i} aria-hidden="true" className="inline-block w-5 self-stretch border-s border-dotted border-[color:var(--bd-1)]" />);
+  const box = (isOpen, onClick, label) => (
+    <button type="button" onClick={onClick} aria-expanded={isOpen} aria-label={label}
+      className="h-4 w-4 shrink-0 grid place-items-center border border-[color:var(--tx-3)] bg-white text-[11px] leading-none text-[color:var(--tx-2)] hover:border-[color:var(--pr)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--pr)]">
+      {isOpen ? '−' : '+'}
+    </button>);
+  const handle = <span aria-hidden="true" className="text-[color:var(--pr)] text-[15px] leading-none select-none">≡</span>;
+  return (
+    <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-0">
+      <div role="tree" aria-label={L('Chart of accounts', 'دليل الحسابات')} className="min-w-0 py-2">
+        {entries.map(e => e.kind === 'group' ? (
+          <div key={'g' + e.digit} role="treeitem" aria-expanded={groupsOpen.has(e.digit) || searching} className="flex items-center gap-2 py-1.5 ps-3 pe-3 border-b border-dotted border-[color:var(--bd-2)]">
+            {box(groupsOpen.has(e.digit) || searching, () => toggleGroup(e.digit), (groupsOpen.has(e.digit) ? L('Collapse ', 'طي ') : L('Expand ', 'توسيع ')) + e.label)}
+            {handle}
+            <span className="text-[15px] font-semibold text-[color:var(--pr)]">{e.label}</span>
+            {isAdmin && <button type="button" onClick={() => setForm({ parentId: '' })} aria-label={L('Add main account', 'إضافة حساب رئيسي')} className="text-[color:var(--tx-3)] hover:text-[color:var(--pr)] text-base leading-none">+</button>}
+            <span className="ms-auto text-[11px] text-[color:var(--tx-4)]">{e.count} {L('main accounts', 'حسابات رئيسية')}</span>
+            <span dir="ltr" className="tabular-nums text-sm font-semibold w-36 text-end">{core.formatAmount(core.fromUnits(e.total))}</span>
+          </div>
+        ) : (() => {
+          const n = e.n; const isParent = n.children.length > 0; const isOpen = open.has(n.id);
+          return (
+            <div key={n.id} role="treeitem" aria-level={n.depth + 2} aria-expanded={isParent ? isOpen : undefined} aria-selected={selected === n.id}
+              className={'flex items-center gap-1.5 ps-3 pe-3 min-h-[30px] hover:bg-[color:var(--pr-soft)] ' + (selected === n.id ? 'bg-[color:var(--pr-soft)] ' : '') + (searching && hit.matches.has(n.id) ? 'font-medium ' : '')}>
+              <span className="inline-flex self-stretch items-center">{guide(n.depth + 1)}</span>
+              {isParent ? box(isOpen, () => toggle(n.id), (isOpen ? L('Collapse ', 'طي ') : L('Expand ', 'توسيع ')) + n.account_code) : <span className="w-4 shrink-0" aria-hidden="true" />}
+              {handle}
+              <button type="button" onClick={() => setSelected(selected === n.id ? null : n.id)}
+                className={'text-start text-sm hover:underline ' + (n.is_active ? 'text-[color:var(--pr)]' : 'text-[color:var(--tx-4)] line-through') + (isParent ? ' font-medium' : '')}>
+                {name(n)} <span dir="ltr" className="tabular-nums">#{n.account_code}</span>
+              </button>
+              {!n.is_active && <GlassBadge tone="slate">{L('Inactive', 'غير نشط')}</GlassBadge>}
+              {(n.orphan || n.cycle) && <GlassBadge tone="red">{n.cycle ? L('Cycle', 'حلقة') : L('Parent missing', 'الرئيسي مفقود')}</GlassBadge>}
+              {isAdmin && <button type="button" onClick={() => setForm({ parentId: n.id })} aria-label={L(`Add under ${n.account_code}`, `إضافة تحت ${n.account_code}`)} className="text-[color:var(--tx-3)] hover:text-[color:var(--pr)] text-base leading-none px-0.5">+</button>}
+              {isAdmin && <button type="button" onClick={() => setForm({ account: n })} aria-label={L(`Edit ${n.account_code}`, `تعديل ${n.account_code}`)} className="text-[color:var(--pr)] text-sm leading-none px-0.5">✎</button>}
+              <span dir="ltr" className={'ms-auto tabular-nums text-sm w-36 text-end ' + (isParent ? 'font-semibold' : 'text-[color:var(--tx-2)]')}>{core.formatAmount(core.fromUnits(bal(n)))}</span>
+            </div>);
+        })())}
+        {entries.length === 0 && <p className="p-6 text-center text-sm text-[color:var(--tx-3)]">{L('No account matches this search.', 'لا يوجد حساب مطابق.')}</p>}
+      </div>
+      <aside aria-label={L('Account details', 'تفاصيل الحساب')} className="border-t lg:border-t-0 lg:border-s border-[color:var(--bd-2)] p-4 text-sm">
+        {!sel ? <p className="text-[color:var(--tx-3)]">{L('Select an account to see its details.', 'اختر حساباً لعرض تفاصيله.')}</p> : (
+          <div className="space-y-3">
+            <div>
+              <p dir="ltr" className="tabular-nums text-xs text-[color:var(--tx-3)]">#{sel.account_code}</p>
+              <h3 className="text-base font-semibold text-[color:var(--tx)]">{name(sel)}</h3>
+              {sel.name && sel.name_ar && sel.name !== sel.name_ar && <p className="text-[color:var(--tx-3)]">{lang === 'ar' ? sel.name : sel.name_ar}</p>}
+            </div>
+            <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-y-1.5">
+              <dt className="text-[color:var(--tx-3)]">{L('Type', 'النوع')}</dt><dd>{sel.account_type ? L(sel.account_type, TYPE_AR[sel.account_type]) : L('Not set', 'غير محدد')}</dd>
+              <dt className="text-[color:var(--tx-3)]">{L('Main account', 'الحساب الرئيسي')}</dt>
+              <dd>{sel.path.length ? sel.path.map(id => tree.byId.get(id)).map(p => <span key={p.id} dir="ltr" className="inline-block me-1">#{p.account_code}</span>) : '—'}</dd>
+              <dt className="text-[color:var(--tx-3)]">{L('Branch', 'الفرع')}</dt><dd>{sel.branch_id ? branchName(sel.branch_id) : L('All branches', 'كل الفروع')}</dd>
+              <dt className="text-[color:var(--tx-3)]">{L('Currency', 'العملة')}</dt><dd dir="ltr">{sel.currency || 'SAR'}</dd>
+              <dt className="text-[color:var(--tx-3)]">{L('Status', 'الحالة')}</dt><dd>{sel.is_active ? L('Active', 'نشط') : L('Inactive', 'غير نشط')}</dd>
+              <dt className="text-[color:var(--tx-3)]">{L('Own balance', 'الرصيد')}</dt><dd dir="ltr" className="tabular-nums">{core.formatAmount(core.fromUnits(sel.own.balance))}</dd>
+              {sel.children.length > 0 && <><dt className="text-[color:var(--tx-3)]">{L('With sub-accounts', 'مع الفرعية')}</dt><dd dir="ltr" className="tabular-nums font-semibold">{core.formatAmount(core.fromUnits(sel.total.balance))}</dd></>}
+              {sel.children.length > 0 && <><dt className="text-[color:var(--tx-3)]">{L('Sub-accounts', 'حسابات فرعية')}</dt><dd className="tabular-nums">{sel.children.length} ({sel.descendants})</dd></>}
+              {sel.description && <><dt className="text-[color:var(--tx-3)]">{L('Description', 'الوصف')}</dt><dd>{sel.description}</dd></>}
+            </dl>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <GlassButton size="sm" variant="secondary" onClick={() => setForm({ account: sel, readOnly: true })}>{L('View', 'عرض')}</GlassButton>
+              {canStatement && <Link href={statementLink(sel)}><GlassButton size="sm" variant="secondary">{L('Statement', 'كشف الحساب')}</GlassButton></Link>}
+              {isAdmin && <GlassButton size="sm" variant="secondary" onClick={() => setForm({ account: sel })}>{L('Edit', 'تعديل')}</GlassButton>}
+              {isAdmin && <GlassButton size="sm" variant="secondary" onClick={() => setForm({ parentId: sel.id })}>{L('Add sub-account', 'إضافة حساب فرعي')}</GlassButton>}
+              {isAdmin && <GlassButton size="sm" variant="ghost" onClick={() => setAction({ kind: sel.is_active ? 'deactivate' : 'restore', account: sel })}>{sel.is_active ? L('Deactivate', 'إيقاف') : L('Restore', 'استعادة')}</GlassButton>}
+            </div>
+          </div>)}
+      </aside>
     </div>
   );
 }
