@@ -30,7 +30,7 @@ const NAV_GROUPS = [
     { href: '/smartlife/accounting-system', label: 'Accounting System', labelAr: 'النظام المحاسبي', icon: 'chart' },
     /* Native ledger-core pages (v32); the old snapshot routes redirect to them (middleware.js NATIVE_REDIRECTS). */
     { href: '/chart-of-accounts', label: 'Chart of Accounts', labelAr: 'دليل الحسابات', icon: 'ledger' },
-    { href: '/chart-of-accounts?view=table', label: 'Account Balances', labelAr: 'أرصدة الحسابات', icon: 'balance' },
+    { href: '/account-balances', label: 'Account Balances', labelAr: 'أرصدة الحسابات', icon: 'balance' },
     { href: '/journal-entries/ledger', label: 'Daily Move', labelAr: 'اليومية العامة', icon: 'ledger' },
     { href: '/smartlife/receipts', label: 'Receipts', labelAr: 'سندات القبض', icon: 'invoice' },
     { href: '/smartlife/cash-receipts', label: 'Cash Receipts', labelAr: 'سندات القبض النقدي', icon: 'invoice' },
@@ -91,7 +91,7 @@ const NAV_GROUPS = [
     { href: '/smartlife/financial-reports', label: 'Financial Reports', labelAr: 'التقارير المالية', icon: 'chart' },
     { href: '/reports/books', label: 'Books Reports', labelAr: 'تقارير الدفاتر', icon: 'ledger' },
     { href: '/reports', label: 'Optional Reports', labelAr: 'تقارير اختيارية', icon: 'chart' },
-    { href: '/chart-of-accounts?view=table', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
+    { href: '/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
     { href: '/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Report', labelAr: 'تقرير التدفقات النقدية', icon: 'chart' },
   ] },

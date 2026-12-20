@@ -202,8 +202,11 @@ select 'imported'::text, e.entry_id, e.entry_date, e.entry_datetime, e.entry_num
 comment on view public.acc_ledger_all_lines is
   'Posted ledger lines of the native books and of the imported SmartLife ledger copy, with branch, time, cost centre and author (v32). Read-only. Use acc_ledger_eligible_lines, which applies the cutover rule.';
 
+-- The cutover date, read as the posting functions of v25 read it (order by id): the date a voucher is checked against
+-- is the date every report here uses. (acc_settings holds one row; v18 and v23 order by updated_at, which gives the
+-- same row then.)
 create or replace function acc_ledger_cutover() returns date language sql stable as $$
-  select cutover_date from acc_settings order by updated_at limit 1
+  select cutover_date from acc_settings order by id limit 1
 $$;
 
 -- The native opening-balance entry in force (acc_opening_balances, v18), or null. A reversed opening and its reversal
@@ -774,7 +777,12 @@ begin
       'reverses_entry_key', v_e.reverses_entry_id,
       'reversed_by_entry_key', (select r.id from acc_journal_entries r where r.reverses_entry_id = v_e.id order by r.created_at limit 1),
       'created_by', (select u.email from platform_users u where u.id = v_e.created_by), 'posted_at', v_e.posted_at,
-      'created_at', v_e.created_at, 'updated_at', v_e.updated_at, 'read_only', false);
+      'created_at', v_e.created_at, 'updated_at', v_e.updated_at, 'read_only', false,
+      -- an opening that is not in force (reversed) and its reversal cancel each other: listed, never counted
+      'counted', not (coalesce(v_e.source_type, '') in ('opening_balance', 'opening_balance_reversal')
+                      and v_e.id is distinct from (select o.entry_id from acc_ledger_active_opening() o)),
+      'not_counted_reason', case when coalesce(v_e.source_type, '') in ('opening_balance', 'opening_balance_reversal')
+                                  and v_e.id is distinct from (select o.entry_id from acc_ledger_active_opening() o) then 'reversed_opening' end);
     select coalesce(jsonb_agg(jsonb_build_object('account_id', c.id, 'account_code', c.account_code, 'account_name', c.name, 'account_name_ar', c.name_ar,
              'cost_center_id', l.cost_center_id, 'cost_center_number', cc.code, 'cost_center_name', cc.name, 'description', l.description, 'debit', l.debit, 'credit', l.credit)
              order by (l.debit = 0), c.account_code, l.id), '[]'::jsonb)
@@ -809,7 +817,11 @@ begin
       'created_by', v_s.raw_payload->>'created_by', 'modified_by', v_s.raw_payload->>'modified_by', 'approved_by', v_s.raw_payload->>'confirm_by',
       'updated_at', v_s.raw_payload->>'updated_at', 'synced_at', v_s.last_synced_at,
       'source_files', case when jsonb_typeof(v_s.raw_payload->'files') = 'array' then jsonb_array_length(v_s.raw_payload->'files') else null end,
-      'read_only', true);
+      'read_only', true,
+      -- kept by the old system on or after the cutover: shown, never counted; to be entered natively
+      'counted', v_s.posting_status is distinct from 'unposted' and v_s.entry_date < coalesce(acc_ledger_cutover(), 'infinity'::date),
+      'not_counted_reason', case when v_s.posting_status = 'unposted' then 'unposted'
+                                 when v_s.entry_date >= coalesce(acc_ledger_cutover(), 'infinity'::date) then 'imported_after_cutover' end);
     select coalesce(jsonb_agg(jsonb_build_object('account_id', c.id, 'account_code', l.account_number, 'account_name', coalesce(c.name, l.account_name), 'account_name_ar', c.name_ar,
              'source_account_name', l.account_name, 'cost_center_number', nullif(nullif(btrim(l.cost_center_number), ''), '0'), 'cost_center_name', nullif(btrim(l.cost_center_name), ''),
              'cost_center_id', (select cc.id from acc_cost_centers cc where cc.code = nullif(nullif(btrim(l.cost_center_number), ''), '0') and cc.archived_at is null),
@@ -1364,35 +1376,46 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ journal book (every posted entry, both ledgers)
--- One row per posted entry dated in the period: entries before the cutover from the imported ledger, native entries
--- (the cutover opening included) after it. Search in number, reference and description; p_src 'native' | 'imported'.
--- Paged in the database (p_limit at most 500); the total is the count of every matching entry.
+-- One row per posted entry dated in the period, nothing left out, each marked whether balances count it:
+--   counted = true   imported entries before the cutover; every native entry except an opening that is not in force;
+--   counted = false  a native opening that was reversed, and its reversal (group 'reversed_opening': they cancel each
+--                    other and the opening in force restates the balances); an imported entry dated on or after the
+--                    cutover (group 'imported_after_cutover': kept by the old system after the cutover, never counted;
+--                    to be entered natively).
+-- p_src: 'native' | 'imported' | 'not_counted' (only the entries balances do not count). Search in number, reference
+-- and description. Paged in the database (p_limit at most 500); the total is the count of every matching entry.
 create or replace function acc_ledger_entry_list(p_from date, p_to date, p_search text default null, p_src text default null,
                                                  p_limit integer default 50, p_offset integer default 0) returns jsonb language plpgsql stable as $$
-declare v_rows jsonb; v_total bigint; v_q text := nullif(btrim(coalesce(p_search, '')), ''); v_cut date := acc_ledger_cutover();
+declare v_rows jsonb; v_total bigint; v_groups jsonb; v_q text := nullif(btrim(coalesce(p_search, '')), ''); v_cut date := acc_ledger_cutover();
+        v_active uuid := (select o.entry_id from acc_ledger_active_opening() o);
 begin
   if p_from is null or p_to is null or p_from > p_to then raise exception 'ACC:INVALID_DATE_RANGE'; end if;
-  if p_src is not null and p_src not in ('native', 'imported') then raise exception 'ACC:INVALID_PATCH'; end if;
+  if p_src is not null and p_src not in ('native', 'imported', 'not_counted') then raise exception 'ACC:INVALID_PATCH'; end if;
   with e as (
     select l.src, l.entry_key, min(l.entry_date) as entry_date, max(l.entry_time) as entry_time, max(l.entry_no) as entry_no, max(l.entry_kind) as entry_kind,
            max(l.reference) as reference, max(l.entry_description) as description, sum(l.debit) as total_debit, sum(l.credit) as total_credit,
-           count(*) as lines, max(l.entry_order) as entry_order, max(l.created_by) as created_by
+           count(*) as lines, max(l.entry_order) as entry_order, max(l.created_by) as created_by, bool_or(l.is_native_opening) as native_opening
       from public.acc_ledger_all_lines l
      where l.entry_date between p_from and p_to
-       and (p_src is null or l.src = p_src)
-       and ((l.src = 'imported' and l.entry_date < coalesce(v_cut, 'infinity'::date))
-            or (l.src = 'native' and (not l.is_native_opening or l.entry_key in (select o.entry_id::text from acc_ledger_active_opening() o))))
      group by l.src, l.entry_key),
+  g as (
+    select e.*,
+           case when e.src = 'imported' and e.entry_date >= coalesce(v_cut, 'infinity'::date) then 'imported_after_cutover'
+                when e.src = 'native' and e.native_opening and e.entry_key is distinct from v_active::text then 'reversed_opening'
+                else 'counted' end as grp
+      from e),
   f as (
-    select * from e
-     where v_q is null or coalesce(e.entry_no, '') ilike '%' || v_q || '%' or coalesce(e.reference, '') ilike '%' || v_q || '%'
-        or coalesce(e.description, '') ilike '%' || v_q || '%')
+    select g.*, g.grp = 'counted' as counted from g
+     where (p_src is null or (p_src = 'not_counted' and g.grp <> 'counted') or (p_src in ('native', 'imported') and g.src = p_src))
+       and (v_q is null or coalesce(g.entry_no, '') ilike '%' || v_q || '%' or coalesce(g.reference, '') ilike '%' || v_q || '%'
+            or coalesce(g.description, '') ilike '%' || v_q || '%'))
   select (select count(*) from f),
-         coalesce((select jsonb_agg(to_jsonb(x) order by x.entry_date desc, x.entry_order desc, x.entry_key desc)
+         (select coalesce(jsonb_object_agg(grp, n), '{}'::jsonb) from (select grp, count(*) n from f group by grp) c),
+         coalesce((select jsonb_agg(to_jsonb(x) - 'native_opening' order by x.entry_date desc, x.entry_order desc, x.entry_key desc)
                      from (select * from f order by entry_date desc, entry_order desc, entry_key desc
                             limit greatest(1, least(coalesce(p_limit, 50), 500)) offset greatest(0, coalesce(p_offset, 0))) x), '[]'::jsonb)
-    into v_total, v_rows;
-  return jsonb_build_object('date_from', p_from, 'date_to', p_to, 'total', v_total, 'rows', v_rows, 'cutover_date', v_cut);
+    into v_total, v_groups, v_rows;
+  return jsonb_build_object('date_from', p_from, 'date_to', p_to, 'total', v_total, 'groups', v_groups, 'rows', v_rows, 'cutover_date', v_cut);
 end $$;
 
 -- ------------------------------------------------------------------ access

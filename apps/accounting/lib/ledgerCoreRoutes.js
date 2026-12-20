@@ -4,6 +4,7 @@
 
      GET    /api/chart-of-accounts?as_of=&branch=                 tree data with balances      view   (Chart of Accounts)
      POST   /api/chart-of-accounts                                create an account            administrators
+     GET    /api/account-balances?as_of=&branch=                  the same figures, read-only   view   (Account Balances)
      GET    /api/chart-of-accounts/[id]                           usage, next child number, balance at cutover   view
      PATCH  /api/chart-of-accounts/[id]  { …fields } | { action: 'deactivate'|'restore', reason }   administrators
      DELETE /api/chart-of-accounts/[id]  { reason }               delete an unused account     administrators
@@ -111,6 +112,10 @@ function createLedgerRoutes(deps = {}) {
     POST: routed(body => ['admin', ({ d, sb, actor }) => d.store.saveAccount(sb, { ...core.accountPayload(body), id: undefined, admin_correction: false }, actor)]),
   };
 
+  /* The account balances (the chart's figures, read-only) under the Account Balances module: the old balances page
+     was opened with that module, so its replacement is too (/api/account-balances). */
+  const balances = { GET: chart.GET };
+
   const account = {
     GET: handler('view', async ({ d, sb, params }) => {
       if (!core.isUuid(params.id)) throw core.errorOf('ACCOUNT_NOT_FOUND');
@@ -163,7 +168,7 @@ function createLedgerRoutes(deps = {}) {
       const p = query(req);
       const { from, to } = dateRange(p, d);
       const src = p.get('src') || null;
-      if (src && !['native', 'imported'].includes(src)) throw core.errorOf('INVALID_PATCH');
+      if (src && !['native', 'imported', 'not_counted'].includes(src)) throw core.errorOf('INVALID_PATCH');
       const q = (p.get('q') || '').trim();
       if (q.length > 100) throw core.errorOf('FIELD_TOO_LONG');
       const pageSize = Math.min(500, Math.max(1, Number(p.get('pageSize')) || 50));
@@ -293,7 +298,7 @@ function createLedgerRoutes(deps = {}) {
     }),
   };
 
-  return { chart, account, nextNumber, integrity, statement, ledgerList, entry, approval, recurring, recurringItem, costCenters, costCenterStatement };
+  return { chart, balances, account, nextNumber, integrity, statement, ledgerList, entry, approval, recurring, recurringItem, costCenters, costCenterStatement };
 }
 
 module.exports = { createLedgerRoutes, today };

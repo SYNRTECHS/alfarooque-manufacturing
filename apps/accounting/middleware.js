@@ -82,10 +82,13 @@ function listRedirect(req) {
 }
 
 /* Snapshot pages replaced by the native ledger-core pages (v32). Saved links land on the native page with the query
-   parameters that still mean something there; nothing else is carried over. */
+   parameters that still mean something there; nothing else is carried over. Each target is served under the SAME
+   permission module as the old page (apps/shared/permissionRegistry.js moduleFromPath), so whoever could open the old
+   page can open the new one: accounts -> accounts, account-balances -> account-balances, daily-move -> journals,
+   cost-centers -> cost-centers (lib/ledgerCore.test.js checks it). */
 const NATIVE_REDIRECTS = {
   '/smartlife/accounts': ['/chart-of-accounts', ['branch', 'q', 'as_of'], {}],
-  '/smartlife/account-balances': ['/chart-of-accounts', ['branch', 'q', 'as_of'], { view: 'table' }],
+  '/smartlife/account-balances': ['/account-balances', ['branch', 'q', 'as_of'], {}],
   '/smartlife/daily-move': ['/journal-entries/ledger', ['from', 'to', 'q'], {}],
   '/smartlife/cost-centers': ['/cost-centers', ['from', 'to', 'branch'], {}],
 };
@@ -151,6 +154,8 @@ export const config = {
     /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
        requireAction() themselves and always answer JSON). */
     '/customers/:path*', '/suppliers/:path*',
+    /* Account balances (v32): the page gate only; /api/account-balances enforces the Account Balances module itself. */
+    '/account-balances', '/account-balances/:path*',
     /* Cost centres (v32): the page gate only; /api/cost-centers enforces the Cost Centers module itself. */
     '/cost-centers', '/cost-centers/:path*',
     /* Human Resources workspace pages (the page gate only; /api/hr/** enforces the HR modules itself and answers JSON). */

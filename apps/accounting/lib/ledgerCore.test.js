@@ -178,7 +178,7 @@ test('URL modules, middleware and route files: the chart is no longer retired, /
     'chart-of-accounts/route.js': ['chart', ['GET', 'POST']], 'chart-of-accounts/[id]/route.js': ['account', ['DELETE', 'GET', 'PATCH']],
     'chart-of-accounts/next-number/route.js': ['nextNumber', ['GET']], 'chart-of-accounts/integrity/route.js': ['integrity', ['GET']],
     'chart-of-accounts/statement/route.js': ['statement', ['GET']], 'journal-entries/ledger/[src]/[key]/route.js': ['entry', ['GET', 'POST']],
-    'journal-entries/ledger/route.js': ['ledgerList', ['GET']],
+    'journal-entries/ledger/route.js': ['ledgerList', ['GET']], 'account-balances/route.js': ['balances', ['GET']],
     'journal-entries/[id]/approve/route.js': ['approval', ['GET', 'POST']],
     'journal-entries/recurring/route.js': ['recurring', ['GET', 'POST']], 'journal-entries/recurring/[id]/route.js': ['recurringItem', ['POST']],
     'cost-centers/route.js': ['costCenters', ['GET', 'POST']], 'cost-centers/statement/route.js': ['costCenterStatement', ['GET']],
@@ -280,9 +280,12 @@ test('navigation: the sidebar opens the native pages; the old snapshot routes re
     "href: '/chart-of-accounts/statement'", "href: '/journal-entries/recurring'"]) assert.ok(shell.includes(page), page);
   const mw = fs.readFileSync(path.join(root, 'middleware.js'), 'utf8');
   const block = mw.match(/const NATIVE_REDIRECTS = \{([\s\S]*?)\};/)[1];
-  for (const [from, to] of [['/smartlife/accounts', '/chart-of-accounts'], ['/smartlife/account-balances', '/chart-of-accounts'], ['/smartlife/daily-move', '/journal-entries/ledger'], ['/smartlife/cost-centers', '/cost-centers']]) {
+  /* account-balances now lands on its own page under its own module (review of 1a19afa): was '/chart-of-accounts' */
+  for (const [from, to] of [['/smartlife/accounts', '/chart-of-accounts'], ['/smartlife/account-balances', '/account-balances'], ['/smartlife/daily-move', '/journal-entries/ledger'], ['/smartlife/cost-centers', '/cost-centers']]) {
     assert.match(block, new RegExp(`'${from}': \\['${to}'`), from);
+    assert.equal(moduleFromPath('accounting', to), moduleFromPath('accounting', from), `${from} -> ${to}: the same permission module, so whoever opened the old page opens the new one`);
   }
+  assert.equal(moduleFromPath('accounting', '/api/account-balances'), 'account-balances', 'its data comes from an API under the same module');
   assert.ok(mw.indexOf('|| nativeRedirect(req)') > mw.indexOf('if (!session) return redirectTo'), 'only a signed-in user is redirected');
   const overview = fs.readFileSync(path.join(root, 'app', '(protected)', 'smartlife', 'accounting-system', 'page.js'), 'utf8');
   assert.equal(/href: '\/smartlife\/(accounts|account-balances|daily-move|cost-centers)'/.test(overview), false, 'in-app links open the native pages');
@@ -291,4 +294,13 @@ test('navigation: the sidebar opens the native pages; the old snapshot routes re
     const visible = fs.readFileSync(path.join(root, 'components', 'ledger', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     assert.equal(/['`"][^'`"\n]*(SmartLife|SmartERP|سمارت لايف)[^'`"\n]*['`"]/.test(visible), false, `${f} shows no old-system name`);
   }
+});
+
+test('routes: account balances are read under the Account Balances module and offer no change', async () => {
+  const h = harness({ role: 'accountant' });
+  assert.equal((await h.routes.balances.GET(req('/api/account-balances?as_of=2026-12-31'))).status, 200);
+  assert.deepEqual(h.calls[0], ['action', 'view', '/api/account-balances']);
+  assert.deepEqual(Object.keys(h.routes.balances), ['GET']);
+  assert.equal((await h.routes.ledgerList.GET(req('/api/journal-entries/ledger?src=not_counted'))).status, 200, 'the not-counted group can be listed');
+  assert.equal((await h.routes.ledgerList.GET(req('/api/journal-entries/ledger?src=other'))).status, 400);
 });

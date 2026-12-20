@@ -136,3 +136,38 @@ test('cost-centre statement: imported and native lines, the opening never; assig
   assert.equal(num(s.reconciliation.native.assigned_debit), 30, 'the native rent line carries its centre');
   assert.equal(s.native_without_cost_center.lines, 0, 'the opening is not a cost-centre line and is never reported as unassigned');
 });
+
+/* ---- review of 1a19afa: nothing posted disappears from the journal book ---- */
+
+test('journal book lists a reversed opening, its reversal and imported entries after the cutover, marked as not counted; balances unchanged', { skip }, async () => {
+  const db = await getDb();
+  const book = async src => call(db, 'acc_ledger_entry_list', '2026-01-01', '2026-12-31', null, src, 500, 0);
+  const imported = (await book(null)).rows.find(r => r.entry_key === 'x1');
+  assert.deepEqual([imported.grp, imported.counted], ['imported_after_cutover', false], 'listed, never counted');
+  const x1 = await call(db, 'acc_ledger_entry', 'imported', 'x1');
+  assert.deepEqual([x1.entry.counted, x1.entry.not_counted_reason], [false, 'imported_after_cutover']);
+  await db.exec('begin');
+  try {
+    const before = Object.fromEntries((await call(db, 'acc_ledger_chart', '2026-12-31', null)).accounts.map(a => [a.account_code, core.toUnits(a.own && a.own.balance)]));
+    const first = (await db.query("select id, journal_number from acc_journal_entries where source_type = 'opening_balance'")).rows[0];
+    await db.query('select acc_reverse_opening_balance($1, $2)', ['figures corrected by the accountant', ACTOR]);
+    const preview = (await db.query('select acc_opening_balance_preview($1::date) r', [CUTOVER])).rows[0].r;
+    await db.query('select acc_post_opening_balance($1::date, $2::numeric, $3, $4)', [CUTOVER, preview.totals.expected_total, ACTOR, (await acc(db, 'E2')).id]);
+    const all = (await book('native')).rows;
+    const openings = all.filter(r => ['opening_balance', 'opening_balance_reversal'].includes(r.entry_kind));
+    assert.equal(openings.length, 3, 'the first opening, its reversal and the new opening are all listed');
+    assert.deepEqual(openings.filter(r => !r.counted).map(r => r.grp).sort(), ['reversed_opening', 'reversed_opening']);
+    assert.ok(all.some(r => r.entry_key === first.id && r.entry_no === first.journal_number && !r.counted), 'the first opening keeps its number in the book');
+    const numbers = all.map(r => r.entry_no).filter(Boolean).sort();
+    assert.equal(new Set(numbers).size, numbers.length);
+    const notCounted = await book('not_counted');
+    assert.deepEqual([notCounted.groups.reversed_opening, notCounted.groups.imported_after_cutover], [2, 1]);
+    const view = await call(db, 'acc_ledger_entry', 'native', first.id);
+    assert.deepEqual([view.entry.counted, view.entry.not_counted_reason], [false, 'reversed_opening']);
+    /* balances: the opening in force only, so nothing moves and the native trial balance still agrees */
+    const after = Object.fromEntries((await call(db, 'acc_ledger_chart', '2026-12-31', null)).accounts.map(a => [a.account_code, core.toUnits(a.own && a.own.balance)]));
+    assert.deepEqual(after, before);
+    const tb = (await db.query('select acc_native_trial_balance($1::date, $2::date) r', [CUTOVER, '2026-12-31'])).rows[0].r;
+    for (const r of tb.rows) assert.equal(after[r.account_code] || 0, core.toUnits(r.own_closing), r.account_code);
+  } finally { await db.exec('rollback'); }
+});

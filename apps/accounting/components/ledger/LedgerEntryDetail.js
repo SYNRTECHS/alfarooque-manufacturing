@@ -101,6 +101,15 @@ export default function LedgerEntryDetail({ src, entryKey }) {
         </div>
       </div>
 
+      {e.counted === false && (
+        <GlassCard pad role="status">
+          <p className="text-sm text-[#a9660a]">{e.not_counted_reason === 'reversed_opening'
+            ? L('This opening entry (or its reversal) is not in force: the two cancel each other and are not counted in any balance. It stays listed with its number.', 'هذا القيد الافتتاحي (أو عكسه) غير سارٍ: يلغي أحدهما الآخر ولا يُحتسبان في أي رصيد. يبقى مدرجاً برقمه.')
+            : e.not_counted_reason === 'imported_after_cutover'
+              ? L('This entry was made in the previous system on or after the cutover. It is not counted in any balance; enter it natively.', 'سُجّل هذا القيد في النظام السابق في تاريخ التحول أو بعده. لا يُحتسب في أي رصيد؛ أدخله في النظام.')
+              : L('This entry is not posted and is not counted.', 'هذا القيد غير مرحّل ولا يُحتسب.')}</p>
+        </GlassCard>
+      )}
       {panel === 'correct' && (
         <GlassCard pad className="print:hidden">
           <p className="text-sm text-[color:var(--tx-2)]">{L('The entry is reversed on the date below and a new draft with the same lines opens for the corrected version. Nothing else changes until that draft is posted.', 'يُعكس القيد في التاريخ أدناه وتُفتح مسودة جديدة بنفس السطور للنسخة المصححة. لا يتغير شيء آخر حتى ترحيل المسودة.')}</p>

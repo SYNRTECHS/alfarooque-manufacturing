@@ -22,7 +22,7 @@ import { useLanguage } from '@/lib/i18n';
 const CATEGORIES = [
   { key: 'core-accounting', label: 'Core Accounting', labelAr: 'المحاسبة الأساسية', items: [
     { href: '/chart-of-accounts', name: 'Chart of Accounts', nameAr: 'دليل الحسابات', description: 'Account tree with balances, statements and maintenance', icon: 'ledger' },
-    { href: '/chart-of-accounts?view=table', name: 'Account Balances', nameAr: 'أرصدة الحسابات', description: 'Current balance per account', icon: 'balance' },
+    { href: '/account-balances', name: 'Account Balances', nameAr: 'أرصدة الحسابات', description: 'Current balance per account', icon: 'balance' },
     { href: '/smartlife/trial-balance', name: 'Trial Balance', nameAr: 'ميزان المراجعة', description: 'Every account, Debit/Credit', icon: 'balance' },
   ] },
   { key: 'financial-statements', label: 'Financial Statements', labelAr: 'القوائم المالية', items: [

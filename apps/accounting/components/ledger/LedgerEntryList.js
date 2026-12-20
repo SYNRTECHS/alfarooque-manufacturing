@@ -89,9 +89,16 @@ export default function LedgerEntryList() {
               <option value="">{L('All entries', 'كل القيود')}</option>
               <option value="imported">{L('Before the cutover', 'قبل تاريخ التحول')}</option>
               <option value="native">{L('From the cutover', 'من تاريخ التحول')}</option>
+              <option value="not_counted">{L('Not counted (reversed opening, imported after the cutover)', 'غير محتسبة (افتتاحي معكوس، مستوردة بعد التحول)')}</option>
             </GlassSelect></label>
         </div>
       </GlassCard>
+      {data && data.groups && (data.groups.imported_after_cutover || data.groups.reversed_opening) ? (
+        <p className="text-xs text-[#a9660a]" role="status">
+          {data.groups.imported_after_cutover ? L(`${data.groups.imported_after_cutover} entr(ies) made in the previous system on or after the cutover: listed, not counted in any balance; re-enter them natively. `, `${data.groups.imported_after_cutover} قيد سُجّل في النظام السابق بعد التحول: مدرج وغير محتسب؛ أعد إدخاله. `) : ''}
+          {data.groups.reversed_opening ? L(`${data.groups.reversed_opening} reversed opening entr(ies) and reversal(s): listed with their numbers, not counted.`, `${data.groups.reversed_opening} قيد افتتاحي معكوس وعكسه: مدرجة بأرقامها وغير محتسبة.`) : ''}
+        </p>
+      ) : null}
       <GlassCard>
         {error ? <div className="p-6 text-sm" role="alert"><p>{errorText(error, lang)}</p>{error.status !== 403 && <GlassButton size="sm" variant="secondary" className="mt-3" onClick={load}>{L('Try again', 'حاول مجدداً')}</GlassButton>}</div>
           : !data ? <div className="p-4" role="status" aria-label={L('Loading', 'جارٍ التحميل')}><GlassSkeletonRows rows={8} cols={6} /></div>
@@ -107,7 +114,9 @@ export default function LedgerEntryList() {
                       <tr key={`${r.src}:${r.entry_key}`} className="hover:bg-[color:var(--pr-soft)]">
                         <GlassTd><Link href={core.entryHref(r.src, r.entry_key)} dir="ltr" className="font-medium text-[color:var(--pr)] hover:underline">{r.entry_no || r.entry_key}</Link></GlassTd>
                         <GlassTd dir="ltr">{r.entry_date}</GlassTd>
-                        <GlassTd>{core.kindLabel(r.entry_kind, lang)}{r.entry_kind === 'opening_balance' && <GlassBadge tone="cyan" className="ms-1">{L('Opening', 'افتتاحي')}</GlassBadge>}</GlassTd>
+                        <GlassTd>{core.kindLabel(r.entry_kind, lang)}{r.entry_kind === 'opening_balance' && <GlassBadge tone="cyan" className="ms-1">{L('Opening', 'افتتاحي')}</GlassBadge>}
+                          {r.grp === 'reversed_opening' && <GlassBadge tone="amber" className="ms-1">{L('Reversed / not counted', 'معكوس / غير محتسب')}</GlassBadge>}
+                          {r.grp === 'imported_after_cutover' && <GlassBadge tone="amber" className="ms-1">{L('Imported after cutover: not counted; re-enter natively', 'مستورد بعد التحول: غير محتسب؛ أعد إدخاله')}</GlassBadge>}</GlassTd>
                         <GlassTd dir="ltr">{r.reference || '—'}</GlassTd>
                         <GlassTd className="!whitespace-normal min-w-[200px]">{r.description || '—'}</GlassTd>
                         <GlassTd className="text-end"><span dir="ltr" className="tabular-nums">{core.formatAmount(r.total_debit)}</span></GlassTd>

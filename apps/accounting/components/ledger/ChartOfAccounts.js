@@ -20,12 +20,16 @@ import AccountForm from '@/components/ledger/AccountForm';
 const TYPE_AR = { Asset: 'أصول', Liability: 'خصوم', Equity: 'حقوق ملكية', Revenue: 'إيرادات', Expense: 'مصروفات' };
 const todayIso = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
-export default function ChartOfAccounts() {
+/* mode 'balances': the Account Balances page (/account-balances): same figures from /api/account-balances under that
+   module, table view first, no maintenance; account numbers lead to statements only for users who hold Chart of Accounts. */
+export default function ChartOfAccounts({ mode = 'chart' }) {
+  const balancesMode = mode === 'balances';
   const { lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const perm = useModulePermission('accounts');
-  const isAdmin = perm.role === 'admin';
-  const [view, setView] = useState('tree');
+  const isAdmin = perm.role === 'admin' && !balancesMode;
+  const canStatement = !!perm.view;
+  const [view, setView] = useState(balancesMode ? 'table' : 'tree');
   const [asOf, setAsOf] = useState(todayIso());
   const [branch, setBranch] = useState('');
   const [search, setSearch] = useState('');
@@ -52,7 +56,7 @@ export default function ChartOfAccounts() {
     setError(null);
     try {
       const q = new URLSearchParams({ as_of: asOf }); if (branch) q.set('branch', branch);
-      setData(await voucherRequest(`/api/chart-of-accounts?${q}`));
+      setData(await voucherRequest(`${balancesMode ? '/api/account-balances' : '/api/chart-of-accounts'}?${q}`));
     } catch (e) { setError(e); }
   }, [asOf, branch]);
   useEffect(() => { load(); }, [load]);
@@ -107,7 +111,7 @@ export default function ChartOfAccounts() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={L('Chart of Accounts', 'دليل الحسابات')}
+      <PageHeader title={balancesMode ? L('Account Balances', 'أرصدة الحسابات') : L('Chart of Accounts', 'دليل الحسابات')}
         description={L('Every account with its own balance; a parent shows the total of the accounts below it. Balances include the full history of each account.', 'كل حساب برصيده؛ ويُظهر الحساب الرئيسي مجموع ما تحته. الأرصدة تشمل كامل تاريخ كل حساب.')}
         badge={data && <GlassBadge tone="cyan">{data.accounts.length} {L('accounts', 'حساب')}</GlassBadge>}
         actions={<>
@@ -201,7 +205,8 @@ export default function ChartOfAccounts() {
                             {open.has(n.id) ? '−' : '+'}
                           </button>
                         ) : <span className="w-7 shrink-0" aria-hidden="true" />)}
-                        <Link href={statementLink(n)} dir="ltr" className="font-medium text-[color:var(--pr)] hover:underline tabular-nums">{n.account_code}</Link>
+                        {canStatement ? <Link href={statementLink(n)} dir="ltr" className="font-medium text-[color:var(--pr)] hover:underline tabular-nums">{n.account_code}</Link>
+                          : <span dir="ltr" className="font-medium tabular-nums">{n.account_code}</span>}
                         <span className={n.children.length ? 'font-semibold text-[color:var(--tx)]' : 'text-[color:var(--tx-2)]'}>{name(n)}</span>
                         {n.children.length > 0 && <span className="text-[11px] text-[color:var(--tx-4)]">({n.descendants})</span>}
                         {(n.orphan || n.cycle) && <GlassBadge tone="red">{n.cycle ? L('Cycle', 'حلقة') : L('Parent missing', 'الرئيسي مفقود')}</GlassBadge>}
@@ -217,7 +222,7 @@ export default function ChartOfAccounts() {
                     <GlassTd>
                         <div className="flex gap-1 justify-end">
                           <GlassButton size="sm" variant="ghost" onClick={() => setForm({ account: n, readOnly: true })}>{L('View', 'عرض')}</GlassButton>
-                          <Link href={statementLink(n)}><GlassButton size="sm" variant="ghost">{L('Statement', 'كشف')}</GlassButton></Link>
+                          {canStatement && <Link href={statementLink(n)}><GlassButton size="sm" variant="ghost">{L('Statement', 'كشف')}</GlassButton></Link>}
                           {isAdmin && <>
                           <GlassButton size="sm" variant="ghost" onClick={() => setForm({ parentId: n.id })} aria-label={L(`Add under ${n.account_code}`, `إضافة تحت ${n.account_code}`)}>+</GlassButton>
                           <GlassButton size="sm" variant="ghost" onClick={() => setForm({ account: n })}>{L('Edit', 'تعديل')}</GlassButton>
