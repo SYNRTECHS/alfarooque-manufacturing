@@ -77,10 +77,12 @@ export default function TrialBalancePage() {
       <GlassCard pad className="space-y-3">
         <div className="flex flex-wrap items-end gap-3 print:hidden">
           <GlassField label={L('Level', 'المستوى')}>
-            <GlassSelect value={level} onChange={e => setLevel(e.target.value)} className="w-36">
-              <option value="">{L('All levels', 'كل المستويات')}</option>
-              {Array.from({ length: maxLevel }, (_, i) => i + 1).map(n => <option key={n} value={n}>{L(`Level ${n}`, `المستوى ${n}`)}</option>)}
-            </GlassSelect>
+            <div role="group" aria-label={L('Level', 'المستوى')} className="flex gap-1">
+              {[['', L('All', 'الكل')], ...Array.from({ length: maxLevel }, (_, i) => [String(i + 1), String(i + 1)])].map(([v, label]) => (
+                <button key={v || 'all'} type="button" aria-pressed={level === v} onClick={() => setLevel(v)}
+                  className={`h-9 min-w-9 rounded-lg border px-2 text-sm font-medium ${level === v ? 'bg-[color:var(--brand,#2563eb)] text-white border-transparent' : 'border-[color:var(--line,#d1d5db)] bg-white text-[color:var(--tx-2,#334155)]'}`}>{label}</button>
+              ))}
+            </div>
           </GlassField>
           <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={showParents} onChange={e => setShowParents(e.target.checked)} />{L('Show parent accounts', 'إظهار الحسابات الرئيسية')}</label>
           {data && <div className="text-xs text-[color:var(--tx-3)] pb-2">{data.date_from} → {data.date_to} · {L(`${t.accounts} accounts`, `${t.accounts} حساب`)}</div>}
