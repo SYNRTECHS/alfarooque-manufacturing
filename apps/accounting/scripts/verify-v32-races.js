@@ -79,6 +79,9 @@ async function main() {
       alter table erp_smartlife_journal_lines add column if not exists branch_id text;
       create table if not exists crm_record_mappings (id uuid primary key default gen_random_uuid(), tenant_id text, entity_type text, source_system text,
         source_record_id text, metadata jsonb, updated_at timestamptz default now());`);
+    /* as in production since 2026-12-20: v21 and v34 (posting at four decimals) under v32 */
+    await db.exec(read('acc-schema-v21-setup-suggestions.sql'));
+    await db.exec(read('acc-schema-v34-ledger-storage-scale.sql'));
     await db.exec(read('acc-schema-v32-ledger-core.sql'));
     const c1 = db.client;
     c2 = new Client(conn(DB)); await c2.connect();
