@@ -19,6 +19,7 @@ const shape = require('./ledgerReports');
 
 const skip = !PGlite;
 const V33 = 'acc-schema-v33-financial-reports.sql';
+const V35 = 'acc-schema-v35-report-speed.sql';
 const sql = name => read(name).replace(/\r\n/g, '\n');
 
 const DDL = `
@@ -128,6 +129,7 @@ async function setup({ cutover = null, mixedParty = false } = {}) {
     await doc('sales_invoice', '897', '2025-06-04', '1', [], '1020102');
   }
   await db.exec(sql(V33));
+  await db.exec(sql(V35));
   if (cutover) await db.query('update acc_settings set cutover_date = $1', [cutover]);
   return { db, P };
 }
@@ -137,6 +139,7 @@ const base = () => (shared = shared || setup());
 test('v33 applies twice; every function is read-only (STABLE or IMMUTABLE), the closing is a preview; nothing is SECURITY DEFINER', { skip }, async () => {
   const { db } = await base();
   await db.exec(sql(V33));
+  await db.exec(sql(V35));
   const fns = (await db.query("select proname, prosecdef, provolatile from pg_proc where proname like 'acc_fr_%' or proname like 'acc_fy_%' order by proname")).rows;
   assert.ok(fns.every(f => f.prosecdef === false));
   /* Changed in the fix round: approval and reopen were removed (scope cut), so no function writes any more. */
@@ -441,6 +444,7 @@ test('a heading named by both sales and purchase documents gets no party, and th
   const below = (await db.query("select party from acc_fr_accounts() where account_code = '2030101'")).rows[0];
   assert.equal(below.party, null, 'no customer or supplier is assumed below a mixed heading');
   await db.exec(sql(V33));
+  await db.exec(sql(V35));
 });
 
 test('a branch subset of the financial position is not tested against the equation; the complete-ledger proof still is', { skip }, async () => {
