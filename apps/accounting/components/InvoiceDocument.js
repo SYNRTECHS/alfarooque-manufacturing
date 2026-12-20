@@ -13,7 +13,7 @@
    modified by this file — zero risk to the approved quotation design. */
 
 import ZatcaQr from '@/components/ZatcaQr';
-import { INVOICE_COMPANY as ENTITY } from '@/lib/invoiceCompany';
+import { INVOICE_COMPANY as CURRENT_COMPANY } from '@/lib/invoiceCompany';
 
 const L = {
   en: {
@@ -76,6 +76,9 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
   const isPurchase = docType === 'purchase';
   const t = L[isAr ? 'ar' : 'en'];
   const dir = isAr ? 'rtl' : 'ltr';
+  const history = invoice?._history;
+  const originalName = history?.seller || (isAr ? 'البائع حسب السجل الأصلي' : 'Seller details unavailable in archive');
+  const ENTITY = isPurchase ? CURRENT_COMPANY : { name_ar: originalName, name_en: originalName, vat_number: history?.vat };
   const eName = isAr ? ENTITY.name_ar : ENTITY.name_en;
   const eAddr = isAr ? ENTITY.address_ar : ENTITY.address_en;
   const box = { border: '1px solid #d8d4cc' };
@@ -142,6 +145,7 @@ export default function InvoiceDocument({ invoice, lang, docType = 'sales', chil
         }
       `}</style>
 
+      {!isPurchase && <p dir="auto" className="text-center font-semibold">Historical copy · نسخة تاريخية · SmartLife</p>}
       <img src="/logo.png" alt="" aria-hidden="true" className="idoc-watermark" style={{
         position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
         width: 380, height: 'auto', opacity: 0.06, zIndex: 0, pointerEvents: 'none',

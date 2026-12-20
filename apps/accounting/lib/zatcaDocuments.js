@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { resolveInvoiceSeller, INVOICE_COMPANY } = require('./invoiceCompany');
 const { sellerAddressFromSettings } = require('./sellerAddress');
 
-const INVOICE_COLUMNS = 'id,invoice_number,invoice_date,posted_at,reversed_at,reversal_reason,credit_note_number,customer_name,customer_vat_number,customer_street,customer_additional_street,customer_building_number,customer_plot_identification,customer_district,customer_city,customer_postal_code,customer_country_code,subtotal,tax_amount,total_amount,status';
+const INVOICE_COLUMNS = 'id,created_at,invoice_number,invoice_date,posted_at,reversed_at,reversal_reason,credit_note_number,customer_name,customer_vat_number,customer_street,customer_additional_street,customer_building_number,customer_plot_identification,customer_district,customer_city,customer_postal_code,customer_country_code,subtotal,tax_amount,total_amount,status';
 const NOTE_COLUMNS = 'id,invoice_id,note_type,note_number,note_date,reason,subtotal,tax_amount,total_amount,created_at,acc_adjustment_note_lines(description,qty,unit_price,tax_rate,line_gross,line_discount,line_net,line_tax,sort_order)';
 const LINE_COLUMNS = 'invoice_id,description,qty,unit_price,tax_rate,line_gross,line_discount,line_net,line_tax,sort_order';
 

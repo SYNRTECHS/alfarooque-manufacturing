@@ -13,11 +13,7 @@
      1. An original payload is on file            -> use it, unchanged. The code SmartLife printed on the invoice
                                                       comes first, so a reprint scans exactly like the original
                                                       document; the QR of the signed XML is the fallback.
-     2. None on file, and the document is dated on or after the day the company was linked to ZATCA through
-        SmartLife                                  -> no QR. A rebuilt five-field code would misrepresent a document
-                                                      that carries a cryptographic stamp. Reported as an exception.
-     3. None on file, document older than the link -> the five-field code built from the invoice's own figures, as
-                                                      before (those documents never had a cryptographic stamp).
+     2. Missing or invalid original -> no QR at any date. Flag for review only.
 
    The company was linked on 2025-05-13 (SmartLife's own e-invoicing screen, read 2026-12-14). */
 
@@ -60,13 +56,18 @@ function checkPayloadAgainstInvoice(fields, { vatNumber, total, vatTotal, date }
   return problems;
 }
 
-function decideHistoricalQr({ artifact, invoiceDate }) {
+function legacyStatus(artifact) {
+  const status = artifact?.zatca_status || null;
+  const confirmed = artifact?.zatca_mode === 'production' && ['CLEARED', 'REPORTED'].includes(status)
+    && !!artifact.zatca_uuid && !artifact.exception;
+  return { legacy: true, submission_allowed: false, manual_review: !confirmed, zatca_status: status };
+}
+
+function decideHistoricalQr({ artifact }) {
   if (artifact && !artifact.exception) {
     const payload = artifact.display_qr_payload || artifact.qr_payload;
-    if (payload) return { use: 'original', payload, origin: artifact.display_qr_payload ? 'invoice-document' : 'signed-xml', phase: (parseTlv(payload) || {}).phase || null };
+    if (payload && parseTlv(payload)) return { use: 'original', payload, origin: artifact.display_qr_payload ? 'invoice-document' : 'signed-xml', phase: (parseTlv(payload) || {}).phase || null };
   }
-  const day = String(invoiceDate || '').slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day < ZATCA_LINK_DATE) return { use: 'rebuilt' };
   return {
     use: 'none',
     reason: artifact && artifact.exception
@@ -85,4 +86,4 @@ async function readArtifact(sb, externalId) {
   return { artifact: data || null, unavailable: false };
 }
 
-module.exports = { ZATCA_LINK_DATE, TABLE, parseTlv, checkPayloadAgainstInvoice, decideHistoricalQr, readArtifact };
+module.exports = { legacyStatus, ZATCA_LINK_DATE, TABLE, parseTlv, checkPayloadAgainstInvoice, decideHistoricalQr, readArtifact };

@@ -67,9 +67,9 @@ test('an original that failed its checks is never printed', () => {
   assert.match(decision.reason, /did not pass/);
 });
 
-test('only a document older than the ZATCA link may use the five-field code built from its figures', () => {
-  assert.equal(decideHistoricalQr({ artifact: null, invoiceDate: '2025-05-12 23:59:00' }).use, 'rebuilt');
-  assert.equal(decideHistoricalQr({ artifact: null, invoiceDate: '2025-01-02' }).use, 'rebuilt');
+test('even pre-link documents never get a rebuilt QR', () => {
+  assert.equal(decideHistoricalQr({ artifact: null, invoiceDate: '2025-05-12 23:59:00' }).use, 'none');
+  assert.equal(decideHistoricalQr({ artifact: null, invoiceDate: '2025-01-02' }).use, 'none');
 });
 
 test('a payload filed under the wrong invoice is caught', () => {
@@ -82,4 +82,17 @@ test('a payload filed under the wrong invoice is caught', () => {
 
 test('text that is not a ZATCA payload is rejected', () => {
   for (const bad of ['', 'not base64 !!', 'aGVsbG8=', null]) assert.equal(parseTlv(bad), null);
+});
+
+test('SmartLife is always legacy and uncertain status always requires review', () => {
+  const { legacyStatus } = require('./sourceZatcaArtifacts');
+  for (const status of [null, 'NOT_CLEARE', 'REPORTED_S', 'CLEARED', 'REPORTED']) {
+    const artifact = { zatca_mode: 'production', zatca_status: status, zatca_uuid: 'original' };
+    const result = legacyStatus(artifact);
+    assert.equal(result.legacy, true);
+    assert.equal(result.submission_allowed, false);
+    assert.equal(result.manual_review, !['CLEARED', 'REPORTED'].includes(status));
+    assert.equal(legacyStatus({ ...artifact, exception: 'mismatch' }).manual_review, true);
+  }
+  assert.equal(legacyStatus(null).manual_review, true);
 });

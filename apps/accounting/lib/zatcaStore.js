@@ -229,6 +229,12 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
   const fail = (status, code, message, extra) => { throw new ZatcaStoreError(status, code, message, extra); };
   const environmentOf = value => (ENVIRONMENTS.includes(value) ? value : fail(400, 'UNKNOWN_ENVIRONMENT', 'Environment must be sandbox, simulation or production.'));
 
+  async function checkSale(environment, document, row, uuid) {
+    if (!repo.checkSale) fail(503, 'GUARD_UNAVAILABLE', 'Fiscal checks are unavailable.');
+    const reason = await repo.checkSale(environment, document, row, uuid, now().getTime());
+    if (reason) fail(409, reason, 'Fiscal action blocked. Verify activation, native origin and legacy records before proceeding.');
+  }
+
   /* The gateway a call may use, or a refusal. purpose: 'onboarding' | 'submit'. */
   function targetFor(environment, config) {
     if (environment === 'production') {
@@ -496,7 +502,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     }
     // Only a transport failure (no verdict from ZATCA) is ever sent again by itself; anything else waits for a person.
     const failureKind = outcome.status === 'failed' ? (outcome.automatic ? 'transport' : 'held') : null;
-    const retryable = failureKind === 'transport' && submission.mode !== 'compliance' && submission.attempt_count < MAX_ATTEMPTS;
+    const retryable = submission.environment !== 'production' && failureKind === 'transport' && submission.mode !== 'compliance' && submission.attempt_count < MAX_ATTEMPTS;
     const final = outcome.status !== 'failed';
     const saved = await repo.finishSubmission(submission.id, submission.attempt_count, {
       status: outcome.status, failure_kind: failureKind, http_status: outcome.httpStatus, zatca_response: outcome.response, last_error: error || null,
@@ -592,6 +598,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
       if (blockers.length) fail(409, 'PRODUCTION_DISABLED', `ZATCA production is off: ${blockers.map(b => b.en).join(' ')} Nothing was prepared.`, { reasons: blockers });
     }
     const document = await repo.loadDocument(ref); // refuses anything that is not a posted native document
+    await checkSale(environment, document);
     const existing = await repo.findLatestSubmission(environment, document.key);
     if (existing) return { created: false, submission: publicSubmission(existing, now()) };
     refuseTestDataInProduction(environment, productionDocumentBlockers(document), 'prepared');
@@ -630,6 +637,14 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     if (!manual) {
       if (submission.attempt_count >= MAX_ATTEMPTS) return { sent: false, reason: 'attempts exhausted', submission: view(submission) };
       if (submission.next_attempt_at && new Date(submission.next_attempt_at).getTime() > now().getTime()) return { sent: false, reason: 'not due', submission: view(submission) };
+    }
+    {
+      const document = await repo.loadDocument({ invoiceId: submission.invoice_id, noteId: submission.note_id,
+        doc: submission.document_type === 'credit_note' && !submission.note_id ? 'credit_note' : 'invoice' });
+      await checkSale(submission.environment, document, submission);
+      if (submission.environment === 'production' && (submission.status === 'submitted' || submission.status === 'failed')) {
+        fail(409, 'REVIEW_REQUIRED', 'An earlier attempt has an uncertain outcome. Reconcile it before sending.');
+      }
     }
     const claim = await repo.claimSubmission(submission.id, now().toISOString(), STALE_ATTEMPT_SECONDS);
     if (!claim) fail(404, 'NOT_FOUND', 'Submission not found.');
@@ -780,6 +795,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     }
     const ref = { invoiceId: old.invoice_id, noteId: old.note_id || null, doc: old.document_type === 'credit_note' && !old.note_id ? 'credit_note' : 'invoice' };
     const document = await repo.loadDocument(ref); // the posted document as it is, with the seller details of Settings as they are now
+    await checkSale(environment, document, old, derivedUuid(`${document.key}:revision:${Number(old.revision || 1) + 1}`));
     const rootKey = old.root_key || old.document_key;
     if (document.key !== rootKey) fail(409, 'DOCUMENT_MISMATCH', 'The stored submission does not belong to this document. Nothing was prepared.');
     refuseTestDataInProduction(environment, productionDocumentBlockers(document), 'prepared');
@@ -829,6 +845,14 @@ function supabaseRepository(sb) {
     throw new ZatcaStoreError(503, 'STORAGE_UNAVAILABLE', 'ZATCA storage is not available (are migrations v15 and v22 applied?).');
   };
   return {
+    async checkSale(environment, document, row, uuid, time) {
+      const { eligibility, legacyCollision } = require('./zatcaCutover');
+      if (environment !== 'production') return 'PRODUCTION_INACTIVE';
+      const reason = eligibility(document, process.env.ZATCA_NATIVE_ACTIVATED_AT, time, row);
+      if (reason) return reason;
+      if (await legacyCollision(sb, document, uuid || row?.document_uuid || document.input.uuid, row?.invoice_hash)) return 'LEGACY_REVIEW';
+      return null;
+    },
     async getConfig() {
       const { data, error } = await sb.from('acc_zatca_config').select('*').eq('id', true).maybeSingle();
       check(error, 'config');

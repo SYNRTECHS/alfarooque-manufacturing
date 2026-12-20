@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { GlassButton, toast } from '@/components/glass';
 import DocumentRegisterList from '@/components/DocumentRegisterList';
-import SmartLifeSyncBar from '@/components/SmartLifeSyncBar';
 import { useModulePermission } from '@/lib/useModulePermission';
 import { useLanguage } from '@/lib/i18n';
 import { documentRequest } from '@/lib/documentActions';
@@ -47,9 +46,8 @@ export default function InvoicesPage() {
         <h1 className="text-2xl font-bold text-[color:var(--tx)]">{L('Sales Invoices', 'فواتير المبيعات')}</h1>
         {perm.add && <Link href="/sales-invoices/new"><GlassButton>{L('+ New sales invoice', '+ فاتورة مبيعات جديدة')}</GlassButton></Link>}
       </div>
-      {caps && !caps.invoicePosting && <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Posting new Alfarooque invoices is switched off (ZATCA Phase 2 is not implemented here): drafts only.', 'ترحيل فواتير المبيعات الجديدة متوقف (المرحلة الثانية من فاتورة غير منفذة هنا): مسودات فقط.')}</div>}
+      {caps && !caps.invoicePosting && <div className="rounded-xl border border-[color:var(--bd)] p-3 text-xs text-[color:var(--tx-3)]">{L('Drafts only. Fiscal issuance is off. Imported invoices are historical copies.', 'الإصدار الضريبي متوقف. الفواتير الجديدة مسودات فقط، والمستوردة نسخ تاريخية.')}</div>}
 
-      <SmartLifeSyncBar moduleKey="sales-invoices" onSynced={refresh} />
       <DocumentRegisterList canExport={!!perm.export} canCorrect={!!perm.edit} kind="sale" reloadToken={reloadToken} onCapabilities={setCaps} renderNativeActions={doc => (
         <>
           {doc.status === 'Draft' && perm.edit && <Link href={`/sales-invoices/new?edit=${doc.id}`}><GlassButton variant="secondary" size="sm" disabled={busyId === doc.id}>{L('Edit', 'تعديل')}</GlassButton></Link>}

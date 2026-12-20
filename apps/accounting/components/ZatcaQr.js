@@ -24,12 +24,12 @@ export default function ZatcaQr({ invoiceId, size = 132, compact = false }) {
         if (!response.ok) throw new Error(body.error || 'ZATCA QR is unavailable.');
         return body;
       })
-      .then(body => { if (active) setResult({ status: 'ready', ...body }); })
+      .then(body => { if (active) setResult({ status: 'ready', ...body, invoiceId }); })
       .catch(error => { if (active) setResult({ status: 'unavailable', error: error.message }); });
     return () => { active = false; };
   }, [invoiceId]);
 
-  if (result.status !== 'ready') {
+  if (result.status !== 'ready' || result.invoiceId !== invoiceId) {
     return (
       <div data-zatca-status={result.status} style={{
         width: compact ? size : 'auto', minHeight: compact ? size : 46,
@@ -37,7 +37,7 @@ export default function ZatcaQr({ invoiceId, size = 132, compact = false }) {
         border: '1px solid #d8d4cc', borderRadius: 8, padding: 8,
         color: '#6b6b63', background: '#fff', fontSize: 10,
       }}>
-        {result.status === 'loading' ? 'Loading ZATCA QR…' : `ZATCA QR unavailable: ${result.error}`}
+        {result.status === 'loading' ? 'Loading ZATCA QR…' : `SmartLife legacy · Manual review required / مراجعة يدوية · ${result.error}`}
       </div>
     );
   }
@@ -47,7 +47,7 @@ export default function ZatcaQr({ invoiceId, size = 132, compact = false }) {
       <img className="zatca-qr-image" src={result.dataUrl} alt="ZATCA TLV QR code" width={size} height={size} style={{
         width: size, height: size, display: 'block', padding: 4, background: '#fff',
       }} />
-      <figcaption style={{ marginTop: 3, color: '#55534c', fontSize: 10, fontWeight: 600 }}>ZATCA QR</figcaption>
+      <figcaption style={{ marginTop: 3, color: '#55534c', fontSize: 10, fontWeight: 600 }}>SmartLife · Legacy / سابق{result.manual_review ? ' · Manual review / مراجعة يدوية' : ' · ' + result.zatca_status}</figcaption>
     </figure>
   );
 }

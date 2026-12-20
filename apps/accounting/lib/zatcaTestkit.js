@@ -161,6 +161,7 @@ function memoryRepository({ settings = SETTINGS, tables = {} } = {}) {
   }
   const repo = {
     state,
+    async checkSale() { return null; },
     async getConfig() { await tick(); return clone(state.config); },
     async setActiveEnvironment(environment) {
       await tick();

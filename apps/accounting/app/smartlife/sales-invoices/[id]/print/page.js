@@ -66,23 +66,18 @@ export default function InvoicePrintPage() {
   }, []);
 
   useEffect(() => {
-    /* Resolved via the shared document endpoint (snapshot -> SmartERP
-       detail -> list — see lib/smartlifeDocument.js), the same resolver
-       apps/smartlife/purchases/[id]/print and the ZATCA endpoint already
-       use. This page previously called the LIST endpoint directly with a
-       ?id= search filter — that reported "This invoice was not found" for
-       an invoice the resolver (and the ZATCA endpoint on this very page)
-       could load without trouble, reproduced live: /sales-invoices/490
-       resolves via the API but this page 404'd, and its own PDF route
-       failed waiting for `.idoc` because the page never rendered past the
-       not-found state. */
+    let active = true;
+    setInvoice(null);
+    setNotFound(false);
     fetch(`/api/smartlife/sales-invoices/${encodeURIComponent(id)}`, { credentials: 'same-origin', cache: 'no-store' })
       .then(async r => {
         const body = await r.json().catch(() => ({}));
+        if (!active) return;
         if (!r.ok || !body?.record) { setNotFound(true); return; }
         setInvoice(body.record);
       })
-      .catch(() => setNotFound(true));
+      .catch(() => { if (active) setNotFound(true); });
+    return () => { active = false; };
   }, [id]);
 
   useEffect(() => {
@@ -109,7 +104,7 @@ export default function InvoicePrintPage() {
 
   async function downloadPdf() {
     setDownloading(true);
-    const filename = (invoice?.reference_no || 'invoice') + '.pdf';
+    const filename = (invoice?.reference_no || 'invoice') + '-historical-copy.pdf';
     try {
       const blob = await fetchServerPdfBlob(id, lang);
       const url = URL.createObjectURL(blob);
@@ -121,6 +116,20 @@ export default function InvoicePrintPage() {
       window.print();
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function shareCopy() {
+    const link = window.location.href;
+    try {
+      if (navigator.share) {
+        const file = new File([await fetchServerPdfBlob(id, lang)], 'historical-invoice.pdf', { type: 'application/pdf' });
+        if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] });
+      }
+      await navigator.clipboard.writeText(link);
+      window.alert(lang === 'ar' ? 'تم نسخ رابط يتطلب تسجيل الدخول' : 'Link copied. The recipient needs Accounting access.');
+    } catch (e) {
+      if (e.name !== 'AbortError') window.alert(lang === 'ar' ? 'تعذرت المشاركة. نزّل النسخة أولاً.' : 'Sharing unavailable. Download the copy first.');
     }
   }
 
@@ -174,6 +183,8 @@ export default function InvoicePrintPage() {
 
       <div className="no-print print-toolbar">
         <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={btn()}>{lang === 'ar' ? 'English' : 'عربي'}</button>
+        {invoice?._history?.has_xml && <a href={`/api/smartlife/sales-invoices/${encodeURIComponent(id)}/zatca/xml`} style={btn()}>{lang === 'ar' ? 'ملف XML الأصلي' : 'Original XML'}</a>}
+        <button onClick={shareCopy} style={btn()}>{lang === 'ar' ? 'مشاركة' : 'Share'}</button>
         <button onClick={downloadPdf} disabled={downloading} style={btn(true)}>
           {downloading ? (lang === 'ar' ? 'جارٍ الإنشاء…' : 'Generating…') : (lang === 'ar' ? '⤓ تنزيل PDF' : '⤓ Download PDF')}
         </button>
