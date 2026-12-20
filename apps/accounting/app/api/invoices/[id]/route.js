@@ -1,7 +1,7 @@
 'use strict';
 
 const { zatcaStoreFor } = require('@/lib/zatcaStore');
-const { postingBlocker, afterPosting } = require('@/lib/zatcaIssuance');
+const { postingBlocker, afterPosting, validateInvoiceBeforePosting } = require('@/lib/zatcaIssuance');
 const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
 const { saveDraft, post, reverse, removeDraft, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicate, updateNotes, issueAdjustmentNote, adjustmentNotes } = require('@/lib/nativeDocuments');
@@ -54,6 +54,9 @@ export async function PATCH(req, props) {
       return json({ invoice: result.invoice, lines: result.lines });
     }
     if (body.action === 'post') {
+      const errors = await validateInvoiceBeforePosting(sb, params.id);
+      if (errors.length) return json({ code: 'ZATCA_VALIDATION', errors,
+        error: errors.map(({ rule, message }) => rule + ' ' + message).join(' ') }, 422);
       const result = await post(sb, 'invoice', params.id, body.expected_version, session.sub);
       const zatca = await afterPosting(fiscal, { invoiceId: params.id, doc: 'invoice' }, session.sub);
       return json({ zatca, invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });

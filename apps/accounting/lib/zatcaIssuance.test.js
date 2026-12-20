@@ -6,7 +6,40 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { checkOrigin, postingBlocker, afterPosting } = require('./zatcaIssuance');
+const { loadZatcaDocument } = require('./zatcaDocuments');
+const { checkOrigin, postingBlocker, afterPosting, validateInvoiceBeforePosting } = require('./zatcaIssuance');
+
+test('the posting check validates draft amounts, B2B address and currency without signing or posting', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const rows = {
+    acc_invoices: { id, source: 'native', status: 'Draft', invoice_date: '2026-12-21', currency: 'SAR',
+      subtotal: '100.00', tax_amount: '15.00', total_amount: '115.00' },
+    acc_settings: { company_name: 'Synthetic seller', vat_number: '312345678900003', cr_number: '1234567890',
+      seller_street: 'Industrial Street', seller_city: 'Jeddah', seller_district: 'Industrial City',
+      seller_building_number: '4974', seller_postal_code: '22766' },
+    acc_invoice_lines: [{ description: 'Synthetic line', qty: 1, unit_price: '100.00', tax_rate: 15,
+      line_gross: '100.00', line_discount: '0.00', line_net: '100.00', line_tax: '15.00' }],
+  };
+  const sb = { from(table) {
+    assert.ok(Object.hasOwn(rows, table));
+    const select = { select: () => select, eq: () => select, limit: () => select,
+      maybeSingle: async () => ({ data: rows[table] }), order: async () => ({ data: rows[table] }) };
+    return select;
+  } };
+  await assert.rejects(loadZatcaDocument(sb, { invoiceId: id }), { code: 'NOT_POSTED' });
+  assert.deepEqual(await validateInvoiceBeforePosting(sb, id), []);
+
+  rows.acc_invoices.customer_vat_number = '312345678910003';
+  assert.ok((await validateInvoiceBeforePosting(sb, id)).some(e => e.rule === 'BR-KSA-63'));
+  Object.assign(rows.acc_invoices, { customer_street: 'Main Street', customer_city: 'Jeddah',
+    customer_district: 'Industrial City', customer_building_number: '1111', customer_postal_code: '22766' });
+  assert.deepEqual(await validateInvoiceBeforePosting(sb, id), []);
+
+  rows.acc_invoices.currency = 'USD';
+  assert.ok((await validateInvoiceBeforePosting(sb, id)).some(e => e.rule === 'CURRENCY_UNSUPPORTED'));
+  rows.acc_invoice_lines[0].line_net = '20.00';
+  assert.ok((await validateInvoiceBeforePosting(sb, id)).some(e => e.rule === 'BR-CO-10'));
+});
 
 const START = '2026-12-21T00:00:00Z';
 const NOW = Date.parse('2026-12-22T09:00:00Z');

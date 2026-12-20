@@ -1,6 +1,17 @@
 'use strict';
 
 const { cutoverTime, legacyCollision } = require('./zatcaCutover');
+const { loadZatcaDocument } = require('./zatcaDocuments');
+const { buildZatcaInvoice, validateZatcaInvoice, INITIAL_PIH } = require('./zatcaPhase2');
+
+// Use the same buyer, lines, VAT and seller rules as the signer before committing the invoice.
+// The placeholders are purely local. Validation allocates neither a number nor a chain position.
+async function validateInvoiceBeforePosting(sb, invoiceId) {
+  const { inv, input, seller } = await loadZatcaDocument(sb, { invoiceId, doc: 'invoice' }, { validateDraft: true });
+  if (inv.status !== 'Draft') return []; // let the posting RPC handle an idempotent replay
+  const draft = { ...input, number: 'DRAFT', postedAt: new Date().toISOString() };
+  return validateZatcaInvoice(buildZatcaInvoice(draft, seller, { icv: 1, pih: INITIAL_PIH })).errors;
+}
 
 function checkOrigin(inv, activation, now) {
   const start = cutoverTime(activation);
@@ -48,4 +59,4 @@ async function afterPosting(service, ref, actor) {
   }
 }
 
-module.exports = { checkOrigin, postingBlocker, afterPosting };
+module.exports = { checkOrigin, postingBlocker, afterPosting, validateInvoiceBeforePosting };

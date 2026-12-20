@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { resolveInvoiceSeller, INVOICE_COMPANY } = require('./invoiceCompany');
 const { sellerAddressFromSettings } = require('./sellerAddress');
 
-const INVOICE_COLUMNS = 'id,created_at,invoice_number,invoice_date,posted_at,reversed_at,reversal_reason,credit_note_number,customer_name,customer_vat_number,customer_street,customer_additional_street,customer_building_number,customer_plot_identification,customer_district,customer_city,customer_postal_code,customer_country_code,subtotal,tax_amount,total_amount,status';
+const INVOICE_COLUMNS = 'id,created_at,invoice_number,invoice_date,posted_at,reversed_at,reversal_reason,credit_note_number,customer_name,customer_vat_number,customer_street,customer_additional_street,customer_building_number,customer_plot_identification,customer_district,customer_city,customer_postal_code,customer_country_code,subtotal,tax_amount,total_amount,status,currency';
 const NOTE_COLUMNS = 'id,invoice_id,note_type,note_number,note_date,reason,subtotal,tax_amount,total_amount,created_at,acc_adjustment_note_lines(description,qty,unit_price,tax_rate,line_gross,line_discount,line_net,line_tax,sort_order)';
 const LINE_COLUMNS = 'invoice_id,description,qty,unit_price,tax_rate,line_gross,line_discount,line_net,line_tax,sort_order';
 
@@ -50,7 +50,7 @@ function documentInput({ kind, inv, note, lines }) {
         lines: lines || [], subtotal: inv.subtotal, tax_amount: inv.tax_amount, total_amount: inv.total_amount,
         reason: fullCredit ? inv.reversal_reason : null };
   return {
-    ...doc, customerName: inv.customer_name, customerVat: inv.customer_vat_number || null, customerAddress: buyerAddress(inv),
+    ...doc, currency: inv.currency, customerName: inv.customer_name, customerVat: inv.customer_vat_number || null, customerAddress: buyerAddress(inv),
     original: kind === 'invoice' ? null : { number: inv.invoice_number, date: inv.invoice_date },
   };
 }
@@ -67,7 +67,7 @@ class ZatcaDocumentError extends Error {
 
 /* Loads ONE native document for submission. ref: { invoiceId, doc: 'invoice' | 'credit_note', noteId }.
    Returns { kind, inv, note, input, key, seller }. Refuses anything that is not a posted native document. */
-async function loadZatcaDocument(sb, ref) {
+async function loadZatcaDocument(sb, ref, { validateDraft = false } = {}) {
   const invoiceId = String(ref?.invoiceId || '');
   const noteId = ref?.noteId ? String(ref.noteId) : null;
   const [{ data: inv, error: e1 }, { data: settings, error: e0 }] = await Promise.all([
@@ -77,7 +77,8 @@ async function loadZatcaDocument(sb, ref) {
   if (e1 || e0) throw new ZatcaDocumentError(503, 'STORAGE_UNAVAILABLE', 'Could not read the document.');
   if (!inv) throw new ZatcaDocumentError(404, 'NOT_FOUND', 'Sales invoice not found.');
   if (inv.source !== 'native') throw new ZatcaDocumentError(409, 'NOT_NATIVE', 'Only documents created in this app are submitted to ZATCA. Imported SmartLife documents are never eligible.');
-  if (!inv.posted_at || !inv.invoice_number) throw new ZatcaDocumentError(409, 'NOT_POSTED', 'Only a posted sales invoice can be prepared for ZATCA.');
+  const draft = validateDraft && !noteId && ref.doc === 'invoice' && inv.status === 'Draft';
+  if (!draft && (!inv.posted_at || !inv.invoice_number)) throw new ZatcaDocumentError(409, 'NOT_POSTED', 'Only a posted sales invoice can be prepared for ZATCA.');
 
   let note = null;
   let kind = ref?.doc === 'credit_note' ? 'credit_note' : 'invoice';

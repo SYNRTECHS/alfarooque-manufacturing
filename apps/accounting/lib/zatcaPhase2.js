@@ -98,6 +98,8 @@ function validateZatcaInvoice({ model }) {
   const errors = []; const warnings = [];
   const add = (list, rule, message) => list.push({ rule, message });
   const { seller, doc, lines, byRate, note, standard } = model;
+  if (doc.currency && doc.currency !== 'SAR') add(errors, 'CURRENCY_UNSUPPORTED', 'Fiscal issuance currently supports SAR invoices only.');
+  if (!lines.length) add(errors, 'BR-16', 'Add at least one invoice line.');
   if (!VAT_RE.test(String(seller.vatNumber || ''))) add(errors, 'BR-KSA-39', 'Seller VAT number must be 15 digits, starting and ending with 3.');
   if (!seller.crNumber) add(errors, 'BR-KSA-08', 'Seller identification (CRN) is required.');
   const a = seller.address || {};
