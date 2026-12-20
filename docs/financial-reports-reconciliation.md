@@ -17,6 +17,11 @@ proved on made-up data in `apps/accounting/lib/financialReports.db.test.js`). No
 
 16,023 lines, 399 accounts with figures. The raw difference is 0.0000001062: SmartLife stores up to 13 decimals.
 
+Posted means `posting_status` NULL or 'posted' (the column's check allows NULL, 'posted', 'unposted'; production has
+11,225 NULL and 12 'unposted'). Draft entries are left out and counted on the report: 0 in 2026, 11 in 2025, 1 in
+2024. No imported line lacks an account number (a blank one would show under "UNASSIGNED"). Re-verified 2026-12-18
+after the review fixes: the 2026 figures below are unchanged.
+
 Openings are computed, not "N/A": a fiscal year's opening is that year's opening entry plus the year's movement before
 the first day. The 2026 opening entry equals the 2025 closing computed from the 2025 lines for every balance-sheet
 account (difference 0.000015 in total, rounding of 13-decimal values); revenue and expense accounts were closed into
@@ -81,3 +86,21 @@ liabilities, 301 cost of sales, 302 purchase returns, 303 purchase discounts, 30
 returns, discounts, 501 G&A, 502 selling, 503 other expenses, 601-602 other income) and 10201 / 20301 to customers /
 suppliers. It changes presentation only, never an account type. SmartLife files accumulated depreciation and provisions
 under 202; they are shown there until the accountant types them.
+
+## Year-end closing
+
+This release shows the closing entry as a preview only; nothing is posted. Approval (chronological closing, a lock on
+the closed year, idempotent requests, audit) comes in a later release.
+
+## Update 2026-12-20 (two new 2026 entries in the ledger copy)
+
+Read-only re-check: 4,935 posted entries in 2026 (0 drafts), 16,050 lines, 399 accounts, no line without an account.
+
+- Trial balance: opening 10,818,332.7995 and movement 20,271,502.0714 each side; total 31,089,834.8709 each side.
+  Account balances at the close: 14,005,672.0343 each side.
+- Income statement: sales, returns, discounts, cost of sales (301 / 303 / 304) and other income unchanged; G&A
+  2,206,590.0430, selling 25,239.8201, other expenses 975,540.1836, total expenses 3,207,370.0467; net loss
+  2,343,028.0864 (the two new entries add 440.2200 of expenses).
+- Financial position: assets 6,934,690.6990 = liabilities and equity 9,277,718.7854 - loss 2,343,028.0864; debit
+  balances 9,737,481.5222 + loss = 12,080,509.6086 = credit balances. The 301.3960 explanation above is unchanged
+  (entry 20260005115 is still the only line on heading 304).

@@ -93,7 +93,7 @@ export default function TrialBalancePage() {
                 cell={(r, col) => {
                   if (col.key === 'account_name') {
                     const name = lang === 'ar' ? r.name_ar || r.name : r.name || r.name_ar;
-                    return r._kind === 'total' ? r.account_name : <DrillLink href={r.account_code ? statementHref(r, data.date_from, data.date_to) : null}>{name}</DrillLink>;
+                    return r._kind === 'total' ? r.account_name : <DrillLink href={r.account_code ? statementHref(r, data.date_from, data.date_to, data.filters) : null}>{name}</DrillLink>;
                   }
                   return r[col.key];
                 }} />

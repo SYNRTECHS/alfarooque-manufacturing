@@ -11,7 +11,14 @@
 
 const round4 = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Math.round(Number(v) * 10000) / 10000 + 0);
 const num = v => (v === null || v === undefined || v === '' ? 0 : Number(v));
-const sum = (list, pick) => round4(list.reduce((a, x) => a + num(pick(x)), 0));
+/* Exact four-decimal arithmetic: every amount becomes an integer number of 0.0001 (BigInt), so long sums never drift. */
+const units = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 0n : BigInt(Math.round(Number(v) * 10000)));
+const fromUnits = u => Number(u) / 10000 + 0;
+const pos = u => (u > 0n ? u : 0n);
+const sum = (list, pick) => fromUnits(list.reduce((a, x) => a + units(pick(x)), 0n));
+const ownOpenU = r => units(r.own_opening);
+const ownMoveU = r => units(r.own_debit) - units(r.own_credit);
+const ownCloseU = r => ownOpenU(r) + ownMoveU(r);
 
 const SECTIONS = {
   assets: { en: 'Assets', ar: 'الأصول', side: 'debit', statement: 'position' },
@@ -35,16 +42,27 @@ const INCOME_ORDER = ['sales', 'sales_returns', 'sales_discounts', 'cost_of_sale
 const PL = new Set(INCOME_ORDER);
 const POSITION_ORDER = ['assets', 'liabilities', 'equity'];
 const label = (key, lang) => (SECTIONS[key] ? SECTIONS[key][lang === 'ar' ? 'ar' : 'en'] : key);
-const signed = (section, debitMinusCredit) => round4(SECTIONS[section] && SECTIONS[section].side === 'credit' ? -num(debitMinusCredit) : num(debitMinusCredit));
+const credit = section => !!(SECTIONS[section] && SECTIONS[section].side === 'credit');
+const signed = (section, debitMinusCredit) => round4(credit(section) ? -num(debitMinusCredit) : num(debitMinusCredit));
+const signedU = (section, u) => fromUnits(credit(section) ? -u : u);
 const accountName = (row, lang) => (lang === 'ar' ? row.name_ar || row.name : row.name || row.name_ar) || '';
+const lineFilters = f => !!(f && (f.branch || f.cost_center));
 
 /* ------------------------------------------------------------------ trial balance */
 
 /* The rows to show: at most maxLevel deep (a heading at that level carries everything below it), without headings
-   when showParents is false, and without the descendants of a collapsed heading. Totals never change with this: they
-   are the engine's totals over the whole filtered set. */
+   when showParents is false, and without the descendants of a collapsed heading. Without headings every row shows its
+   OWN figures only, so the rows add up to the footer. Totals never change with this: they are the engine's totals. */
 function visibleRows(rows, { maxLevel = null, showParents = true, collapsed = null } = {}) {
   const list = Array.isArray(rows) ? rows : [];
+  if (!showParents) {
+    return list.filter(r => r.matched).map(r => {
+      const o = ownOpenU(r); const c = ownCloseU(r);
+      return { ...r, opening: fromUnits(o), opening_debit: fromUnits(pos(o)), opening_credit: fromUnits(pos(-o)),
+        debit: round4(r.own_debit), credit: round4(r.own_credit), closing_debit: fromUnits(pos(c)), closing_credit: fromUnits(pos(-c)),
+        net: fromUnits(c), has_children: false, _leafAtLevel: false };
+    });
+  }
   const parentOf = new Map(list.map(r => [r.account_code, r.parent_code]));
   const hidden = code => {
     if (!collapsed || !collapsed.size) return false;
@@ -53,23 +71,20 @@ function visibleRows(rows, { maxLevel = null, showParents = true, collapsed = nu
     while (p && !seen.has(p)) { if (collapsed.has(p)) return true; seen.add(p); p = parentOf.get(p); }
     return false;
   };
-  return list.filter(r => {
-    if (!showParents) return r.matched;
-    if (maxLevel && r.level > maxLevel) return false;
-    return !hidden(r.account_code);
-  }).map(r => ({ ...r, _leafAtLevel: !!(maxLevel && r.level === maxLevel && r.has_children) }));
+  return list.filter(r => !(maxLevel && r.level > maxLevel) && !hidden(r.account_code))
+    .map(r => ({ ...r, _leafAtLevel: !!(maxLevel && r.level === maxLevel && r.has_children) }));
 }
 
 /* Totals of the rows a reader adds up by hand must not double count: only matched accounts carry their own figures. */
 function totalsOfOwn(rows) {
   const own = (rows || []).filter(r => r.matched);
-  const closing = r => num(r.own_opening) + num(r.own_debit) - num(r.own_credit);
+  const tot = f => fromUnits(own.reduce((a, r) => a + f(r), 0n));
   return {
     accounts: own.length,
-    opening_debit: sum(own, r => Math.max(num(r.own_opening), 0)), opening_credit: sum(own, r => Math.max(-num(r.own_opening), 0)),
-    debit: sum(own, r => r.own_debit), credit: sum(own, r => r.own_credit),
-    closing_debit: sum(own, r => Math.max(closing(r), 0)), closing_credit: sum(own, r => Math.max(-closing(r), 0)),
-    net: sum(own, closing),
+    opening_debit: tot(r => pos(ownOpenU(r))), opening_credit: tot(r => pos(-ownOpenU(r))),
+    debit: tot(r => units(r.own_debit)), credit: tot(r => units(r.own_credit)),
+    closing_debit: tot(r => pos(ownCloseU(r))), closing_credit: tot(r => pos(-ownCloseU(r))),
+    net: tot(ownCloseU),
   };
 }
 
@@ -92,26 +107,42 @@ function periodText(from, to, lang) {
   return lang === 'ar' ? `من ${from} إلى ${to}` : `${from} to ${to}`;
 }
 
+/* Imported entries the engine left out because they are not posted (drafts or an unknown status): never silent. */
+function excludedNote(x, lang) {
+  if (!x || !Number(x.entries)) return null;
+  const nums = (x.entry_numbers || []).slice(0, 12).join(', ');
+  return lang === 'ar'
+    ? `${x.entries} قيد مستورد غير مرحّل (${(x.statuses || []).join('، ')}) مستبعد: مدين ${x.debit}، دائن ${x.credit}. ${nums}`
+    : `${x.entries} imported entries not posted (${(x.statuses || []).join(', ')}) are left out: debit ${x.debit}, credit ${x.credit}. ${nums}`;
+}
+
+function ledgerChecks(c, lang) {
+  const ar = lang === 'ar';
+  return [
+    { label: ar ? 'المدين = الدائن في الدفتر الكامل غير المصفّى (افتتاحي + حركة)' : 'Debit = credit on the complete unfiltered ledger (opening + movement)',
+      ok: !!(c && c.balanced), value: c && c.difference },
+    { label: ar ? 'كل أسطر الدفتر ظاهرة في حسابات التقرير' : 'Every ledger line reaches an account row of the report',
+      ok: !!(c && c.all_lines_represented), value: c ? round4(num(c.total_debit) - num(c.represented_debit)) : null },
+  ];
+}
+
 function trialBalanceTable(data, lang = 'en', view = {}) {
   const ar = lang === 'ar';
   const rows = visibleRows(data.rows, view).map(r => ({
-    ...r, account_name: accountName(r, lang), _indent: Math.max(0, (r.level || 1) - 1), _kind: r.has_children && r.matched === false ? 'heading' : undefined,
+    ...r, account_name: accountName(r, lang), _indent: view.showParents === false ? 0 : Math.max(0, (r.level || 1) - 1),
+    _kind: r.has_children && r.matched === false ? 'heading' : undefined,
   }));
   const t = data.totals || {};
   rows.push({ account_code: '', account_name: ar ? 'الإجمالي (الحسابات المطابقة فقط، دون تكرار)' : 'Total (matched accounts only, no double counting)',
     opening_debit: t.opening_debit, opening_credit: t.opening_credit, debit: t.debit, credit: t.credit,
     closing_debit: t.closing_debit, closing_credit: t.closing_credit, net: t.net, _kind: 'total' });
-  const c = data.ledger_check || {};
   return {
     title: ar ? 'ميزان المراجعة' : 'Trial balance',
     period: periodText(data.date_from, data.date_to, lang),
     notes: filterNotes(data.filters, lang),
-    warnings: (data.warnings || []).map(w => warningText(w, lang)),
+    warnings: [...(data.warnings || []).map(w => warningText(w, lang)), excludedNote(data.excluded_entries, lang)].filter(Boolean),
     columns: TB_COLUMNS(lang), rows,
-    checks: [
-      { label: ar ? 'المدين = الدائن في الدفتر الكامل غير المصفّى (افتتاحي + حركة)' : 'Debit = credit on the complete unfiltered ledger (opening + movement)',
-        ok: !!c.balanced, value: c.difference },
-    ],
+    checks: ledgerChecks(data.ledger_check, lang),
   };
 }
 
@@ -141,47 +172,74 @@ function warningText(code, lang) {
   return t[code] || code;
 }
 
+/* ------------------------------------------------------------------ statements: one section's account tree */
+
+/* The rows of one section, current and comparative together (an account present in only one period still shows), each
+   with figures rolled up from the matched accounts OF THAT SECTION below it (a descendant mapped to another section is
+   never added to this one). pick(row) -> {open, move} in units. */
+function sectionTree(section, data, prev, pick) {
+  const rowsOf = d => (d ? (d.rows || []) : []);
+  const roll = d => {
+    const all = rowsOf(d);
+    const parentOf = new Map(all.map(r => [r.account_code, r.parent_code]));
+    const acc = new Map();
+    for (const r of all) {
+      if (!r.matched || r.section !== section) continue;
+      const v = pick(r);
+      const seen = new Set();
+      for (let code = r.account_code; code && !seen.has(code); code = parentOf.get(code)) {
+        seen.add(code);
+        const a = acc.get(code) || { open: 0n, debit: 0n, credit: 0n };
+        a.open += v.open; a.debit += v.debit; a.credit += v.credit;
+        acc.set(code, a);
+      }
+    }
+    return acc;
+  };
+  const cur = roll(data); const pre = prev ? roll(prev) : null;
+  const meta = new Map();
+  for (const r of [...rowsOf(prev), ...rowsOf(data)]) if (r.section === section) meta.set(r.account_code, r);
+  const codes = [...meta.keys()].filter(c => cur.has(c) || (pre && pre.has(c))).sort();
+  return codes.map(code => {
+    const m = meta.get(code); const a = cur.get(code) || { open: 0n, debit: 0n, credit: 0n }; const p = pre ? pre.get(code) : null;
+    return { m, a, p, has_children: codes.some(c => meta.get(c).parent_code === code), parent_code: codes.includes(m.parent_code) ? m.parent_code : null };
+  });
+}
+const pickOwn = r => ({ open: ownOpenU(r), debit: units(r.own_debit), credit: units(r.own_credit) });
+const sectionUnits = (data, section, f) => (data || { rows: [] }).rows.filter(r => r.matched && r.section === section).reduce((s, r) => s + f(r), 0n);
+
 /* ------------------------------------------------------------------ income statement */
 
-/* Section totals from the matched accounts' own movement (each line counted once); the expandable rows are the
-   section's accounts with their rolled movement. prevTb (the same range a year earlier) is optional. */
 function incomeStatement(tb, prevTb = null) {
-  const pick = (data, section) => (data ? (data.rows || []).filter(r => r.section === section) : []);
-  const ownMove = r => num(r.own_debit) - num(r.own_credit);
-  const amount = (data, section) => (data ? signed(section, sum(pick(data, section).filter(r => r.matched), ownMove)) : null);
-  const prevBy = new Map(prevTb ? (prevTb.rows || []).map(r => [r.account_code, r]) : []);
-  const sections = INCOME_ORDER.map(key => {
-    const rows = pick(tb, key);
-    const codes = new Set(rows.map(r => r.account_code));
-    return {
-      key, side: SECTIONS[key].side, amount: amount(tb, key), previous: prevTb ? amount(prevTb, key) : null,
-      accounts: rows.map(r => ({
-        account_code: r.account_code, account_id: r.account_id, name: r.name, name_ar: r.name_ar, level: r.level,
-        parent_code: codes.has(r.parent_code) ? r.parent_code : null, has_children: rows.some(x => x.parent_code === r.account_code),
-        matched: r.matched, amount: signed(key, num(r.debit) - num(r.credit)),
-        previous: prevBy.has(r.account_code) ? signed(key, num(prevBy.get(r.account_code).debit) - num(prevBy.get(r.account_code).credit)) : (prevTb ? 0 : null),
-      })),
-    };
-  });
+  const amount = (data, key) => (data ? signedU(key, sectionUnits(data, key, ownMoveU)) : null);
+  const sections = INCOME_ORDER.map(key => ({
+    key, side: SECTIONS[key].side, amount: amount(tb, key), previous: prevTb ? amount(prevTb, key) : null,
+    accounts: sectionTree(key, tb, prevTb, pickOwn).map(({ m, a, p, has_children, parent_code }) => ({
+      account_code: m.account_code, account_id: m.account_id, name: m.name, name_ar: m.name_ar, level: m.level, parent_code, has_children,
+      matched: !!m.matched, amount: signedU(key, a.debit - a.credit), previous: prevTb ? signedU(key, p ? p.debit - p.credit : 0n) : null,
+    })),
+  }));
+  const unclassifiedOf = data => (data ? data.rows.filter(r => r.matched && r.section === 'unclassified' && ownMoveU(r) !== 0n) : []);
   const totals = data => {
     if (!data) return null;
-    const a = k => num(amount(data, k));
-    const netSales = round4(a('sales') - a('sales_returns') - a('sales_discounts'));
-    const totalCost = round4(a('cost_of_sales') - a('purchase_returns') - a('purchase_discounts') + a('inventory_adjustments'));
-    const gross = round4(netSales - totalCost);
-    const expenses = round4(a('ga_expenses') + a('selling_expenses') + a('other_expenses'));
-    const net = round4(gross - expenses + a('other_income'));
+    const a = k => sectionUnits(data, k, ownMoveU) * (credit(k) ? -1n : 1n);
+    const netSales = a('sales') - a('sales_returns') - a('sales_discounts');
+    const totalCost = a('cost_of_sales') - a('purchase_returns') - a('purchase_discounts') + a('inventory_adjustments');
+    const gross = netSales - totalCost;
+    const expenses = a('ga_expenses') + a('selling_expenses') + a('other_expenses');
+    const net = gross - expenses + a('other_income');
     /* The same result straight from the trial balance: minus the movement of every revenue and expense account. */
-    const fromTb = round4(-(data.rows || []).filter(r => r.matched && PL.has(r.section)).reduce((s, r) => s + ownMove(r), 0));
-    return { net_sales: netSales, total_cost: totalCost, gross_profit: gross, total_expenses: expenses, other_income: round4(a('other_income')),
-      net_result: net, net_result_from_trial_balance: fromTb, reconciles: Math.abs(net - fromTb) < 0.00005 };
+    const fromTb = -data.rows.filter(r => r.matched && PL.has(r.section)).reduce((s, r) => s + ownMoveU(r), 0n);
+    const unclassified = unclassifiedOf(data).reduce((s, r) => s + ownMoveU(r), 0n);
+    return { net_sales: fromUnits(netSales), total_cost: fromUnits(totalCost), gross_profit: fromUnits(gross), total_expenses: fromUnits(expenses),
+      other_income: fromUnits(a('other_income')), net_result: fromUnits(net), net_result_from_trial_balance: fromUnits(fromTb),
+      reconciles: net === fromTb, unclassified_movement: fromUnits(unclassified), complete: unclassified === 0n && unclassifiedOf(data).length === 0 };
   };
-  const unclassified = (tb.rows || []).filter(r => r.matched && r.section === 'unclassified' && (num(r.own_debit) || num(r.own_credit)));
   return {
-    date_from: tb.date_from, date_to: tb.date_to, filters: tb.filters, warnings: tb.warnings || [],
+    date_from: tb.date_from, date_to: tb.date_to, filters: tb.filters, warnings: tb.warnings || [], excluded_entries: tb.excluded_entries || null,
     previous_period: prevTb ? { date_from: prevTb.date_from, date_to: prevTb.date_to } : null,
     sections, totals: totals(tb), previous_totals: totals(prevTb),
-    unclassified_movement: unclassified.map(r => ({ account_code: r.account_code, name: r.name, debit: r.own_debit, credit: r.own_credit })),
+    unclassified_movement: unclassifiedOf(tb).map(r => ({ account_code: r.account_code, name: r.name, debit: r.own_debit, credit: r.own_credit })),
   };
 }
 
@@ -207,62 +265,65 @@ function incomeStatementTable(is, lang = 'en') {
   ['ga_expenses', 'selling_expenses', 'other_expenses'].forEach(sectionRows); total(ar ? 'إجمالي المصروفات' : 'Total expenses', 'total_expenses');
   sectionRows('other_income');
   total(ar ? 'صافي الربح / (الخسارة)' : 'Net profit / (loss)', 'net_result');
+  if (is.unclassified_movement.length) {
+    rows.push({ label: ar ? 'حركة حسابات غير مصنفة (خارج النتيجة، مدين +)' : 'Movement of accounts not classified (left out of the result, debit +)',
+      amount: is.totals.unclassified_movement, _kind: 'heading' });
+    for (const u of is.unclassified_movement) rows.push({ account_code: u.account_code, label: u.name, amount: round4(num(u.debit) - num(u.credit)), _indent: 1 });
+  }
   return {
     title: ar ? 'قائمة الدخل' : 'Income statement', period: periodText(is.date_from, is.date_to, lang), notes: filterNotes(is.filters, lang),
-    warnings: (is.warnings || []).map(w => warningText(w, lang)), columns, rows,
-    checks: [{ label: ar ? 'صافي النتيجة = نتيجة ميزان المراجعة' : 'Net result = result of the trial balance', ok: is.totals.reconciles,
-      value: round4(is.totals.net_result - is.totals.net_result_from_trial_balance) }],
+    warnings: [...(is.warnings || []).map(w => warningText(w, lang)), excludedNote(is.excluded_entries, lang)].filter(Boolean), columns, rows,
+    checks: [
+      { label: ar ? 'صافي النتيجة = نتيجة ميزان المراجعة' : 'Net result = result of the trial balance', ok: is.totals.reconciles,
+        value: round4(is.totals.net_result - is.totals.net_result_from_trial_balance) },
+      { label: ar ? 'كل الحركة مصنفة' : 'All movement is classified', ok: is.totals.complete, value: is.totals.complete ? null : is.totals.unclassified_movement },
+    ],
   };
 }
 
 /* ------------------------------------------------------------------ financial position */
 
 function financialPosition(tb, prevTb = null) {
-  const rows = tb.rows || [];
-  const prevBy = new Map(prevTb ? (prevTb.rows || []).map(r => [r.account_code, r]) : []);
-  const ownClose = r => num(r.own_opening) + num(r.own_debit) - num(r.own_credit);
   const matched = data => (data ? (data.rows || []).filter(r => r.matched) : []);
-  const sectionTotal = (data, key) => (data ? signed(key, sum(matched(data).filter(r => r.section === key), ownClose)) : null);
+  const sectionTotal = (data, key) => (data ? signedU(key, sectionUnits(data, key, ownCloseU)) : null);
   const result = data => {
     if (!data) return null;
     const pl = matched(data).filter(r => PL.has(r.section));
-    return { current_year: round4(-pl.reduce((s, r) => s + num(r.own_debit) - num(r.own_credit), 0)),
-             earlier_years_not_closed: round4(-pl.reduce((s, r) => s + num(r.own_opening), 0)) };
+    return { current_year: fromUnits(-pl.reduce((s, r) => s + ownMoveU(r), 0n)), earlier_years_not_closed: fromUnits(-pl.reduce((s, r) => s + ownOpenU(r), 0n)) };
   };
-  const unclassified = data => (data ? sum(matched(data).filter(r => r.section === 'unclassified'), ownClose) : null);
   const totals = data => {
     if (!data) return null;
-    const a = num(sectionTotal(data, 'assets')); const l = num(sectionTotal(data, 'liabilities')); const e = num(sectionTotal(data, 'equity'));
-    const r = result(data); const u = num(unclassified(data));
-    const res = num(r.current_year) + num(r.earlier_years_not_closed);
+    const U = k => sectionUnits(data, k, ownCloseU);
+    const a = U('assets'); const l = -U('liabilities'); const e = -U('equity'); const u = U('unclassified');
+    const res = -matched(data).filter(r => PL.has(r.section)).reduce((s, r) => s + ownCloseU(r), 0n);
     const bs = matched(data).filter(x => !PL.has(x.section));
-    const debitBalances = sum(bs, x => Math.max(ownClose(x), 0));
-    const creditBalances = sum(bs, x => Math.max(-ownClose(x), 0));
+    const debitBalances = bs.reduce((s, x) => s + pos(ownCloseU(x)), 0n);
+    const creditBalances = bs.reduce((s, x) => s + pos(-ownCloseU(x)), 0n);
+    const diff = a + u - (l + e + res);
     return {
-      assets: round4(a), liabilities: round4(l), equity: round4(e), result: round4(res), unclassified_net: round4(u),
-      liabilities_equity_result: round4(l + e + res),
-      difference: round4(a + u - (l + e + res)),
-      balanced: Math.abs(a + u - (l + e + res)) < 0.00005,
+      assets: fromUnits(a), liabilities: fromUnits(l), equity: fromUnits(e), result: fromUnits(res), unclassified_net: fromUnits(u),
+      liabilities_equity_result: fromUnits(l + e + res), difference: fromUnits(diff), balanced: diff === 0n,
       /* As the old ERP prints it: debit balances (plus a loss) against credit balances (plus a profit). */
-      debit_side: round4(debitBalances + Math.max(-res, 0)), credit_side: round4(creditBalances + Math.max(res, 0)),
+      debit_side: fromUnits(debitBalances + pos(-res)), credit_side: fromUnits(creditBalances + pos(res)),
     };
   };
-  const sectionRows = key => rows.filter(r => r.section === key).map(r => {
-    const p = prevBy.get(r.account_code);
+  const sectionRows = key => sectionTree(key, tb, prevTb, pickOwn).map(({ m, a, p, has_children, parent_code }) => {
+    const close = a.open + a.debit - a.credit;
     return {
-      account_code: r.account_code, account_id: r.account_id, name: r.name, name_ar: r.name_ar, level: r.level, parent_code: r.parent_code,
-      has_children: r.has_children, matched: r.matched,
-      opening_debit: r.opening_debit, opening_credit: r.opening_credit, debit: r.debit, credit: r.credit,
-      closing_debit: r.closing_debit, closing_credit: r.closing_credit, net: r.net, amount: signed(key, r.net),
-      previous: p ? signed(key, p.net) : (prevTb ? 0 : null),
+      account_code: m.account_code, account_id: m.account_id, name: m.name, name_ar: m.name_ar, level: m.level, parent_code, has_children, matched: !!m.matched,
+      opening_debit: fromUnits(pos(a.open)), opening_credit: fromUnits(pos(-a.open)), debit: fromUnits(a.debit), credit: fromUnits(a.credit),
+      closing_debit: fromUnits(pos(close)), closing_credit: fromUnits(pos(-close)), net: fromUnits(close), amount: signedU(key, close),
+      previous: prevTb ? signedU(key, p ? p.open + p.debit - p.credit : 0n) : null,
     };
   });
   return {
-    as_of: tb.date_to, year_start: tb.date_from, filters: tb.filters, warnings: tb.warnings || [],
+    as_of: tb.date_to, year_start: tb.date_from, filters: tb.filters, warnings: tb.warnings || [], excluded_entries: tb.excluded_entries || null,
+    subset: lineFilters(tb.filters),
     previous: prevTb ? { as_of: prevTb.date_to, year_start: prevTb.date_from } : null,
     sections: [...POSITION_ORDER, 'unclassified'].map(key => ({
-      key, amount: key === 'unclassified' ? unclassified(tb) : sectionTotal(tb, key),
-      previous: prevTb ? (key === 'unclassified' ? unclassified(prevTb) : sectionTotal(prevTb, key)) : null, accounts: sectionRows(key),
+      key, amount: key === 'unclassified' ? fromUnits(sectionUnits(tb, key, ownCloseU)) : sectionTotal(tb, key),
+      previous: prevTb ? (key === 'unclassified' ? fromUnits(sectionUnits(prevTb, key, ownCloseU)) : sectionTotal(prevTb, key)) : null,
+      accounts: sectionRows(key),
     })),
     result: result(tb), previous_result: result(prevTb), totals: totals(tb), previous_totals: totals(prevTb),
     ledger_check: tb.ledger_check,
@@ -294,16 +355,24 @@ function financialPositionTable(fp, lang = 'en', { maxLevel = null } = {}) {
     }
   }
   const t = fp.totals; const p = fp.previous_totals || {};
-  rows.push({ label: ar ? 'نتيجة السنة الحالية' : 'Result of the current year', amount: fp.result.current_year, previous: fp.previous_result ? fp.previous_result.current_year : null, _kind: 'total' });
-  if (num(fp.result.earlier_years_not_closed)) rows.push({ label: ar ? 'نتائج سنوات سابقة غير مقفلة' : 'Results of earlier years not closed', amount: fp.result.earlier_years_not_closed, previous: fp.previous_result ? fp.previous_result.earlier_years_not_closed : null, _kind: 'total' });
+  const pr = fp.previous_result || {};
+  rows.push({ label: ar ? 'نتيجة السنة الحالية' : 'Result of the current year', amount: fp.result.current_year, previous: cmp ? pr.current_year : null, _kind: 'total' });
+  if (num(fp.result.earlier_years_not_closed) || num(pr.earlier_years_not_closed)) {
+    rows.push({ label: ar ? 'نتائج سنوات سابقة غير مقفلة' : 'Results of earlier years not closed', amount: fp.result.earlier_years_not_closed,
+      previous: cmp ? pr.earlier_years_not_closed : null, _kind: 'total' });
+  }
   rows.push({ label: ar ? 'إجمالي الأصول' : 'Total assets', amount: t.assets, previous: p.assets, _kind: 'total' });
   rows.push({ label: ar ? 'الالتزامات + حقوق الملكية + النتيجة' : 'Liabilities + equity + result', amount: t.liabilities_equity_result, previous: p.liabilities_equity_result, _kind: 'total' });
   return {
     title: ar ? 'قائمة المركز المالي' : 'Financial position', period: `${ar ? 'في' : 'As of'} ${fp.as_of} (${ar ? 'بداية السنة' : 'year start'} ${fp.year_start})`,
-    notes: filterNotes(fp.filters, lang), warnings: (fp.warnings || []).map(w => warningText(w, lang)), columns, rows,
+    notes: filterNotes(fp.filters, lang),
+    warnings: [...(fp.warnings || []).map(w => warningText(w, lang)), excludedNote(fp.excluded_entries, lang)].filter(Boolean), columns, rows,
     checks: [
-      { label: ar ? 'الأصول + غير المصنف = الالتزامات + حقوق الملكية + النتيجة' : 'Assets + not classified = liabilities + equity + result', ok: t.balanced, value: t.difference },
-      { label: ar ? 'المدين = الدائن في الدفتر الكامل' : 'Debit = credit on the complete ledger', ok: !!(fp.ledger_check && fp.ledger_check.balanced), value: fp.ledger_check && fp.ledger_check.difference },
+      /* A branch subset holds one side of entries whose other side sits in another branch: the equation is not tested on it. */
+      fp.subset
+        ? { label: ar ? 'معادلة المركز المالي لا تُختبر على فرع واحد (أطراف القيود في فروع أخرى)' : 'The accounting equation is not tested on a branch subset (entries have sides in other branches)', ok: null }
+        : { label: ar ? 'الأصول + غير المصنف = الالتزامات + حقوق الملكية + النتيجة' : 'Assets + not classified = liabilities + equity + result', ok: t.balanced, value: t.difference },
+      ...ledgerChecks(fp.ledger_check, lang),
     ],
   };
 }
@@ -341,11 +410,13 @@ function productWarnings(data, lang) {
   const s = data.sources || {};
   const out = [];
   if (s.log_missing) {
-    out.push(ar ? 'سجل حركات المخزون من سمارت لايف (أذون الصرف والاستلام والتحويلات) لم يُستورد بعد: الكميات هنا = المشتريات والمبيعات ومرتجعاتها من المستندات المستوردة فقط، وليست رصيد المخزون الفعلي.'
-      : 'The SmartLife stock movement log (stock issues, stock receipts, transfers) is not imported yet: quantities here are the purchases, sales and their returns from the imported documents only. They are not stock on hand.');
+    const gaps = (s.log_gaps || []).map(g => `${g.operation} ${g.year}`).join(', ');
+    out.push(ar ? `سجل حركات المخزون من سمارت لايف غير مستورد بالكامل للفترات: ${gaps || 'غير معروف'}. الكميات هنا تشمل المشتريات والمبيعات ومرتجعاتها من المستندات المستوردة، ولا تشمل أذون الصرف والاستلام والتحويلات الناقصة؛ ليست رصيد المخزون الفعلي.`
+      : `The SmartLife stock movement log is not completely imported for: ${gaps || 'unknown periods'}. Quantities include the purchases, sales and their returns of the imported documents, not the missing stock issues, receipts and transfers. They are not stock on hand.`);
   }
   if (s.captured_log_unresolved) out.push(ar ? `${s.captured_log_unresolved} حركة من السجل المستورد لم يُعرف منتجها ولم تُحتسب.` : `${s.captured_log_unresolved} imported log rows name no known product and are not counted.`);
   const t = data.totals || {};
+  if (t.uncosted_products) out.push(ar ? `${t.uncosted_products} منتج استُلمت كميات منه دون تكلفة: متوسط التكلفة والقيمة غير معروفين.` : `${t.uncosted_products} products received quantities without a cost: their average cost and value are unknown.`);
   if (t.stock_value_missing) out.push(ar ? `${t.stock_value_missing} منتج برصيد دون تكلفة متوسطة: قيمتها غير محسوبة.` : `${t.stock_value_missing} products with a quantity have no average cost: their value is not counted.`);
   if (t.selling_value_missing) out.push(ar ? `${t.selling_value_missing} منتج برصيد دون سعر بيع: قيمة البيع غير محسوبة.` : `${t.selling_value_missing} products with a quantity have no selling price: their selling value is not counted.`);
   if (t.negative_products) out.push(ar ? `${t.negative_products} منتج برصيد سالب.` : `${t.negative_products} products have a negative quantity.`);
@@ -359,7 +430,8 @@ function stockCardTable(card, lang = 'en') {
   return {
     title: `${ar ? 'بطاقة صنف' : 'Stock card'}: ${card.product.code || ''} ${ar ? card.product.name_ar || card.product.name : card.product.name}`,
     period: periodText(card.date_from, card.date_to, lang),
-    warnings: card.log_missing ? productWarnings({ sources: { log_missing: true } }, lang) : [],
+    warnings: [...(card.log_missing ? productWarnings({ sources: { log_missing: true, log_gaps: card.log_gaps } }, lang) : []),
+      ...(card.valuation === 'uncosted_receipts' ? [ar ? 'كميات استُلمت دون تكلفة: متوسط التكلفة غير معروف.' : 'Quantities were received without a cost: the average cost is unknown.'] : [])],
     columns: [
       { key: 'date', label: ar ? 'التاريخ' : 'Date', width: 12 }, { key: 'ref', label: ar ? 'المستند' : 'Document', width: 16 },
       { key: 'type', label: ar ? 'النوع' : 'Type', width: 14 }, { key: 'price', label: ar ? 'السعر' : 'Price', money: true, numeric: true, width: 12 },
@@ -384,16 +456,21 @@ function movementHref(line) {
   return null;
 }
 
-/* Account statement drill-down (route built by the account-statement work): by chart id, with the number as fallback. */
-function statementHref(row, from, to) {
+/* Account statement drill-down (route built by the account-statement work): by chart id, with the number as fallback,
+   carrying the report's period and line filters so the statement shows the same lines; a heading asks for the accounts
+   below it. */
+function statementHref(row, from, to, filters = {}) {
   const id = row.account_id || row.account_code;
   if (!id) return null;
   const q = new URLSearchParams({ from: from || '', to: to || '', code: row.account_code || '' });
+  if (filters && filters.branch) q.set('branch', filters.branch);
+  if (filters && filters.cost_center) q.set('cost_center', filters.cost_center);
+  if (row.has_children) q.set('descendants', '1');
   return `/accounts/${encodeURIComponent(id)}/statement?${q.toString()}`;
 }
 
 module.exports = {
-  SECTIONS, INCOME_ORDER, POSITION_ORDER, label, signed, round4,
+  SECTIONS, INCOME_ORDER, POSITION_ORDER, label, signed, round4, units, fromUnits, excludedNote, ledgerChecks,
   visibleRows, totalsOfOwn, trialBalanceTable, incomeStatement, incomeStatementTable, financialPosition, financialPositionTable,
   productBalancesTable, stockCardTable, productWarnings, movementHref, statementHref, warningText, filterNotes,
 };

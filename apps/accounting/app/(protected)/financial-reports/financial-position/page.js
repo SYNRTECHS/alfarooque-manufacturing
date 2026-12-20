@@ -88,7 +88,7 @@ export default function FinancialPositionPage() {
                   </h2>
                   {rows.length > 0 && <TreeTable lang={lang} columns={columns} rows={rows} collapsed={collapsed} onToggle={toggle} caption={label(s.key, lang)}
                     cell={(r, col) => (col.key === 'name'
-                      ? <DrillLink href={statementHref(r, data.year_start, data.as_of)}>{lang === 'ar' ? r.name_ar || r.name : r.name}</DrillLink>
+                      ? <DrillLink href={statementHref(r, data.year_start, data.as_of, data.filters)}>{lang === 'ar' ? r.name_ar || r.name : r.name}</DrillLink>
                       : r[col.key])} />}
                 </section>
               );
@@ -99,7 +99,7 @@ export default function FinancialPositionPage() {
                 [L('Total liabilities', 'إجمالي الالتزامات'), t.liabilities, p && p.liabilities],
                 [L('Total equity', 'إجمالي حقوق الملكية'), t.equity, p && p.equity],
                 [L('Result of the current year (profit +, loss −)', 'نتيجة السنة الحالية (ربح +، خسارة −)'), data.result.current_year, data.previous_result && data.previous_result.current_year],
-                ...(Number(data.result.earlier_years_not_closed) ? [[L('Results of earlier years not closed', 'نتائج سنوات سابقة غير مقفلة'), data.result.earlier_years_not_closed, data.previous_result && data.previous_result.earlier_years_not_closed]] : []),
+                ...(Number(data.result.earlier_years_not_closed) || Number(data.previous_result && data.previous_result.earlier_years_not_closed) ? [[L('Results of earlier years not closed', 'نتائج سنوات سابقة غير مقفلة'), data.result.earlier_years_not_closed, data.previous_result && data.previous_result.earlier_years_not_closed]] : []),
                 ...(Number(t.unclassified_net) ? [[L('Not classified (debit +)', 'غير مصنف (مدين +)'), t.unclassified_net, p && p.unclassified_net]] : []),
                 [L('Liabilities + equity + result', 'الالتزامات + حقوق الملكية + النتيجة'), t.liabilities_equity_result, p && p.liabilities_equity_result],
                 [L('Debit balances (+ loss) / credit balances (+ profit)', 'الأرصدة المدينة (+ الخسارة) / الأرصدة الدائنة (+ الربح)'), null, null, `${t.debit_side} / ${t.credit_side}`],

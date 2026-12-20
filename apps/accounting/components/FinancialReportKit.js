@@ -102,7 +102,7 @@ export function Checks({ checks = [], lang }) {
   return (
     <ul className="flex flex-wrap gap-2" aria-label={L('Checks', 'التحقق')}>
       {checks.map((c, i) => (
-        <li key={i}><GlassBadge tone={c.ok ? 'emerald' : 'red'}>{c.ok ? '✓' : '✗'} {c.label}{!c.ok && c.value != null ? `: ${fmt(c.value)}` : ''}</GlassBadge></li>
+        <li key={i}><GlassBadge tone={c.ok === null ? 'neutral' : c.ok ? 'emerald' : 'red'}>{c.ok === null ? '–' : c.ok ? '✓' : '✗'} {c.label}{c.ok === false && c.value != null ? `: ${fmt(c.value)}` : ''}</GlassBadge></li>
       ))}
     </ul>
   );
@@ -188,7 +188,7 @@ export function ExportBar({ table, xlsxQuery, lang, fileName, orientation = 'lan
       await exportReportPdf({
         title: table.title, period: table.period, lang, orientation, fileName: `${fileName}.pdf`, action,
         summary: [...(table.notes || []).map(n => ['', n]), ...(table.warnings || []).map(w => [L('Attention', 'تنبيه'), w]),
-          ...(table.checks || []).map(c => [c.label, c.ok ? L('holds', 'صحيح') : `${L('difference', 'فرق')} ${fmt(c.value) || ''}`])],
+          ...(table.checks || []).map(c => [c.label, c.ok === null ? L('not tested', 'غير مختبر') : c.ok ? L('holds', 'صحيح') : `${L('difference', 'فرق')} ${fmt(c.value) || ''}`])],
         columns: table.columns.map(c => ({ key: c.key, header: c.label })),
         rows: table.rows.map(r => Object.fromEntries(table.columns.map((c, i) => {
           const v = r[c.key];

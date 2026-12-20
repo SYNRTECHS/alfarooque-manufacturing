@@ -90,7 +90,7 @@ export default function IncomeStatementPage() {
                         {isOpen && s.accounts.map(a => (
                           <div key={a.account_code} className={`grid ${head} gap-3 px-3 py-1 text-[13px] text-[color:var(--tx-2)]`} style={{ paddingInlineStart: `${1.5 + a.level * 0.75}rem` }}>
                             <div className="min-w-0 truncate"><span className="tabular-nums text-[color:var(--tx-3)]" dir="ltr">{a.account_code}</span>{' '}
-                              <DrillLink href={statementHref(a, data.date_from, data.date_to)}>{lang === 'ar' ? a.name_ar || a.name : a.name}</DrillLink></div>
+                              <DrillLink href={statementHref(a, data.date_from, data.date_to, data.filters)}>{lang === 'ar' ? a.name_ar || a.name : a.name}</DrillLink></div>
                             <div className="w-32 text-end tabular-nums sm:w-40"><Amount value={a.amount} lang={lang} /></div>
                             {cmp && <div className="w-32 text-end tabular-nums sm:w-40"><Amount value={a.previous} lang={lang} /></div>}
                           </div>

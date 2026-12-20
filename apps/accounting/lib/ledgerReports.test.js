@@ -43,6 +43,54 @@ test('products: a missing cost or price stays missing and is named in the warnin
     totals: { products: 1, selling_value_missing: 1, stock_value_missing: 0, negative_products: 0 }, sources: { log_missing: true } }, 'en');
   assert.equal(t.rows[0].selling_value, null);
   assert.equal(t.warnings.length, 2);
-  assert.match(t.warnings[0], /not imported yet/);
+  assert.match(t.warnings[0], /not completely imported/);
   assert.equal(r.productBalancesTable({ rows: [], totals: {}, sources: {} }, 'ar').title, 'أرصدة المنتجات');
+});
+
+test('flat mode shows own figures only, so the rows add up to the footer', () => {
+  const rows = [{ ...row('4', null, 1, true, [0, 100, 0]), has_children: true, debit: 300 }, row('41', '4', 2, true, [0, 200, 0], { debit: 200 })];
+  const flat = r.visibleRows(rows, { showParents: false });
+  assert.deepEqual(flat.map(x => x.debit), [100, 200]);
+  assert.equal(flat.reduce((s, x) => s + x.debit, 0), r.totalsOfOwn(rows).debit);
+});
+
+test('exact four-decimal sums: a billion plus ten thousand times 0.0001 is a billion and one', () => {
+  const rows = [row('1', null, 1, true, [0, 1000000000, 0]), ...Array.from({ length: 10000 }, (_, i) => row(`x${i}`, null, 1, true, [0, 0.0001, 0]))];
+  assert.equal(r.totalsOfOwn(rows).debit, 1000000001);
+});
+
+test('statement sections roll up only their own accounts, and keep accounts present in one period only', () => {
+  const tb = { date_from: '2026-01-01', date_to: '2026-12-31', rows: [
+    { ...row('401', null, 1, false), section: 'sales', has_children: true },
+    { ...row('40101', '401', 2, true, [0, 0, 1000]), section: 'sales' },
+    { ...row('40199', '401', 2, true, [0, 100, 0]), section: 'sales_returns' },
+  ] };
+  const prev = { date_from: '2025-01-01', date_to: '2025-12-31', rows: [
+    { ...row('401', null, 1, false), section: 'sales', has_children: true },
+    { ...row('40102', '401', 2, true, [0, 0, 800]), section: 'sales' },
+  ] };
+  const is = r.incomeStatement(tb, prev);
+  const sales = is.sections.find(s => s.key === 'sales');
+  assert.equal(sales.amount, 1000);
+  assert.deepEqual(sales.accounts.map(a => [a.account_code, a.amount, a.previous]), [['401', 1000, 800], ['40101', 1000, 0], ['40102', 0, 800]]);
+  assert.equal(is.sections.find(s => s.key === 'sales_returns').amount, 100);
+  assert.equal(is.totals.net_sales, 900);
+  assert.equal(is.totals.complete, true);
+});
+
+test('income statement: movement of accounts without a section is disclosed and marks the statement incomplete', () => {
+  const tb = { date_from: 'a', date_to: 'b', rows: [{ ...row('9', null, 1, true, [0, 0, 5000]), section: 'unclassified' }, { ...row('50101', null, 1, true, [0, 1000, 0]), section: 'ga_expenses' }] };
+  const is = r.incomeStatement(tb);
+  assert.deepEqual([is.totals.net_result, is.totals.complete, is.totals.unclassified_movement], [-1000, false, -5000]);
+  const t = r.incomeStatementTable(is, 'en');
+  assert.equal(t.checks[1].ok, false);
+  assert.ok(t.rows.some(x => x.account_code === '9'));
+});
+
+test('financial position: the earlier-years row shows when either period has it', () => {
+  const mk = (open) => ({ date_from: 'a', date_to: 'b', rows: [{ ...row('4', null, 1, true, [open, 0, 0]), section: 'sales' }, { ...row('1', null, 1, true, [-open, 0, 0]), section: 'assets' }] });
+  const fp = r.financialPosition(mk(0), mk(-12000));
+  const t = r.financialPositionTable(fp, 'en');
+  const line = t.rows.find(x => x.label === 'Results of earlier years not closed');
+  assert.deepEqual([line.amount, line.previous], [0, 12000]);
 });

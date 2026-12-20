@@ -131,7 +131,8 @@ async function buildTableWorkbook({ table, companyName, lang }) {
     sheet.addRow([]);
     sheet.addRow([rtl ? 'التحقق' : 'CHECKS']).getCell(1).font = { bold: true, size: 10, color: { argb: BRAND } };
     for (const check of table.checks) {
-      const state = check.ok ? (rtl ? 'صحيح' : 'holds') : (rtl ? 'فرق' : 'difference');
+      /* ok null = a check that does not apply to this view (e.g. an equation on a filtered subset). */
+      const state = check.ok === null ? (rtl ? 'غير مختبر' : 'not tested') : check.ok ? (rtl ? 'صحيح' : 'holds') : (rtl ? 'فرق' : 'difference');
       sheet.addRow([check.label, check.value === undefined || check.value === null ? state : `${state}: ${Number(check.value).toFixed(4)}`]);
     }
   }

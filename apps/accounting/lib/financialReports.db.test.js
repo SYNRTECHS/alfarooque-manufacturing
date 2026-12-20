@@ -83,7 +83,7 @@ const refuses = (promise, code) => assert.rejects(promise, e => { assert.match(S
 const byCode = (data, code) => data.rows.find(r => r.account_code === code);
 const close = (a, b, msg) => assert.ok(Math.abs(Number(a) - Number(b)) < 0.00005, `${msg}: ${a} vs ${b}`);
 
-async function setup({ cutover = null } = {}) {
+async function setup({ cutover = null, mixedParty = false } = {}) {
   const db = await freshDb({ noAccounts: true });
   await db.exec(DDL);
   await db.exec(sql('acc-schema-v18-accounting-setup.sql'));
@@ -117,6 +117,8 @@ async function setup({ cutover = null } = {}) {
   await doc('purchase_invoice', '702', '2025-04-01', '1', [{ product_id: 276, quantity: -2, net_unit_cost: 3 }]);
   await doc('sales_invoice', '801', '2025-05-01', '1', [{ product_id: '276', quantity: '-1.0000', net_unit_price: '9' }]);
   await doc('purchase_invoice', '703', '2025-06-01', '2', [{ product_id: 2933, quantity: 3, net_unit_cost: 4 }]);
+  /* A sales document naming a supplier-heading account makes heading 20301 mixed (customer and supplier). */
+  if (mixedParty) await doc('sales_invoice', '899', '2025-06-02', '1', [], '2030101');
   await db.exec(sql(V33));
   if (cutover) await db.query('update acc_settings set cutover_date = $1', [cutover]);
   return { db, P };
@@ -124,14 +126,16 @@ async function setup({ cutover = null } = {}) {
 let shared = null;
 const base = () => (shared = shared || setup());
 
-test('v33 applies twice; report functions are read-only (STABLE), writers are only approve and reopen; nothing is SECURITY DEFINER', { skip }, async () => {
+test('v33 applies twice; every function is read-only (STABLE or IMMUTABLE), the closing is a preview; nothing is SECURITY DEFINER', { skip }, async () => {
   const { db } = await base();
   await db.exec(sql(V33));
   const fns = (await db.query("select proname, prosecdef, provolatile from pg_proc where proname like 'acc_fr_%' or proname like 'acc_fy_%' order by proname")).rows;
   assert.ok(fns.every(f => f.prosecdef === false));
-  assert.deepEqual(fns.filter(f => f.provolatile !== 's').map(f => f.proname).sort(), ['acc_fy_close_approve', 'acc_fy_reopen']);
+  /* Changed in the fix round: approval and reopen were removed (scope cut), so no function writes any more. */
+  assert.deepEqual(fns.filter(f => !['s', 'i'].includes(f.provolatile)).map(f => f.proname), []);
+  assert.equal((await db.query("select to_regproc('acc_fy_close_approve') is null as gone, to_regclass('acc_fy_closings') is null as no_table")).rows[0].gone, true);
   assert.match((await db.query("select reloptions::text o from pg_class where relname = 'acc_fr_ledger_lines'")).rows[0].o, /security_invoker=true/);
-  for (const t of ['acc_fr_account_classes', 'acc_fy_closings', 'acc_fy_closing_audit', 'acc_source_stock_movements']) {
+  for (const t of ['acc_fr_account_classes', 'acc_source_stock_movements', 'acc_source_stock_coverage', 'acc_fr_warehouse_links']) {
     assert.equal((await db.query('select relrowsecurity r from pg_class where relname = $1', [t])).rows[0].r, true, `${t} has row level security`);
   }
   const classes = Object.fromEntries((await db.query('select heading_code, coalesce(section, party) s from acc_fr_account_classes')).rows.map(r => [r.heading_code, r.s]));
@@ -239,52 +243,38 @@ test('financial position at 2026-12-31: assets = liabilities + equity + result, 
   assert.ok(t.checks.every(c => c.ok));
 });
 
-test('year-end closing: preview only for years of the books kept here; approval posts one balanced entry; reopen reverses it, audited', { skip }, async () => {
+test('year-end closing is a preview: SmartLife years are kept there; the entry balances; every reason it could not be approved is shown', { skip }, async () => {
   const kept = await base();
   const p0 = await rpc(kept.db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.equal(p0.can_post, false);
+  assert.equal(p0.would_be_ready, false);
+  assert.equal(p0.approval_available, false);
   assert.ok(p0.blockers.some(b => b.code === 'YEAR_KEPT_IN_SMARTLIFE'), 'no cutover: SmartLife closes its own years');
   await refuses(rpc(kept.db, 'acc_fy_close_preview($1, $2)', [2026, '10101']), 'INVALID_EQUITY_ACCOUNT');
-  await refuses(rpc(kept.db, 'acc_fy_close_approve($1, $2, $3, $4, $5)', [2026, '20102', p0.preview_hash, null, ACTOR]), 'CLOSING_BLOCKED');
 
   const { db } = await setup({ cutover: '2026-07-01' });
   const id = async code => (await db.query('select id from acc_chart_of_accounts where account_code = $1', [code])).rows[0].id;
   await rpc(db, `acc_post_journal_by_account('2026-08-01'::date, 'Sale', 'N-1', 'manual', null, $1::jsonb, $2)`,
     [JSON.stringify([{ account_id: await id('1020101'), debit: 100, credit: 0 }, { account_id: await id('40101'), debit: 0, credit: 100 }]), ACTOR]);
+  const before = (await db.query('select count(*)::int n from acc_journal_entries')).rows[0].n;
   const p = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.equal(p.can_post, true, JSON.stringify(p.blockers));
+  assert.equal(p.would_be_ready, true, JSON.stringify(p.blockers));
   /* imported before the cutover (other income of 2026-07-01 is native territory, left out) + the native sale */
   assert.equal(Number(p.net_result), 44.896);
   assert.equal(Number(p.total_debit), Number(p.total_credit));
+  assert.equal(Number(p.total_debit), 300.396);
   assert.deepEqual(p.lines.find(l => l.equity), { account_code: '20102', account_id: await id('20102'), name: 'Profit and loss 2025', debit: 0, credit: 44.896, equity: true });
-  await refuses(rpc(db, 'acc_fy_close_approve($1, $2, $3, $4, $5)', [2026, '20102', 'stale', null, ACTOR]), 'PREVIEW_CHANGED');
-  await refuses(rpc(db, 'acc_fy_close_approve($1, $2, $3, $4, $5)', [2026, '20102', p.preview_hash, null, null]), 'ACTOR_REQUIRED');
-  const ok = await rpc(db, 'acc_fy_close_approve($1, $2, $3, $4, $5)', [2026, '20102', p.preview_hash, 'Approved by the accountant', ACTOR]);
-  const entry = (await db.query('select source_type, status, entry_date::text d, total_debit from acc_journal_entries where id = $1', [ok.entry_id])).rows[0];
-  assert.deepEqual([entry.source_type, entry.status, entry.d, Number(entry.total_debit)], ['year_end_close', 'Posted', '2026-12-31', 300.396]);
-  /* The year still reads as the year: its income statement is unchanged; the next year opens with revenue and expenses at zero. */
-  const after = shape.incomeStatement(await tb(db, '2026-01-01', '2026-12-31'));
-  assert.equal(after.totals.net_result, 44.896);
-  assert.equal(Number((await tb(db, '2026-01-01', '2026-12-31')).closing_entries.debit), 300.396);
-  const next = await tb(db, '2027-01-01', '2027-01-31');
-  const nextAll = await tb(db, '2027-01-01', '2027-01-31', { include_zero: true });
-  for (const code of ['40101', '40201', '30101', '30401', '50101']) assert.equal(byCode(nextAll, code).own_opening, 0, code);
-  assert.equal(byCode(next, '20102').own_opening, -104.896);
-  assert.equal(next.ledger_check.balanced, true);
-  const again = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.ok(again.blockers.some(b => b.code === 'ALREADY_CLOSED'));
-  await refuses(rpc(db, 'acc_fy_reopen($1, $2, $3)', [2026, ' ', ACTOR]), 'REASON_REQUIRED');
-  const re = await rpc(db, 'acc_fy_reopen($1, $2, $3)', [2026, 'Late invoice found', ACTOR]);
-  const rev = (await db.query('select source_type, reverses_entry_id from acc_journal_entries where id = $1', [re.reversal_entry_id])).rows[0];
-  assert.deepEqual([rev.source_type, rev.reverses_entry_id], ['year_end_close_reversal', ok.entry_id]);
-  assert.equal(byCode(await tb(db, '2027-01-01', '2027-01-31'), '40101').own_opening, -300, 'reopened: the year\'s revenue is back in the next opening');
-  await refuses(rpc(db, 'acc_fy_reopen($1, $2, $3)', [2026, 'again', ACTOR]), 'NOT_CLOSED');
-  const list = await rpc(db, 'acc_fy_closings_list()');
-  assert.deepEqual(list.audit.map(a => a.action).sort(), ['approve', 'reopen']);
-  assert.equal(list.closings[0].status, 'reopened');
-  /* A second closing after the reopen is allowed (one posted closing per year at a time). */
-  const p2 = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
-  assert.equal(p2.can_post, true);
+  assert.equal((await db.query('select count(*)::int n from acc_journal_entries')).rows[0].n, before, 'the preview writes nothing');
+  /* 2026 is not closed, so 2027 opens with revenue and expense balances: the preview says an earlier year is not closed. */
+  const p27 = await rpc(db, 'acc_fy_close_preview($1, $2)', [2027, '20102']);
+  assert.ok(p27.blockers.some(b => b.code === 'EARLIER_YEAR_NOT_CLOSED' && b.accounts.includes('40101')));
+  /* An asset-typed account under an expense heading is never closed, and the preview names it. */
+  await db.query("insert into acc_chart_of_accounts (account_code, name, account_type, parent_id, is_postable) values ('50199', 'Misfiled equipment', 'Asset', (select id from acc_chart_of_accounts where account_code = '501'), true)");
+  await rpc(db, `acc_post_journal_by_account('2026-09-01'::date, 'Equipment', 'N-2', 'manual', null, $1::jsonb, $2)`,
+    [JSON.stringify([{ account_id: await id('50199'), debit: 60, credit: 0 }, { account_id: await id('10101'), debit: 0, credit: 60 }]), ACTOR]);
+  const pm = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
+  assert.ok(pm.blockers.some(b => b.code === 'TYPE_SECTION_MISMATCH' && b.accounts.includes('50199')));
+  assert.ok(!pm.lines.some(l => l.account_code === '50199'), 'the equipment balance is not moved into equity');
+  assert.equal(Number(pm.net_result), 44.896);
 });
 
 test('products balances: moving average cost, opening / in / out, branch, non-zero, missing values never shown as 0', { skip }, async () => {
@@ -317,8 +307,14 @@ test('the captured stock log adds issues, receipts and transfers; returns alread
   const { db, P } = await setup();
   const add = (key, op, date, code, qin, qout, extra = {}) => db.query(
     `insert into acc_source_stock_movements (row_key, operation, operation_type, document_backed, movement_date, product_code, product_id, qty_in, qty_out,
-       unit_cost, branch_id, capture_file, raw_row) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'stock-movements-test.jsonl', '{}'::jsonb)`,
-    [key, op, extra.type || null, !!extra.backed, date, code, extra.product || null, qin, qout, extra.cost || null, extra.branch || '1']);
+       unit_cost, branch_id, status, capture_file, raw_row) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'stock-movements-test.jsonl', '{}'::jsonb)`,
+    [key, op, extra.type || null, !!extra.backed, date, code, extra.product || null, qin, qout, extra.cost || null, extra.branch || '1',
+     extra.status !== undefined ? extra.status : (op === 'stock_transfer_report' ? 'completed' : null)]);
+  /* The import records what it covered completely (here: every operation of 2025). */
+  for (const op of ['stock_import', 'stock_exchange', 'stock_transfer_report']) {
+    await db.query(`insert into acc_source_stock_coverage (operation, date_from, date_to, rows_expected, rows_imported, capture_file)
+                    values ($1, '2025-01-01', '2025-12-31', 1, 1, 'stock-movements-test.jsonl') on conflict do nothing`, [op]);
+  }
   await add('stock_import:a', 'stock_import', '2025-01-02', 'A-1', 6, 0);                                     // receipt, found by code
   await add('stock_exchange:b', 'stock_exchange', '2025-03-10', 'A-1', 0, 4);                                // issue
   await add('stock_transfer_report:c:out', 'stock_transfer_report', '2025-06-05', null, 0, 1, { product: P.p2, branch: '2', cost: 4 });
@@ -382,4 +378,120 @@ test('an imported account number missing from the chart sits under the heading w
   const fp = shape.financialPosition(await tb(db, '2026-01-01', '2026-12-31'));
   assert.equal(fp.totals.unclassified_net, 0);
   assert.equal(fp.totals.balanced, true);
+});
+
+test('only posted imported entries count; drafts and unknown statuses are left out and counted, never dropped silently', { skip }, async () => {
+  const { db } = await setup();
+  const before = await tb(db, '2026-01-01', '2026-12-31');
+  for (const [id, status] of [['4001', 'unposted'], ['4002', 'draft']]) {
+    await db.query(`insert into erp_smartlife_journal_entries (entry_id, entry_number, entry_date, entry_type, branch_id, fiscal_year, posting_status)
+                    values ($1, $2, '2026-09-01', 'manual', '1', '2026', $3)`, [id, `SL-${id}`, status]);
+    await db.query(`insert into erp_smartlife_journal_lines (entry_id, line_index, side, value, account_number, branch_id) values
+                    ($1, 0, 'debit', 25000, '1020101', '1'), ($1, 1, 'credit', 25000, '40101', '1')`, [id]);
+  }
+  await db.query(`insert into erp_smartlife_journal_entries (entry_id, entry_number, entry_date, entry_type, branch_id, fiscal_year, posting_status)
+                  values ('4003', 'SL-4003', '2026-09-02', 'manual', '1', '2026', 'posted')`);
+  await db.query(`insert into erp_smartlife_journal_lines (entry_id, line_index, side, value, account_number, branch_id) values
+                  ('4003', 0, 'debit', 7, '10101', '1'), ('4003', 1, 'credit', 7, '60101', '1')`);
+  const after = await tb(db, '2026-01-01', '2026-12-31');
+  assert.equal(after.totals.debit, before.totals.debit + 7, 'only the posted entry is added');
+  assert.deepEqual([after.excluded_entries.entries, after.excluded_entries.debit, after.excluded_entries.statuses.sort()], [2, 50000, ['draft', 'unposted']]);
+  assert.match(shape.trialBalanceTable(after, 'en').warnings.join(' '), /2 imported entries not posted/);
+  const y2025 = await tb(db, '2025-01-01', '2025-12-31');
+  assert.equal(y2025.excluded_entries.entries, 1, 'the 2025 draft of the fixture is counted in its own year');
+});
+
+test('a line without an account number stays in the report under UNASSIGNED: in the totals and in the proof', { skip }, async () => {
+  const { db } = await setup();
+  await db.query(`insert into erp_smartlife_journal_entries (entry_id, entry_number, entry_date, entry_type, branch_id, fiscal_year) values ('5001', 'SL-5001', '2026-10-01', 'manual', '1', '2026')`);
+  await db.query(`insert into erp_smartlife_journal_lines (entry_id, line_index, side, value, account_number, branch_id) values
+                  ('5001', 0, 'debit', 1000, '10101', '1'), ('5001', 1, 'credit', 1000, '  ', '1')`);
+  const t = await tb(db, '2026-01-01', '2026-12-31');
+  const u = byCode(t, 'UNASSIGNED');
+  assert.deepEqual([u.matched, u.credit, u.section, u.in_chart], [true, 1000, 'unclassified', false]);
+  assert.equal(t.totals.debit, t.totals.credit, 'the unassigned credit is in the totals');
+  assert.deepEqual([t.ledger_check.balanced, t.ledger_check.all_lines_represented], [true, true]);
+  const fp = shape.financialPosition(t);
+  assert.deepEqual([fp.totals.unclassified_net, fp.totals.balanced], [-1000, true]);
+  const p = await rpc(db, 'acc_fy_close_preview($1, $2)', [2026, '20102']);
+  assert.ok(p.blockers.some(b => b.code === 'UNCLASSIFIED_ACCOUNTS' && b.accounts.includes('UNASSIGNED')));
+});
+
+test('a heading named by both sales and purchase documents gets no party, and the migration does not abort', { skip }, async () => {
+  const { db } = await setup({ mixedParty: true });
+  const party = (await db.query("select party from acc_fr_account_classes where heading_code = '20301'")).rows[0];
+  assert.equal(party, undefined);
+  await db.exec(sql(V33));
+});
+
+test('a branch subset of the financial position is not tested against the equation; the complete-ledger proof still is', { skip }, async () => {
+  const { db } = await base();
+  const fp = shape.financialPosition(await tb(db, '2026-01-01', '2026-12-31', { branch: '2' }));
+  const checks = shape.financialPositionTable(fp, 'en').checks;
+  assert.equal(checks[0].ok, null);
+  assert.equal(checks[1].ok, true);
+  assert.match(shape.statementHref({ account_id: 'x', account_code: '10201', has_children: true }, '2026-01-01', '2026-12-31', fp.filters), /branch=2.*descendants=1|descendants=1.*branch=2/);
+});
+
+test('stock: transfers are value-neutral for the company and carry their cost to a warehouse; cancelled or one-legged transfers never count; receipts without cost leave the value unknown', { skip }, async () => {
+  const { db, P } = await setup();
+  const add = (key, op, date, pid, qin, qout, extra = {}) => db.query(
+    `insert into acc_source_stock_movements (row_key, operation, movement_date, product_id, qty_in, qty_out, unit_cost, branch_id, status, capture_file, raw_row)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 't.jsonl', '{}'::jsonb)`, [key, op, date, pid, qin, qout, extra.cost ?? null, extra.branch, extra.status ?? null]);
+  /* P2: 3 units bought at 4 into warehouse 2 (document 703). Move 1 to warehouse 1 at a transfer cost of 10. */
+  await add('t:1:out', 'stock_transfer_report', '2025-07-01', P.p2, 0, 1, { branch: '2', cost: 10, status: 'completed' });
+  await add('t:1:in', 'stock_transfer_report', '2025-07-01', P.p2, 1, 0, { branch: '1', cost: 10, status: 'completed' });
+  await add('t:2:out', 'stock_transfer_report', '2025-07-02', P.p2, 0, 2, { branch: '2', cost: 4, status: 'cancelled' });
+  await add('t:2:in', 'stock_transfer_report', '2025-07-02', P.p2, 2, 0, { branch: '1', cost: 4, status: 'cancelled' });
+  await add('t:3:out', 'stock_transfer_report', '2025-07-03', P.p2, 0, 1, { branch: '2', cost: 4, status: 'completed' });   // no :in leg
+  const bal = async f => (await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', JSON.stringify(f)])).rows.find(x => x.product_id === P.p2);
+  const all = await bal({});
+  assert.deepEqual([all.current_qty, all.average_cost, all.stock_value], [3, 4, 12], 'company level: quantity and value unchanged by the transfer');
+  const w1 = await bal({ branch: '1' });
+  assert.deepEqual([w1.current_qty, w1.average_cost, w1.stock_value], [1, 10, 10], 'warehouse 1 receives the transfer at its cost');
+  const w2 = await bal({ branch: '2' });
+  assert.equal(w2.current_qty, 2);
+  /* P3: 10 received without a cost, then 10 at 20: the value is unknown, not 400. */
+  await add('r:1', 'stock_import', '2025-03-01', P.p3, 10, 0, { branch: '1' });
+  await add('r:2', 'stock_import', '2025-03-02', P.p3, 10, 0, { branch: '1', cost: 20 });
+  const p3 = (await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', '{}'])).rows.find(x => x.product_id === P.p3);
+  assert.deepEqual([p3.current_qty, p3.average_cost, p3.stock_value, p3.valuation], [20, null, null, 'uncosted_receipts']);
+  /* Once all units have left, the next costed receipt is valued again. */
+  await add('r:3', 'stock_exchange', '2025-04-01', P.p3, 0, 20, { branch: '1' });
+  await add('r:4', 'stock_import', '2025-04-02', P.p3, 5, 0, { branch: '1', cost: 8 });
+  const p3b = (await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', '{}'])).rows.find(x => x.product_id === P.p3);
+  assert.deepEqual([p3b.current_qty, p3b.average_cost, p3b.stock_value, p3b.valuation], [5, 8, 40, 'complete']);
+  const card = await rpc(db, 'acc_fr_stock_card($1::uuid, $2::date, $3::date, null)', [P.p3, '2025-01-01', '2025-12-31']);
+  /* unknown while uncosted units are in stock; once every unit has left the last known average shows again (on zero stock) */
+  assert.deepEqual(card.lines.map(l => l.average_cost), [null, null, 20, 8]);
+});
+
+test('stock: coverage of the captured log decides the warning; a native warehouse linked to a branch shares its key; totals are the rows added', { skip }, async () => {
+  const { db, P } = await setup();
+  let r = await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', '{}']);
+  assert.deepEqual(r.sources.log_gaps.map(g => `${g.operation}:${g.year}`).sort(), ['stock_exchange:2025', 'stock_import:2025', 'stock_transfer_report:2025']);
+  await db.query(`insert into acc_source_stock_coverage (operation, date_from, date_to, rows_expected, rows_imported, capture_file) values
+                  ('stock_import', '2025-01-01', '2025-12-31', 574, 574, 'a'), ('stock_exchange', '2025-01-01', '2025-12-31', 1988, 1987, 'b')`);
+  r = await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', '{}']);
+  assert.deepEqual(r.sources.log_gaps.map(g => g.operation).sort(), ['stock_exchange', 'stock_transfer_report'], 'an incomplete import is a gap');
+  const wh = (await db.query("insert into inv_warehouses (name) values ('Factory store (native)') returning id")).rows[0].id;
+  await db.query('insert into acc_fr_warehouse_links (warehouse_id, source_branch_id) values ($1, $2)', [wh, '1']);
+  await db.query("insert into inv_stock_movements (product_id, warehouse_id, movement_type, qty, created_at) values ($1, $2, 'issue', 3, '2025-08-01T09:00:00Z')", [P.p1, wh]);
+  const w1 = (await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', JSON.stringify({ branch: '1' })])).rows.find(x => x.product_id === P.p1);
+  assert.equal(w1.current_qty, 11, 'the native issue and the imported history are one warehouse: 14 - 3');
+  const all = await rpc(db, 'acc_fr_product_balances($1::date, $2::date, $3::jsonb)', ['2025-01-01', '2025-12-31', '{}']);
+  for (const k of ['current_qty', 'stock_value', 'selling_value']) {
+    assert.equal(all.totals[k], shape.round4(all.rows.reduce((s, x) => s + Number(x[k] || 0), 0)), k);
+  }
+});
+
+test('the default fiscal year follows the fiscal year start in the settings', { skip }, async () => {
+  const { db } = await setup();
+  await db.query("update acc_settings set fiscal_year_start = '07-01'");
+  const store = require('./ledgerReportsStore');
+  const { pgSb } = require('./sourceSettlementsTestkit');
+  const sb = pgSb(db); const raw = sb.rpc;
+  sb.rpc = async (fn, args) => { const r = await raw(fn, args); if (r.data instanceof Date) r.data = new Date(r.data.getTime() - r.data.getTimezoneOffset() * 60000).toISOString().slice(0, 10); return r; };
+  assert.equal(await store.fiscalYearOf(sb, '2027-03-15'), 2026);
+  assert.equal(await store.fiscalYearOf(sb, '2027-07-01'), 2027);
 });

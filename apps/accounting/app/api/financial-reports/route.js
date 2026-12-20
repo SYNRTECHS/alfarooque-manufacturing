@@ -1,16 +1,16 @@
 'use strict';
 
 /* Financial reports over the ledger-report engine (supabase/acc-schema-v33-financial-reports.sql). Permission: the
-   Financial Reports module — View to read, Export for a workbook, Post to approve a year-end closing, Reverse to reopen.
+   Financial Reports module — View to read, Export for a workbook. Read-only: the year-end closing is a preview in this
+   release (approval comes later), so there is no write here.
 
    GET ?report=trial-balance        &fiscal_year= | &from=&to=  &branch= &cost_center= &account_type= &search= &party= &include_zero=
        ?report=income-statement     &fiscal_year= | &from=&to=  &branch= &cost_center= &compare=previous_year
        ?report=financial-position   &as_of= | &fiscal_year=     &branch= &compare=previous_year
        ?report=products-balances    &fiscal_year= | &from=&to=  &branch= &category= &brand= &unit= &category_type= &search= &non_zero=
        ?report=stock-card           &product=<uuid> &from=&to= &branch=
-       ?report=dimensions | closings | opening-check&fiscal_year= | closing-preview&fiscal_year=&equity_account=
+       ?report=dimensions | opening-check&fiscal_year= | closing-preview&fiscal_year=&equity_account=
        &format=xlsx[&lang=ar][&level=N]   the same table as a workbook (lib/ledgerReports.js tables)
-   POST {action: 'approve', fiscal_year, equity_account, preview_hash, note} | {action: 'reopen', fiscal_year, reason}
 
    Every answer is JSON (or the workbook); a refusal carries a code and a fixed text, never a database message. */
 
@@ -30,7 +30,6 @@ const LOADERS = {
   'products-balances': store.productBalances,
   'stock-card': store.stockCard,
   dimensions: sb => store.dimensions(sb),
-  closings: sb => store.closings(sb),
   'opening-check': store.openingCheck,
   'closing-preview': store.closingPreview,
 };
@@ -67,21 +66,5 @@ export async function GET(req) {
     return new Response(buffer, { status: 200, headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${q.report}-${stamp}.xlsx"`, 'Cache-Control': 'no-store' } });
-  } catch (error) { return failure(error); }
-}
-
-export async function POST(req) {
-  let body = {};
-  try { const b = await req.json(); body = b && typeof b === 'object' && !Array.isArray(b) ? b : {}; } catch (_) { body = {}; }
-  const action = body.action === 'approve' ? 'post' : body.action === 'reopen' ? 'reverse' : null;
-  if (!action) return json({ error: 'Unknown action.', code: 'UNKNOWN_ACTION' }, 400);
-  const { response, session } = await requireAction(req, action);
-  if (response) return response;
-  const id = session && (session.sub || session.id);
-  const actor = id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id)) ? String(id) : null;
-  try {
-    const sb = getDb();
-    const result = body.action === 'approve' ? await store.closingApprove(sb, body, actor) : await store.closingReopen(sb, body, actor);
-    return json({ ok: true, result, closings: await store.closings(sb) });
   } catch (error) { return failure(error); }
 }
