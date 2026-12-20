@@ -125,6 +125,15 @@ function correctionGuidance(submission, { replacedBy = null, maxAttempts = 8 } =
   const findings = [...errors.map(f => ({ type: 'error', ...f })), ...warnings.map(f => ({ type: 'warning', ...f }))]
     .map(f => { const kind = classifyFinding(f); return { ...f, about: kind, fix: FIX[kind] }; });
   const clearance = submission.mode === 'clearance';
+  if (submission.environment === 'production' && submission.mode !== 'compliance' &&
+      ['submitted', 'failed'].includes(submission.status)) {
+    return {
+      code: 'review', tone: 'warning', title: step('Check the production submission outcome.', 'تحقق من نتيجة الإرسال إلى بيئة الإنتاج.'),
+      steps: [step('Confirm the outcome with ZATCA using the stored UUID and invoice hash. Keep the existing document and audit record.',
+        'تحقّق من النتيجة لدى الهيئة باستخدام المعرّف الفريد وبصمة الفاتورة. احتفظ بالمستند الحالي وسجل التدقيق.')],
+      actions: none, findings,
+    };
+  }
 
   switch (submission.status) {
     case 'queued':

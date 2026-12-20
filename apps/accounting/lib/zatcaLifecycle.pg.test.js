@@ -17,6 +17,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('child_process');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
 const { INITIAL_PIH } = require('./zatcaPhase2');
 
 const PSQL = process.env.ZATCA_PG_PSQL || '';
@@ -80,6 +82,26 @@ test('setup: an empty chain and one posted native invoice in the throwaway datab
   invoiceId = await session(`select acc_save_invoice(${lit({ customer_name: 'SYNTHETIC PG TEST CUSTOMER', invoice_date: today, idempotency_key: `pgtest-${process.pid}-${Date.now()}`, lines: [{ description: 'SYNTHETIC line', qty: 1, unit_price: '100.00', tax_rate: 15 }] })}, '${ACTOR}'::uuid)->'invoice'->>'id'`);
   assert.match(invoiceId, /^[0-9a-f-]{36}$/);
   assert.equal(await session(`select acc_post_invoice('${invoiceId}', 1, '${ACTOR}')->'invoice'->>'status'`), 'Posted');
+});
+
+test('production sales cannot be claimed twice after a stale or failed attempt', { skip }, async () => {
+  assert.equal(await session('select database_is_test and not production_enabled from acc_zatca_config'), 't');
+  const patch = readFileSync(path.join(__dirname, '../../../supabase/acc-zatca-production-claim.sql'), 'utf8');
+  await session(patch);
+  const doc = document({ environment: 'production', invoice_id: invoiceId, icv: 1, previous_hash: INITIAL_PIH });
+  // Use one uncommitted transaction in the isolated database. The test contacts no gateway.
+  const answer = await session(`
+    begin;
+    update acc_zatca_config set database_is_test = false, production_enabled = true, active_environment = 'production';
+    create temp table probe as select (acc_zatca_commit_submission(${lit(doc)})->'submission'->>'id')::uuid as id;
+    select acc_zatca_claim_submission(id, now(), 300)->>'claimed' from probe;
+    select acc_zatca_claim_submission(id, now() + interval '10 minutes', 300)->>'claimed' from probe;
+    update acc_zatca_submissions set status = 'failed', failure_kind = 'transport' where id = (select id from probe);
+    select acc_zatca_claim_submission(id, now() + interval '20 minutes', 300)->>'claimed' from probe;
+    select attempt_count from acc_zatca_submissions where id = (select id from probe);
+    rollback;
+  `);
+  assert.deepEqual(answer.split(/\r?\n/), ['true', 'false', 'false', '1']);
 });
 
 test('a session that holds the chain head makes the next one wait, and the waiter is told the head has moved', { skip }, async () => {

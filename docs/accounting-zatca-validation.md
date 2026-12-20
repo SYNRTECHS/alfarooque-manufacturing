@@ -267,5 +267,13 @@ Accounting settings and native document defaults use شركة اسماعيل ا�
 ### ZATCA secret storage, 2026-12-20
 Accounting Production has a sensitive ZATCA_ENCRYPTION_KEY (32 random bytes encoded as hex). The device table was empty before provisioning. Accounting uses lib/zatcaSecrets.js with AES-256-GCM, a versioned key identifier and environment binding. Never overwrite this key or roll back to the JWT-based reader with enrolled devices. Rotation requires a verified re-encryption procedure. Other integrations retain their own configuration. Offline SDK six-case validation and seven isolated PostgreSQL 17 concurrency tests passed. Fiscal activation remains separate.
 
+### WW-03 status on 2026-12-21
+
+- Simulation and production CSIDs are onboarded. Each environment's six official compliance samples passed. The production certificate expires on 2031-12-19. The simulation certificate expires on 2028-12-20.
+- The active environment is Sandbox. The production connection and native fiscal issuing switches are off. The production store contains no native sales submissions.
+- Apply and verify `supabase/acc-zatca-production-claim.sql` before activation. It replaces the claim function without changing fiscal records. An uncertain production attempt remains held for reconciliation using its original UUID, hash and audit history.
+- Before authorizing cutover, the owner or accountant must confirm the posting mappings and approve a Saudi cutover timestamp. Compare the final SmartLife register against native sales before setting the approved activation time. Keep SmartLife history and its original credentials intact.
+- When a journal exists and a submission was never prepared, use the existing ZATCA document status to prepare and send it. If an attempt exists and the outcome is uncertain, check with ZATCA before taking further action. Keep the original document, number, signed XML, UUID and hash.
+
 ### FATOORA Simulation completed 2026-12-20
 WW-03 device Alfarooque-ERP-1 (1100) was onboarded through Accounting Settings on deployment dpl_2Fd8u8o6Nki9qfm4Tv8wji3yVpua (9b19342). All six simulation compliance responses were HTTP 200, validation PASS. ICV 1–3 standard and 4–6 simplified cover invoice, credit note and debit note respectively. Stored signatures, QR contents, invoice hashes and links between consecutive documents verified. No invoice or note IDs were attached. Simulation certificate expires 2028-12-20 13:09:36 UTC. Do not regenerate its CSR. Active environment stayed sandbox. This supersedes older statements that no ZATCA calls have been made. Production onboarding and fiscal cutover remain separate.
