@@ -459,6 +459,11 @@ test('production is refused unless the switch is on, the database is not a test 
   ctx.repo.state.config.database_is_test = false;
   const labelled = store.createZatcaStore({ repo: ctx.repo, api: createZatcaApi({ fetch: ctx.zatca.fetch }), now: () => new Date(T0), environmentLabel: 'ISOLATED TEST' });
   await rejectsWith(labelled.submit(ctx.id, { manual: true }), 'PRODUCTION_DISABLED', 409);
+  // Opening the API for onboarding alone must never allow fiscal dispatch.
+  await rejectsWith(ctx.s.switchEnvironment('production', ACTOR), 'ISSUANCE_DISABLED', 409);
+  await rejectsWith(ctx.s.submit(ctx.id, { manual: true }), 'PRODUCTION_INACTIVE', 409);
+  assert.equal(ctx.zatca.calls.length, before);
+  ctx.repo.state.config.active_environment = 'production';
   // 3. Switch on, real database, unlabelled copy, but no production CSID: nothing is sent.
   delete ctx.repo.state.devices.production.secrets.api_secret;
   assert.equal((await ctx.s.submit(ctx.id, { manual: true })).reason, 'not onboarded');

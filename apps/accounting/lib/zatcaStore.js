@@ -570,6 +570,13 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     if (environment === 'production') {
       const blockers = productionBlockers(config, environmentLabel);
       if (blockers.length) fail(409, 'PRODUCTION_DISABLED', `Production cannot be made active: ${blockers.map(b => b.en).join(' ')}`, { reasons: blockers });
+      if ((await repo.getSettings())?.native_invoice_issuing_enabled !== true) {
+        fail(409, 'ISSUANCE_DISABLED', 'Native invoice issuance is off. Production onboarding does not authorize cutover.');
+      }
+      const device = await deviceOf(environment);
+      if (!hasCsid(device) || ['expired', 'unreadable', 'none'].includes(certificateHealth(certificateFacts(device.certificate, now()), now()).state)) {
+        fail(409, 'NOT_ONBOARDED', 'A valid production signing certificate is required before activation.');
+      }
     }
     await repo.setActiveEnvironment(environment, actor);
     return { active_environment: environment };
@@ -611,6 +618,9 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
     if (submission.status === 'rejected') fail(409, 'REJECTED_FINAL', 'ZATCA rejected this document. It is never sent again as it is.');
     const config = await repo.getConfig();
     const target = targetFor(submission.environment, config); // production and test-database guards
+    if (submission.environment === 'production' && config.active_environment !== 'production') {
+      fail(409, 'PRODUCTION_INACTIVE', 'Production is not active. Nothing was sent.');
+    }
     refuseTestDataInProduction(submission.environment, syntheticMarkersOfXml(submission.document_number, submission.signed_xml), 'sent');
     const device = await deviceOf(submission.environment);
     if (!hasCsid(device)) {

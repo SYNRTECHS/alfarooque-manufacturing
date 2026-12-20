@@ -356,7 +356,7 @@ export default function ZatcaSettingsPage() {
         <div className="mb-3"><Certificate facts={device.compliance_certificate} L={L} /></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,16rem),auto] sm:items-end">
           <GlassField label={L('One-time password (OTP) from the Fatoora portal', 'رمز التحقق (OTP) من بوابة فاتورة')}>
-            <GlassInput value={otp} onChange={e => setOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" placeholder="000000" disabled={!device.csr} />
+            <GlassInput type="password" value={otp} onChange={e => setOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" placeholder="000000" disabled={!device.csr} />
           </GlassField>
           <GlassButton variant="secondary" disabled={!!busy || !device.csr || otp.trim().length !== 6} loading={busy === 'otp'}
             onClick={async () => { const code = otp; setOtp(''); await act('otp', { action: 'compliance_csid', environment: env, otp: code }, L('Compliance CSID received', 'تم استلام شهادة الامتثال')); }}>
@@ -435,7 +435,7 @@ export default function ZatcaSettingsPage() {
                 {device.renewal.requested_at && <Row label={L('Started', 'بدأ في')}><span dir="ltr">{fmt(device.renewal.requested_at)} UTC</span></Row>}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,16rem),auto,auto] sm:items-end">
                   <GlassField label={L('New one-time password (OTP) from the Fatoora portal', 'رمز تحقق (OTP) جديد من بوابة فاتورة')}>
-                    <GlassInput value={renewOtp} onChange={e => setRenewOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" placeholder="000000" />
+                    <GlassInput type="password" value={renewOtp} onChange={e => setRenewOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" placeholder="000000" />
                   </GlassField>
                   <GlassButton disabled={!!busy || renewOtp.trim().length !== 6} loading={busy === 'renew-otp'}
                     onClick={async () => { const code = renewOtp; setRenewOtp(''); await act('renew-otp', { action: 'renewal_complete', environment: env, otp: code }, L('Certificate renewed. The old one is retired.', 'تم تجديد الشهادة. أُحيلت القديمة إلى السجل.')); }}>
