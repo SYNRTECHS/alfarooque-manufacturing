@@ -1,10 +1,11 @@
 'use strict';
 
 /* The ONE central SmartLife synchronization. Read-only towards SmartLife.
-   Automatic synchronization ended with the cutover on 2026-12-20 (owner decision): the native database is the
-   source of truth, so the login trigger ('background') and the schedule ('scheduled') no longer start a run.
-   Only a person with the Add permission can start one, by hand (Refresh / Sync), through
-   POST /api/integrations/[key]/sync. */
+   SWITCHED OFF FOR GOOD on 2026-12-20 (owner decision at the cutover): the native database is the source of
+   record. runCentralSync answers every trigger for the 'smartlife' integration without reading SmartLife and
+   without writing anything: the login trigger ('background') and the schedule ('scheduled') get a quiet skip,
+   a person who clicks Refresh / Sync gets a plain message. The body below is kept only until the SmartLife
+   screens are removed; turning it back on needs a new owner decision. */
 
 const { SMARTLIFE_RESOURCES, hasSmartErpEnvironment, getIntegration, readAllSmartLife, readAccountBalances, readProductBalances, readInventoryMovements, totalFrom, upsertSmartErpSourceMappings, auditIntegration, classifySmartErpError } = require('../../shared/integrationPlatform');
 const { upsertSmartErpFinancialRecords } = require('../../shared/financialRecords');
@@ -92,9 +93,12 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
   const json = (body, status = 200) => ({ body, status });
   const integration = await getIntegration(sb, params.key);
   if (!integration) return json({ error: 'Integration not found.' }, 404);
-  /* Automatic triggers no longer start a run (see the header). They are answered, not rejected, because pages
-     of the other apps still send the login trigger and must not show an error for it. */
-  if (triggerType !== 'manual') return json({ skipped: true, reason: 'automatic_sync_disabled' });
+  /* Switched off for good (see the header). Automatic triggers are answered, not rejected, because pages of the
+     other apps still send the login trigger and must not show an error for it. */
+  if (params.key === 'smartlife') {
+    if (triggerType !== 'manual') return json({ skipped: true, reason: 'sync_disabled' });
+    return json({ error: 'Synchronization from SmartLife has ended. Alfarooque ERP is now the system of record.', sync_disabled: true }, 410);
+  }
   const leaseExpiredBefore = new Date(Date.now() - SMARTLIFE_SYNC_LOCK_MS).toISOString();
   const nowIso = new Date().toISOString();
   const { data: lockedRows, error: lockError } = await sb.from('crm_integrations')

@@ -2,8 +2,8 @@
 
 /* Former server-side scheduled SmartLife refresh. Automatic synchronization ended with the cutover on 2026-12-20,
    and the schedule was removed from vercel.json. The route stays so an old scheduler call gets a clear answer:
-   the central synchronization (lib/smartlifeCentralSync.js) answers every automatic trigger with
-   { skipped: true, reason: 'automatic_sync_disabled' } and reads nothing. The route is public, so the secret check
+   the central synchronization (lib/smartlifeCentralSync.js) is switched off and answers every automatic trigger with
+   { skipped: true, reason: 'sync_disabled' } and reads nothing. The route is public, so the secret check
    below is its only protection: CRON_SECRET is set per project in Vercel and is never logged or returned. */
 
 const crypto = require('crypto');
