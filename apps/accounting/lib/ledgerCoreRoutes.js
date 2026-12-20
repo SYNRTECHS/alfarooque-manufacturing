@@ -10,6 +10,7 @@
      GET    /api/chart-of-accounts/next-number?parent=            suggested number             view
      GET    /api/chart-of-accounts/integrity                      integrity check (counts)     view
      GET    /api/chart-of-accounts/statement?account=&from=&to=&branch=&children=   statement  view
+     GET    /api/journal-entries/ledger?from=&to=&q=&src=&page=&pageSize=   the journal book    view
      GET    /api/journal-entries/ledger/[src]/[key]               one entry in full            view   (Journal Entries)
      POST   /api/journal-entries/ledger/[src]/[key]  { action: 'copy' }                         add
                                                      { action: 'approve', expected_version, note }  post
@@ -156,6 +157,22 @@ function createLedgerRoutes(deps = {}) {
     }),
   };
 
+  /* The journal book: every posted entry of the period, both ledgers, paged in the database. */
+  const ledgerList = {
+    GET: handler('view', async ({ req, d, sb }) => {
+      const p = query(req);
+      const { from, to } = dateRange(p, d);
+      const src = p.get('src') || null;
+      if (src && !['native', 'imported'].includes(src)) throw core.errorOf('INVALID_PATCH');
+      const q = (p.get('q') || '').trim();
+      if (q.length > 100) throw core.errorOf('FIELD_TOO_LONG');
+      const pageSize = Math.min(500, Math.max(1, Number(p.get('pageSize')) || 50));
+      const page = Math.max(1, Number(p.get('page')) || 1);
+      const out = await d.store.entryList(sb, { from, to, q, src, limit: pageSize, offset: (page - 1) * pageSize });
+      return { ...out, page, pageSize };
+    }),
+  };
+
   const entry = {
     GET: handler('view', async ({ d, sb, params }) => {
       const src = params.src === 'native' ? 'native' : params.src === 'imported' ? 'imported' : null;
@@ -262,7 +279,8 @@ function createLedgerRoutes(deps = {}) {
       const hasId = body.id !== undefined && body.id !== null && body.id !== '';
       if (hasId && !core.isUuid(body.id)) throw core.errorOf('COST_CENTER_NOT_FOUND');
       const editing = hasId;
-      return [editing ? 'edit' : 'add', ({ d, sb, actor }) => d.store.costCenterSave(sb, { ...core.costCenterPayload(body), id: editing ? body.id : undefined }, actor)];
+      /* giving a code's imported history to a centre is an administrator mapping (with a reason, checked in the database) */
+      return [body.map_history === true ? ['admin', editing ? 'edit' : 'add'] : editing ? 'edit' : 'add', ({ d, sb, actor }) => d.store.costCenterSave(sb, { ...core.costCenterPayload(body), id: editing ? body.id : undefined }, actor)];
     }),
   };
   const costCenterStatement = {
@@ -275,7 +293,7 @@ function createLedgerRoutes(deps = {}) {
     }),
   };
 
-  return { chart, account, nextNumber, integrity, statement, entry, approval, recurring, recurringItem, costCenters, costCenterStatement };
+  return { chart, account, nextNumber, integrity, statement, ledgerList, entry, approval, recurring, recurringItem, costCenters, costCenterStatement };
 }
 
 module.exports = { createLedgerRoutes, today };

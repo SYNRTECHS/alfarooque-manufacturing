@@ -29,7 +29,8 @@ export default function ChartOfAccounts() {
   const [asOf, setAsOf] = useState(todayIso());
   const [branch, setBranch] = useState('');
   const [search, setSearch] = useState('');
-  const [showInactive, setShowInactive] = useState(true);
+  const [typeFilter, setTypeFilter] = useState('');     // '' all | a type | 'none'
+  const [statusFilter, setStatusFilter] = useState(''); // '' all | 'active' | 'inactive'
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(new Set());
@@ -37,6 +38,15 @@ export default function ChartOfAccounts() {
   const [action, setAction] = useState(null);      // { kind: 'deactivate'|'restore'|'delete', account }
   const [integrity, setIntegrity] = useState(null);
   const [busy, setBusy] = useState('');
+
+  /* Saved links and the redirects from the old pages: ?view=table|tree, ?branch=, ?q=, ?as_of= */
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('view') === 'table' || p.get('view') === 'tree') setView(p.get('view'));
+    if (p.get('branch')) setBranch(p.get('branch'));
+    if (p.get('q')) setSearch(p.get('q'));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.get('as_of') || '')) setAsOf(p.get('as_of'));
+  }, []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -47,12 +57,21 @@ export default function ChartOfAccounts() {
   }, [asOf, branch]);
   useEffect(() => { load(); }, [load]);
 
-  const accounts = useMemo(() => (data ? data.accounts.filter(a => showInactive || a.is_active) : []), [data, showInactive]);
+  const accounts = useMemo(() => (data ? data.accounts : []), [data]);
   const tree = useMemo(() => core.buildTree(accounts, { figures: core.accountFigures }), [accounts]);
   /* first load: top two levels open */
   useEffect(() => { if (data && expanded.size === 0) setExpanded(core.expandToLevel(tree.byId, 2)); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hit = useMemo(() => core.searchTree(tree.byId, search), [tree, search]);
-  const searching = search.trim() !== '';
+  /* Search and filters keep every level: a match is shown with its ancestors, never cut out of the tree. */
+  const hit = useMemo(() => {
+    const passes = n => (!typeFilter || (typeFilter === 'none' ? !n.account_type : n.account_type === typeFilter))
+      && (!statusFilter || (statusFilter === 'active' ? n.is_active : !n.is_active));
+    const base = search.trim() ? core.searchTree(tree.byId, search) : { matches: new Set([...tree.byId.keys()]), expand: new Set() };
+    const matches = new Set([...base.matches].filter(id => passes(tree.byId.get(id))));
+    const expand = new Set();
+    for (const id of matches) for (const a of tree.byId.get(id).path) expand.add(a);
+    return { matches, expand };
+  }, [tree, search, typeFilter, statusFilter]);
+  const searching = search.trim() !== '' || !!typeFilter || !!statusFilter;
   const open = useMemo(() => (searching ? new Set([...expanded, ...hit.expand]) : expanded), [searching, expanded, hit]);
   const rows = useMemo(() => {
     if (view === 'table') {
@@ -89,18 +108,18 @@ export default function ChartOfAccounts() {
   return (
     <div className="space-y-4">
       <PageHeader title={L('Chart of Accounts', 'دليل الحسابات')}
-        description={L('Every account with its own balance; a parent shows the total of the accounts below it. Balances combine the SmartLife ledger (before the cutover) and the native books.', 'كل حساب برصيده؛ ويُظهر الحساب الرئيسي مجموع ما تحته. الأرصدة تجمع دفتر سمارت لايف (قبل التحول) والدفاتر المحلية.')}
+        description={L('Every account with its own balance; a parent shows the total of the accounts below it. Balances include the full history of each account.', 'كل حساب برصيده؛ ويُظهر الحساب الرئيسي مجموع ما تحته. الأرصدة تشمل كامل تاريخ كل حساب.')}
         badge={data && <GlassBadge tone="cyan">{data.accounts.length} {L('accounts', 'حساب')}</GlassBadge>}
         actions={<>
           {isAdmin && <GlassButton onClick={() => setForm({ parentId: '' })}>{L('Add account', 'إضافة حساب')}</GlassButton>}
-          <GlassButton variant="secondary" onClick={runIntegrity} loading={busy === 'integrity'}>{L('Integrity check', 'فحص السلامة')}</GlassButton>
+          {isAdmin && <GlassButton variant="secondary" onClick={runIntegrity} loading={busy === 'integrity'}>{L('Integrity check', 'فحص السلامة')}</GlassButton>}
           <GlassButton variant="secondary" onClick={() => doExport('excel')} loading={busy === 'excel'} disabled={!data}>Excel</GlassButton>
           <GlassButton variant="secondary" onClick={() => doExport('pdf')} loading={busy === 'pdf'} disabled={!data}>PDF</GlassButton>
           <GlassButton variant="secondary" onClick={() => doExport('print')} loading={busy === 'print'} disabled={!data}>{L('Print', 'طباعة')}</GlassButton>
         </>} />
 
       <GlassCard pad>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
           <label className="block lg:col-span-2">
             <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Search number or name', 'ابحث بالرقم أو الاسم')}</span>
             <GlassInput type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={L('e.g. 1101 or cash / النقدية', 'مثال 1101 أو النقدية')} aria-label={L('Search accounts', 'بحث في الحسابات')} />
@@ -116,8 +135,19 @@ export default function ChartOfAccounts() {
               {(data?.branches || []).map(b => <option key={b.id} value={b.id}>{b.name || b.id}</option>)}
             </GlassSelect>
           </label>
-          <label className="flex items-center gap-2 text-sm text-[color:var(--tx-2)]">
-            <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} /> {L('Show inactive', 'إظهار غير النشطة')}
+          <label className="block">
+            <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Type', 'النوع')}</span>
+            <GlassSelect value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+              <option value="">{L('All types', 'كل الأنواع')}</option>
+              {core.ACCOUNT_TYPES.map(t => <option key={t} value={t}>{L(t, TYPE_AR[t])}</option>)}
+              <option value="none">{L('Not set', 'غير محدد')}</option>
+            </GlassSelect>
+          </label>
+          <label className="block">
+            <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Status', 'الحالة')}</span>
+            <GlassSelect value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="">{L('All', 'الكل')}</option><option value="active">{L('Active', 'نشط')}</option><option value="inactive">{L('Inactive', 'غير نشط')}</option>
+            </GlassSelect>
           </label>
           <GlassTabs items={[{ value: 'tree', label: L('Tree', 'شجرة') }, { value: 'table', label: L('Table', 'جدول') }]} value={view} onChange={setView} />
         </div>
@@ -130,7 +160,7 @@ export default function ChartOfAccounts() {
               <GlassButton key={n} size="sm" variant="secondary" onClick={() => setExpanded(core.expandToLevel(tree.byId, n))} aria-label={L(`Expand to level ${n}`, `توسيع حتى المستوى ${n}`)}>{n}</GlassButton>)}
           </div>
         )}
-        {data?.native_excluded_by_branch && <p className="mt-3 text-xs text-[color:var(--tx-3)]">{L('A branch filter shows SmartLife lines of that branch only: native entries carry no branch and are left out.', 'تصفية الفرع تُظهر سطور سمارت لايف لهذا الفرع فقط: القيود المحلية بلا فرع ولا تُحتسب.')}</p>}
+        {data?.native_excluded_by_branch && <p className="mt-3 text-xs text-[color:var(--tx-3)]">{L('A branch filter shows the historical lines of that branch only: entries from the cutover carry no branch and are left out.', 'تصفية الفرع تُظهر السطور التاريخية لهذا الفرع فقط: القيود منذ التحول بلا فرع ولا تُحتسب.')}</p>}
       </GlassCard>
 
       {integrity && <IntegrityCard result={integrity} lang={lang} onClose={() => setIntegrity(null)} />}
@@ -153,10 +183,12 @@ export default function ChartOfAccounts() {
                 <GlassTh>{L('Account', 'الحساب')}</GlassTh>
                 {view === 'table' && <GlassTh>{L('Level', 'المستوى')}</GlassTh>}
                 {view === 'table' && <GlassTh>{L('Parent', 'الرئيسي')}</GlassTh>}
+                {view === 'table' && <GlassTh>{L('Branch', 'الفرع')}</GlassTh>}
+                {view === 'table' && <GlassTh>{L('Currency', 'العملة')}</GlassTh>}
                 <GlassTh>{L('Type', 'النوع')}</GlassTh>
                 <GlassTh className="text-end">{L('Balance', 'الرصيد')}</GlassTh>
                 <GlassTh>{L('Status', 'الحالة')}</GlassTh>
-                {isAdmin && <GlassTh><span className="sr-only">{L('Actions', 'إجراءات')}</span></GlassTh>}
+                <GlassTh><span className="sr-only">{L('Actions', 'إجراءات')}</span></GlassTh>
               </tr></thead>
               <tbody>
                 {rows.map(n => (
@@ -177,19 +209,23 @@ export default function ChartOfAccounts() {
                     </GlassTd>
                     {view === 'table' && <GlassTd>{n.depth + 1}</GlassTd>}
                     {view === 'table' && <GlassTd dir="ltr">{n.parent_id ? tree.byId.get(n.parent_id)?.account_code || '—' : '—'}</GlassTd>}
+                    {view === 'table' && <GlassTd>{n.branch_id ? branchName(n.branch_id) : L('All branches', 'كل الفروع')}</GlassTd>}
+                    {view === 'table' && <GlassTd dir="ltr">{n.currency || 'SAR'}</GlassTd>}
                     <GlassTd>{n.account_type ? L(n.account_type, TYPE_AR[n.account_type]) : <span className="text-[color:var(--tx-4)]">{L('Not set', 'غير محدد')}</span>}</GlassTd>
                     <GlassTd className="text-end"><span dir="ltr" className={'tabular-nums ' + (n.children.length ? 'font-semibold' : '')}>{core.formatAmount(core.fromUnits(bal(n)))}</span></GlassTd>
                     <GlassTd>{n.is_active ? <GlassBadge tone="emerald">{L('Active', 'نشط')}</GlassBadge> : <GlassBadge tone="slate">{L('Inactive', 'غير نشط')}</GlassBadge>}</GlassTd>
-                    {isAdmin && (
-                      <GlassTd>
+                    <GlassTd>
                         <div className="flex gap-1 justify-end">
+                          <GlassButton size="sm" variant="ghost" onClick={() => setForm({ account: n, readOnly: true })}>{L('View', 'عرض')}</GlassButton>
+                          <Link href={statementLink(n)}><GlassButton size="sm" variant="ghost">{L('Statement', 'كشف')}</GlassButton></Link>
+                          {isAdmin && <>
                           <GlassButton size="sm" variant="ghost" onClick={() => setForm({ parentId: n.id })} aria-label={L(`Add under ${n.account_code}`, `إضافة تحت ${n.account_code}`)}>+</GlassButton>
                           <GlassButton size="sm" variant="ghost" onClick={() => setForm({ account: n })}>{L('Edit', 'تعديل')}</GlassButton>
                           <GlassButton size="sm" variant="ghost" onClick={() => setAction({ kind: n.is_active ? 'deactivate' : 'restore', account: n })}>{n.is_active ? L('Deactivate', 'إيقاف') : L('Restore', 'استعادة')}</GlassButton>
                           {!n.source_system && !n.children.length && !n.own.lines && <GlassButton size="sm" variant="ghost" onClick={() => setAction({ kind: 'delete', account: n })}>{L('Delete', 'حذف')}</GlassButton>}
+                          </>}
                         </div>
-                      </GlassTd>
-                    )}
+                    </GlassTd>
                   </tr>
                 ))}
               </tbody>
@@ -198,7 +234,7 @@ export default function ChartOfAccounts() {
         )}
         {data && data.not_in_chart.length > 0 && (
           <div className="border-t border-[color:var(--bd-2)] p-4 text-sm">
-            <p className="font-medium text-[color:var(--tx)]">{L('SmartLife account numbers with ledger lines that are not in the chart', 'أرقام حسابات في دفتر سمارت لايف غير موجودة في الدليل')}</p>
+            <p className="font-medium text-[color:var(--tx)]">{L('Account numbers with ledger lines that are not in the chart', 'أرقام حسابات لها قيود وغير موجودة في الدليل')}</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {data.not_in_chart.map(r => <li key={r.account_code}><Link className="text-[color:var(--pr)] hover:underline" href={core.statementHref(r.account_code)} dir="ltr">{r.account_code || L('(no number)', '(بلا رقم)')}</Link> <span className="text-[color:var(--tx-3)]">{r.name}</span></li>)}
             </ul>
@@ -206,7 +242,7 @@ export default function ChartOfAccounts() {
         )}
       </GlassCard>
 
-      {form && <AccountForm account={form.account} parentId={form.parentId} accounts={data.accounts} branches={data.branches || []} cutoverDate={data.cutover_date} lang={lang}
+      {form && <AccountForm account={form.account} parentId={form.parentId} readOnly={!!form.readOnly} accounts={data.accounts} branches={data.branches || []} cutoverDate={data.cutover_date} lang={lang}
         onClose={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
       {action && <ActionDialog action={action} lang={lang} onClose={() => setAction(null)} onDone={() => { setAction(null); load(); }} />}
     </div>
@@ -250,12 +286,12 @@ function ActionDialog({ action, lang, onClose, onDone }) {
 function IntegrityCard({ result, lang, onClose }) {
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const items = [
-    [L('Accounts', 'الحسابات'), result.accounts], [L('Imported from SmartLife', 'مستوردة من سمارت لايف'), result.imported_accounts],
-    [L('SmartLife accounts (source list)', 'حسابات سمارت لايف (المصدر)'), result.source_metadata_available ? result.source_accounts : L('not available', 'غير متاح')],
+    [L('Accounts', 'الحسابات'), result.accounts], [L('Imported from the previous system', 'مستوردة من النظام السابق'), result.imported_accounts],
+    [L('Accounts in the source list', 'حسابات قائمة المصدر'), result.source_metadata_available ? result.source_accounts : L('not available', 'غير متاح')],
     [L('Source accounts missing here', 'حسابات المصدر المفقودة هنا'), result.source_missing_in_chart], [L('Duplicate numbers', 'أرقام مكررة'), result.duplicate_numbers],
     [L('Top-level accounts', 'حسابات المستوى الأعلى'), result.roots], [L('Orphans (parent missing)', 'بلا حساب رئيسي'), result.orphans],
     [L('Accounts in cycles', 'حسابات في حلقات'), result.in_cycles], [L('Deepest level', 'أعمق مستوى'), result.max_depth],
-    [L('Parent differs from SmartLife', 'الرئيسي يخالف سمارت لايف'), result.parent_mismatches], [L('Headings', 'حسابات رئيسية'), result.headings],
+    [L('Parent differs from the source', 'الرئيسي يخالف المصدر'), result.parent_mismatches], [L('Headings', 'حسابات رئيسية'), result.headings],
     [L('Without a type', 'بلا نوع'), result.without_type], [L('Ledger numbers not in the chart', 'أرقام في الدفتر خارج الدليل'), `${result.ledger_numbers_not_in_chart} (${result.ledger_lines_not_in_chart} ${L('lines', 'سطر')})`],
   ];
   return (

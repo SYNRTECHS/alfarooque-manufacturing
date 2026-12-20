@@ -178,6 +178,7 @@ test('URL modules, middleware and route files: the chart is no longer retired, /
     'chart-of-accounts/route.js': ['chart', ['GET', 'POST']], 'chart-of-accounts/[id]/route.js': ['account', ['DELETE', 'GET', 'PATCH']],
     'chart-of-accounts/next-number/route.js': ['nextNumber', ['GET']], 'chart-of-accounts/integrity/route.js': ['integrity', ['GET']],
     'chart-of-accounts/statement/route.js': ['statement', ['GET']], 'journal-entries/ledger/[src]/[key]/route.js': ['entry', ['GET', 'POST']],
+    'journal-entries/ledger/route.js': ['ledgerList', ['GET']],
     'journal-entries/[id]/approve/route.js': ['approval', ['GET', 'POST']],
     'journal-entries/recurring/route.js': ['recurring', ['GET', 'POST']], 'journal-entries/recurring/[id]/route.js': ['recurringItem', ['POST']],
     'cost-centers/route.js': ['costCenters', ['GET', 'POST']], 'cost-centers/statement/route.js': ['costCenterStatement', ['GET']],
@@ -245,4 +246,49 @@ test('store: recurring templates and runs are read page by page; nothing beyond 
   assert.equal(out.templates.length, 3);
   assert.equal(out.runs.length, 2345);
   assert.equal(new Set(out.runs.map(r => r.id)).size, 2345);
+});
+
+/* ---- round 3 ---- */
+
+test('payloads: a cost centre given as false, 0 or an object is refused, never dropped', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  for (const bad of [false, 0, {}, [], 'x']) {
+    assert.throws(() => core.journalLines([{ account_id: id, debit: '1', cost_center_id: bad }]), e => e.code === 'COST_CENTER_NOT_FOUND', JSON.stringify(bad));
+  }
+  assert.equal(core.journalLines([{ account_id: id, debit: '1', cost_center_id: '' }])[0].cost_center_id, null);
+  assert.throws(() => core.costCenterPayload({ code: '1', name: 'A', map_history: 'yes' }), e => e.code === 'INVALID_PATCH');
+});
+
+test('routes: mapping a code\'s imported history to a cost centre needs an administrator as well as Add / Edit', async () => {
+  const viewer = harness({ role: 'accountant' });
+  const res = await viewer.routes.costCenters.POST(req('/api/cost-centers', 'POST', { code: 'C77', name: 'Old', map_history: true, reason: 'department of the old system' }));
+  assert.equal(res.status, 403);
+  assert.equal(viewer.calls.some(c => c[0] === 'store'), false);
+  const admin = harness();
+  await admin.routes.costCenters.POST(req('/api/cost-centers', 'POST', { code: 'C77', name: 'Old', map_history: true, reason: 'department of the old system' }));
+  assert.deepEqual(admin.calls.filter(c => c[0] !== 'store').map(c => c.slice(0, 2)), [['session', true], ['action', 'add']]);
+  assert.equal(admin.calls.find(c => c[1] === 'costCenterSave')[2][0].map_history, true);
+});
+
+test('navigation: the sidebar opens the native pages; the old snapshot routes redirect there with the parameters that still mean something', () => {
+  const root = path.join(__dirname, '..');
+  const shell = fs.readFileSync(path.join(root, 'components', 'Shell.js'), 'utf8');
+  for (const old of ["href: '/smartlife/accounts'", "href: '/smartlife/account-balances'", "href: '/smartlife/daily-move'", "href: '/smartlife/cost-centers'"]) {
+    assert.equal(shell.includes(old), false, `${old} is no longer a sidebar link`);
+  }
+  for (const page of ["href: '/chart-of-accounts', label: 'Chart of Accounts'", "href: '/journal-entries/ledger', label: 'Daily Move'", "href: '/cost-centers', label: 'Cost Centers'",
+    "href: '/chart-of-accounts/statement'", "href: '/journal-entries/recurring'"]) assert.ok(shell.includes(page), page);
+  const mw = fs.readFileSync(path.join(root, 'middleware.js'), 'utf8');
+  const block = mw.match(/const NATIVE_REDIRECTS = \{([\s\S]*?)\};/)[1];
+  for (const [from, to] of [['/smartlife/accounts', '/chart-of-accounts'], ['/smartlife/account-balances', '/chart-of-accounts'], ['/smartlife/daily-move', '/journal-entries/ledger'], ['/smartlife/cost-centers', '/cost-centers']]) {
+    assert.match(block, new RegExp(`'${from}': \\['${to}'`), from);
+  }
+  assert.ok(mw.indexOf('|| nativeRedirect(req)') > mw.indexOf('if (!session) return redirectTo'), 'only a signed-in user is redirected');
+  const overview = fs.readFileSync(path.join(root, 'app', '(protected)', 'smartlife', 'accounting-system', 'page.js'), 'utf8');
+  assert.equal(/href: '\/smartlife\/(accounts|account-balances|daily-move|cost-centers)'/.test(overview), false, 'in-app links open the native pages');
+  /* no old-system wording on the ledger-core pages (comments aside) */
+  for (const f of fs.readdirSync(path.join(root, 'components', 'ledger'))) {
+    const visible = fs.readFileSync(path.join(root, 'components', 'ledger', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    assert.equal(/['`"][^'`"\n]*(SmartLife|SmartERP|سمارت لايف)[^'`"\n]*['`"]/.test(visible), false, `${f} shows no old-system name`);
+  }
 });

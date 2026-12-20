@@ -20,7 +20,7 @@ const ERRORS = {
   ACCOUNT_NOT_FOUND: [404, 'That account does not exist.', 'هذا الحساب غير موجود.'],
   ACCOUNT_CODE_INVALID: [400, 'The account number may hold letters, digits, dots and dashes (up to 40).', 'رقم الحساب يقبل الحروف والأرقام والنقاط والشرطات (حتى 40).'],
   ACCOUNT_CODE_EXISTS: [409, 'Another account already has this number.', 'يوجد حساب آخر بهذا الرقم.'],
-  ACCOUNT_CODE_LOCKED: [409, 'The number of an account with history, children or a SmartLife link cannot change.', 'لا يمكن تغيير رقم حساب له حركات أو حسابات فرعية أو مرتبط بسمارت لايف.'],
+  ACCOUNT_CODE_LOCKED: [409, 'The number of an account with history, sub-accounts or historical records cannot change.', 'لا يمكن تغيير رقم حساب له حركات أو حسابات فرعية أو سجلات تاريخية.'],
   ACCOUNT_NAME_REQUIRED: [400, 'The account needs a name.', 'يجب إدخال اسم الحساب.'],
   ACCOUNT_NAME_TOO_LONG: [400, 'Account names are limited to 200 characters.', 'اسم الحساب لا يتجاوز 200 حرف.'],
   DESCRIPTION_TOO_LONG: [400, 'The description is limited to 1000 characters.', 'الوصف لا يتجاوز 1000 حرف.'],
@@ -31,7 +31,7 @@ const ERRORS = {
   PARENT_CYCLE: [409, 'An account cannot be placed under itself or under one of its own sub-accounts.', 'لا يمكن وضع الحساب تحت نفسه أو تحت أحد حساباته الفرعية.'],
   PARENT_INACTIVE: [409, 'The parent is inactive. Restore it first.', 'الحساب الرئيسي غير نشط. أعد تفعيله أولاً.'],
   ACCOUNT_IN_USE: [409, 'This account carries history. Changing its type or parent needs an administrator correction with a reason; deleting it is not possible.', 'هذا الحساب له حركات. تغيير نوعه أو الحساب الرئيسي يحتاج تصحيحاً إدارياً مع السبب، ولا يمكن حذفه.'],
-  ACCOUNT_IMPORTED: [409, 'Accounts imported from SmartLife are never deleted; deactivate it instead.', 'الحسابات المستوردة من سمارت لايف لا تحذف؛ يمكن إيقافها.'],
+  ACCOUNT_IMPORTED: [409, 'Accounts with historical records are never deleted; deactivate it instead.', 'الحسابات ذات السجلات التاريخية لا تحذف؛ يمكن إيقافها.'],
   ACCOUNT_IS_MAPPED: [409, 'The account is used by a posting role in Accounting setup.', 'الحساب مستخدم في إعداد الترحيل.'],
   ACCOUNT_TYPE_NOT_PLAUSIBLE: [409, 'That type does not fit the posting role this account is mapped to.', 'هذا النوع لا يناسب دور الترحيل المرتبط بالحساب.'],
   ACCOUNT_HAS_ENTRIES: [409, 'The account has ledger entries and must stay postable.', 'الحساب له قيود ويجب أن يبقى قابلاً للترحيل.'],
@@ -63,12 +63,14 @@ const ERRORS = {
   COST_CENTER_CODE_EXISTS: [409, 'Another cost centre already has this code.', 'يوجد مركز تكلفة آخر بهذا الرمز.'],
   COST_CENTER_CODE_LOCKED: [409, 'The code of an imported or used cost centre cannot change.', 'لا يمكن تغيير رمز مركز تكلفة مستورد أو مستخدم.'],
   COST_CENTER_NAME_REQUIRED: [400, 'The cost centre needs a name (up to 200 characters).', 'يجب إدخال اسم مركز التكلفة (حتى 200 حرف).'],
-  SOURCE_COST_CENTERS_EMPTY: [409, 'SmartLife\'s cost centres have not been synced yet.', 'لم تتم مزامنة مراكز التكلفة من سمارت لايف بعد.'],
+  SOURCE_COST_CENTERS_EMPTY: [409, 'There is no historical cost-centre list to import.', 'لا توجد قائمة تاريخية لمراكز التكلفة للاستيراد.'],
   ISOLATION_NOT_SUPPORTED: [500, 'The request could not be completed. Nothing was changed.', 'تعذر إكمال الطلب. لم يتغير شيء.'],
   VOUCHER_DELETED: [409, 'That draft was deleted.', 'تم حذف هذه المسودة.'],
   IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for something else.', 'مفتاح الطلب مستخدم لشيء آخر.'],
   PERIOD_CLOSED: [409, 'The period of that date is closed.', 'الفترة المحاسبية لهذا التاريخ مغلقة.'],
   BEFORE_CUTOVER: [409, 'The date is before the cutover date.', 'التاريخ قبل تاريخ التحول.'],
+  ACCOUNT_NUMBER_HAS_HISTORY: [409, 'This number already carries imported history. Giving it to this account is an administrator mapping with a reason.', 'هذا الرقم له حركات مستوردة. ربطها بهذا الحساب ربط إداري يتطلب سبباً.'],
+  COST_CENTER_CODE_HAS_HISTORY: [409, 'This code already carries imported history. Giving it to this cost centre is an administrator mapping with a reason.', 'هذا الرمز له حركات مستوردة. ربطها بهذا المركز ربط إداري يتطلب سبباً.'],
   USE_ACTIVE_ACTION: [400, 'Use Deactivate or Restore, which ask for a reason, to change whether an account is active.', 'استخدم إيقاف أو استعادة (مع ذكر السبب) لتغيير حالة الحساب.'],
   NO_FREE_NUMBER: [409, 'There is no free number of the same length below this parent. Type a number yourself.', 'لا يوجد رقم متاح بنفس الطول تحت هذا الحساب. أدخل الرقم يدوياً.'],
   FIELD_TOO_LONG: [400, 'One of the values is longer than allowed.', 'إحدى القيم أطول من المسموح.'],
@@ -256,7 +258,9 @@ const kindLabel = (kind, lang = 'en') => { const k = ENTRY_KINDS[kind]; return k
 /* The value a statement column shows (text), used by filters, sorting and exports. */
 function cellText(row, key, lang = 'en') {
   switch (key) {
-    case 'entry_kind': return row.reset ? (lang === 'ar' ? 'قيد افتتاحي (يعيد الرصيد)' : 'Year opening (restates the balance)') : kindLabel(row.entry_kind, lang);
+    case 'entry_kind': return row.reset
+      ? (row.entry_kind === 'opening_balance' ? (lang === 'ar' ? 'رصيد افتتاحي (يعيد الرصيد)' : 'Opening balance (restates the balance)') : (lang === 'ar' ? 'قيد افتتاحي (يعيد الرصيد)' : 'Year opening (restates the balance)'))
+      : kindLabel(row.entry_kind, lang);
     case 'cost_center': return [row.cost_center_number, row.cost_center_name].filter(Boolean).join(' ');
     case 'account': return [row.account_code, row.account_name].filter(Boolean).join(' ');
     case 'entry_time': return row.entry_time ? String(row.entry_time).replace('T', ' ').slice(0, 16) : '';
@@ -328,7 +332,7 @@ function accountPayload(body = {}) {
     if (body.parent_id && !isUuid(body.parent_id)) throw errorOf('PARENT_NOT_FOUND');
     out.parent_id = body.parent_id || null;
   }
-  for (const k of ['is_active', 'is_postable', 'admin_correction']) {
+  for (const k of ['is_active', 'is_postable', 'admin_correction', 'map_history']) {
     if (body[k] !== undefined) { if (typeof body[k] !== 'boolean') throw errorOf('INVALID_PATCH'); out[k] = body[k]; }
   }
   if (out.currency) out.currency = out.currency.toUpperCase();
@@ -344,8 +348,9 @@ function journalLines(lines) {
     const debit = amount(l.debit); const credit = amount(l.credit);
     if ((debit > 0) === (credit > 0)) throw errorOf('INVALID_VOUCHER_LINE');
     /* a cost centre that was given must be a real id: a malformed one is refused, never dropped */
-    if (l.cost_center_id && !isUuid(l.cost_center_id)) throw errorOf('COST_CENTER_NOT_FOUND');
-    return { account_id: l.account_id, debit, credit, description: cleanText(l.description, 300) || null, cost_center_id: l.cost_center_id || null };
+    const given = l.cost_center_id !== undefined && l.cost_center_id !== null && l.cost_center_id !== '';
+    if (given && !isUuid(l.cost_center_id)) throw errorOf('COST_CENTER_NOT_FOUND');   // false, 0, objects and malformed text are refused, never dropped
+    return { account_id: l.account_id, debit, credit, description: cleanText(l.description, 300) || null, cost_center_id: given ? l.cost_center_id : null };
   });
 }
 function recurringPayload(body = {}) {
@@ -366,8 +371,9 @@ function recurringPayload(body = {}) {
 }
 function costCenterPayload(body = {}) {
   const out = {};
-  const text = { code: 40, name: 200, name_ar: 200, branch_id: 20, description: 1000, expected_updated_at: 40 };
-  for (const [k, max] of Object.entries(text)) if (body[k] !== undefined) out[k] = cleanText(body[k], max, CC_TOO_LONG[k]);
+  const text = { code: 40, name: 200, name_ar: 200, branch_id: 20, description: 1000, expected_updated_at: 40, reason: 500 };
+  for (const [k, max] of Object.entries(text)) if (body[k] !== undefined) out[k] = cleanText(body[k], max, CC_TOO_LONG[k] || (k === 'reason' ? 'REASON_TOO_LONG' : undefined));
+  if (body.map_history !== undefined) { if (typeof body.map_history !== 'boolean') throw errorOf('INVALID_PATCH'); out.map_history = body.map_history; }
   if (body.cc_type !== undefined) { if (body.cc_type && !COST_CENTER_TYPES.includes(body.cc_type)) throw errorOf('INVALID_PATCH'); out.cc_type = body.cc_type || 'other'; }
   if (body.parent_id !== undefined) { if (body.parent_id && !isUuid(body.parent_id)) throw errorOf('PARENT_NOT_FOUND'); out.parent_id = body.parent_id || null; }
   return out;

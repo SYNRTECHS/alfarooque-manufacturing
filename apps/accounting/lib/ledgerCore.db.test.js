@@ -378,8 +378,11 @@ test('cost centres: native amounts assigned on a voucher line are not lost (and 
     { account_id: e1, debit: 30, credit: 0, cost_center_id: cc1002, description: 'Showroom rent' }, { account_id: t7, debit: 0, credit: 30 }] });
   const p = await post(db, d, true);
   let s = await call(db, 'acc_cost_center_statement', '10', '2026-12-01', '2026-12-31', null, true);
-  assert.deepEqual(s.rows.map(r => [r.via, r.src, num(r.expense)]), [['voucher_line', 'native', 30]]);
-  assert.equal(s.totals.voucher_lines, 1);
+  /* round 3: the centre is now written onto the posted ledger line itself (one allocation per line), not read from the voucher */
+  assert.deepEqual(s.rows.map(r => [r.via, r.src, num(r.expense)]), [['ledger', 'native', 30]]);
+  assert.equal(s.totals.voucher_lines, 0);
+  assert.equal((await one(db, 'select cost_center_id from acc_journal_lines where entry_id = $1 and debit > 0', [p.voucher.journal_entry_id])).cost_center_id, cc1002);
+  assert.equal((await call(db, 'acc_ledger_entry', 'native', p.voucher.journal_entry_id)).lines.find(l => num(l.debit) === 30).cost_center_number, '1002', 'the journal detail shows the same centre');
   assert.ok(s.native_without_cost_center.lines >= 1, 'native rent lines without any centre are counted, not hidden');
   const branch = await call(db, 'acc_cost_center_statement', '10', '2026-12-01', '2026-12-31', '1', true);
   assert.deepEqual([branch.rows.length, branch.native_excluded_by_branch], [0, true]);
@@ -389,7 +392,8 @@ test('cost centres: native amounts assigned on a voucher line are not lost (and 
   s = await call(db, 'acc_cost_center_statement', '10', '2026-12-01', '2026-12-31', null, true);
   assert.deepEqual([s.rows.length, num(s.totals.expenses)], [2, 0], 'the reversal takes the amount back out');
   const list = await call(db, 'acc_cost_center_list', '2026-12-01', '2026-12-31', null);
-  assert.equal(list.cost_centers.find(c => c.code === '1002').voucher_lines, 2);
+  assert.equal(list.cost_centers.find(c => c.code === '1002').lines, 2, 'the posting and its reversal, both on ledger lines');
+  assert.equal(list.cost_centers.find(c => c.code === '1002').voucher_lines, 0);
 });
 
 test('cost-centre import: re-import corrects derived parents, never makes a cycle, and leaves parents chosen here alone', { skip }, async () => {
@@ -440,4 +444,157 @@ test('integrity reports real failures: a planted duplicate number, orphan and cy
     assert.deepEqual([r.duplicate_numbers, r.orphans, r.in_cycles, r.ok], [1, 1, 2, false], 'the orphan is walked from, not counted as a cycle');
   } finally { await db.exec('rollback'); }
   assert.equal((await call(db, 'acc_chart_integrity')).orphans, 0);
+});
+
+/* ---- round 3 (second independent review of 840d5d1) ---- */
+
+/* Runs fn inside a transaction that is always rolled back: the shared database is left as it was. */
+async function rolledBack(db, fn) {
+  await db.exec('begin');
+  try { return await fn(); } finally { await db.exec('rollback'); }
+}
+
+test('cutover opening: imported history + the opening (moving a balance to a control account) + native lines, nothing counted twice', { skip }, async () => {
+  const db = await getDb();
+  const cut = (await one(db, 'select cutover_date::text d from acc_settings order by updated_at limit 1')).d;
+  const dayBefore = new Date(Date.parse(`${cut}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const t7Before = num((await call(db, 'acc_ledger_chart', '2026-12-31', null)).accounts.find(a => a.account_code === 'T7').own.balance);
+  const t7AtCut = num((await db.query("select acc_ledger_balance_of(array['T7'], $1::date, null) r", [dayBefore])).rows[0].r);
+  await rolledBack(db, async () => {
+    const trc = (await call(db, 'acc_ledger_save_account', { account_code: 'TRC', name: 'Trade receivables (control)', account_type: 'Asset' }, ACTOR)).account;
+    /* the opening as at the day before the cutover: A9's imported 1,050 moves to the control account; T7 is restated as it stands */
+    const entry = (await db.query(`insert into acc_journal_entries (journal_number, entry_date, description, status, total_debit, total_credit, posted_at, source_type)
+                                   values ('OPEN-TEST', $1, 'opening', 'Posted', $2, $2, now(), 'opening_balance') returning id`, [cut, 1050 + Math.abs(t7AtCut)])).rows[0].id;
+    const id = async c => (await acc(db, c)).id;
+    await db.query(`insert into acc_journal_lines (entry_id, account_id, debit, credit) values ($1, $2, 1050, 0), ($1, $3, $5::numeric, $6::numeric), ($1, $4, $6::numeric, $5::numeric + 1050)`,
+      [entry, trc.id, await id('T7'), await id('Q1'), Math.max(t7AtCut, 0), Math.max(-t7AtCut, 0)]);
+    await db.query('insert into acc_opening_balances (cutover_date, entry_id, total, line_count) values ($1, $2, $3, 3)', [cut, entry, 1050 + Math.abs(t7AtCut)]);
+    /* a native posting on the control account after the cutover */
+    const later = (await db.query(`insert into acc_journal_entries (journal_number, entry_date, description, status, total_debit, total_credit, posted_at, source_type)
+                                   values ('JE-LATER', '2026-12-10', 'native after cutover', 'Posted', 5, 5, now(), 'manual_journal') returning id`)).rows[0].id;
+    await db.query('insert into acc_journal_lines (entry_id, account_id, debit, credit) values ($1, $2, 5, 0), ($1, $3, 0, 5)', [later, trc.id, await id('T7')]);
+
+    const chart = await call(db, 'acc_ledger_chart', '2026-12-31', null);
+    const own = code => num(chart.accounts.find(a => a.account_code === code).own.balance);
+    assert.equal(own('TRC'), 1055, 'the opening (1,050) and the native line (5), once each');
+    assert.equal(own('A9'), 100, 'A9: its imported 1,050 now lives in the control account; its native 100 stays');
+    assert.equal(own('T7'), t7Before - 5, 'T7 restated as it stood: not doubled, only the new native line moves it');
+    const a9 = await call(db, 'acc_ledger_account_statement', 'A9', '2026-11-01', '2026-12-31', null, null);
+    assert.deepEqual([num(a9.opening), num(a9.closing), num(a9.balance_at_end)], [1150, 100, 100]);
+    const reset = a9.rows.find(r => r.reset);
+    assert.deepEqual([reset.src, reset.entry_kind, num(reset.balance)], ['native', 'opening_balance', 100]);
+    const trcS = await call(db, 'acc_ledger_account_statement', 'TRC', '2026-11-01', '2026-12-31', null, null);
+    assert.deepEqual(trcS.rows.map(r => [r.reset, num(r.balance)]), [[true, 1050], [false, 1055]]);
+    assert.equal(num(trcS.balance_at_end), 1055);
+    const fromCut = await call(db, 'acc_ledger_account_statement', 'TRC', cut, '2026-12-31', null, null);
+    assert.deepEqual([fromCut.opening_from_year_entry, num(fromCut.opening), fromCut.rows.length, num(fromCut.closing)], [true, 1050, 1, 1055]);
+    /* a branch view continues with that branch's imported lines: the native opening carries no branch */
+    const b1 = await call(db, 'acc_ledger_account_statement', 'A9', '2025-12-01', '2026-12-31', '1', null);
+    assert.deepEqual([num(b1.closing), num(b1.balance_at_end)], [650, 650]);
+    /* the statement closes on the balance rule for every account and range across the cutover */
+    for (const code of ['T7', 'A9', 'TRC', 'Q1', 'E1']) {
+      for (const [from, to] of [['2025-01-01', '2026-12-31'], ['2026-11-15', '2026-12-31'], [cut, cut], ['2026-12-02', '2026-12-31']]) {
+        const r = await call(db, 'acc_ledger_account_statement', code, from, to, null, null);
+        assert.equal(core.toUnits(r.closing), core.toUnits(r.balance_at_end), `${code} ${from}..${to}`);
+      }
+    }
+  });
+});
+
+test('cost centres: one allocation per posted line, mixed lines reconcile, reversal copies keep the allocation', { skip }, async () => {
+  const db = await getDb();
+  const cc = (await one(db, "select id from acc_cost_centers where code = '1002'")).id;
+  const e1 = (await acc(db, 'E1')).id; const t7 = (await acc(db, 'T7')).id;
+  const d = await save(db, { kind: 'journal', voucher_date: '2026-12-09', lines: [
+    { account_id: e1, debit: 60, credit: 0, cost_center_id: cc, description: 'Showroom' }, { account_id: e1, debit: 40, credit: 0, description: 'General' },
+    { account_id: t7, debit: 0, credit: 100 }] });
+  const p = await post(db, d, true);
+  const s = await call(db, 'acc_cost_center_statement', '1002', '2026-12-09', '2026-12-09', null, true);
+  assert.deepEqual([s.rows.length, num(s.totals.expenses)], [1, 60]);
+  assert.deepEqual([s.native_without_cost_center.lines, num(s.native_without_cost_center.debit)], [1, 40], 'the 40 without a centre is reported, not hidden');
+  const rec = s.reconciliation.native;
+  assert.deepEqual([num(rec.ledger_debit), num(rec.assigned_debit), num(rec.unassigned_debit), num(rec.ledger_credit), num(rec.assigned_credit), num(rec.unassigned_credit), rec.reconciles],
+    [100, 60, 40, 0, 0, 0, true], 'assigned + unassigned = ledger, debit and credit apart');
+  const rv = await call(db, 'acc_reverse_voucher', p.voucher.id, 'journal', 'entered twice', p.voucher.version, ACTOR, '2026-12-10');
+  const reversalLines = (await db.query('select credit, cost_center_id from acc_journal_lines where entry_id = $1 and account_id = $2 order by credit desc', [rv.voucher.reversal_entry_id, e1])).rows;
+  assert.deepEqual(reversalLines.map(r => [num(r.credit), r.cost_center_id]), [[60, cc], [40, null]], 'the reversal carries the allocation line for line');
+  const copy = await call(db, 'acc_ledger_copy_entry', 'native', rv.voucher.reversal_entry_id, 'copy-of-reversal', ACTOR);
+  const copied = (await db.query('select credit, cost_center_id from acc_voucher_lines where voucher_id = $1 and account_id = $2 order by credit desc', [copy.voucher.id, e1])).rows;
+  assert.deepEqual(copied.map(r => [num(r.credit), r.cost_center_id]), [[60, cc], [40, null]], 'a copy of the reversal keeps it too');
+  const period = await call(db, 'acc_cost_center_reconciliation', '2026-12-01', '2026-12-31', null);
+  for (const src of Object.keys(period)) assert.equal(period[src].reconciles, true, src);
+});
+
+test('history follows numbers and codes: mapping a number or code that carries imported history is an audited administrator act; used codes never change', { skip }, async () => {
+  const db = await getDb();
+  /* a refused call aborts an open transaction: each one runs in a savepoint that is rolled back */
+  const refused = async (promise, code) => { await db.exec('savepoint refusal'); await rejects(promise(), code); await db.exec('rollback to savepoint refusal'); };
+  await rolledBack(db, async () => {
+    await refused(() => call(db, 'acc_ledger_save_account', { account_code: 'ZZ9', name: 'Mapped', account_type: 'Revenue' }, ACTOR), 'ACCOUNT_NUMBER_HAS_HISTORY');
+    const x = (await call(db, 'acc_ledger_save_account', { account_code: 'X100', name: 'Unused', account_type: 'Revenue' }, ACTOR)).account;
+    await refused(() => call(db, 'acc_ledger_save_account', { id: x.id, account_code: 'ZZ9' }, ACTOR), 'ACCOUNT_NUMBER_HAS_HISTORY');
+    await refused(() => call(db, 'acc_ledger_save_account', { id: x.id, account_code: 'ZZ9', map_history: true }, ACTOR), 'REASON_REQUIRED');
+    await call(db, 'acc_ledger_save_account', { id: x.id, account_code: 'ZZ9', map_history: true, reason: 'number of the old system confirmed' }, ACTOR);
+    assert.equal((await one(db, "select action from acc_ledger_audit where ref = $1 order by id desc limit 1", [x.id])).action, 'historical_mapping');
+  });
+  const c1002 = await one(db, "select * from acc_cost_centers where code = '1002'");
+  await rejects(call(db, 'acc_cost_center_save', { id: c1002.id, code: '1009' }, ACTOR), 'COST_CENTER_CODE_LOCKED');
+  await rolledBack(db, async () => {
+    /* a centre made here, used only on a voucher line (journal lines empty): its code is locked */
+    const d10 = (await call(db, 'acc_cost_center_save', { code: 'D10', name: 'Dept 10' }, ACTOR)).cost_center;
+    await save(db, { kind: 'journal', voucher_date: '2026-12-11', lines: [{ account_id: (await acc(db, 'E1')).id, debit: 9, credit: 0, cost_center_id: d10.id }, { account_id: (await acc(db, 'T7')).id, debit: 0, credit: 9 }] });
+    await refused(() => call(db, 'acc_cost_center_save', { id: d10.id, code: 'D20' }, ACTOR), 'COST_CENTER_CODE_LOCKED');
+    /* a code that imported lines already carry */
+    await db.query("update erp_smartlife_journal_lines set cost_center_number = 'C77', cost_center_name = 'Old dept' where entry_id = '203' and line_index = 0");
+    await refused(() => call(db, 'acc_cost_center_save', { code: 'C77', name: 'Old dept' }, ACTOR), 'COST_CENTER_CODE_HAS_HISTORY');
+    const c77 = (await call(db, 'acc_cost_center_save', { code: 'C77', name: 'Old dept', map_history: true, reason: 'department of the old system' }, ACTOR)).cost_center;
+    assert.equal((await one(db, "select action from acc_ledger_audit where ref = $1 order by id desc limit 1", [c77.id])).action, 'historical_mapping');
+  });
+});
+
+test('a reversal entry shows the original approval as the original\'s, with its own reverser and reason', { skip }, async () => {
+  const db = await getDb();
+  const lines = [{ account_id: (await acc(db, 'E1')).id, debit: 3, credit: 0 }, { account_id: (await acc(db, 'T7')).id, debit: 0, credit: 3 }];
+  const d = await save(db, { kind: 'journal', voucher_date: '2026-12-12', lines });
+  await call(db, 'acc_ledger_approve_journal', d.voucher.id, d.voucher.version, 'checked', ACTOR);
+  const p = await post(db, d, true);
+  const rv = await call(db, 'acc_reverse_voucher', p.voucher.id, 'journal', 'posted in error', p.voucher.version, ACTOR, '2026-12-13');
+  const original = await call(db, 'acc_ledger_entry', 'native', p.voucher.journal_entry_id);
+  assert.equal(original.voucher.approval.valid, true);
+  const reversal = await call(db, 'acc_ledger_entry', 'native', rv.voucher.reversal_entry_id);
+  assert.equal(reversal.voucher.approval, null, 'the reversal was not approved: nothing is shown as its approval');
+  assert.equal(reversal.voucher.original_approval.valid, true);
+  assert.deepEqual([reversal.voucher.reversed_by, reversal.voucher.reversal_reason], ['tester@example.invalid', 'posted in error']);
+});
+
+test('cost-centre import reads one tenant only', { skip }, async () => {
+  const db = await getDb();
+  const before = await one(db, "select name from acc_cost_centers where code = '10'");
+  await rolledBack(db, async () => {
+    for (const [sid, number, name] of [['1', '10', 'Other tenant'], ['99', '9999', 'Other tenant only']]) {
+      await db.query("insert into crm_record_mappings (tenant_id, entity_type, source_system, source_record_id, metadata, updated_at) values ('other', 'cost-centers', 'smartlife', $1, $2, now() + interval '1 day')",
+        [sid, JSON.stringify({ raw_payload: { id: sid, number, name } })]);
+    }
+    await call(db, 'acc_import_cost_centers_from_source', ACTOR);
+    assert.equal((await one(db, "select name from acc_cost_centers where code = '10'")).name, before.name, 'another tenant never renames a centre');
+    assert.equal(await one(db, "select id from acc_cost_centers where code = '9999'"), undefined, 'nor adds one');
+  });
+});
+
+test('integrity: a source root given a parent and a parent missing from the source fail; a deep chain is not a cycle', { skip }, async () => {
+  const db = await getDb();
+  await rolledBack(db, async () => {
+    await db.query("update acc_chart_of_accounts set parent_id = (select id from acc_chart_of_accounts where account_code = 'A9') where account_code = 'H1'");
+    await db.query("insert into acc_source_chart_meta (source_system, account_number, source_account_id, source_parent_id) values ('smartlife', 'R9', 'm9', 'm-missing')");
+    const r = await call(db, 'acc_chart_integrity');
+    assert.equal(r.source_roots_with_parent, 1);
+    assert.ok(r.failures.includes('parent_mismatches') && r.failures.includes('source_parent_not_in_source'));
+  });
+  await rolledBack(db, async () => {
+    let parent = null;
+    for (let i = 0; i < 150; i++) parent = (await db.query('insert into acc_chart_of_accounts (account_code, name, parent_id) values ($1, $2, $3) returning id', [`DEEP${i}`, `Deep ${i}`, parent])).rows[0].id;
+    const r = await call(db, 'acc_chart_integrity');
+    assert.equal(r.in_cycles, 0, '150 levels deep, no cycle');
+    assert.ok(r.max_depth >= 150);
+  });
 });

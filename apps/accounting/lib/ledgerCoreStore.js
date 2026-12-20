@@ -47,6 +47,8 @@ module.exports = {
   statement: (sb, { account, from, to, branch, children }) => rpc(sb, 'acc_ledger_account_statement',
     { p_account_code: account, p_from: from, p_to: to, p_branch: branch || null, p_include_children: typeof children === 'boolean' ? children : null }),
   entry: (sb, src, key) => rpc(sb, 'acc_ledger_entry', { p_src: src, p_key: key }),
+  entryList: (sb, { from, to, q, src, limit, offset }) => rpc(sb, 'acc_ledger_entry_list',
+    { p_from: from, p_to: to, p_search: q || null, p_src: src || null, p_limit: limit, p_offset: offset }),
   copyEntry: (sb, src, key, idem, actor) => rpc(sb, 'acc_ledger_copy_entry', { p_src: src, p_key: key, p_idempotency_key: idem, p_actor: actor }),
   approve: (sb, voucher, version, note, actor) => rpc(sb, 'acc_ledger_approve_journal', { p_voucher: voucher, p_expected_version: version, p_note: note || null, p_actor: actor }),
   correct: (sb, voucher, reason, version, date, idem, actor) => rpc(sb, 'acc_ledger_correct_journal',

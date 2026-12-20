@@ -13,7 +13,8 @@
 
    Races: duplicate account number; two reparents that together would make a cycle; deactivating an account against
    adding a child below it (both orders); archiving a cost centre against adding a child (both orders); the same
-   posted journal corrected twice; recurring drafts generated twice. Each must end in exactly one outcome. */
+   posted journal corrected twice; recurring drafts generated twice; two cost-centre imports at once. Each must end
+   in exactly one outcome. It also checks that a centre named on a voucher keeps its code and reaches the ledger line. */
 
 const path = require('path');
 const assert = require('node:assert/strict');
@@ -126,6 +127,25 @@ async function main() {
     r = await race(c1, c2, c => callOn(c, 'acc_recurring_generate', t.id, '2026-12-31', ACTOR), c => callOn(c, 'acc_recurring_generate', t.id, '2026-12-31', ACTOR));
     const made = Number((await c1.query("select count(*) n from acc_vouchers where idempotency_key like $1", [`recurring:${t.id}:%`])).rows[0].n);
     check('recurring generate twice: one draft set', made === 3 && r.r1.ok.generated.length === 3 && r.r2.ok && r.r2.ok.generated.length === 0 && r.waited, `drafts ${made}`);
+
+    /* 7. two cost-centre imports at once: one master, parents derived once, no duplicate */
+    for (const [sid, number] of [['1', '50'], ['2', '5001'], ['3', '5002']]) {
+      await c1.query("insert into crm_record_mappings (tenant_id, entity_type, source_system, source_record_id, metadata) values ('alfarooque', 'cost-centers', 'smartlife', $1, $2)",
+        [sid, JSON.stringify({ raw_payload: { id: sid, number, name: `Centre ${number}` } })]);
+    }
+    r = await race(c1, c2, c => callOn(c, 'acc_import_cost_centers_from_source', ACTOR), c => callOn(c, 'acc_import_cost_centers_from_source', ACTOR));
+    const centres = Number((await c1.query("select count(*) n from acc_cost_centers where code in ('50', '5001', '5002')")).rows[0].n);
+    const under = Number((await c1.query("select count(*) n from acc_cost_centers c join acc_cost_centers p on p.id = c.parent_id where p.code = '50'")).rows[0].n);
+    check('import twice: one master, parents once', centres === 3 && under === 2 && r.r2.ok && r.r2.ok.created === 0 && r.waited, `centres ${centres}, below 50: ${under}`);
+
+    /* 8. a voucher posted while its cost centre is being renamed: the rename waits for nothing it may break */
+    const dc = (await callOn(c1, 'acc_cost_center_save', { code: 'RD', name: 'Dept' }, ACTOR)).cost_center;
+    const draft = await save(db, { kind: 'journal', voucher_date: '2026-12-05', lines: [{ ...lines[0], cost_center_id: dc.id }, lines[1]] });
+    const rename = await callOn(c1, 'acc_cost_center_save', { id: dc.id, code: 'RD2' }, ACTOR).then(() => 'renamed', e => code(e));
+    check('a centre named on a voucher line keeps its code', rename === 'COST_CENTER_CODE_LOCKED', rename);
+    const p8 = await post(db, draft, true);
+    const lineCc = (await c1.query('select count(*) n from acc_journal_lines where entry_id = $1 and cost_center_id = $2', [p8.voucher.journal_entry_id, dc.id])).rows[0].n;
+    check('posting writes the centre onto the ledger line', Number(lineCc) === 1, `lines ${lineCc}`);
   } finally {
     if (c2) await c2.end().catch(() => {});
     if (db) await db.client.end().catch(() => {});

@@ -65,7 +65,7 @@ export default function CostCenters() {
   const name = c => (lang === 'ar' ? c.name_ar || c.name : c.name || c.name_ar);
   const stmtHref = c => `/cost-centers/statement?${new URLSearchParams({ code: c.code, from, to, ...(branch ? { branch } : {}) })}`;
 
-  async function importSmartLife() {
+  async function importHistoricalList() {
     setBusy('import');
     try { const r = await voucherRequest('/api/cost-centers', 'POST', { action: 'import' }); toast(L(`Imported: ${r.created} new, ${r.linked_existing} linked, ${r.parents_derived} parents derived.`, `تم الاستيراد: ${r.created} جديد، ${r.linked_existing} مربوط، ${r.parents_derived} رئيسي مشتق.`), 'success'); load(); }
     catch (e) { toast(errorText(e, lang), 'error'); } finally { setBusy(''); }
@@ -115,7 +115,7 @@ export default function CostCenters() {
         badge={data && <GlassBadge tone="cyan">{data.cost_centers.filter(c => c.in_master).length} {L('in master', 'في القائمة')}</GlassBadge>}
         actions={<>
           {perm.add && <GlassButton onClick={() => setEditing({})}>{L('Add cost centre', 'إضافة مركز')}</GlassButton>}
-          {isAdmin && <GlassButton variant="secondary" loading={busy === 'import'} onClick={importSmartLife}>{L('Import from SmartLife', 'استيراد من سمارت لايف')}</GlassButton>}
+          {isAdmin && <GlassButton variant="secondary" loading={busy === 'import'} onClick={importHistoricalList}>{L('Import historical list', 'استيراد القائمة التاريخية')}</GlassButton>}
           {perm.add && <GlassButton variant="secondary" loading={busy === 'csv'} onClick={() => fileRef.current && fileRef.current.click()}>{L('Import CSV', 'استيراد CSV')}</GlassButton>}
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={e => importCsv(e.target.files[0])} aria-label={L('CSV file', 'ملف CSV')} />
           <GlassButton variant="secondary" loading={busy === 'excel'} disabled={!data} onClick={() => doExport('excel')}>Excel</GlassButton>
@@ -140,7 +140,7 @@ export default function CostCenters() {
       <GlassCard>
         {error ? <div className="p-6 text-sm" role="alert"><p>{errorText(error, lang)}</p>{error.status !== 403 && <GlassButton size="sm" variant="secondary" className="mt-3" onClick={load}>{L('Try again', 'حاول مجدداً')}</GlassButton>}</div>
           : !data ? <div className="p-4" role="status" aria-label={L('Loading', 'جارٍ التحميل')}><GlassSkeletonRows rows={6} cols={6} /></div>
-          : rows.length === 0 ? <p className="p-8 text-center text-sm text-[color:var(--tx-3)]">{searching ? L('No cost centre matches.', 'لا يوجد مركز مطابق.') : L('No cost centre yet. Import SmartLife\'s list or add one.', 'لا توجد مراكز بعد. استورد قائمة سمارت لايف أو أضف مركزاً.')}</p>
+          : rows.length === 0 ? <p className="p-8 text-center text-sm text-[color:var(--tx-3)]">{searching ? L('No cost centre matches.', 'لا يوجد مركز مطابق.') : L('No cost centre yet. Add one or import a list.', 'لا توجد مراكز بعد. أضف مركزاً أو استورد قائمة.')}</p>
           : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
@@ -175,7 +175,7 @@ export default function CostCenters() {
               </table>
             </div>
           )}
-        {data?.native_excluded_by_branch && <p className="px-4 pb-4 text-xs text-[color:var(--tx-3)]">{L('A branch filter counts SmartLife lines of that branch only.', 'تصفية الفرع تحتسب سطور سمارت لايف لهذا الفرع فقط.')}</p>}
+        {data?.native_excluded_by_branch && <p className="px-4 pb-4 text-xs text-[color:var(--tx-3)]">{L('A branch filter counts the historical lines of that branch only.', 'تصفية الفرع تحتسب السطور التاريخية لهذا الفرع فقط.')}</p>}
       </GlassCard>
       {editing && <CostCenterForm center={editing} centers={data ? data.cost_centers.filter(c => c.in_master) : []} branches={branches} lang={lang} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {archiving && <ArchiveDialog center={archiving} lang={lang} onClose={() => setArchiving(null)} onDone={() => { setArchiving(null); load(); }} />}
@@ -190,13 +190,16 @@ function CostCenterForm({ center, centers, branches, lang, onClose, onSaved }) {
     branch_id: center.branch_id || '', cc_type: center.cc_type || 'other', description: center.description || '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [mapHistory, setMapHistory] = useState(false);   // the code already carries imported history (administrator mapping)
+  const [reason, setReason] = useState('');
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError(null);
     try {
-      await voucherRequest('/api/cost-centers', 'POST', { ...form, parent_id: form.parent_id || null, branch_id: form.branch_id || null, ...(editing ? { id: center.id, expected_updated_at: center.updated_at } : {}) });
+      await voucherRequest('/api/cost-centers', 'POST', { ...form, parent_id: form.parent_id || null, branch_id: form.branch_id || null, ...(editing ? { id: center.id, expected_updated_at: center.updated_at } : {}),
+        ...(mapHistory ? { map_history: true, reason } : {}) });
       toast(L('Cost centre saved.', 'تم حفظ المركز.'), 'success'); onSaved();
-    } catch (err) { setError(err); } finally { setBusy(false); }
+    } catch (err) { if (err.code === 'COST_CENTER_CODE_HAS_HISTORY') setMapHistory(true); setError(err); } finally { setBusy(false); }
   }
   return (
     <GlassModal title={editing ? L('Edit cost centre', 'تعديل المركز') : L('Add cost centre', 'إضافة مركز')} onClose={onClose} wide>
@@ -210,6 +213,7 @@ function CostCenterForm({ center, centers, branches, lang, onClose, onSaved }) {
           <GlassField label={L('Branch', 'الفرع')}><GlassSelect value={form.branch_id} onChange={e => set('branch_id', e.target.value)}><option value="">{L('All branches', 'كل الفروع')}</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name || b.id}</option>)}</GlassSelect></GlassField>
         </div>
         <GlassField label={L('Description', 'الوصف')}><GlassTextarea rows={2} value={form.description} onChange={e => set('description', e.target.value)} maxLength={1000} /></GlassField>
+        {mapHistory && <GlassField label={L('Reason for giving this code\'s history to the centre (administrators)', 'سبب ربط حركات هذا الرمز بالمركز (للمسؤولين)')} required><GlassTextarea rows={2} value={reason} onChange={e => setReason(e.target.value)} maxLength={500} /></GlassField>}
         {error && <p role="alert" className="text-sm text-[#c2362f]">{errorText(error, lang)}</p>}
         <div className="flex justify-end gap-2"><GlassButton variant="secondary" onClick={onClose} disabled={busy}>{L('Cancel', 'إلغاء')}</GlassButton><GlassButton type="submit" loading={busy}>{L('Save', 'حفظ')}</GlassButton></div>
       </form>

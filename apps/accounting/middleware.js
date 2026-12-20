@@ -81,6 +81,27 @@ function listRedirect(req) {
   return NextResponse.redirect(url, 308);
 }
 
+/* Snapshot pages replaced by the native ledger-core pages (v32). Saved links land on the native page with the query
+   parameters that still mean something there; nothing else is carried over. */
+const NATIVE_REDIRECTS = {
+  '/smartlife/accounts': ['/chart-of-accounts', ['branch', 'q', 'as_of'], {}],
+  '/smartlife/account-balances': ['/chart-of-accounts', ['branch', 'q', 'as_of'], { view: 'table' }],
+  '/smartlife/daily-move': ['/journal-entries/ledger', ['from', 'to', 'q'], {}],
+  '/smartlife/cost-centers': ['/cost-centers', ['from', 'to', 'branch'], {}],
+};
+
+function nativeRedirect(req) {
+  const hit = NATIVE_REDIRECTS[req.nextUrl.pathname.replace(/\/+$/, '')];
+  if (!hit) return null;
+  const url = req.nextUrl.clone();
+  url.pathname = req.nextUrl.basePath + hit[0];
+  const kept = new URLSearchParams();
+  for (const key of hit[1]) { const v = req.nextUrl.searchParams.get(key); if (v) kept.set(key, v); }
+  for (const [key, value] of Object.entries(hit[2])) kept.set(key, value);
+  url.search = kept.toString();
+  return NextResponse.redirect(url, 308);
+}
+
 function redirectTo(req, path) {
   return NextResponse.redirect(new URL(req.nextUrl.basePath + path, req.url));
 }
@@ -103,7 +124,7 @@ export async function middleware(req) {
 
   if (!session) return redirectTo(req, '/login');
 
-  const moved = listRedirect(req);
+  const moved = listRedirect(req) || nativeRedirect(req);
   if (moved) return moved;
 
   if (LEGACY_FINANCIAL_PAGES.some(p => pathname === p || pathname.startsWith(p + '/'))) {

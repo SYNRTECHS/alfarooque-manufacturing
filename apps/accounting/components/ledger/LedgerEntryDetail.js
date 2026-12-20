@@ -54,7 +54,7 @@ export default function LedgerEntryDetail({ src, entryKey }) {
   const journal = v && v.kind === 'journal';
   const name = l => (lang === 'ar' && l.account_name_ar) || l.account_name || l.source_account_name || '';
   const statusTone = { Posted: 'emerald', Reversed: 'amber', Unposted: 'slate' }[e.status] || 'neutral';
-  const statusText = { Posted: L('Posted', 'مرحّل'), Reversed: L('Reversed', 'معكوس'), Unposted: L('Unposted in SmartLife', 'غير مرحّل في سمارت لايف') }[e.status] || e.status;
+  const statusText = { Posted: L('Posted', 'مرحّل'), Reversed: L('Reversed', 'معكوس'), Unposted: L('Not posted', 'غير مرحّل') }[e.status] || e.status;
 
   async function act(action, body, headers) {
     setBusy(action);
@@ -88,7 +88,7 @@ export default function LedgerEntryDetail({ src, entryKey }) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-[color:var(--tx)]">{L('Journal entry', 'قيد يومية')} <span dir="ltr">{e.entry_no || e.entry_key}</span></h1>
             <GlassBadge tone={statusTone}>{statusText}</GlassBadge>
-            {readOnly && <GlassBadge tone="slate">{L('SmartLife era — read only', 'فترة سمارت لايف — للقراءة فقط')}</GlassBadge>}
+            {readOnly && <GlassBadge tone="slate">{L('Before the cutover — read only', 'قبل تاريخ التحول — للقراءة فقط')}</GlassBadge>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -162,6 +162,8 @@ export default function LedgerEntryDetail({ src, entryKey }) {
           <div><dt className="inline text-[color:var(--tx-3)]">{L('Approved by', 'اعتمده')}: </dt><dd className="inline">{e.approved_by || (v && v.approval && v.approval.valid ? v.approval.approved_by_email : null) || L('Not approved', 'غير معتمد')}
             {v && v.approval && !v.approval.valid && <GlassBadge tone="amber" className="ms-1">{L('An earlier version was approved', 'اعتُمدت نسخة سابقة')}</GlassBadge>}</dd></div>
           {v && v.posted_by && <div><dt className="inline text-[color:var(--tx-3)]">{L('Posted by', 'رحّله')}: </dt><dd className="inline">{v.posted_by}</dd></div>}
+          {v && v.is_reversal_entry && <div className="sm:col-span-2 lg:col-span-3"><dt className="inline text-[color:var(--tx-3)]">{L('Reversed by', 'عكسه')}: </dt><dd className="inline">{v.reversed_by || L('Not recorded', 'غير مسجل')}{v.reversal_reason ? ` — ${v.reversal_reason}` : ''}
+            {v.original_approval && v.original_approval.valid && <span className="ms-2 text-xs text-[color:var(--tx-3)]">{L(`The original journal was approved by ${v.original_approval.approved_by_email || '—'}.`, `اعتمد القيد الأصلي ${v.original_approval.approved_by_email || '—'}.`)}</span>}</dd></div>}
           {e.modified_by && <div><dt className="inline text-[color:var(--tx-3)]">{L('Modified by', 'عدّله')}: </dt><dd className="inline">{e.modified_by}</dd></div>}
           <div><dt className="inline text-[color:var(--tx-3)]">{L('Created', 'تاريخ الإنشاء')}: </dt><dd className="inline" dir="ltr">{String(e.created_at || e.entry_time || '').replace('T', ' ').slice(0, 16) || '—'}</dd></div>
           <div><dt className="inline text-[color:var(--tx-3)]">{L('Modified', 'آخر تعديل')}: </dt><dd className="inline" dir="ltr">{String(e.updated_at || e.synced_at || '').replace('T', ' ').slice(0, 16) || '—'}</dd></div>
@@ -178,7 +180,7 @@ export default function LedgerEntryDetail({ src, entryKey }) {
           <p className="font-medium text-[color:var(--tx)]">{L('Attachments', 'المرفقات')}</p>
           {v && v.attachments && v.attachments.length > 0 ? (
             <ul className="mt-1 space-y-1">{v.attachments.map(a => <li key={a.id}><a className="text-[color:var(--pr)] hover:underline" href={`/api/${{ journal: 'journal-entries', receipt: 'receipts', payment: 'payments', expense: 'expenses', transfer: 'banking/transfers' }[v.kind]}/${v.id}/attachments/${a.id}`}>{a.file_name}</a></li>)}</ul>
-          ) : readOnly && e.source_files ? <p className="text-[color:var(--tx-3)]">{L(`${e.source_files} file(s) in SmartLife; they are kept in the SmartLife archive, not here.`, `${e.source_files} ملف في سمارت لايف؛ محفوظة في أرشيف سمارت لايف وليس هنا.`)}</p>
+          ) : readOnly && e.source_files ? <p className="text-[color:var(--tx-3)]">{L(`${e.source_files} file(s) were attached before the cutover; they are kept in the document archive.`, `${e.source_files} ملف أُرفق قبل تاريخ التحول؛ محفوظة في أرشيف المستندات.`)}</p>
             : <p className="text-[color:var(--tx-3)]">{L('None.', 'لا يوجد.')}</p>}
         </div>
       </GlassCard>

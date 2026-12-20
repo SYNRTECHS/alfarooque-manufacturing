@@ -13,7 +13,7 @@ import { ACCOUNT_TYPES, formatAmount } from '@/lib/ledgerCore';
 
 const TYPE_AR = { Asset: 'أصول', Liability: 'خصوم', Equity: 'حقوق ملكية', Revenue: 'إيرادات', Expense: 'مصروفات' };
 
-export default function AccountForm({ account, parentId, accounts, branches, cutoverDate, lang, onClose, onSaved }) {
+export default function AccountForm({ account, parentId, accounts, branches, cutoverDate, lang, onClose, onSaved, readOnly = false }) {
   const L = (en, ar) => (lang === 'ar' ? ar : en);
   const editing = !!account;
   const [form, setForm] = useState(() => ({
@@ -26,6 +26,7 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
   const [opening, setOpening] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [mapHistory, setMapHistory] = useState(false);   // the number already carries imported history (administrator mapping)
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   /* below the account itself (to refuse a cycle on screen too) */
@@ -50,7 +51,7 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
 
   /* a suggested number whenever the parent changes on a new account */
   useEffect(() => {
-    if (editing) return;
+    if (editing || readOnly) return;
     let alive = true;
     voucherRequest(`/api/chart-of-accounts/next-number${form.parent_id ? `?parent=${form.parent_id}` : ''}`)
       .then(r => { if (alive) setForm(f => ({ ...f, account_code: r.account_code })); }).catch(() => {});
@@ -73,17 +74,19 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
       if (!editing || !used) body.account_code = form.account_code;
       if (needsCorrection) { body.admin_correction = true; body.reason = form.reason; }
       else if (form.reason) body.reason = form.reason;
+      if (mapHistory) { body.map_history = true; body.reason = form.reason; }
       if (editing) body.expected_updated_at = account.updated_at;
       const r = editing ? await voucherRequest(`/api/chart-of-accounts/${account.id}`, 'PATCH', body) : await voucherRequest('/api/chart-of-accounts', 'POST', body);
       toast(editing ? L('Account saved.', 'تم حفظ الحساب.') : L('Account created.', 'تم إنشاء الحساب.'), 'success');
       onSaved(r.account);
-    } catch (err) { setError(err); }
+    } catch (err) { if (err.code === 'ACCOUNT_NUMBER_HAS_HISTORY') setMapHistory(true); setError(err); }
     finally { setBusy(false); }
   }
 
   return (
-    <GlassModal title={editing ? L('Edit account', 'تعديل الحساب') : L('Add account', 'إضافة حساب')} onClose={onClose} wide>
+    <GlassModal title={readOnly ? L('Account', 'الحساب') : editing ? L('Edit account', 'تعديل الحساب') : L('Add account', 'إضافة حساب')} onClose={onClose} wide>
       <form onSubmit={submit} className="space-y-4">
+        <fieldset disabled={readOnly} className="space-y-4 min-w-0">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <GlassField label={L('Parent account', 'الحساب الرئيسي')}>
             <GlassSelect value={form.parent_id} onChange={e => set('parent_id', e.target.value)} disabled={busy}>
@@ -93,7 +96,7 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
           </GlassField>
           <GlassField label={L('Account number', 'رقم الحساب')} required>
             <GlassInput dir="ltr" value={form.account_code} onChange={e => set('account_code', e.target.value)} required maxLength={40} disabled={busy || (editing && used)} />
-            {editing && used && <span className="block mt-1 text-[11px] text-[color:var(--tx-4)]">{L('Locked: the account carries history or a SmartLife link.', 'مقفل: الحساب له حركات أو مرتبط بسمارت لايف.')}</span>}
+            {editing && used && <span className="block mt-1 text-[11px] text-[color:var(--tx-4)]">{L('Locked: the account carries history or historical records refer to its number.', 'مقفل: الحساب له حركات أو تشير السجلات التاريخية إلى رقمه.')}</span>}
           </GlassField>
           <GlassField label={L('Name (Arabic)', 'الاسم (عربي)')}>
             <GlassInput dir="rtl" value={form.name_ar} onChange={e => set('name_ar', e.target.value)} maxLength={200} disabled={busy} />
@@ -132,19 +135,20 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
             {!cutoverDate ? <p>{L('No cutover date is set yet. The opening balance is posted from Settings > Accounting setup once it is.', 'لم يحدد تاريخ التحول بعد. يُرحّل الرصيد الافتتاحي من الإعدادات > إعداد المحاسبة.')}</p>
               : opening ? <p>{L(`Balance on ${opening.date} (carried into the opening balance by Accounting setup): `, `الرصيد في ${opening.date} (يُنقل إلى الرصيد الافتتاحي من إعداد المحاسبة): `)}<span dir="ltr" className="tabular-nums font-medium">{formatAmount(opening.value, { decimals: 2 })}</span></p>
               : <p>{L('Not available.', 'غير متاح.')}</p>}
-            {usage && <p>{L('History', 'الحركات')}: {usage.imported_lines} {L('SmartLife lines', 'سطر سمارت لايف')}, {usage.native_lines} {L('native lines', 'سطر محلي')}, {usage.children} {L('sub-accounts', 'حساب فرعي')}{(usage.posting_keys || []).length ? `, ${L('posting roles', 'أدوار ترحيل')}: ${usage.posting_keys.join(', ')}` : ''}</p>}
+            {usage && <p>{L('History', 'الحركات')}: {usage.imported_lines} {L('lines before the cutover', 'سطر قبل التحول')}, {usage.native_lines} {L('lines from the cutover', 'سطر من التحول')}, {usage.children} {L('sub-accounts', 'حساب فرعي')}{(usage.posting_keys || []).length ? `, ${L('posting roles', 'أدوار ترحيل')}: ${usage.posting_keys.join(', ')}` : ''}</p>}
           </div>
         )}
-        {needsCorrection && (
-          <GlassField label={L('Reason for the administrator correction', 'سبب التصحيح الإداري')} required>
+        </fieldset>
+        {(needsCorrection || mapHistory) && !readOnly && (
+          <GlassField label={mapHistory ? L('Reason for giving this number\'s history to the account', 'سبب ربط حركات هذا الرقم بالحساب') : L('Reason for the administrator correction', 'سبب التصحيح الإداري')} required>
             <GlassTextarea value={form.reason} onChange={e => set('reason', e.target.value)} minLength={5} maxLength={500} rows={2} required disabled={busy} />
             <span className="block mt-1 text-[11px] text-[color:var(--tx-4)]">{L('This account or an account below it carries history. The change is recorded with your name and this reason; past entries keep their accounts.', 'لهذا الحساب أو لحساب تابع له حركات. يُسجّل التغيير باسمك وهذا السبب، والقيود السابقة تبقى على حساباتها.')}</span>
           </GlassField>
         )}
         {error && <p role="alert" className="text-sm text-[#c2362f]">{errorText(error, lang)}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <GlassButton variant="secondary" onClick={onClose} disabled={busy}>{L('Cancel', 'إلغاء')}</GlassButton>
-          <GlassButton type="submit" loading={busy}>{L('Save', 'حفظ')}</GlassButton>
+          <GlassButton variant="secondary" onClick={onClose} disabled={busy}>{readOnly ? L('Close', 'إغلاق') : L('Cancel', 'إلغاء')}</GlassButton>
+          {!readOnly && <GlassButton type="submit" loading={busy}>{mapHistory ? L('Map history and save', 'ربط الحركات والحفظ') : L('Save', 'حفظ')}</GlassButton>}
         </div>
       </form>
     </GlassModal>

@@ -21,8 +21,8 @@ import { useLanguage } from '@/lib/i18n';
 
 const CATEGORIES = [
   { key: 'core-accounting', label: 'Core Accounting', labelAr: 'المحاسبة الأساسية', items: [
-    { href: '/smartlife/accounts', name: 'Chart of Accounts', nameAr: 'دليل الحسابات', description: 'Full SmartLife account tree', icon: 'ledger' },
-    { href: '/smartlife/account-balances', name: 'Account Balances', nameAr: 'أرصدة الحسابات', description: 'Current balance per account', icon: 'balance' },
+    { href: '/chart-of-accounts', name: 'Chart of Accounts', nameAr: 'دليل الحسابات', description: 'Account tree with balances, statements and maintenance', icon: 'ledger' },
+    { href: '/chart-of-accounts?view=table', name: 'Account Balances', nameAr: 'أرصدة الحسابات', description: 'Current balance per account', icon: 'balance' },
     { href: '/smartlife/trial-balance', name: 'Trial Balance', nameAr: 'ميزان المراجعة', description: 'Every account, Debit/Credit', icon: 'balance' },
   ] },
   { key: 'financial-statements', label: 'Financial Statements', labelAr: 'القوائم المالية', items: [
@@ -31,12 +31,12 @@ const CATEGORIES = [
     { href: '/smartlife/cash-flow', name: 'Cash Flow Statement', nameAr: 'قائمة التدفقات النقدية', description: 'Net profit and ending cash', icon: 'chart' },
   ] },
   { key: 'transactions', label: 'Transactions', labelAr: 'الحركات', items: [
-    { href: '/smartlife/daily-move', name: 'Daily Move', nameAr: 'اليومية العامة', description: 'Synchronized general ledger', icon: 'ledger' },
+    { href: '/journal-entries/ledger', name: 'Daily Move', nameAr: 'اليومية العامة', description: 'Every posted journal entry', icon: 'ledger' },
     { href: '/smartlife/receipts', name: 'Receipts', nameAr: 'سندات القبض', description: 'سند قبض — Receipt Vouchers', icon: 'invoice' },
     { href: '/smartlife/cash-receipts', name: 'Cash Receipts', nameAr: 'سندات القبض النقدي', description: 'سند قبض نقدي — Cash Receipt Vouchers', icon: 'invoice' },
   ] },
   { key: 'management-tax', label: 'Management & Tax', labelAr: 'الإدارة والضرائب', items: [
-    { href: '/smartlife/cost-centers', name: 'Cost Centers', nameAr: 'مراكز التكلفة', description: 'SmartLife cost center list', icon: 'target' },
+    { href: '/cost-centers', name: 'Cost Centers', nameAr: 'مراكز التكلفة', description: 'Cost centres with their results', icon: 'target' },
     { href: '/vat', name: 'VAT Report', nameAr: 'تقرير ضريبة القيمة المضافة', description: 'VAT return summary', icon: 'percent-doc' },
   ] },
 ];

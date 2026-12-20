@@ -142,7 +142,7 @@ export default function AccountStatement() {
       {data && (data.native_excluded_by_branch || data.include_children || data.cutover_date) && (
         <p className="text-xs text-[color:var(--tx-3)]">
           {data.include_children && L(`Includes ${data.codes.length} accounts below this heading. `, `يشمل ${data.codes.length} حساباً تابعاً. `)}
-          {data.cutover_date && L(`SmartLife lines are used before the cutover (${data.cutover_date}), native entries from it. `, `تُستخدم سطور سمارت لايف قبل تاريخ التحول (${data.cutover_date}) والقيود المحلية بعده. `)}
+          {data.cutover_date && L(`Historical lines are used before the cutover (${data.cutover_date}), the opening and new entries from it. `, `تُستخدم السطور التاريخية قبل تاريخ التحول (${data.cutover_date}) والرصيد الافتتاحي والقيود الجديدة بعده. `)}
           {data.native_excluded_by_branch && L('Native entries carry no branch and are not in a branch statement.', 'القيود المحلية بلا فرع ولا تظهر في كشف الفرع.')}
         </p>
       )}

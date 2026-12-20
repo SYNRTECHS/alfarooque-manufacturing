@@ -23,7 +23,7 @@ export default function StatementTable({ view, columns, visible, lang, label, st
 
   const cell = (row, c) => {
     if (c.key === 'entry_no') return <Link href={core.entryHref(row.src, row.entry_key)} className="font-medium text-[color:var(--pr)] hover:underline" dir="ltr">{row.entry_no || row.entry_key}</Link>;
-    if (c.key === 'entry_kind') return <span className="inline-flex items-center gap-1">{core.cellText(row, 'entry_kind', lang)}{row.src === 'imported' && <GlassBadge tone="slate">SmartLife</GlassBadge>}</span>;
+    if (c.key === 'entry_kind') return <span className="inline-flex items-center gap-1">{core.cellText(row, 'entry_kind', lang)}</span>;
     if (c.money) return <span dir="ltr" className={'tabular-nums ' + (c.key === 'balance' || c.key === 'running' ? 'font-medium' : '')}>{core.formatAmount(row[c.key], { blankZero: c.key !== 'balance' && c.key !== 'running' })}</span>;
     if (c.key === 'entry_date') return <span dir="ltr" className="tabular-nums">{row.entry_date}</span>;
     return core.cellText(row, c.key, lang) || <span className="text-[color:var(--tx-4)]">—</span>;
