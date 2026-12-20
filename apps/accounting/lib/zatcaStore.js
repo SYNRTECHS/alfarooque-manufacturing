@@ -806,7 +806,7 @@ function createZatcaStore({ repo, api, now = () => new Date(), environmentLabel 
 /* ---------- Supabase storage ---------- */
 
 function supabaseRepository(sb) {
-  const { encryptSecrets, decryptSecrets } = require('../../shared/integrationPlatform');
+  const { encryptSecrets, decryptSecrets } = require('./zatcaSecrets');
   const { loadZatcaDocument, ZatcaDocumentError } = require('./zatcaDocuments');
   const check = (error, what) => {
     if (!error) return;
@@ -843,7 +843,7 @@ function supabaseRepository(sb) {
     },
     /* secrets: undefined keeps the stored secrets; an object replaces them (encrypted). */
     async saveDevice(environment, patch, secrets, actor) {
-      const row = { ...patch, updated_by: actor || null, updated_at: new Date().toISOString(), ...(secrets === undefined ? {} : encryptSecrets(secrets)) };
+      const row = { ...patch, updated_by: actor || null, updated_at: new Date().toISOString(), ...(secrets === undefined ? {} : encryptSecrets(secrets, environment)) };
       const { data: existing, error: e1 } = await sb.from('acc_zatca_devices').select('environment').eq('environment', environment).maybeSingle();
       check(e1, 'device');
       const { error } = existing
@@ -907,7 +907,7 @@ function supabaseRepository(sb) {
     },
     /* Replaces the certificate only if it is still the one the caller saw (generation). Returns false otherwise. */
     async replaceDeviceCertificate(environment, generation, patch, secrets, actor) {
-      const row = { ...patch, updated_by: actor || null, updated_at: new Date().toISOString(), ...encryptSecrets(secrets) };
+      const row = { ...patch, updated_by: actor || null, updated_at: new Date().toISOString(), ...encryptSecrets(secrets, environment) };
       const { data, error } = await sb.from('acc_zatca_devices').update(row).eq('environment', environment).eq('certificate_generation', generation).select('environment');
       check(error, 'replace certificate');
       return !!(data && data.length);
