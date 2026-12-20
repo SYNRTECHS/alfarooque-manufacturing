@@ -25,7 +25,11 @@ export default function InvoicesPage() {
 
   async function act(doc, body, okMessage) {
     setBusyId(doc.id);
-    try { await documentRequest(`/api/invoices/${doc.id}`, 'PATCH', { ...body, expected_version: doc.version }); toast(okMessage, 'success'); }
+    try { const result = await documentRequest(`/api/invoices/${doc.id}`, 'PATCH', { ...body, expected_version: doc.version }); toast(okMessage, 'success');
+      if (result.zatca && !['accepted','accepted_with_warnings'].includes(result.zatca.status)) {
+        toast(L('Check ZATCA status. Do not post again.', 'تحقق من حالة الفاتورة ولا تكرر الترحيل.'), 'error');
+      }
+    }
     catch (e) { toast(e.message, 'error'); }
     finally { setBusyId(''); refresh(); }
   }
@@ -35,7 +39,7 @@ export default function InvoicesPage() {
   async function del(doc) {
     if (!confirm('Delete this draft invoice?')) return;
     setBusyId(doc.id);
-    try { await documentRequest(`/api/invoices/${doc.id}`, 'DELETE'); toast(L('Draft deleted.', 'تم حذف المسودة.'), 'success'); }
+    try { const result = await documentRequest(`/api/invoices/${doc.id}`, 'DELETE'); toast(L('Draft deleted.', 'تم حذف المسودة.'), 'success'); }
     catch (e) { toast(e.message, 'error'); }
     finally { setBusyId(''); refresh(); }
   }

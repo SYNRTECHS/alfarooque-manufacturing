@@ -1,5 +1,7 @@
 'use strict';
 
+const { zatcaStoreFor } = require('@/lib/zatcaStore');
+const { postingBlocker, afterPosting } = require('@/lib/zatcaIssuance');
 const { getDb } = require('@/lib/db');
 const { json, requireDelete, requireAction } = require('@/lib/http');
 const { saveDraft, post, reverse, removeDraft, reversePayment, recordRefund, applyCredit, creditTargets, capabilities, payments, errorResponse, duplicate, updateNotes, issueAdjustmentNote, adjustmentNotes } = require('@/lib/nativeDocuments');
@@ -42,17 +44,24 @@ export async function PATCH(req, props) {
 
   const sb = getDb();
   try {
+    const fiscal = ['post','reverse','adjustment_note'].includes(body.action) ? zatcaStoreFor(sb) : null;
+    if (fiscal) {
+      const code = await postingBlocker(sb, fiscal, params.id, body.action);
+      if (code) return json({ code, error: 'Posting blocked. Check ZATCA activation, document origin and original invoice status.' }, 409);
+    }
     if (body.action === 'save') {
       const result = await saveDraft(sb, 'invoice', body, session.sub, { id: params.id });
       return json({ invoice: result.invoice, lines: result.lines });
     }
     if (body.action === 'post') {
       const result = await post(sb, 'invoice', params.id, body.expected_version, session.sub);
-      return json({ invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });
+      const zatca = await afterPosting(fiscal, { invoiceId: params.id, doc: 'invoice' }, session.sub);
+      return json({ zatca, invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });
     }
     if (body.action === 'reverse') {
       const result = await reverse(sb, 'invoice', params.id, body.reason, body.expected_version, session.sub);
-      return json({ invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });
+      const zatca = await afterPosting(fiscal, { invoiceId: params.id, doc: 'credit_note' }, session.sub);
+      return json({ zatca, invoice: result.invoice, lines: result.lines, replayed: !!result.replayed });
     }
     if (body.action === 'reverse_payment') {
       const result = await reversePayment(sb, body.payment_id, body.reason, session.sub);
@@ -76,7 +85,8 @@ export async function PATCH(req, props) {
     }
     if (body.action === 'adjustment_note') {
       const result = await issueAdjustmentNote(sb, 'invoice', params.id, body, session.sub, req.headers.get('idempotency-key'));
-      return json({ note: result.note, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
+      const zatca = await afterPosting(fiscal, { invoiceId: params.id, noteId: result.note.id }, session.sub);
+      return json({ zatca, note: result.note, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
     }
     return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'refund', 'apply_credit', 'duplicate', 'notes' or 'adjustment_note'. Status cannot be set directly." }, 400);
   } catch (error) { return errorResponse(json, error); }

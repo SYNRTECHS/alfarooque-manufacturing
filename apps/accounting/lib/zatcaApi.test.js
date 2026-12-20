@@ -105,8 +105,14 @@ test('a refusal is described without echoing credentials', () => {
     { status: 'ERROR', errors: [{ code: 'A', category: 'c', message: 'm' }], warnings: [{ code: 'W', category: '', message: '' }], info: [] });
 });
 
-test('device secrets are written to storage only as ciphertext and read back decrypted', async () => {
-  process.env.INTEGRATION_ENCRYPTION_KEY = process.env.INTEGRATION_ENCRYPTION_KEY || 'unit-test-only-key';
+test('device secrets are written to storage only as ciphertext and read back decrypted', async t => {
+  // Local runs and CI use an ephemeral key, even if the parent has a key configured.
+  const previous = process.env.ZATCA_ENCRYPTION_KEY;
+  t.after(() => {
+    if (previous === undefined) delete process.env.ZATCA_ENCRYPTION_KEY;
+    else process.env.ZATCA_ENCRYPTION_KEY = previous;
+  });
+  process.env.ZATCA_ENCRYPTION_KEY = require('node:crypto').randomBytes(32).toString('hex');
   const written = [];
   let stored = null;
   const sb = { from: table => {
@@ -129,4 +135,26 @@ test('device secrets are written to storage only as ciphertext and read back dec
   const device = await repo.getDevice('sandbox');
   assert.deepEqual(device.secrets, secrets);
   assert.equal(device.secret_ciphertext, undefined);
+  assert.ok(written[0].row.secret_ciphertext.startsWith('v1.'));
+  assert.equal(Buffer.from(written[0].row.secret_iv, 'base64').length, 12);
+  assert.equal(Buffer.from(written[0].row.secret_tag, 'base64').length, 16);
+});
+
+test('missing production EGS key blocks both secret storage and decryption', async t => {
+  const previous = process.env.ZATCA_ENCRYPTION_KEY;
+  t.after(() => {
+    if (previous === undefined) delete process.env.ZATCA_ENCRYPTION_KEY;
+    else process.env.ZATCA_ENCRYPTION_KEY = previous;
+  });
+  delete process.env.ZATCA_ENCRYPTION_KEY;
+  let writes = 0;
+  const query = {
+    select: () => query, eq: () => query,
+    maybeSingle: async () => ({ data: { environment: 'production', secret_ciphertext: 'fixture' } }),
+    insert: () => { writes++; }, update: () => { writes++; },
+  };
+  const repo = supabaseRepository({ from: () => query });
+  await assert.rejects(repo.saveDevice('production', {}, { api_secret: 'fixture' }, null), /encryption configuration unavailable/);
+  assert.equal(writes, 0);
+  await assert.rejects(repo.getDevice('production'), /encryption configuration unavailable/);
 });

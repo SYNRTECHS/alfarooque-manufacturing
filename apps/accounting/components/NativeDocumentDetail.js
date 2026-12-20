@@ -124,6 +124,13 @@ export default function NativeDocumentDetail({ kind }) {
       return formatHalalas(h);
     } catch { return null; }
   }
+  function showFiscalStatus(result) {
+    if (!result?.zatca) return;
+    setZatcaTick(n => n + 1);
+    if (!['accepted', 'accepted_with_warnings'].includes(result.zatca.status)) {
+      toast(L('Posted. Check ZATCA status before sharing. Do not post again.', 'تم الترحيل. تحقق من حالة الفاتورة قبل مشاركتها ولا تكرر الترحيل.'), 'error');
+    }
+  }
   async function submitNote() {
     const f = noteForm;
     const body = { action: 'adjustment_note', note_type: f.type, reason: f.reason, expected_version: doc.version,
@@ -135,6 +142,7 @@ export default function NativeDocumentDetail({ kind }) {
     try {
       const r = await documentRequest(`${cfg.api}/${id}`, 'PATCH', body, f.key);
       toast(`${r.note?.note_number || ''} ${f.type === 'credit' ? L('credit note posted', 'تم ترحيل الإشعار الدائن') : L('debit note posted', 'تم ترحيل الإشعار المدين')}`, 'success');
+      showFiscalStatus(r);
       setNoteForm(null);
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); refresh(); }
@@ -142,7 +150,7 @@ export default function NativeDocumentDetail({ kind }) {
 
   async function run(body, ok) {
     setBusy(true);
-    try { await documentRequest(`${cfg.api}/${id}`, 'PATCH', { ...body, expected_version: doc.version }); toast(ok, 'success'); }
+    try { const result = await documentRequest(`${cfg.api}/${id}`, 'PATCH', { ...body, expected_version: doc.version }); toast(ok, 'success'); showFiscalStatus(result); }
     catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); refresh(); }
   }
