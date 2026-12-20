@@ -357,9 +357,15 @@ function financialPosition(tb, prevTb = null) {
     const debitBalances = bs.reduce((s, x) => s + pos(ownCloseU(x)), 0n);
     const creditBalances = bs.reduce((s, x) => s + pos(-ownCloseU(x)), 0n);
     const diff = a + u - (l + e + res);
+    /* Each account is shown rounded to four decimals while the ledger keeps more (up to 13 decimals imported): the
+       displayed figures may then differ by at most 0.00005 per account. Such a difference is shown, never adjusted, and
+       is called rounding only when the complete ledger balances at full precision and it stays within that bound. */
+    const accounts = matched(data).length;
+    const bound = BigInt(accounts) * 5n;                                        // 0.00005 per account, in 0.00001 steps
+    const roundingOnly = diff !== 0n && (diff < 0n ? -diff : diff) * 10n <= bound && !!(data.ledger_check && data.ledger_check.balanced);
     return {
       assets: fromUnits(a), liabilities: fromUnits(l), equity: fromUnits(e), result: fromUnits(res), unclassified_net: fromUnits(u),
-      liabilities_equity_result: fromUnits(l + e + res), difference: fromUnits(diff), balanced: diff === 0n,
+      liabilities_equity_result: fromUnits(l + e + res), difference: fromUnits(diff), balanced: diff === 0n, rounding_only: roundingOnly,
       /* As the old ERP prints it: debit balances (plus a loss) against credit balances (plus a profit). */
       debit_side: fromUnits(debitBalances + pos(-res)), credit_side: fromUnits(creditBalances + pos(res)),
     };
@@ -431,7 +437,10 @@ function financialPositionTable(fp, lang = 'en', { maxLevel = null } = {}) {
       /* A branch subset holds one side of entries whose other side sits in another branch: the equation is not tested on it. */
       fp.subset
         ? { label: ar ? 'معادلة المركز المالي لا تُختبر على فرع واحد (أطراف القيود في فروع أخرى)' : 'The accounting equation is not tested on a branch subset (entries have sides in other branches)', ok: null }
-        : { label: ar ? 'الأصول + غير المصنف = الالتزامات + حقوق الملكية + النتيجة' : 'Assets + not classified = liabilities + equity + result', ok: t.balanced, value: t.difference },
+        : t.rounding_only
+          ? { label: ar ? `الأصول + غير المصنف = الالتزامات + حقوق الملكية + النتيجة (فرق ${t.difference} من تقريب أرصدة الحسابات إلى أربع خانات؛ الدفتر متوازن بدقته الكاملة)`
+              : `Assets + not classified = liabilities + equity + result (difference ${t.difference} from rounding each account to four decimals; the ledger balances at full precision)`, ok: true, value: t.difference }
+          : { label: ar ? 'الأصول + غير المصنف = الالتزامات + حقوق الملكية + النتيجة' : 'Assets + not classified = liabilities + equity + result', ok: t.balanced, value: t.difference },
       ...ledgerChecks(fp.ledger_check, lang, fp.classification_conflicts),
       ...(cmp ? ledgerChecks(fp.previous_ledger_check, lang).map(c => ({ ...c, label: `${ar ? 'السنة السابقة' : 'Previous year'}: ${c.label}` })) : []),
     ],

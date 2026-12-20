@@ -124,3 +124,19 @@ posted", and never call a report complete while they exist. "Include entries not
 
 Both columns balance (assets = liabilities and equity - loss). Confirming the 106 needs SmartLife's journal list
 (or the accountant's review of those entries) recorded as a new row of `acc_fr_posting_checks`.
+
+## Cutover 2026-12-20 (re-checked read-only the same day)
+
+Production now has the cutover date 2026-12-20 and the native opening entry JE-2026-00001 (source type
+'opening_balance', 163 account lines plus a 0.0001 rounding line on 5010808). The reports read:
+
+- before the cutover: the imported ledger only (the 2026 opening entry plus the imported movement up to 2026-12-19);
+- from the cutover: the native ledger's movement only. JE-2026-00001 restates the imported closing and is never
+  counted (with its rounding line); imported entries dated on or after 2026-12-20 are not counted either (one exists).
+
+No native entry other than the opening is posted after the cutover yet, so the 2026 default figures are unchanged
+(trial balance 30,613,156.6825 each side, assets 6,823,847.3938, net loss 2,331,750.4143). Including the
+unconfirmed entries now gives 31,087,384.8709 each side, assets 6,937,140.6990 and net loss 2,340,578.0864 (the
+imported entry dated after the cutover is no longer counted). Shown to four decimals per account, the imported
+balances add up to -0.0001: the financial position shows that difference and names it as rounding (the ledger
+balances at full precision); it is the same 0.0001 that JE-2026-00001 carries on 5010808.

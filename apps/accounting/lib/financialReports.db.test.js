@@ -642,3 +642,78 @@ test('stock: an internal transfer of stock of unknown cost keeps it unknown; a t
   const dims = await rpc(db, 'acc_fr_dimensions()');
   assert.ok(!dims.warehouses.some(w => w.id === wh), 'a linked warehouse is listed as its branch, not twice');
 });
+
+/* ------------------------------------------------------------------ the production cutover shape (2026-12-20) */
+
+/* Production, 2026-12-20: imported SmartLife history up to 2026-12-19; cutover 2026-12-20; the opening posted natively as
+   one entry of source type 'opening_balance' dated the cutover day (JE-2026-00001: every account's balance at the
+   cutover, rounded to four decimals, plus a 0.0001 rounding line on an expense account), written by the v34 journal
+   writer; then native vouchers. Which source each report reads:
+     before the cutover   the imported ledger: the fiscal year's opening entry + the imported movement up to 2026-12-19;
+     from the cutover on  the native ledger: its movement only. The native opening entry restates the imported closing,
+     so the reports never count it (acc_report_window, v23: combined basis leaves it out), with its rounding line.
+   Here: the fixture's imported 2026 history, one imported entry on 2026-12-19 whose 5-decimal amounts round apart (the
+   reason for production's rounding line), one imported entry dated after the cutover (never counted: the native books
+   rule from that day), the opening entry, and a native payment voucher on 2026-12-22. */
+test('production cutover shape: the opening is counted once; imported history before the cutover, native movement after it', { skip }, async () => {
+  const { db } = await setup();
+  await db.exec(sql('acc-schema-v34-ledger-storage-scale.sql'));
+  await addEntry(db, '8001', '2026-12-19', null, [['10101', 'debit', '5.00005'], ['10102', 'debit', '5.00005'], ['40101', 'credit', '10.0001']]);
+  await addEntry(db, '8002', '2026-12-21', null, [['10101', 'debit', 999], ['40101', 'credit', 999]]);   // after the cutover: not counted
+  /* The imported position on the day before the cutover, with no cutover set yet. */
+  const pre = await tb(db, '2026-01-01', '2026-12-19');
+  const preIs = shape.incomeStatement(pre);
+  await db.query("update acc_settings set cutover_date = '2026-12-20'");
+  const id = async code => (await db.query('select id from acc_chart_of_accounts where account_code = $1', [code])).rows[0].id;
+  /* The opening entry as acc_post_opening_balance writes it: each account's balance rounded to four decimals, and the
+     difference that rounding leaves (here 0.0001) on the named rounding account (an expense account, like 5010808). */
+  const lines = [];
+  for (const r of pre.rows.filter(x => x.matched && Number(x.own_closing) !== 0)) {
+    const v = Number(r.own_closing);
+    lines.push({ account_id: await id(r.account_code), debit: Math.max(v, 0), credit: Math.max(-v, 0), description: `Opening ${r.account_code}` });
+  }
+  const units = v => Math.round(Number(v) * 10000);
+  const diff = lines.reduce((s, l) => s + units(l.debit) - units(l.credit), 0);
+  assert.equal(diff, 1, 'the 5-decimal lines leave 0.0001 after rounding, as in production');
+  lines.push({ account_id: await id('50101'), debit: 0, credit: 0.0001, description: 'Rounding of the opening balance' });
+  const opening = await rpc(db, `acc_post_journal_by_account('2026-12-20'::date, 'Opening balance', 'OPENING', 'opening_balance', null, $1::jsonb, $2)`, [JSON.stringify(lines), ACTOR]);
+  const stored = (await db.query('select total_debit, total_credit, (select count(*)::int from acc_journal_lines where entry_id = $1) n from acc_journal_entries where id = $1', [opening])).rows[0];
+  assert.deepEqual([Number(stored.total_debit), Number(stored.total_credit), stored.n], [Number(stored.total_credit), Number(stored.total_debit), lines.length]);
+  /* A native payment voucher after the cutover: rent 40 paid in cash. */
+  await rpc(db, `acc_post_journal_by_account('2026-12-22'::date, 'Payment voucher PV-1', 'PV-1', 'payment', null, $1::jsonb, $2)`,
+    [JSON.stringify([{ account_id: await id('50101'), debit: 40, credit: 0 }, { account_id: await id('10101'), debit: 0, credit: 40 }]), ACTOR]);
+
+  /* Trial balance for 2026: imported up to 2026-12-19 + native movement; the opening entry (and its rounding line) never. */
+  const year = await tb(db, '2026-01-01', '2026-12-31');
+  assert.equal(year.scope.mode, 'crossing');
+  for (const r of pre.rows.filter(x => x.matched)) {
+    const after = byCode(year, r.account_code);
+    const voucher = { 10101: -40, 50101: 40 }[r.account_code] || 0;
+    close(after.own_closing, Number(r.own_closing) + voucher, `2026 closing of ${r.account_code}: imported to 2026-12-19 plus the voucher, the opening not again`);
+  }
+  assert.equal(year.ledger_check.balanced, true);
+  assert.equal(year.ledger_check.total_debit, pre.ledger_check.total_debit + 40, 'the complete ledger grows by the voucher only');
+  /* After the cutover: opening = the imported closing, movement = the native voucher. */
+  const late = await tb(db, '2026-12-20', '2026-12-31');
+  assert.equal(late.scope.mode, 'after_cutover');
+  for (const r of pre.rows.filter(x => x.matched)) close(byCode(late, r.account_code).own_opening, r.own_closing, `opening of ${r.account_code} at the cutover`);
+  assert.deepEqual([late.totals.debit, late.totals.credit], [40, 40], 'the only movement after the cutover is the voucher');
+  /* The next year opens with the imported closing plus the native movement; still no opening entry and no rounding line. */
+  const next = await tb(db, '2027-01-01', '2027-01-31', { include_zero: true });
+  close(byCode(next, '50101').own_opening, Number(byCode(pre, '50101').own_closing) + 40, '50101 has no 0.0001 rounding line');
+  close(byCode(next, '10101').own_opening, Number(byCode(pre, '10101').own_closing) - 40, 'cash');
+  assert.equal(next.ledger_check.balanced, true);
+  /* Income statement and financial position for 2026 count the year once. */
+  const is = shape.incomeStatement(year);
+  close(is.totals.net_result, preIs.totals.net_result - 40, 'the year\'s result: imported result to 2026-12-19 less the native rent');
+  assert.equal(is.totals.reconciles, true);
+  const fp = shape.financialPosition(year);
+  const preFp = shape.financialPosition(pre);
+  close(fp.totals.assets, preFp.totals.assets - 40, 'assets');
+  close(fp.totals.liabilities_equity_result, preFp.totals.liabilities_equity_result - 40, 'liabilities + equity + result');
+  /* The two 5.00005 lines show as 5.0001 each: the displayed figures differ by 0.0001, shown and explained as rounding
+     (the ledger balances at full precision); the same difference already exists before the cutover. */
+  assert.deepEqual([fp.totals.difference, fp.totals.balanced, fp.totals.rounding_only], [0.0001, false, true]);
+  assert.equal(preFp.totals.difference, 0.0001);
+  assert.match(shape.financialPositionTable(fp, 'en').checks[0].label, /difference 0.0001 from rounding/);
+});
