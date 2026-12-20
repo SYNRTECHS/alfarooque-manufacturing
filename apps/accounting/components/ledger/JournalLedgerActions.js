@@ -24,7 +24,8 @@ export default function JournalLedgerActions({ voucher, perm, lang }) {
     try { await voucherRequest(`/api/journal-entries/${voucher.id}/approve`, 'POST', { expected_version: voucher.version }); toast(L('Approved.', 'تم الاعتماد.'), 'success'); load(); }
     catch (e) { toast(errorText(e, lang), 'error'); } finally { setBusy(false); }
   }
-  const current = approval && approval.approved_version === voucher.version;
+  /* the server says whether the approval belongs to the version that is (or was) posted */
+  const current = !!(approval && approval.valid);
   return (
     <GlassCard pad>
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">

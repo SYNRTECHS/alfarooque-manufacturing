@@ -267,6 +267,8 @@ function IntegrityCard({ result, lang, onClose }) {
       <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-sm">
         {items.map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-[color:var(--bd-2)] py-1"><dt className="text-[color:var(--tx-3)]">{k}</dt><dd className="tabular-nums font-medium">{String(v)}</dd></div>)}
       </dl>
+      {(result.failures || []).length > 0 && <p className="mt-3 text-sm text-[#c2362f]" role="alert">{L('Failures', 'إخفاقات')}: {result.failures.join(', ')}</p>}
+      {(result.warnings || []).length > 0 && <p className="mt-1 text-xs text-[color:var(--tx-3)]">{L('Warnings', 'تنبيهات')}: {result.warnings.join(', ')}</p>}
       {result.parent_mismatch_samples && result.parent_mismatch_samples.length > 0 && (
         <p className="mt-3 text-xs text-[color:var(--tx-3)]">{L('Examples', 'أمثلة')}: {result.parent_mismatch_samples.map(s => `${s.account_code} (${s.actual_parent || '—'} → ${s.expected_parent})`).join(', ')}</p>
       )}

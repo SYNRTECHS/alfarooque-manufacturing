@@ -159,7 +159,9 @@ export default function LedgerEntryDetail({ src, entryKey }) {
 
         <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">
           <div><dt className="inline text-[color:var(--tx-3)]">{L('Created by', 'أنشأه')}: </dt><dd className="inline">{e.created_by || (v && v.created_by) || L('Not recorded', 'غير مسجل')}</dd></div>
-          <div><dt className="inline text-[color:var(--tx-3)]">{L('Approved by', 'اعتمده')}: </dt><dd className="inline">{e.approved_by || (v && (v.approved_by || v.posted_by)) || L('Not recorded', 'غير مسجل')}</dd></div>
+          <div><dt className="inline text-[color:var(--tx-3)]">{L('Approved by', 'اعتمده')}: </dt><dd className="inline">{e.approved_by || (v && v.approval && v.approval.valid ? v.approval.approved_by_email : null) || L('Not approved', 'غير معتمد')}
+            {v && v.approval && !v.approval.valid && <GlassBadge tone="amber" className="ms-1">{L('An earlier version was approved', 'اعتُمدت نسخة سابقة')}</GlassBadge>}</dd></div>
+          {v && v.posted_by && <div><dt className="inline text-[color:var(--tx-3)]">{L('Posted by', 'رحّله')}: </dt><dd className="inline">{v.posted_by}</dd></div>}
           {e.modified_by && <div><dt className="inline text-[color:var(--tx-3)]">{L('Modified by', 'عدّله')}: </dt><dd className="inline">{e.modified_by}</dd></div>}
           <div><dt className="inline text-[color:var(--tx-3)]">{L('Created', 'تاريخ الإنشاء')}: </dt><dd className="inline" dir="ltr">{String(e.created_at || e.entry_time || '').replace('T', ' ').slice(0, 16) || '—'}</dd></div>
           <div><dt className="inline text-[color:var(--tx-3)]">{L('Modified', 'آخر تعديل')}: </dt><dd className="inline" dir="ltr">{String(e.updated_at || e.synced_at || '').replace('T', ' ').slice(0, 16) || '—'}</dd></div>

@@ -69,6 +69,9 @@ const ERRORS = {
   IDEMPOTENCY_KEY_REUSED: [409, 'This request key was already used for something else.', 'مفتاح الطلب مستخدم لشيء آخر.'],
   PERIOD_CLOSED: [409, 'The period of that date is closed.', 'الفترة المحاسبية لهذا التاريخ مغلقة.'],
   BEFORE_CUTOVER: [409, 'The date is before the cutover date.', 'التاريخ قبل تاريخ التحول.'],
+  USE_ACTIVE_ACTION: [400, 'Use Deactivate or Restore, which ask for a reason, to change whether an account is active.', 'استخدم إيقاف أو استعادة (مع ذكر السبب) لتغيير حالة الحساب.'],
+  NO_FREE_NUMBER: [409, 'There is no free number of the same length below this parent. Type a number yourself.', 'لا يوجد رقم متاح بنفس الطول تحت هذا الحساب. أدخل الرقم يدوياً.'],
+  FIELD_TOO_LONG: [400, 'One of the values is longer than allowed.', 'إحدى القيم أطول من المسموح.'],
 };
 
 class LedgerError extends Error {
@@ -300,13 +303,23 @@ function fiscalYears(firstDate, today) {
 }
 
 /* ---------- payloads ---------- */
-const cleanText = (v, max) => { if (v === undefined) return undefined; if (v === null) return null; const t = String(v).trim(); return t === '' ? null : t.slice(0, max); };
+/* Trimmed text, or null when empty. A value longer than allowed is refused (code), never cut: a cut number or name
+   would save something other than what was typed. */
+function cleanText(v, max, code = 'FIELD_TOO_LONG') {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  const t = String(v).trim();
+  if (t.length > max) throw errorOf(code);
+  return t === '' ? null : t;
+}
+const TOO_LONG = { account_code: 'ACCOUNT_CODE_INVALID', name: 'ACCOUNT_NAME_TOO_LONG', name_ar: 'ACCOUNT_NAME_TOO_LONG', description: 'DESCRIPTION_TOO_LONG', reason: 'REASON_TOO_LONG' };
+const CC_TOO_LONG = { code: 'COST_CENTER_CODE_INVALID', name: 'COST_CENTER_NAME_REQUIRED', name_ar: 'COST_CENTER_NAME_REQUIRED', description: 'DESCRIPTION_TOO_LONG' };
 
 /* An account form -> the payload acc_ledger_save_account takes. Unknown fields are dropped. */
 function accountPayload(body = {}) {
   const out = {};
   const text = { account_code: 40, name: 200, name_ar: 200, branch_id: 20, currency: 3, description: 1000, reason: 500, expected_updated_at: 40 };
-  for (const [k, max] of Object.entries(text)) if (body[k] !== undefined) out[k] = cleanText(body[k], max);
+  for (const [k, max] of Object.entries(text)) if (body[k] !== undefined) out[k] = cleanText(body[k], max, TOO_LONG[k]);
   if (body.account_type !== undefined) {
     if (body.account_type !== null && body.account_type !== '' && !ACCOUNT_TYPES.includes(body.account_type)) throw errorOf('INVALID_ACCOUNT_TYPE');
     out.account_type = body.account_type || null;
@@ -330,8 +343,9 @@ function journalLines(lines) {
     const amount = v => { const t = String(v ?? '').trim(); if (t === '') return 0; if (!/^\d{1,13}(\.\d{1,2})?$/.test(t)) throw errorOf('INVALID_AMOUNT'); return Number(t); };
     const debit = amount(l.debit); const credit = amount(l.credit);
     if ((debit > 0) === (credit > 0)) throw errorOf('INVALID_VOUCHER_LINE');
-    return { account_id: l.account_id, debit, credit, description: cleanText(l.description, 300) || null,
-             cost_center_id: l.cost_center_id && isUuid(l.cost_center_id) ? l.cost_center_id : null };
+    /* a cost centre that was given must be a real id: a malformed one is refused, never dropped */
+    if (l.cost_center_id && !isUuid(l.cost_center_id)) throw errorOf('COST_CENTER_NOT_FOUND');
+    return { account_id: l.account_id, debit, credit, description: cleanText(l.description, 300) || null, cost_center_id: l.cost_center_id || null };
   });
 }
 function recurringPayload(body = {}) {
@@ -353,7 +367,7 @@ function recurringPayload(body = {}) {
 function costCenterPayload(body = {}) {
   const out = {};
   const text = { code: 40, name: 200, name_ar: 200, branch_id: 20, description: 1000, expected_updated_at: 40 };
-  for (const [k, max] of Object.entries(text)) if (body[k] !== undefined) out[k] = cleanText(body[k], max);
+  for (const [k, max] of Object.entries(text)) if (body[k] !== undefined) out[k] = cleanText(body[k], max, CC_TOO_LONG[k]);
   if (body.cc_type !== undefined) { if (body.cc_type && !COST_CENTER_TYPES.includes(body.cc_type)) throw errorOf('INVALID_PATCH'); out.cc_type = body.cc_type || 'other'; }
   if (body.parent_id !== undefined) { if (body.parent_id && !isUuid(body.parent_id)) throw errorOf('PARENT_NOT_FOUND'); out.parent_id = body.parent_id || null; }
   return out;

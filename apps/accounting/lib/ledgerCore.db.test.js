@@ -38,7 +38,11 @@ const ENTRIES = [
   ['102', '2025-06-01', 'sales', null, '2', [['T2', 'debit', '115', null, null, '2'], ['T0', 'credit', '100', '1002', 'Showroom', '2'], ['T1', 'credit', '15', null, null, '2']]],
   ['103', '2025-07-01', 'manual', 'unposted', '1', [['T7', 'debit', '999', null, null, '1'], ['R9', 'credit', '999', null, null, '1']]],
   ['O26', '2026-01-01', 'open_dailymove', null, '1', [['T7', 'debit', '959.8766', null, null, '1'], ['T2', 'debit', '115', null, null, '1'],
-                                                      ['T1', 'credit', '15', null, null, '1'], ['Q1', 'credit', '1059.8766', null, null, '1']]],
+                                                      ['T1', 'credit', '15', null, null, '1'], ['Q1', 'credit', '1059.8766', null, null, '1'],
+                                                      ['A9', 'debit', '600', null, null, '1'], ['Q1', 'credit', '600', null, null, '1']]],
+  /* a second year-opening entry on the same day (another branch): the two count as ONE opening */
+  ['O26b', '2026-01-01', 'open_dailymove', null, '2', [['A9', 'debit', '400', null, null, '2'], ['Q1', 'credit', '400', null, null, '2']]],
+  ['204', '2026-01-15', 'manual', null, '1', [['A9', 'debit', '50', null, null, '1'], ['U1', 'credit', '50', null, null, '1']]],
   ['201', '2026-02-10', 'manual', null, '1', [['E1', 'debit', '10', '1001', 'Factory', '1'], ['T7', 'credit', '10', null, null, '1']]],
   ['203', '2026-03-01', 'manual', null, '2', [['ZZ9', 'debit', '7', null, null, '2'], ['T7', 'credit', '7', null, null, '2']]],
   ['202', '2026-12-05', 'manual', null, '1', [['T7', 'debit', '5000', null, null, '1'], ['Q1', 'credit', '5000', null, null, '1']]],   // after the cutover
@@ -70,6 +74,12 @@ async function ledgerDb() {
     { account_id: (await acc(db, 'E1')).id, debit: 25, credit: 0, description: 'Rent' }, { account_id: (await acc(db, 'T7')).id, debit: 0, credit: 25 }] });
   const posted = await post(db, doc, true);
   db.journal = posted;
+  /* a native line dated BEFORE the 2026 year opening (inserted as posted, as an earlier native posting would be): the
+     SmartLife opening restates the imported balance only, so this native amount must survive it */
+  const early = (await db.query(`insert into acc_journal_entries (journal_number, entry_date, description, status, total_debit, total_credit, posted_at, source_type)
+                                 values ('JE-EARLY', '2025-12-15', 'native before the opening', 'Posted', 100, 100, now(), 'manual_journal') returning id`)).rows[0].id;
+  await db.query('insert into acc_journal_lines (entry_id, account_id, debit, credit) values ($1, $2, 100, 0), ($1, $3, 0, 100)',
+    [early, (await acc(db, 'A9')).id, (await acc(db, 'Q1')).id]);
   return db;
 }
 let shared = null;
@@ -280,4 +290,154 @@ test('the store answers database refusals as LedgerError with a safe message', {
   await assert.rejects(store.saveAccount(sb, { account_code: 'T7', name: 'dup' }, ACTOR), e => e instanceof core.LedgerError && e.code === 'ACCOUNT_CODE_EXISTS' && e.status === 409);
   const chart = await store.chart(sb, '2026-12-31', null);
   assert.ok(Array.isArray(chart.accounts) && chart.accounts.length > 10);
+});
+
+/* ---- review fixes (independent review of d2c469b) ---- */
+
+test('year openings restart only the imported part; two openings on one day are one opening; native history before an opening is kept', { skip }, async () => {
+  const db = await getDb();
+  const chart = await call(db, 'acc_ledger_chart', '2026-01-31', null);
+  assert.equal(num(chart.accounts.find(a => a.account_code === 'A9').own.balance), 1150, 'openings 600 + 400, January 50, native 100 from December');
+  const s = await call(db, 'acc_ledger_account_statement', 'A9', '2025-12-01', '2026-01-31', null, null);
+  assert.deepEqual(s.rows.map(r => [r.entry_date, r.src, r.reset, num(r.balance), num(r.imported_balance), num(r.native_balance)]), [
+    ['2025-12-15', 'native', false, 100, 0, 100],
+    ['2026-01-01', 'imported', true, 1100, 1000, 100],          // ONE reset row for both opening entries of the day
+    ['2026-01-15', 'imported', false, 1150, 1050, 100]]);
+  assert.equal(s.rows[1].source_ref, 'O26,O26b');
+  assert.deepEqual([num(s.closing), num(s.balance_at_end)], [1150, 1150]);
+  const jan = await call(db, 'acc_ledger_account_statement', 'A9', '2026-01-01', '2026-01-31', null, null);
+  assert.deepEqual([jan.opening_from_year_entry, num(jan.opening_imported), num(jan.opening_native), num(jan.closing)], [true, 1000, 100, 1150]);
+  const b1 = await call(db, 'acc_ledger_account_statement', 'A9', '2025-12-01', '2026-01-31', '1', null);
+  assert.deepEqual([b1.rows.length, num(b1.closing), num(b1.balance_at_end)], [2, 650, 650], 'branch 1: its own opening line (600) and January line; native lines carry no branch');
+  const b2 = await call(db, 'acc_ledger_account_statement', 'A9', '2026-01-01', '2026-01-31', '2', null);
+  assert.deepEqual([num(b2.opening), b2.rows.length, num(b2.closing), num(b2.balance_at_end)], [400, 0, 400, 400]);
+  /* the statement's closing always equals the balance rule, for every account, range and branch */
+  for (const code of ['T7', 'E1', 'A9', 'Q1', 'H1', 'U1', 'ZZ9']) {
+    for (const [from, to] of [['2024-06-01', '2026-12-31'], ['2025-02-01', '2025-12-31'], ['2025-12-01', '2026-02-28'], ['2026-01-01', '2026-01-01'], ['2026-01-02', '2026-12-31']]) {
+      for (const branch of [null, '1', '2']) {
+        const r = await call(db, 'acc_ledger_account_statement', code, from, to, branch, null);
+        assert.equal(core.toUnits(r.closing), core.toUnits(r.balance_at_end), `${code} ${from}..${to} branch ${branch}`);
+      }
+    }
+  }
+});
+
+test('history of an account or anything below it: every type change (none to a type too) and every move is an audited correction; active state only with a reason', { skip }, async () => {
+  const db = await getDb();
+  const u1 = await acc(db, 'U1'); const h1 = await acc(db, 'H1'); const a9 = await acc(db, 'A9');
+  assert.equal(u1.account_type, null);
+  await rejects(call(db, 'acc_ledger_save_account', { id: u1.id, account_type: 'Liability' }, ACTOR), 'ACCOUNT_IN_USE');
+  assert.equal((await call(db, 'acc_ledger_save_account', { id: u1.id, account_type: 'Liability', admin_correction: true, reason: 'type confirmed by the accountant' }, ACTOR)).account.account_type, 'Liability');
+  assert.equal((await one(db, "select action from acc_ledger_audit where ref = $1 order by id desc limit 1", [u1.id])).action, 'admin_correction');
+  /* H1 has no line of its own; E1 below it has. Moving or retyping H1 moves that history. */
+  const usage = await call(db, 'acc_ledger_account_usage', h1.id);
+  assert.deepEqual([usage.native_lines, usage.imported_lines > 0, usage.subtree_lines > 0], [0, false, true]);
+  await rejects(call(db, 'acc_ledger_save_account', { id: h1.id, parent_id: a9.id }, ACTOR), 'ACCOUNT_IN_USE');
+  await rejects(call(db, 'acc_ledger_save_account', { id: h1.id, account_type: 'Revenue' }, ACTOR), 'ACCOUNT_IN_USE');
+  await call(db, 'acc_ledger_save_account', { id: h1.id, parent_id: a9.id, admin_correction: true, reason: 'regrouped by the accountant' }, ACTOR);
+  await call(db, 'acc_ledger_save_account', { id: h1.id, parent_id: null, admin_correction: true, reason: 'back to the top level' }, ACTOR);
+  /* the generic save never changes the active state */
+  await rejects(call(db, 'acc_ledger_save_account', { id: u1.id, is_active: false }, ACTOR), 'USE_ACTIVE_ACTION');
+  /* next number: no truncation, never an occupied number */
+  const p9 = (await call(db, 'acc_ledger_save_account', { account_code: 'P9', name: 'Width test' }, ACTOR)).account;
+  const c999 = (await call(db, 'acc_ledger_save_account', { account_code: '999', name: 'Last', parent_id: p9.id }, ACTOR)).account;
+  await rejects(call(db, 'acc_ledger_next_account_number', p9.id), 'NO_FREE_NUMBER');
+  await call(db, 'acc_ledger_delete_account', c999.id, 'test account removed', ACTOR);
+  await call(db, 'acc_ledger_delete_account', p9.id, 'test account removed', ACTOR);
+});
+
+test('approval belongs to one version: an edit after approval makes it stale; the posted version shows it only when it was approved', { skip }, async () => {
+  const db = await getDb();
+  const e1 = (await acc(db, 'E1')).id; const t7 = (await acc(db, 'T7')).id;
+  const lines = amount => [{ account_id: e1, debit: amount, credit: 0 }, { account_id: t7, debit: 0, credit: amount }];
+  let d = await save(db, { kind: 'journal', voucher_date: '2026-12-06', lines: lines(5) });
+  await call(db, 'acc_ledger_approve_journal', d.voucher.id, d.voucher.version, 'ok', ACTOR);
+  assert.equal((await call(db, 'acc_ledger_journal_approval', d.voucher.id)).valid, true);
+  d = await call(db, 'acc_save_voucher', { id: d.voucher.id, kind: 'journal', expected_version: d.voucher.version, voucher_date: '2026-12-06', lines: lines(6) }, ACTOR);
+  const stale = await call(db, 'acc_ledger_journal_approval', d.voucher.id);
+  assert.deepEqual([stale.valid, stale.approved_version, stale.draft_version], [false, 1, 2]);
+  const posted = await post(db, d, true);
+  const view = await call(db, 'acc_ledger_entry', 'native', posted.voucher.journal_entry_id);
+  assert.equal(view.voucher.approval.valid, false, 'the posted version (2) was never approved');
+  const d2 = await save(db, { kind: 'journal', voucher_date: '2026-12-06', lines: lines(7) });
+  await call(db, 'acc_ledger_approve_journal', d2.voucher.id, d2.voucher.version, null, ACTOR);
+  const p2 = await post(db, d2, true);
+  assert.equal((await call(db, 'acc_ledger_entry', 'native', p2.voucher.journal_entry_id)).voucher.approval.valid, true);
+  /* the correction of a posted journal cannot run twice */
+  const c = await call(db, 'acc_ledger_correct_journal', p2.voucher.id, 'wrong amount entered', p2.voucher.version, '2026-12-10', 'a', ACTOR);
+  assert.equal(c.reversed.voucher.status, 'Reversed');
+  await rejects(call(db, 'acc_ledger_correct_journal', p2.voucher.id, 'wrong amount entered', p2.voucher.version, '2026-12-10', 'b', ACTOR), 'NOT_REVERSIBLE');
+  assert.equal((await call(db, 'acc_ledger_journal_approval', p2.voucher.id)).valid, true, 'reversed: the approval still names the version that was posted');
+});
+
+test('cost centres: native amounts assigned on a voucher line are not lost (and a reversal takes them back); copies keep them; unassigned native lines are reported', { skip }, async () => {
+  const db = await getDb();
+  const cc1002 = (await one(db, "select id from acc_cost_centers where code = '1002'")).id;
+  const e1 = (await acc(db, 'E1')).id; const t7 = (await acc(db, 'T7')).id;
+  const d = await save(db, { kind: 'journal', voucher_date: '2026-12-07', lines: [
+    { account_id: e1, debit: 30, credit: 0, cost_center_id: cc1002, description: 'Showroom rent' }, { account_id: t7, debit: 0, credit: 30 }] });
+  const p = await post(db, d, true);
+  let s = await call(db, 'acc_cost_center_statement', '10', '2026-12-01', '2026-12-31', null, true);
+  assert.deepEqual(s.rows.map(r => [r.via, r.src, num(r.expense)]), [['voucher_line', 'native', 30]]);
+  assert.equal(s.totals.voucher_lines, 1);
+  assert.ok(s.native_without_cost_center.lines >= 1, 'native rent lines without any centre are counted, not hidden');
+  const branch = await call(db, 'acc_cost_center_statement', '10', '2026-12-01', '2026-12-31', '1', true);
+  assert.deepEqual([branch.rows.length, branch.native_excluded_by_branch], [0, true]);
+  const copy = await call(db, 'acc_ledger_copy_entry', 'native', p.voucher.journal_entry_id, 'cc-copy', ACTOR);
+  assert.equal((await one(db, 'select cost_center_id from acc_voucher_lines where voucher_id = $1 and debit > 0', [copy.voucher.id])).cost_center_id, cc1002);
+  await call(db, 'acc_reverse_voucher', p.voucher.id, 'journal', 'entered twice', p.voucher.version, ACTOR, '2026-12-08');
+  s = await call(db, 'acc_cost_center_statement', '10', '2026-12-01', '2026-12-31', null, true);
+  assert.deepEqual([s.rows.length, num(s.totals.expenses)], [2, 0], 'the reversal takes the amount back out');
+  const list = await call(db, 'acc_cost_center_list', '2026-12-01', '2026-12-31', null);
+  assert.equal(list.cost_centers.find(c => c.code === '1002').voucher_lines, 2);
+});
+
+test('cost-centre import: re-import corrects derived parents, never makes a cycle, and leaves parents chosen here alone', { skip }, async () => {
+  const db = await getDb();
+  const id = code => one(db, 'select id, parent_id from acc_cost_centers where code = $1', [code]);
+  /* a centre made here: '1' below '1001' (a local choice), later also in SmartLife's list */
+  const local = (await call(db, 'acc_cost_center_save', { code: '1', name: 'Head office', parent_id: (await id('1001')).id }, ACTOR)).cost_center;
+  for (const [sid, number, name] of [['4', '1', 'Head office'], ['5', '100', 'Operations A']]) {
+    await db.query("insert into crm_record_mappings (tenant_id, entity_type, source_system, source_record_id, metadata) values ('alfarooque', 'cost-centers', 'smartlife', $1, $2)",
+      [sid, JSON.stringify({ raw_payload: { id: sid, number, name } })]);
+  }
+  const r = await call(db, 'acc_import_cost_centers_from_source', ACTOR);
+  assert.equal(r.parents_skipped_cycle, 1, "'10' below '1' would be a cycle through the local choice: not applied");
+  assert.equal((await id('1')).parent_id, (await id('1001')).id, 'the parent chosen here stays');
+  assert.equal((await id('1001')).parent_id, (await id('100')).id, 're-import moves 1001 below the new longer prefix 100');
+  assert.equal((await id('100')).parent_id, (await id('10')).id);
+  const cycles = await one(db, `with recursive walk as (select id, array[id] path, false cyc from acc_cost_centers where parent_id is null
+                                  union all select c.id, w.path || c.id, c.id = any(w.path) from acc_cost_centers c join walk w on c.parent_id = w.id where not w.cyc)
+                                select (select count(*) from acc_cost_centers) - (select count(distinct id) from walk where not cyc) n`);
+  assert.equal(Number(cycles.n), 0, 'every centre is reachable from a root: no cycle');
+  assert.ok(local.local_edits.includes('parent_id'));
+  /* the statement of 10 now includes 1001 and 1002 through 100 */
+  const s = await call(db, 'acc_cost_center_statement', '10', '2025-01-01', '2025-12-31', null, true);
+  assert.equal(s.rows.length, 2);
+});
+
+test('integrity reports real failures: a planted duplicate number, orphan and cycle each fail the check', { skip }, async () => {
+  const db = await getDb();
+  const base = await call(db, 'acc_chart_integrity');
+  assert.ok(base.failures.includes('ledger_lines_not_in_chart'), 'ZZ9 has ledger lines and is not in the chart: a failure, not a warning');
+  assert.equal(base.ok, false);
+  const untyped = (await call(db, 'acc_ledger_save_account', { account_code: 'UT9', name: 'Untyped for the check' }, ACTOR)).account;
+  const withUntyped = await call(db, 'acc_chart_integrity');
+  assert.ok(withUntyped.warnings.includes('without_type') && !withUntyped.failures.includes('without_type'), 'an account without a type is a warning, not a failure');
+  await call(db, 'acc_ledger_delete_account', untyped.id, 'check account removed', ACTOR);
+  await db.exec('begin');
+  try {
+    await db.exec('alter table acc_chart_of_accounts drop constraint acc_chart_of_accounts_account_code_key');
+    await db.query("insert into acc_chart_of_accounts (account_code, name) values ('E2', 'Duplicate of E2')");
+    await db.exec("set local session_replication_role = replica");
+    await db.query("insert into acc_chart_of_accounts (account_code, name, parent_id) values ('ORPH', 'Orphan', gen_random_uuid())");
+    await db.exec("set local session_replication_role = origin");
+    const c1 = (await db.query("insert into acc_chart_of_accounts (account_code, name) values ('CY1', 'Cycle one') returning id")).rows[0].id;
+    const c2 = (await db.query("insert into acc_chart_of_accounts (account_code, name, parent_id) values ('CY2', 'Cycle two', $1) returning id", [c1])).rows[0].id;
+    await db.query('update acc_chart_of_accounts set parent_id = $1 where id = $2', [c2, c1]);
+    const r = await call(db, 'acc_chart_integrity');
+    for (const f of ['duplicate_numbers', 'orphans', 'in_cycles']) assert.ok(r.failures.includes(f), f);
+    assert.deepEqual([r.duplicate_numbers, r.orphans, r.in_cycles, r.ok], [1, 1, 2, false], 'the orphan is walked from, not counted as a cycle');
+  } finally { await db.exec('rollback'); }
+  assert.equal((await call(db, 'acc_chart_integrity')).orphans, 0);
 });

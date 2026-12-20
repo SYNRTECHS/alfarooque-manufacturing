@@ -13,7 +13,7 @@
      GET    /api/journal-entries/ledger/[src]/[key]               one entry in full            view   (Journal Entries)
      POST   /api/journal-entries/ledger/[src]/[key]  { action: 'copy' }                         add
                                                      { action: 'approve', expected_version, note }  post
-                                                     { action: 'correct', expected_version, reason, date }  reverse
+                                                     { action: 'correct', expected_version, reason, date }  reverse + add
      GET    /api/journal-entries/[id]/approve                      approval of a draft journal  view
      POST   /api/journal-entries/[id]/approve  { expected_version, note }                     post
      GET    /api/journal-entries/recurring                         templates and their runs     view
@@ -78,8 +78,11 @@ function createLedgerRoutes(deps = {}) {
     return async function route(req, context) {
       const d = dependencies(deps);
       try {
-        const auth = gate === 'admin' ? await d.requireSession(req, { adminOnly: true }) : await d.requireAction(req, gate);
-        if (auth.response) return auth.response;
+        let auth = null;
+        for (const g of Array.isArray(gate) ? gate : [gate]) {
+          auth = g === 'admin' ? await d.requireSession(req, { adminOnly: true }) : await d.requireAction(req, g);
+          if (auth.response) return auth.response;
+        }
         const result = await work({ req, d, sb: d.getDb(), session: auth.session, actor: actorOf(auth.session), params: await paramsOf(context) });
         return result instanceof Response ? result : d.json(result);
       } catch (error) { return failure(d.json, error); }
@@ -117,9 +120,13 @@ function createLedgerRoutes(deps = {}) {
     PATCH: routed(body => ['admin', async ({ d, sb, actor, params }) => {
       if (!core.isUuid(params.id)) throw core.errorOf('ACCOUNT_NOT_FOUND');
       if (body.action === 'deactivate' || body.action === 'restore') {
-        return d.store.setActive(sb, params.id, body.action === 'restore', String(body.reason || '').trim(), actor);
+        const reason = String(body.reason || '').trim();
+        if (reason.length < 5) throw core.errorOf('REASON_REQUIRED');
+        return d.store.setActive(sb, params.id, body.action === 'restore', reason, actor);
       }
-      if (body.action) throw core.errorOf('INVALID_PATCH');
+      if (body.action !== undefined) throw core.errorOf('INVALID_PATCH');
+      /* active / inactive changes only through deactivate / restore, which require and audit a reason */
+      if (body.is_active !== undefined) throw core.errorOf('USE_ACTIVE_ACTION');
       return d.store.saveAccount(sb, { ...core.accountPayload(body), id: params.id }, actor);
     }]),
     DELETE: routed(body => ['admin', ({ d, sb, actor, params }) => {
@@ -159,13 +166,18 @@ function createLedgerRoutes(deps = {}) {
       const d = dependencies(deps);
       const body = await readBody(req);
       if (!body) return d.json({ error: 'Invalid request body.', code: 'INVALID_PATCH' }, 400);
-      const gate = { copy: 'add', approve: 'post', correct: 'reverse' }[body.action];
-      if (!gate) return d.json({ error: 'Unknown action.', code: 'INVALID_PATCH' }, 400);
-      return handler(gate, async ({ sb, actor, params }) => {
+      /* One table binds each action to the permissions it needs; the action must be one of its keys as a plain string
+         (no inherited key, no array or object). A correction reverses (Reverse) and opens a new draft (Add). */
+      const ACTIONS = { copy: ['add'], approve: ['post'], correct: ['reverse', 'add'] };
+      const action = body.action;
+      if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(ACTIONS, action)) {
+        return d.json({ error: 'Unknown action.', code: 'INVALID_PATCH' }, 400);
+      }
+      return handler(ACTIONS[action], async ({ sb, actor, params }) => {
         const src = params.src === 'native' ? 'native' : params.src === 'imported' ? 'imported' : null;
         const key = decodeURIComponent(String(params.key || ''));
         if (!src || !key || key.length > 80) throw core.errorOf('ENTRY_NOT_FOUND');
-        if (body.action === 'copy') {
+        if (action === 'copy') {
           const idem = header(req, 'idempotency-key') || body.idempotency_key;
           if (!idem || String(idem).length > 120) throw core.errorOf('IDEMPOTENCY_KEY_REQUIRED');
           return d.store.copyEntry(sb, src, key, String(idem), actor);
@@ -176,12 +188,14 @@ function createLedgerRoutes(deps = {}) {
         if (src !== 'native' || !voucher || voucher.kind !== 'journal') throw core.errorOf('NOT_FOUND');
         const version = Number(body.expected_version);
         if (!Number.isInteger(version)) throw core.errorOf('STALE_VERSION');
-        if (body.action === 'approve') return d.store.approve(sb, voucher.id, version, body.note ? String(body.note).slice(0, 500) : null, actor);
+        if (action === 'approve') return d.store.approve(sb, voucher.id, version, body.note ? String(body.note).slice(0, 500) : null, actor);
+        if (action !== 'correct') throw core.errorOf('INVALID_PATCH');
         const reason = String(body.reason || '').trim();
         if (reason.length < 5) throw core.errorOf('REASON_REQUIRED');
+        if (reason.length > 500) throw core.errorOf('REASON_TOO_LONG');
         if (body.date && !core.isIsoDate(body.date)) throw core.errorOf('INVALID_DATE_RANGE');
         const idem = header(req, 'idempotency-key') || body.idempotency_key || `${voucher.id}:${version}`;
-        return d.store.correct(sb, voucher.id, reason.slice(0, 500), version, body.date || d.today(), String(idem).slice(0, 120), actor);
+        return d.store.correct(sb, voucher.id, reason, version, body.date || d.today(), String(idem).slice(0, 120), actor);
       })(req, context);
     },
   };
@@ -203,7 +217,12 @@ function createLedgerRoutes(deps = {}) {
 
   const recurring = {
     GET: handler('view', ({ d, sb }) => d.store.recurringList(sb)),
-    POST: routed(body => [core.isUuid(body.id) ? 'edit' : 'add', ({ d, sb, actor }) => d.store.recurringSave(sb, core.recurringPayload(body), actor)]),
+    POST: routed(body => {
+      /* an id that was sent must be a real one: a malformed id is refused, never treated as a new template */
+      const hasId = body.id !== undefined && body.id !== null && body.id !== '';
+      if (hasId && !core.isUuid(body.id)) throw core.errorOf('NOT_FOUND');
+      return [hasId ? 'edit' : 'add', ({ d, sb, actor }) => d.store.recurringSave(sb, core.recurringPayload(body), actor)];
+    }),
   };
   const recurringItem = {
     POST: routed(body => {
@@ -239,8 +258,10 @@ function createLedgerRoutes(deps = {}) {
           return d.store.costCenterArchive(sb, body.id, body.action === 'archive', String(body.reason || '').trim(), actor);
         }];
       }
-      if (body.action) throw core.errorOf('INVALID_PATCH');
-      const editing = core.isUuid(body.id);
+      if (body.action !== undefined) throw core.errorOf('INVALID_PATCH');
+      const hasId = body.id !== undefined && body.id !== null && body.id !== '';
+      if (hasId && !core.isUuid(body.id)) throw core.errorOf('COST_CENTER_NOT_FOUND');
+      const editing = hasId;
       return [editing ? 'edit' : 'add', ({ d, sb, actor }) => d.store.costCenterSave(sb, { ...core.costCenterPayload(body), id: editing ? body.id : undefined }, actor)];
     }),
   };

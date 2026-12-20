@@ -147,6 +147,9 @@ export default function AccountStatement() {
         </p>
       )}
 
+      {data && core.toUnits(data.closing) !== core.toUnits(data.balance_at_end) && (
+        <p role="alert" className="text-sm text-[#c2362f]">{L(`The closing balance differs from the balance rule (${core.formatAmount(data.balance_at_end)}). Report this to the administrator.`, `الرصيد الختامي يختلف عن قاعدة الرصيد (${core.formatAmount(data.balance_at_end)}). أبلغ المسؤول.`)}</p>
+      )}
       <GlassCard>
         {!account ? <p className="p-8 text-center text-sm text-[color:var(--tx-3)]">{L('Choose an account to see its statement.', 'اختر حساباً لعرض كشفه.')}</p>
           : error ? (

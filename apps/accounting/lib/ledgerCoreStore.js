@@ -22,8 +22,21 @@ async function rpc(sb, fn, args) {
   return data;
 }
 
+const PAGE = 1000;
+async function readAll(sb, table, columns, order) {
+  const out = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = sb.from(table).select(columns);
+    for (const [column, ascending] of order) q = q.order(column, { ascending });
+    const { data, error } = await q.range(from, from + PAGE - 1);
+    if (error) throw core.mapDbError(error) || new core.LedgerError(500, 'LEDGER_FAILED', 'Could not load the templates.', { error_ar: 'تعذر تحميل القوالب.' });
+    out.push(...(data || []));
+    if (!data || data.length < PAGE) return out;
+  }
+}
+
 module.exports = {
-  rpc,
+  rpc, readAll, PAGE,
   chart: (sb, asOf, branch) => rpc(sb, 'acc_ledger_chart', { p_as_of: asOf, p_branch: branch || null }),
   integrity: sb => rpc(sb, 'acc_chart_integrity'),
   usage: (sb, id) => rpc(sb, 'acc_ledger_account_usage', { p_id: id }),
@@ -38,19 +51,14 @@ module.exports = {
   approve: (sb, voucher, version, note, actor) => rpc(sb, 'acc_ledger_approve_journal', { p_voucher: voucher, p_expected_version: version, p_note: note || null, p_actor: actor }),
   correct: (sb, voucher, reason, version, date, idem, actor) => rpc(sb, 'acc_ledger_correct_journal',
     { p_voucher: voucher, p_reason: reason, p_expected_version: version, p_date: date || null, p_idempotency_key: idem, p_actor: actor }),
-  async approvalOf(sb, voucherId) {
-    const { data, error } = await sb.from('acc_journal_approvals').select('voucher_id,approved_version,approved_by,approved_at,note').eq('voucher_id', voucherId).maybeSingle();
-    if (error) throw core.mapDbError(error) || new core.LedgerError(500, 'LEDGER_FAILED', 'Could not read the approval.');
-    if (!data) return null;
-    const { data: user } = await sb.from('platform_users').select('email').eq('id', data.approved_by).maybeSingle();
-    return { ...data, approved_by_email: (user && user.email) || null };
-  },
+  /* The approval with its validity for the version that is (or was) posted (acc_ledger_journal_approval). */
+  approvalOf: (sb, voucherId) => rpc(sb, 'acc_ledger_journal_approval', { p_voucher: voucherId }),
+  /* Every template and every run, read page by page in a fixed order: PostgREST answers at most 1,000 rows a
+     request, so a single read would silently drop the rest. */
   async recurringList(sb) {
-    const { data, error } = await sb.from('acc_recurring_journals').select('*').order('created_at', { ascending: false });
-    if (error) throw core.mapDbError(error) || new core.LedgerError(500, 'LEDGER_FAILED', 'Could not load the templates.');
-    const { data: runs, error: runError } = await sb.from('acc_recurring_journal_runs').select('template_id,occurrence,run_date,voucher_id,generated_at').order('run_date', { ascending: false });
-    if (runError) throw new core.LedgerError(500, 'LEDGER_FAILED', 'Could not load the templates.');
-    return { templates: data || [], runs: runs || [] };
+    const templates = await readAll(sb, 'acc_recurring_journals', '*', [['created_at', false], ['id', true]]);
+    const runs = await readAll(sb, 'acc_recurring_journal_runs', 'id,template_id,occurrence,run_date,voucher_id,generated_at', [['run_date', false], ['id', true]]);
+    return { templates, runs };
   },
   recurringSave: (sb, payload, actor) => rpc(sb, 'acc_recurring_save', { p_payload: payload, p_actor: actor }),
   recurringStatus: (sb, id, status, actor) => rpc(sb, 'acc_recurring_set_status', { p_id: id, p_status: status, p_actor: actor }),

@@ -90,6 +90,13 @@ export default function CostCenterStatement() {
         <p className="text-xs text-[color:var(--tx-3)]">{L(`Lines on balance-sheet or untyped accounts are listed but not in the result (debit ${core.formatAmount(data.totals.other_debit)}, credit ${core.formatAmount(data.totals.other_credit)}; ${data.totals.untyped_lines} on accounts without a type).`,
           `السطور على حسابات الميزانية أو بلا نوع معروضة لكنها خارج النتيجة (مدين ${core.formatAmount(data.totals.other_debit)}، دائن ${core.formatAmount(data.totals.other_credit)}؛ ${data.totals.untyped_lines} على حسابات بلا نوع).`)}</p>
       ) : null}
+      {data && data.totals.voucher_lines > 0 && (
+        <p className="text-xs text-[color:var(--tx-3)]">{L(`${data.totals.voucher_lines} native line(s) take their cost centre from the voucher line: native posting does not carry the cost centre to the ledger line yet.`, `${data.totals.voucher_lines} سطر محلي يأخذ مركز التكلفة من سطر السند: الترحيل المحلي لا ينقل المركز إلى سطر القيد بعد.`)}</p>
+      )}
+      {data && data.native_without_cost_center && data.native_without_cost_center.lines > 0 && (
+        <p className="text-xs text-[#a9660a]" role="status">{L(`${data.native_without_cost_center.lines} native revenue/expense line(s) of the period carry no cost centre (debit ${core.formatAmount(data.native_without_cost_center.debit)}, credit ${core.formatAmount(data.native_without_cost_center.credit)}) and are in no cost-centre statement.`, `${data.native_without_cost_center.lines} سطر محلي للإيرادات/المصروفات في الفترة بلا مركز تكلفة (مدين ${core.formatAmount(data.native_without_cost_center.debit)}، دائن ${core.formatAmount(data.native_without_cost_center.credit)}) ولا تظهر في أي كشف مركز.`)}</p>
+      )}
+      {data && data.native_excluded_by_branch && <p className="text-xs text-[color:var(--tx-3)]">{L('Native lines carry no branch and are not in a branch statement.', 'السطور المحلية بلا فرع ولا تظهر في كشف الفرع.')}</p>}
       <GlassCard>
         {!code ? <p className="p-8 text-center text-sm text-[color:var(--tx-3)]">{L('Choose a cost centre.', 'اختر مركز تكلفة.')}</p>
           : error ? <div className="p-6 text-sm" role="alert">{errorText(error, lang)}</div>

@@ -143,7 +143,7 @@ test('routes: entry actions map to copy=add, approve=post, correct=reverse; Smar
   assert.equal((await post('native', { action: 'approve', expected_version: 2 })).status, 200);
   assert.equal((await post('native', { action: 'correct', expected_version: 2, reason: 'no' })).status, 400);
   assert.equal((await post('native', { action: 'correct', expected_version: 2, reason: 'wrong amount', date: '2026-12-10' })).status, 200);
-  assert.deepEqual(h.calls.filter(c => c[0] === 'action').map(c => c[1]).slice(2), ['post', 'reverse', 'reverse']);
+  assert.deepEqual(h.calls.filter(c => c[0] === 'action').map(c => c[1]).slice(2), ['post', 'reverse', 'add', 'reverse', 'add'], 'a correction needs Reverse and Add');
   const sl = harness({ store: { entry: async () => ({ voucher: null }) } });
   const r = await sl.routes.entry.POST(new Request('http://x/api/journal-entries/ledger/imported/9', { method: 'POST', body: JSON.stringify({ action: 'approve', expected_version: 1 }) }), ctx({ src: 'imported', key: '9' }));
   assert.equal(r.status, 404);
@@ -188,4 +188,61 @@ test('URL modules, middleware and route files: the chart is no longer retired, /
     assert.deepEqual([...src.matchAll(/export const (GET|POST|PATCH|DELETE) = routes\.(\w+);/g)].map(m => { assert.equal(m[1], m[2]); return m[1]; }).sort(), methods, file);
     assert.doesNotMatch(src, /from\(['"]acc_/, `${file} never writes a table directly`);
   }
+});
+
+/* ---- review fixes (independent review of d2c469b) ---- */
+
+test('routes: the entry action must be a plain listed string; a correction needs Reverse AND Add and never runs on another action', async () => {
+  const native = { voucher: { id: ID, kind: 'journal', version: 2 } };
+  for (const action of [['correct'], { toString: () => 'correct' }, 'constructor', '__proto__', 'toString', 'Correct', '']) {
+    const h = harness({ store: { entry: async () => native } });
+    const res = await h.routes.entry.POST(new Request('http://x/api/journal-entries/ledger/native/k1', { method: 'POST', body: JSON.stringify({ action, expected_version: 2, reason: 'wrong amount' }) }), ctx({ src: 'native', key: 'k1' }));
+    assert.equal(res.status, 400, `action ${JSON.stringify(action)} is refused`);
+    assert.equal(h.calls.length, 0, 'no permission was checked and nothing reached the database');
+  }
+  /* Reverse held, Add not: the correction stops before the database */
+  const calls = [];
+  const deps = {
+    json, getDb: () => ({}), today: () => '2026-12-17',
+    requireAction: async (req, action) => { calls.push(action); return action === 'add' ? { response: json({ error: 'denied' }, 403) } : { session: { sub: 'u1', role: 'accountant' } }; },
+    requireSession: async () => ({ session: { sub: 'u1' } }),
+    store: { entry: async () => native, correct: async () => { calls.push('CORRECTED'); return {}; } },
+  };
+  const res = await createLedgerRoutes(deps).entry.POST(new Request('http://x/api/journal-entries/ledger/native/k1', { method: 'POST', body: JSON.stringify({ action: 'correct', expected_version: 2, reason: 'wrong amount' }) }), ctx({ src: 'native', key: 'k1' }));
+  assert.equal(res.status, 403);
+  assert.deepEqual(calls, ['reverse', 'add']);
+});
+
+test('routes: active state changes only through deactivate / restore with a reason; malformed ids are refused, never re-read as new', async () => {
+  const h = harness();
+  const patch = body => h.routes.account.PATCH(req(`/api/chart-of-accounts/${ID}`, 'PATCH', body), ctx({ id: ID }));
+  const r1 = await patch({ name: 'X', is_active: false });
+  assert.equal(r1.status, 400); assert.equal((await r1.json()).code, 'USE_ACTIVE_ACTION');
+  assert.equal((await patch({ action: 'restore' })).status, 400, 'restore without a reason');
+  assert.equal((await patch({ action: 'deactivate', reason: 'no' })).status, 400);
+  assert.equal(h.calls.some(c => c[0] === 'store'), false);
+  const rec = await h.routes.recurring.POST(req('/api/journal-entries/recurring', 'POST', { id: 'not-a-uuid', name: 'R', frequency: 'monthly', start_date: '2026-01-31', lines: [] }));
+  assert.equal(rec.status, 404);
+  const cc = await h.routes.costCenters.POST(req('/api/cost-centers', 'POST', { id: 'x', code: '1', name: 'A' }));
+  assert.equal(cc.status, 404);
+  assert.equal(h.calls.some(c => c[0] === 'store'), false, 'nothing reached the database');
+});
+
+test('payloads: over-long codes and names are refused, never cut; a malformed cost centre on a line is refused', () => {
+  assert.throws(() => core.accountPayload({ account_code: '1'.repeat(41), name: 'x' }), e => e.code === 'ACCOUNT_CODE_INVALID');
+  assert.throws(() => core.accountPayload({ account_code: '1', name: 'x'.repeat(201) }), e => e.code === 'ACCOUNT_NAME_TOO_LONG');
+  assert.throws(() => core.costCenterPayload({ code: 'C'.repeat(41), name: 'x' }), e => e.code === 'COST_CENTER_CODE_INVALID');
+  const id = '00000000-0000-4000-8000-000000000001';
+  assert.throws(() => core.journalLines([{ account_id: id, debit: '1', cost_center_id: 'abc' }]), e => e.code === 'COST_CENTER_NOT_FOUND');
+  assert.equal(core.journalLines([{ account_id: id, debit: '1', cost_center_id: id }])[0].cost_center_id, id);
+});
+
+test('store: recurring templates and runs are read page by page; nothing beyond 1,000 rows is dropped', async () => {
+  const store = require('./ledgerCoreStore');
+  const rows = { acc_recurring_journals: Array.from({ length: 3 }, (_, i) => ({ id: `t${i}` })), acc_recurring_journal_runs: Array.from({ length: 2345 }, (_, i) => ({ id: `r${i}` })) };
+  const sb = { from: table => { const q = { select: () => q, order: () => q, range: async (a, b) => ({ data: rows[table].slice(a, b + 1), error: null }) }; return q; } };
+  const out = await store.recurringList(sb);
+  assert.equal(out.templates.length, 3);
+  assert.equal(out.runs.length, 2345);
+  assert.equal(new Set(out.runs.map(r => r.id)).size, 2345);
 });

@@ -34,10 +34,15 @@
 --
 -- Cost centre on native lines: acc_voucher_lines.cost_center_id (v25) is still not copied to acc_journal_lines by
 -- acc_post_voucher; doing so means re-creating v25's posting function and is left to its own change (gap list RG9).
--- Until then the cost-centre statement reports imported lines and any native line that does carry a cost centre.
+-- Until then acc_cost_center_lines takes the centre from the voucher line of a posted voucher whose ledger lines carry
+-- none (and its reversal, sides swapped), so no native amount assigned to a centre is lost; the cost-centre statement
+-- also reports native P/L lines that carry no centre at all. Copy and correction keep the voucher lines' centres.
+-- Year openings: every SmartLife opening entry dated on the same day counts as one opening; it restarts only the
+-- imported part of a balance, never the native part.
 --
 -- Rollback (nothing here posts; drafts created through these functions are ordinary v25 drafts):
---   drop function if exists acc_cost_center_statement(text, date, date, text, boolean), acc_cost_center_list(date, date, text),
+--   drop function if exists acc_cost_center_statement(text, date, date, text, boolean), acc_cost_center_list(date, date, text), acc_cost_center_lines(text),
+--     acc_ledger_journal_approval(uuid),
 --     acc_import_cost_centers_from_source(uuid), acc_cost_center_archive(uuid, boolean, text, uuid), acc_cost_center_save(jsonb, uuid),
 --     acc_recurring_generate(uuid, date, uuid), acc_recurring_set_status(uuid, text, uuid), acc_recurring_save(jsonb, uuid),
 --     acc_recurring_occurrence(date, text, integer, integer), acc_recurring_assert_lines(jsonb),
@@ -261,6 +266,7 @@ end $$;
 create or replace function acc_chart_integrity() returns jsonb language plpgsql stable as $$
 declare v jsonb; v_meta boolean := to_regclass('public.acc_source_chart_meta') is not null;
         v_meta_rows bigint := 0; v_meta_missing bigint := 0; v_parent_mismatch bigint := 0; v_parent_unknown bigint := 0; v_samples jsonb := '[]'::jsonb;
+        v_failures jsonb; v_warnings jsonb;
 begin
   if v_meta then
     execute $q$select count(*) from acc_source_chart_meta where source_system = 'smartlife'$q$ into v_meta_rows;
@@ -281,11 +287,15 @@ begin
                       filter (where expected_parent_code is not null and actual_parent_code is distinct from expected_parent_code), '[]'::jsonb)
         from x$q$ into v_parent_mismatch, v_parent_unknown, v_samples;
   end if;
+  -- Walk down from every root and every orphan (an account whose parent row is missing). A node met again on its own
+  -- path is a cycle and stops there. There is no depth limit other than a safety bound, which is reported when reached.
   with recursive walk as (
-    select c.id, c.parent_id, array[c.id] as path, 1 as depth, false as cycle from acc_chart_of_accounts c where c.parent_id is null
+    select c.id, c.parent_id, array[c.id] as path, 1 as depth, false as cycle
+      from acc_chart_of_accounts c
+     where c.parent_id is null or not exists (select 1 from acc_chart_of_accounts p where p.id = c.parent_id)
     union all
     select c.id, c.parent_id, w.path || c.id, w.depth + 1, c.id = any (w.path)
-      from acc_chart_of_accounts c join walk w on c.parent_id = w.id where not w.cycle and w.depth < 100)
+      from acc_chart_of_accounts c join walk w on c.parent_id = w.id where not w.cycle and w.depth < 10000)
   select jsonb_build_object(
     'accounts', (select count(*) from acc_chart_of_accounts),
     'imported_accounts', (select count(*) from acc_chart_of_accounts where source_system = 'smartlife'),
@@ -299,29 +309,47 @@ begin
     'reachable_from_roots', (select count(distinct id) from walk where not cycle),
     'in_cycles', (select count(*) from acc_chart_of_accounts) - (select count(distinct id) from walk where not cycle),
     'max_depth', (select coalesce(max(depth), 0) from walk where not cycle),
+    'depth_limit_reached', exists (select 1 from walk where depth >= 10000),
     'parent_mismatches', v_parent_mismatch, 'parent_mismatch_samples', (select coalesce(jsonb_agg(s), '[]'::jsonb) from (select s from jsonb_array_elements(v_samples) s limit 20) z),
     'source_parent_not_in_source', v_parent_unknown,
     'headings', (select count(*) from acc_chart_of_accounts where not is_postable),
     'without_type', (select count(*) from acc_chart_of_accounts where account_type is null),
-    'ledger_numbers_not_in_chart', (select count(distinct l.account_number) from erp_smartlife_journal_lines l
-                                     where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife' and nullif(l.account_number, '') is not null
-                                       and not exists (select 1 from acc_chart_of_accounts c where c.account_code = l.account_number)),
+    'ledger_numbers_not_in_chart', (select count(distinct coalesce(l.account_number, '')) from erp_smartlife_journal_lines l
+                                     where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife'
+                                       and not exists (select 1 from acc_chart_of_accounts c where c.account_code = coalesce(l.account_number, ''))),
     'ledger_lines_not_in_chart', (select count(*) from erp_smartlife_journal_lines l
                                    where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife'
                                      and not exists (select 1 from acc_chart_of_accounts c where c.account_code = coalesce(l.account_number, ''))),
     'checked_at', now())
   into v;
-  return v || jsonb_build_object('ok', (v->>'duplicate_numbers')::int = 0 and (v->>'orphans')::int = 0 and (v->>'in_cycles')::int = 0
-                                        and (v->>'self_parent')::int = 0 and (v->>'source_missing_in_chart')::int = 0 and (v->>'parent_mismatches')::int = 0);
+  -- Failures make the check fail; warnings are reported beside them (open accounting decisions, not structural defects).
+  select coalesce(jsonb_agg(k order by k), '[]'::jsonb) into v_failures
+    from unnest(array['duplicate_numbers', 'duplicate_source_numbers', 'orphans', 'self_parent', 'in_cycles', 'source_missing_in_chart',
+                      'parent_mismatches', 'ledger_lines_not_in_chart']) k
+   where (v->>k)::bigint > 0;
+  if (v->>'depth_limit_reached')::boolean then v_failures := v_failures || '["depth_limit_reached"]'::jsonb; end if;
+  select coalesce(jsonb_agg(k order by k), '[]'::jsonb) into v_warnings
+    from unnest(array['without_type', 'source_parent_not_in_source']) k where (v->>k)::bigint > 0;
+  if not v_meta then v_warnings := v_warnings || '["source_metadata_unavailable"]'::jsonb; end if;
+  return v || jsonb_build_object('failures', v_failures, 'warnings', v_warnings, 'ok', jsonb_array_length(v_failures) = 0);
 end $$;
 
 -- ------------------------------------------------------------------ chart maintenance
 -- What uses an account: anything here means its number, type and parent carry history.
 create or replace function acc_ledger_account_usage(p_id uuid) returns jsonb language sql stable as $$
+  with recursive below as (
+    select c.id, c.account_code from acc_chart_of_accounts c where c.id = p_id
+    union
+    select k.id, k.account_code from acc_chart_of_accounts k join below b on k.parent_id = b.id)
   select jsonb_build_object(
     'native_lines', (select count(*) from acc_journal_lines l where l.account_id = c.id),
     'imported_lines', (select count(*) from erp_smartlife_journal_lines l where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife' and l.account_number = c.account_code),
     'voucher_lines', (select count(*) from acc_voucher_lines v where v.account_id = c.id),
+    -- history anywhere in the subtree (the account and every account below it): retyping or moving the account moves it
+    'subtree_lines', (select count(*) from acc_journal_lines l where l.account_id in (select id from below))
+                   + (select count(*) from erp_smartlife_journal_lines l where l.tenant_id = 'alfarooque' and l.source_system = 'smartlife'
+                        and l.account_number in (select account_code from below))
+                   + (select count(*) from acc_voucher_lines v where v.account_id in (select id from below)),
     'children', (select count(*) from acc_chart_of_accounts k where k.parent_id = c.id),
     'active_children', (select count(*) from acc_chart_of_accounts k where k.parent_id = c.id and k.is_active),
     'posting_keys', (select coalesce(jsonb_agg(p.key order by p.key), '[]'::jsonb) from acc_posting_accounts p where p.account_id = c.id),
@@ -335,7 +363,7 @@ $$;
 -- The next free number below a parent: one above the highest numeric child, same length; without children, the
 -- parent's number followed by the child width its level uses elsewhere in the chart (else 2 digits), starting at 1.
 create or replace function acc_ledger_next_account_number(p_parent uuid) returns text language plpgsql stable as $$
-declare v_parent acc_chart_of_accounts%rowtype; v_max text; v_width integer; v_candidate numeric; v_code text; v_i integer := 0;
+declare v_parent acc_chart_of_accounts%rowtype; v_max text; v_width integer; v_code text; v_next text; v_i integer := 0;
 begin
   if p_parent is null then
     select max(account_code::numeric)::text into v_max from acc_chart_of_accounts where parent_id is null and account_code ~ '^[0-9]+$';
@@ -347,7 +375,10 @@ begin
      where parent_id = p_parent and account_code ~ '^[0-9]+$' and length(account_code) = (
        select max(length(account_code)) from acc_chart_of_accounts where parent_id = p_parent and account_code ~ '^[0-9]+$');
     if v_max is not null then
-      v_code := lpad((v_max::numeric + 1)::text, length(v_max), '0');
+      v_code := (v_max::numeric + 1)::text;
+      -- One above the highest child keeps its width (999 + 1 is not a three-digit number): never cut it.
+      if length(v_code) > length(v_max) then raise exception 'ACC:NO_FREE_NUMBER'; end if;
+      v_code := lpad(v_code, length(v_max), '0');
     else
       select mode() within group (order by length(k.account_code) - length(p.account_code)) into v_width
         from acc_chart_of_accounts k join acc_chart_of_accounts p on p.id = k.parent_id
@@ -356,9 +387,13 @@ begin
       v_code := v_parent.account_code || lpad('1', greatest(coalesce(v_width, 2), 1), '0');
     end if;
   end if;
-  while exists (select 1 from acc_chart_of_accounts where account_code = v_code) and v_i < 1000 loop
+  -- Never an occupied number: step on within the same width, or say that there is none.
+  while exists (select 1 from acc_chart_of_accounts where account_code = v_code) loop
     v_i := v_i + 1;
-    if v_code ~ '^[0-9]+$' then v_code := lpad((v_code::numeric + 1)::text, length(v_code), '0'); else v_code := v_code || '1'; end if;
+    if v_i > 1000 or v_code !~ '^[0-9]+$' then raise exception 'ACC:NO_FREE_NUMBER'; end if;
+    v_next := (v_code::numeric + 1)::text;
+    if length(v_next) > length(v_code) then raise exception 'ACC:NO_FREE_NUMBER'; end if;
+    v_code := lpad(v_next, length(v_code), '0');
   end loop;
   return v_code;
 end $$;
@@ -366,15 +401,17 @@ end $$;
 -- Create (no id) or change (id + expected_updated_at) one account.
 -- p_payload: { id?, expected_updated_at?, account_code, name, name_ar?, account_type?, parent_id?, branch_id?, currency?,
 --              is_active?, is_postable?, description?, reason?, admin_correction? }
--- Refused: a number in use; a parent that is the account itself or below it; an inactive parent; a change of number,
--- type or parent of an account that carries history (lines, vouchers, mappings, imported) unless admin_correction is
--- true with a reason (the API allows that to administrators only); a number change of an imported or used account,
--- ever (imported lines are linked by number). Every change is written to acc_ledger_audit with actor and reason.
+-- Refused: a number in use; a parent that is the account itself or below it; an inactive parent; any change of type
+-- (also from none to a type) or of parent of an account whose subtree carries history (lines or vouchers of the
+-- account or of any account below it, mappings, imported) unless admin_correction is true with a reason (the API
+-- allows that to administrators only); a number change of an imported or used account, ever (imported lines are linked
+-- by number); a change of is_active (only acc_ledger_set_account_active changes it, with a reason). Every change is
+-- written to acc_ledger_audit with actor and reason. The chart lock is taken before anything is read.
 create or replace function acc_ledger_save_account(p_payload jsonb, p_actor uuid default null) returns jsonb language plpgsql as $$
 declare v_old acc_chart_of_accounts%rowtype; v_new acc_chart_of_accounts%rowtype; v_parent acc_chart_of_accounts%rowtype;
         v_id uuid; v_code text; v_name text; v_name_ar text; v_type text; v_parent_id uuid; v_branch text; v_currency text;
         v_active boolean; v_postable boolean; v_desc text; v_reason text; v_correction boolean; v_usage jsonb; v_used boolean;
-        v_structural text[] := '{}'; v_edits text[]; v_key text;
+        v_structural text[] := '{}'; v_edits text[]; v_key text; v_history boolean;
 begin
   if p_payload is null or jsonb_typeof(p_payload) <> 'object' then raise exception 'ACC:INVALID_PATCH'; end if;
   perform pg_advisory_xact_lock(hashtext('acc_chart_import'));
@@ -422,11 +459,12 @@ begin
     if not v_parent.is_active and (v_id is null or v_parent_id is distinct from v_old.parent_id or v_active) then raise exception 'ACC:PARENT_INACTIVE'; end if;
   end if;
   if v_id is null then v_type := coalesce(v_type, v_parent.account_type); end if;
+  if v_id is not null and v_active is distinct from v_old.is_active then raise exception 'ACC:USE_ACTIVE_ACTION'; end if;
 
   if v_id is null then
     insert into acc_chart_of_accounts (account_code, name, name_ar, account_type, parent_id, branch_id, currency, is_active, is_postable, description, local_edits)
     values (v_code, v_name, v_name_ar, v_type, v_parent_id, v_branch, v_currency, v_active, v_postable, v_desc,
-            case when v_type is null then '{}'::text[] else array['account_type'] end)
+            (case when v_type is null then '{}'::text[] else array['account_type'] end) || (case when v_parent_id is null then '{}'::text[] else array['parent_id'] end))
     returning * into v_new;
     insert into acc_ledger_audit (area, action, ref, actor, reason, detail)
     values ('account', 'create', v_new.id::text, p_actor, v_reason, jsonb_build_object('after', to_jsonb(v_new) - 'local_edits', 'parent_code', v_parent.account_code));
@@ -436,13 +474,14 @@ begin
   v_usage := acc_ledger_account_usage(v_id);
   v_used := (v_usage->>'native_lines')::int > 0 or (v_usage->>'imported_lines')::int > 0 or (v_usage->>'voucher_lines')::int > 0
             or jsonb_array_length(v_usage->'posting_keys') > 0 or (v_usage->>'money_accounts')::int > 0 or (v_usage->>'imported')::boolean;
+  v_history := v_used or (v_usage->>'subtree_lines')::bigint > 0;
   if v_code is distinct from v_old.account_code then
     if v_used or (v_usage->>'children')::int > 0 then raise exception 'ACC:ACCOUNT_CODE_LOCKED'; end if;
     v_structural := v_structural || 'account_code'::text;
   end if;
-  if v_type is distinct from v_old.account_type and v_old.account_type is not null then v_structural := v_structural || 'account_type'::text; end if;
+  if v_type is distinct from v_old.account_type then v_structural := v_structural || 'account_type'::text; end if;
   if v_parent_id is distinct from v_old.parent_id then v_structural := v_structural || 'parent_id'::text; end if;
-  if v_used and cardinality(array_remove(v_structural, 'account_code')) > 0 then
+  if v_history and cardinality(array_remove(v_structural, 'account_code')) > 0 then
     if not v_correction then raise exception 'ACC:ACCOUNT_IN_USE'; end if;
     if v_reason is null or length(v_reason) < 5 then raise exception 'ACC:REASON_REQUIRED'; end if;
   end if;
@@ -469,7 +508,7 @@ begin
          currency = v_currency, is_active = v_active, is_postable = v_postable, description = v_desc, local_edits = v_edits, updated_at = now()
    where id = v_id returning * into v_new;
   insert into acc_ledger_audit (area, action, ref, actor, reason, detail)
-  values ('account', case when cardinality(v_structural) > 0 and v_used then 'admin_correction' else 'update' end, v_id::text, p_actor, v_reason,
+  values ('account', case when cardinality(array_remove(v_structural, 'account_code')) > 0 and v_history then 'admin_correction' else 'update' end, v_id::text, p_actor, v_reason,
           jsonb_build_object('account_code', v_old.account_code, 'structural', to_jsonb(v_structural),
                              'before', to_jsonb(v_old) - 'local_edits', 'after', to_jsonb(v_new) - 'local_edits'));
   return jsonb_build_object('account', to_jsonb(v_new), 'usage', acc_ledger_account_usage(v_id));
@@ -480,6 +519,8 @@ declare v acc_chart_of_accounts%rowtype; v_parent_active boolean;
 begin
   if p_active is null then raise exception 'ACC:INVALID_PATCH'; end if;
   if nullif(btrim(p_reason), '') is null or length(btrim(p_reason)) < 5 then raise exception 'ACC:REASON_REQUIRED'; end if;
+  if length(btrim(p_reason)) > 500 then raise exception 'ACC:REASON_TOO_LONG'; end if;
+  perform pg_advisory_xact_lock(hashtext('acc_chart_import'));   -- the lock of every chart change: no child is added meanwhile
   select * into v from acc_chart_of_accounts where id = p_id for update;
   if not found then raise exception 'ACC:ACCOUNT_NOT_FOUND'; end if;
   if v.is_active = p_active then return jsonb_build_object('account', to_jsonb(v), 'changed', false); end if;
@@ -531,8 +572,8 @@ end $$;
 -- one row that RESETS the running balance to what it states (reset = true); one dated p_from is the opening itself.
 create or replace function acc_ledger_account_statement(p_account_code text, p_from date, p_to date, p_branch text default null,
                                                         p_include_children boolean default null) returns jsonb language plpgsql stable as $$
-declare v_acc acc_chart_of_accounts%rowtype; v_codes text[]; v_children boolean; v_open numeric; v_branch text := nullif(btrim(p_branch), '');
-        v_rows jsonb; v_cut date := acc_ledger_cutover(); v_name text; v_open_at_from boolean;
+declare v_acc acc_chart_of_accounts%rowtype; v_codes text[]; v_children boolean; v_branch text := nullif(btrim(p_branch), '');
+        v_rows jsonb; v_cut date := acc_ledger_cutover(); v_name text; v_open_at_from boolean; v_imp_open numeric; v_nat_open numeric;
 begin
   if nullif(btrim(coalesce(p_account_code, '')), '') is null then raise exception 'ACC:ACCOUNT_REQUIRED'; end if;
   if p_from is null or p_to is null or p_from > p_to or p_from < date '1900-01-01' or p_to > date '2200-12-31' then raise exception 'ACC:INVALID_DATE_RANGE'; end if;
@@ -556,48 +597,60 @@ begin
     v_codes := array[btrim(p_account_code)]; v_children := false;
   end if;
 
+  -- The balance has two parts. The native part is every native line, never reset. The imported part restarts at each
+  -- SmartLife year opening, and every opening entry dated on that day counts together as ONE opening (the rule of
+  -- acc_ledger_balance_of, which takes every entry dated on the latest opening date), whatever branch is filtered.
+  v_nat_open := coalesce((select sum(l.debit - l.credit) from acc_ledger_eligible_lines(v_branch) l
+                           where l.src = 'native' and l.account_code = any (v_codes) and l.entry_date < p_from), 0);
   v_open_at_from := exists (select 1 from erp_smartlife_journal_entries e where e.tenant_id = 'alfarooque' and e.source_system = 'smartlife'
                               and e.entry_type = 'open_dailymove' and e.posting_status is distinct from 'unposted' and e.entry_date = p_from
                               and e.entry_date < coalesce(v_cut, 'infinity'::date));
   if v_open_at_from then
-    v_open := acc_ledger_balance_of(v_codes, p_from, v_branch)
-              - coalesce((select sum(l.debit - l.credit) from acc_ledger_eligible_lines(v_branch) l
-                           where l.account_code = any (v_codes) and l.entry_date = p_from and not l.is_year_opening), 0);
+    v_imp_open := coalesce((select sum(l.debit - l.credit) from acc_ledger_eligible_lines(v_branch) l
+                             where l.src = 'imported' and l.is_year_opening and l.entry_date = p_from and l.account_code = any (v_codes)), 0);
   else
-    v_open := acc_ledger_balance_of(v_codes, p_from - 1, v_branch);
+    v_imp_open := acc_ledger_balance_of(v_codes, p_from - 1, v_branch) - v_nat_open;
   end if;
 
   with lines as (
     select l.* from acc_ledger_eligible_lines(v_branch) l
      where l.account_code = any (v_codes) and l.entry_date between p_from and p_to and not l.is_year_opening),
-  openings as (
-    select e.entry_id, e.entry_number, e.entry_date, e.entry_datetime, e.description
+  opening_days as (
+    select e.entry_date, string_agg(e.entry_id, ',' order by e.entry_id) as entry_keys,
+           string_agg(coalesce(e.entry_number, e.entry_id), ', ' order by e.entry_id) as entry_nos,
+           min(e.entry_datetime) as entry_time, string_agg(distinct e.description, '; ') as description, min(e.entry_id) as first_key
       from erp_smartlife_journal_entries e
      where e.tenant_id = 'alfarooque' and e.source_system = 'smartlife' and e.entry_type = 'open_dailymove'
        and e.posting_status is distinct from 'unposted' and e.entry_date > p_from and e.entry_date <= p_to
-       and e.entry_date < coalesce(v_cut, 'infinity'::date)),
+       and e.entry_date < coalesce(v_cut, 'infinity'::date)
+     group by e.entry_date),
   resets as (
-    select 'imported'::text as src, o.entry_id as entry_key, o.entry_date, o.entry_datetime as entry_time, o.entry_number as entry_no,
-           'open_dailymove'::text as entry_kind, null::text as reference, o.description as entry_description, null::text as source_ref,
-           null::text as account_code, null::text as account_name, 'Year opening (restates the balance)'::text as line_description,
-           coalesce(sum(l.debit), 0) as debit, coalesce(sum(l.credit), 0) as credit,
+    select 'imported'::text as src, o.first_key as entry_key, o.entry_date, o.entry_time, o.entry_nos as entry_no,
+           'open_dailymove'::text as entry_kind, null::text as reference, o.description as entry_description, o.entry_keys as source_ref,
+           null::text as account_code, null::text as account_name, 'Year opening (restates the SmartLife balance)'::text as line_description,
+           coalesce((select sum(l.debit) from acc_ledger_eligible_lines(v_branch) l
+                      where l.src = 'imported' and l.is_year_opening and l.entry_date = o.entry_date and l.account_code = any (v_codes)), 0) as debit,
+           coalesce((select sum(l.credit) from acc_ledger_eligible_lines(v_branch) l
+                      where l.src = 'imported' and l.is_year_opening and l.entry_date = o.entry_date and l.account_code = any (v_codes)), 0) as credit,
            null::text as cost_center_number, null::text as cost_center_name, null::text as branch_id, null::text as branch_name,
-           null::text as created_by, -1::numeric as entry_order, 0::numeric as line_seq, o.entry_id as line_key, true as reset
-      from openings o
-      left join acc_ledger_eligible_lines(v_branch) l on l.src = 'imported' and l.entry_key = o.entry_id and l.account_code = any (v_codes)
-     group by o.entry_id, o.entry_number, o.entry_date, o.entry_datetime, o.description),
+           null::text as created_by, -1::numeric as entry_order, 0::numeric as line_seq, o.entry_keys as line_key, true as reset
+      from opening_days o),
   allrows as (
     select src, entry_key, entry_date, entry_time, entry_no, entry_kind, reference, entry_description, source_ref, account_code, account_name,
            line_description, debit, credit, cost_center_number, cost_center_name, branch_id, branch_name, created_by, entry_order, line_seq, line_key, false as reset
       from lines
     union all select * from resets),
   ordered as (
-    select a.*, row_number() over w as seq, sum(case when a.reset then 1 else 0 end) over w as grp
+    select a.*, row_number() over w as seq, sum(case when a.reset then 1 else 0 end) over w as grp,
+           case when a.src = 'imported' then a.debit - a.credit else 0 end as imp_amt,
+           case when a.src = 'native' then a.debit - a.credit else 0 end as nat_amt
       from allrows a
     window w as (order by a.entry_date, a.reset desc, a.src, a.entry_order, a.entry_key, a.line_seq, a.line_key rows between unbounded preceding and current row)),
   balanced as (
-    select o.*, (case when o.grp = 0 then v_open else 0 end)
-                + sum(o.debit - o.credit) over (partition by o.grp order by o.seq rows between unbounded preceding and current row) as balance
+    select o.*,
+           (case when o.grp = 0 then v_imp_open else 0 end)
+             + sum(o.imp_amt) over (partition by o.grp order by o.seq rows between unbounded preceding and current row) as imp_balance,
+           v_nat_open + sum(o.nat_amt) over (order by o.seq rows between unbounded preceding and current row) as nat_balance
       from ordered o)
   select coalesce(jsonb_agg(jsonb_build_object(
            'seq', b.seq, 'src', b.src, 'entry_key', b.entry_key, 'entry_date', b.entry_date, 'entry_time', b.entry_time, 'entry_no', b.entry_no,
@@ -605,7 +658,8 @@ begin
            'description', coalesce(nullif(b.line_description, ''), b.entry_description), 'notes', case when nullif(b.line_description, '') is not null then b.entry_description end,
            'account_code', b.account_code, 'account_name', b.account_name,
            'cost_center_number', b.cost_center_number, 'cost_center_name', b.cost_center_name, 'branch_id', b.branch_id, 'branch_name', b.branch_name,
-           'created_by', b.created_by, 'debit', b.debit, 'credit', b.credit, 'balance', b.balance, 'reset', b.reset) order by b.seq), '[]'::jsonb)
+           'created_by', b.created_by, 'debit', b.debit, 'credit', b.credit, 'balance', b.imp_balance + b.nat_balance,
+           'imported_balance', b.imp_balance, 'native_balance', b.nat_balance, 'reset', b.reset) order by b.seq), '[]'::jsonb)
     into v_rows from balanced b;
 
   return jsonb_build_object(
@@ -614,9 +668,26 @@ begin
                     else jsonb_build_object('account_code', btrim(p_account_code), 'name', v_name, 'in_chart', false) end,
     'codes', to_jsonb(v_codes), 'include_children', v_children, 'date_from', p_from, 'date_to', p_to, 'branch', v_branch,
     'native_excluded_by_branch', v_branch is not null, 'cutover_date', v_cut,
-    'opening', v_open, 'opening_from_year_entry', v_open_at_from, 'rows', v_rows,
-    'closing', coalesce((select (r->>'balance')::numeric from jsonb_array_elements(v_rows) r order by (r->>'seq')::int desc limit 1), v_open));
+    'opening', v_imp_open + v_nat_open, 'opening_imported', v_imp_open, 'opening_native', v_nat_open, 'opening_from_year_entry', v_open_at_from,
+    'rows', v_rows,
+    'closing', coalesce((select (r->>'balance')::numeric from jsonb_array_elements(v_rows) r order by (r->>'seq')::int desc limit 1), v_imp_open + v_nat_open),
+    -- the same figure from the balance rule, as a check the screen shows and the tests compare
+    'balance_at_end', acc_ledger_balance_of(v_codes, p_to, v_branch));
 end $$;
+
+-- The approval of a journal voucher and whether it still belongs to it. A draft's version moves on with every edit;
+-- posting adds one and a reversal one more (v25), so the draft version that was posted is version - 1 (Posted) or
+-- version - 2 (Reversed). An approval is valid only for exactly that draft version; otherwise it is returned as stale.
+create or replace function acc_ledger_journal_approval(p_voucher uuid) returns jsonb language sql stable as $$
+  select case when a.voucher_id is null then null else jsonb_build_object(
+           'approved_version', a.approved_version, 'draft_version', x.dv, 'valid', a.approved_version = x.dv,
+           'approved_by', a.approved_by, 'approved_by_email', u.email, 'approved_at', a.approved_at, 'note', a.note) end
+    from acc_vouchers v
+    cross join lateral (select case v.status when 'Draft' then v.version when 'Posted' then v.version - 1 when 'Reversed' then v.version - 2 end as dv) x
+    left join acc_journal_approvals a on a.voucher_id = v.id
+    left join platform_users u on u.id = a.approved_by
+   where v.id = p_voucher and v.kind = 'journal'
+$$;
 
 -- ------------------------------------------------------------------ one journal entry in full
 -- p_src: 'native' (acc_journal_entries id) or 'imported' (SmartLife entry id). An unposted SmartLife entry is shown too,
@@ -638,7 +709,7 @@ begin
       'created_by', (select u.email from platform_users u where u.id = v_e.created_by), 'posted_at', v_e.posted_at,
       'created_at', v_e.created_at, 'updated_at', v_e.updated_at, 'read_only', false);
     select coalesce(jsonb_agg(jsonb_build_object('account_id', c.id, 'account_code', c.account_code, 'account_name', c.name, 'account_name_ar', c.name_ar,
-             'cost_center_number', cc.code, 'cost_center_name', cc.name, 'description', l.description, 'debit', l.debit, 'credit', l.credit)
+             'cost_center_id', l.cost_center_id, 'cost_center_number', cc.code, 'cost_center_name', cc.name, 'description', l.description, 'debit', l.debit, 'credit', l.credit)
              order by (l.debit = 0), c.account_code, l.id), '[]'::jsonb)
       into v_lines from acc_journal_lines l join acc_chart_of_accounts c on c.id = l.account_id left join acc_cost_centers cc on cc.id = l.cost_center_id
      where l.entry_id = v_e.id;
@@ -648,8 +719,7 @@ begin
         'notes', v_v.notes, 'is_reversal_entry', v_v.reversal_entry_id = v_e.id,
         'created_by', (select u.email from platform_users u where u.id = v_v.created_by),
         'posted_by', (select u.email from platform_users u where u.id = v_v.posted_by),
-        'approved_by', (select u.email from acc_journal_approvals a left join platform_users u on u.id = a.approved_by where a.voucher_id = v_v.id),
-        'approved_at', (select a.approved_at from acc_journal_approvals a where a.voucher_id = v_v.id),
+        'approval', acc_ledger_journal_approval(v_v.id),
         'attachments', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'file_name', a.file_name, 'content_type', a.content_type, 'byte_size', a.byte_size) order by a.created_at), '[]'::jsonb)
                           from acc_attachments a where a.voucher_id = v_v.id and a.deleted_at is null));
     end if;
@@ -669,6 +739,7 @@ begin
       'read_only', true);
     select coalesce(jsonb_agg(jsonb_build_object('account_id', c.id, 'account_code', l.account_number, 'account_name', coalesce(c.name, l.account_name), 'account_name_ar', c.name_ar,
              'source_account_name', l.account_name, 'cost_center_number', nullif(nullif(btrim(l.cost_center_number), ''), '0'), 'cost_center_name', nullif(btrim(l.cost_center_name), ''),
+             'cost_center_id', (select cc.id from acc_cost_centers cc where cc.code = nullif(nullif(btrim(l.cost_center_number), ''), '0') and cc.archived_at is null),
              'branch_id', l.branch_id, 'description', l.statement,
              'debit', case when l.side = 'debit' then l.value else 0 end, 'credit', case when l.side = 'credit' then l.value else 0 end)
              order by l.line_index), '[]'::jsonb)
@@ -688,20 +759,34 @@ end $$;
 -- the answer says whether that happened (the draft may then need a correction before it balances). Accounts that are
 -- not in the chart are refused (ACC:ACCOUNT_NOT_FOUND:<number>).
 create or replace function acc_ledger_copy_entry(p_src text, p_key text, p_idempotency_key text, p_actor uuid default null) returns jsonb language plpgsql as $$
-declare v_entry jsonb; v_lines jsonb := '[]'::jsonb; v_line jsonb; v_dr numeric; v_cr numeric; v_rounded boolean := false; v_doc jsonb; v_i integer := 0;
+declare v_entry jsonb; v_lines jsonb := '[]'::jsonb; v_source jsonb; v_line jsonb; v_dr numeric; v_cr numeric; v_rounded boolean := false; v_doc jsonb;
+        v_i integer := 0; v_cc text;
 begin
   if nullif(btrim(p_idempotency_key), '') is null then raise exception 'ACC:IDEMPOTENCY_KEY_REQUIRED'; end if;
   v_entry := acc_ledger_entry(p_src, p_key);
-  for v_line in select value from jsonb_array_elements(v_entry->'lines') loop
+  -- A native entry posted from a manual journal is copied from the voucher's own lines: they carry the cost centres
+  -- that v25's ledger lines do not hold yet. A reversal entry is copied from its ledger lines (sides as posted).
+  if p_src = 'native' and v_entry->'voucher' is not null and v_entry->'voucher'->>'kind' = 'journal'
+     and not coalesce((v_entry->'voucher'->>'is_reversal_entry')::boolean, false) then
+    select coalesce(jsonb_agg(jsonb_build_object('account_id', l.account_id, 'debit', l.debit, 'credit', l.credit, 'description', l.description,
+                                                 'cost_center_id', l.cost_center_id) order by l.sort_order, l.id), '[]'::jsonb)
+      into v_source from acc_voucher_lines l where l.voucher_id = (v_entry->'voucher'->>'id')::uuid and l.line_type = 'account';
+  else
+    v_source := v_entry->'lines';
+  end if;
+  for v_line in select value from jsonb_array_elements(v_source) loop
     if nullif(v_line->>'account_id', '') is null then raise exception 'ACC:ACCOUNT_NOT_FOUND:%', v_line->>'account_code'; end if;
     v_dr := round(coalesce((v_line->>'debit')::numeric, 0), 2); v_cr := round(coalesce((v_line->>'credit')::numeric, 0), 2);
     if v_dr <> coalesce((v_line->>'debit')::numeric, 0) or v_cr <> coalesce((v_line->>'credit')::numeric, 0) then v_rounded := true; end if;
     if v_dr = 0 and v_cr = 0 then continue; end if;
+    v_cc := nullif(v_line->>'cost_center_id', '');
     if v_dr > 0 and v_cr > 0 then
-      v_lines := v_lines || jsonb_build_array(jsonb_build_object('account_id', v_line->>'account_id', 'description', v_line->>'description', 'debit', v_dr, 'credit', 0),
-                                              jsonb_build_object('account_id', v_line->>'account_id', 'description', v_line->>'description', 'debit', 0, 'credit', v_cr));
+      v_lines := v_lines || jsonb_build_array(
+        jsonb_build_object('account_id', v_line->>'account_id', 'description', v_line->>'description', 'debit', v_dr, 'credit', 0, 'cost_center_id', v_cc),
+        jsonb_build_object('account_id', v_line->>'account_id', 'description', v_line->>'description', 'debit', 0, 'credit', v_cr, 'cost_center_id', v_cc));
     else
-      v_lines := v_lines || jsonb_build_array(jsonb_build_object('account_id', v_line->>'account_id', 'description', v_line->>'description', 'debit', v_dr, 'credit', v_cr));
+      v_lines := v_lines || jsonb_build_array(jsonb_build_object('account_id', v_line->>'account_id', 'description', v_line->>'description',
+                                                                 'debit', v_dr, 'credit', v_cr, 'cost_center_id', v_cc));
     end if;
     v_i := v_i + 1;
   end loop;
@@ -740,13 +825,17 @@ create or replace function acc_ledger_correct_journal(p_voucher uuid, p_reason t
                                                       p_idempotency_key text, p_actor uuid default null) returns jsonb language plpgsql as $$
 declare v acc_vouchers%rowtype; v_rev jsonb; v_copy jsonb;
 begin
-  select * into v from acc_vouchers where id = p_voucher;
+  if nullif(btrim(p_reason), '') is null or length(btrim(p_reason)) < 5 then raise exception 'ACC:REASON_REQUIRED'; end if;
+  -- The voucher row is locked before its state is read: a second correction waits, then finds it reversed and stops.
+  select * into v from acc_vouchers where id = p_voucher for update;
   if not found or v.kind <> 'journal' then raise exception 'ACC:NOT_FOUND'; end if;
   if v.status <> 'Posted' then raise exception 'ACC:NOT_REVERSIBLE'; end if;
+  if p_expected_version is null or p_expected_version <> v.version then raise exception 'ACC:STALE_VERSION'; end if;
   v_rev := acc_reverse_voucher(p_voucher, 'journal', p_reason, p_expected_version, p_actor, coalesce(p_date, current_date));
-  v_copy := acc_ledger_copy_entry('native', v.journal_entry_id::text, 'correct:' || btrim(coalesce(p_idempotency_key, p_voucher::text)), p_actor);
+  -- One corrected draft per posted version, whatever key the caller sends.
+  v_copy := acc_ledger_copy_entry('native', v.journal_entry_id::text, 'correct:' || p_voucher::text || ':' || v.version, p_actor);
   insert into acc_ledger_audit (area, action, ref, actor, reason, detail)
-  values ('journal', 'correct', p_voucher::text, p_actor, p_reason, jsonb_build_object('new_draft', v_copy->'voucher'->>'id'));
+  values ('journal', 'correct', p_voucher::text, p_actor, p_reason, jsonb_build_object('new_draft', v_copy->'voucher'->>'id', 'request_key', p_idempotency_key));
   return jsonb_build_object('reversed', v_rev, 'draft', v_copy);
 end $$;
 
@@ -902,9 +991,9 @@ begin
     if exists (select 1 from acc_cost_centers where id = v_parent and archived_at is not null) then raise exception 'ACC:PARENT_INACTIVE'; end if;
   end if;
   if v_id is null then
-    insert into acc_cost_centers (code, name, name_ar, parent_id, branch_id, cc_type, description, is_active, created_by)
+    insert into acc_cost_centers (code, name, name_ar, parent_id, branch_id, cc_type, description, is_active, created_by, local_edits)
     values (v_code, v_name, nullif(btrim(p_payload->>'name_ar'), ''), v_parent, nullif(btrim(p_payload->>'branch_id'), ''), v_type,
-            nullif(btrim(p_payload->>'description'), ''), true, p_actor)
+            nullif(btrim(p_payload->>'description'), ''), true, p_actor, case when v_parent is null then '{}'::text[] else array['parent_id'] end)
     returning * into v_new;
     insert into acc_ledger_audit (area, action, ref, actor, detail) values ('cost_center', 'create', v_new.id::text, p_actor, to_jsonb(v_new));
   else
@@ -928,6 +1017,8 @@ declare v acc_cost_centers%rowtype;
 begin
   if p_archive is null then raise exception 'ACC:INVALID_PATCH'; end if;
   if nullif(btrim(p_reason), '') is null or length(btrim(p_reason)) < 5 then raise exception 'ACC:REASON_REQUIRED'; end if;
+  if length(btrim(p_reason)) > 500 then raise exception 'ACC:REASON_TOO_LONG'; end if;
+  perform pg_advisory_xact_lock(hashtext('acc_cost_centers'));   -- the lock of save and import: no child is added meanwhile
   select * into v from acc_cost_centers where id = p_id for update;
   if not found then raise exception 'ACC:COST_CENTER_NOT_FOUND'; end if;
   if p_archive and exists (select 1 from acc_cost_centers where parent_id = p_id and archived_at is null) then raise exception 'ACC:HAS_ACTIVE_CHILDREN'; end if;
@@ -945,7 +1036,8 @@ end $$;
 -- new ones are added, existing ones linked or renamed unless renamed here; nothing is deleted. SmartLife states no
 -- parent: one is derived from the longest other SmartLife number that is a proper prefix of this one (parent_derived).
 create or replace function acc_import_cost_centers_from_source(p_actor uuid default null) returns jsonb language plpgsql as $$
-declare v_source integer; v_created integer; v_linked integer; v_renamed integer; v_parents integer; v_result jsonb;
+declare v_source integer; v_created integer; v_linked integer; v_renamed integer; v_parents integer := 0; v_skipped integer := 0; v_result jsonb;
+        r record; v_cycle boolean;
 begin
   perform pg_advisory_xact_lock(hashtext('acc_cost_centers'));
   create temporary table if not exists _acc_cc_src (source_id text primary key, number text, name text) on commit drop;
@@ -974,20 +1066,67 @@ begin
     from _acc_cc_src s
    where c.source_system = 'smartlife' and c.source_id = s.source_id and not ('name' = any (c.local_edits)) and c.name is distinct from coalesce(s.name, s.number);
   get diagnostics v_renamed = row_count;
-  update acc_cost_centers c set parent_id = x.pid, updated_at = now()
-    from (select ch.id, (select p.id from acc_cost_centers p where p.source_system = 'smartlife' and p.id <> ch.id
-                          and length(p.code) < length(ch.code) and left(ch.code, length(p.code)) = p.code
-                        order by length(p.code) desc limit 1) as pid
-            from acc_cost_centers ch where ch.source_system = 'smartlife' and ch.parent_id is null and not ('parent_id' = any (ch.local_edits))) x
-   where c.id = x.id and x.pid is not null;
-  get diagnostics v_parents = row_count;
+
+  -- Parents, recomputed on every import for every SmartLife centre whose parent was not chosen here: the longest other
+  -- SmartLife code that is a proper prefix of its code and is not archived (SmartLife states no parent). A derived
+  -- parent that would put the centre below itself (through a parent chosen here) is not applied and is counted.
+  for r in
+    select ch.id, ch.parent_id,
+           (select p.id from acc_cost_centers p where p.source_system = 'smartlife' and p.id <> ch.id and p.archived_at is null
+              and length(p.code) < length(ch.code) and left(ch.code, length(p.code)) = p.code
+            order by length(p.code) desc limit 1) as proposed
+      from acc_cost_centers ch
+     where ch.source_system = 'smartlife' and not ('parent_id' = any (ch.local_edits))
+     order by length(ch.code), ch.code
+  loop
+    continue when r.proposed is not distinct from r.parent_id;
+    if r.proposed is not null then
+      with recursive up as (select id, parent_id from acc_cost_centers where id = r.proposed
+                            union select c.id, c.parent_id from acc_cost_centers c join up on c.id = up.parent_id)
+      select exists (select 1 from up where id = r.id) into v_cycle;
+      if v_cycle then v_skipped := v_skipped + 1; continue; end if;
+    end if;
+    update acc_cost_centers set parent_id = r.proposed, updated_at = now() where id = r.id;
+    v_parents := v_parents + 1;
+  end loop;
   v_result := jsonb_build_object('source_cost_centers', v_source, 'created', v_created, 'linked_existing', v_linked, 'renamed', v_renamed,
-    'parents_derived', v_parents, 'cost_centers', (select count(*) from acc_cost_centers),
+    'parents_derived', v_parents, 'parents_skipped_cycle', v_skipped, 'cost_centers', (select count(*) from acc_cost_centers),
     'line_numbers_without_master', (select count(distinct l.cost_center_number) from acc_ledger_all_lines l where l.src = 'imported' and l.cost_center_number is not null
                                       and not exists (select 1 from acc_cost_centers c where c.code = l.cost_center_number)));
   insert into acc_ledger_audit (area, action, actor, detail) values ('cost_center', 'import', p_actor, v_result);
   return v_result;
 end $$;
+
+-- Every line that carries a cost centre. Imported lines and native ledger lines carry it themselves (via = 'ledger').
+-- v25 posting does not copy acc_voucher_lines.cost_center_id to the ledger yet, so for a posted voucher whose ledger
+-- lines carry none, the voucher's own account lines (and, for a reversal, the same lines with the sides swapped) are
+-- taken instead (via = 'voucher_line'): the native amount assigned to a centre is never lost, and once posting carries
+-- the centre the ledger line is used and the voucher line no longer (never both). Native lines carry no branch: a
+-- branch filter leaves them out, and the answer says so.
+create or replace function acc_cost_center_lines(p_branch text default null)
+returns table (src text, via text, entry_key text, entry_date date, entry_no text, entry_kind text, reference text, source_ref text,
+               entry_description text, line_description text, account_code text, account_name text, debit numeric, credit numeric,
+               cost_center_number text, cost_center_name text, branch_id text, branch_name text, entry_order numeric, line_seq numeric, line_key text)
+language sql stable as $$
+  select l.src, 'ledger', l.entry_key, l.entry_date, l.entry_no, l.entry_kind, l.reference, l.source_ref, l.entry_description, l.line_description,
+         l.account_code, l.account_name, l.debit, l.credit, l.cost_center_number, l.cost_center_name, l.branch_id, l.branch_name,
+         l.entry_order, l.line_seq, l.line_key
+    from acc_ledger_eligible_lines(p_branch) l
+   where l.cost_center_number is not null and not l.is_year_opening
+  union all
+  select 'native', 'voucher_line', e.id::text, e.entry_date, e.journal_number, coalesce(e.source_type, 'manual'), e.reference, v.id::text,
+         e.description, vl.description, c.account_code, c.name,
+         case when e.id = v.journal_entry_id then vl.debit else vl.credit end,
+         case when e.id = v.journal_entry_id then vl.credit else vl.debit end,
+         cc.code, cc.name, null::text, null::text, extract(epoch from e.created_at)::numeric, vl.sort_order::numeric, vl.id::text || ':' || e.id::text
+    from acc_vouchers v
+    join acc_voucher_lines vl on vl.voucher_id = v.id and vl.line_type = 'account' and vl.cost_center_id is not null
+    join acc_cost_centers cc on cc.id = vl.cost_center_id
+    join acc_chart_of_accounts c on c.id = vl.account_id
+    join acc_journal_entries e on e.id in (v.journal_entry_id, v.reversal_entry_id) and e.status = 'Posted'
+   where nullif(btrim(p_branch), '') is null
+     and not exists (select 1 from acc_journal_lines jl where jl.entry_id = e.id and jl.cost_center_id is not null)
+$$;
 
 -- Every cost centre (master and numbers seen on lines) with its figures in a period. P/L by account type:
 -- Revenue lines count as income (credit - debit), Expense lines as expenses (debit - credit); other and untyped lines
@@ -1001,15 +1140,17 @@ begin
            sum(case when c.account_type = 'Expense' then l.debit - l.credit else 0 end) as expenses,
            sum(case when c.account_type = 'Revenue' then l.credit - l.debit else 0 end) as income,
            count(*) filter (where c.account_type is null or c.account_type not in ('Expense', 'Revenue')) as other_lines,
+           count(*) filter (where l.via = 'voucher_line') as voucher_lines,
            count(*) as lines
-      from acc_ledger_eligible_lines(p_branch) l left join acc_chart_of_accounts c on c.account_code = l.account_code
-     where l.cost_center_number is not null and not l.is_year_opening and l.entry_date between p_from and p_to
+      from acc_cost_center_lines(p_branch) l left join acc_chart_of_accounts c on c.account_code = l.account_code
+     where l.entry_date between p_from and p_to
      group by l.cost_center_number)
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', cc.id, 'code', coalesce(cc.code, f.code), 'name', coalesce(cc.name, f.line_name), 'name_ar', cc.name_ar, 'parent_id', cc.parent_id,
            'branch_id', cc.branch_id, 'cc_type', cc.cc_type, 'description', cc.description, 'source_system', cc.source_system,
            'archived', cc.archived_at is not null, 'updated_at', cc.updated_at, 'in_master', cc.id is not null,
-           'expenses', coalesce(f.expenses, 0), 'income', coalesce(f.income, 0), 'other_lines', coalesce(f.other_lines, 0), 'lines', coalesce(f.lines, 0))
+           'expenses', coalesce(f.expenses, 0), 'income', coalesce(f.income, 0), 'other_lines', coalesce(f.other_lines, 0),
+           'voucher_lines', coalesce(f.voucher_lines, 0), 'lines', coalesce(f.lines, 0))
            order by coalesce(cc.code, f.code) collate "C"), '[]'::jsonb)
     into v_rows
     from acc_cost_centers cc full join fig f on f.code = cc.code;
@@ -1019,7 +1160,7 @@ end $$;
 
 create or replace function acc_cost_center_statement(p_code text, p_from date, p_to date, p_branch text default null, p_include_children boolean default true)
 returns jsonb language plpgsql stable as $$
-declare v_cc acc_cost_centers%rowtype; v_codes text[]; v_rows jsonb; v_tot jsonb;
+declare v_cc acc_cost_centers%rowtype; v_codes text[]; v_rows jsonb; v_tot jsonb; v_unassigned jsonb;
 begin
   if nullif(btrim(coalesce(p_code, '')), '') is null then raise exception 'ACC:COST_CENTER_REQUIRED'; end if;
   if p_from is null or p_to is null or p_from > p_to or p_from < date '1900-01-01' or p_to > date '2200-12-31' then raise exception 'ACC:INVALID_DATE_RANGE'; end if;
@@ -1030,30 +1171,39 @@ begin
     select array_agg(code) into v_codes from below;
   else
     v_codes := array[btrim(p_code)];
-    if v_cc.id is null and not exists (select 1 from acc_ledger_all_lines l where l.cost_center_number = btrim(p_code)) then raise exception 'ACC:COST_CENTER_NOT_FOUND'; end if;
+    if v_cc.id is null and not exists (select 1 from acc_cost_center_lines(null) l where l.cost_center_number = btrim(p_code)) then raise exception 'ACC:COST_CENTER_NOT_FOUND'; end if;
   end if;
   with x as (
     select l.*, c.account_type,
            case when c.account_type = 'Expense' then l.debit - l.credit else 0 end as expense,
            case when c.account_type = 'Revenue' then l.credit - l.debit else 0 end as income,
            case when c.account_type in ('Expense', 'Revenue') then 'pl' when c.account_type is null then 'untyped' else 'other' end as class
-      from acc_ledger_eligible_lines(p_branch) l left join acc_chart_of_accounts c on c.account_code = l.account_code
-     where l.cost_center_number = any (v_codes) and not l.is_year_opening and l.entry_date between p_from and p_to),
+      from acc_cost_center_lines(p_branch) l left join acc_chart_of_accounts c on c.account_code = l.account_code
+     where l.cost_center_number = any (v_codes) and l.entry_date between p_from and p_to),
   o as (
     select x.*, row_number() over w as seq, sum(x.income - x.expense) over w as running
       from x window w as (order by x.entry_date, x.src, x.entry_order, x.entry_key, x.line_seq, x.line_key rows between unbounded preceding and current row))
-  select coalesce(jsonb_agg(jsonb_build_object('seq', o.seq, 'src', o.src, 'entry_key', o.entry_key, 'entry_no', o.entry_no, 'entry_date', o.entry_date,
+  select coalesce(jsonb_agg(jsonb_build_object('seq', o.seq, 'src', o.src, 'via', o.via, 'entry_key', o.entry_key, 'entry_no', o.entry_no, 'entry_date', o.entry_date,
            'entry_kind', o.entry_kind, 'branch_id', o.branch_id, 'branch_name', o.branch_name, 'reference', o.reference, 'source_ref', o.source_ref,
            'description', coalesce(nullif(o.line_description, ''), o.entry_description), 'account_code', o.account_code, 'account_name', o.account_name,
            'account_type', o.account_type, 'class', o.class, 'cost_center_number', o.cost_center_number, 'cost_center_name', o.cost_center_name,
            'debit', o.debit, 'credit', o.credit, 'expense', o.expense, 'income', o.income, 'running', o.running) order by o.seq), '[]'::jsonb),
          jsonb_build_object('expenses', coalesce(sum(o.expense), 0), 'income', coalesce(sum(o.income), 0), 'profit_loss', coalesce(sum(o.income - o.expense), 0),
                             'other_debit', coalesce(sum(o.debit) filter (where o.class <> 'pl'), 0), 'other_credit', coalesce(sum(o.credit) filter (where o.class <> 'pl'), 0),
-                            'untyped_lines', count(*) filter (where o.class = 'untyped'), 'lines', count(*))
+                            'untyped_lines', count(*) filter (where o.class = 'untyped'), 'voucher_lines', count(*) filter (where o.via = 'voucher_line'),
+                            'lines', count(*))
     into v_rows, v_tot from o;
+  -- Native P/L lines of the period that carry no cost centre at all (neither on the ledger line nor on a voucher line):
+  -- they belong to no centre, and the statement says how many and how much instead of leaving them out silently.
+  select jsonb_build_object('lines', count(*), 'debit', coalesce(sum(l.debit), 0), 'credit', coalesce(sum(l.credit), 0))
+    into v_unassigned
+    from acc_ledger_eligible_lines(p_branch) l join acc_chart_of_accounts c on c.account_code = l.account_code
+   where l.src = 'native' and l.cost_center_number is null and c.account_type in ('Expense', 'Revenue') and l.entry_date between p_from and p_to
+     and not exists (select 1 from acc_cost_center_lines(p_branch) v where v.via = 'voucher_line' and v.entry_key = l.entry_key and v.account_code = l.account_code);
   return jsonb_build_object('cost_center', case when v_cc.id is not null then to_jsonb(v_cc) else jsonb_build_object('code', btrim(p_code), 'in_master', false) end,
     'codes', to_jsonb(v_codes), 'date_from', p_from, 'date_to', p_to, 'branch', nullif(btrim(p_branch), ''),
-    'native_excluded_by_branch', nullif(btrim(p_branch), '') is not null, 'rows', v_rows, 'totals', v_tot);
+    'native_excluded_by_branch', nullif(btrim(p_branch), '') is not null, 'rows', v_rows, 'totals', v_tot,
+    'native_without_cost_center', v_unassigned);
 end $$;
 
 -- ------------------------------------------------------------------ access
@@ -1081,7 +1231,8 @@ begin
     'acc_ledger_correct_journal(uuid,text,integer,date,text,uuid)', 'acc_recurring_occurrence(date,text,integer,integer)',
     'acc_recurring_assert_lines(jsonb)', 'acc_recurring_save(jsonb,uuid)', 'acc_recurring_set_status(uuid,text,uuid)',
     'acc_recurring_generate(uuid,date,uuid)', 'acc_cost_center_save(jsonb,uuid)', 'acc_cost_center_archive(uuid,boolean,text,uuid)',
-    'acc_import_cost_centers_from_source(uuid)', 'acc_cost_center_list(date,date,text)', 'acc_cost_center_statement(text,date,date,text,boolean)'] loop
+    'acc_import_cost_centers_from_source(uuid)', 'acc_cost_center_list(date,date,text)', 'acc_cost_center_statement(text,date,date,text,boolean)',
+    'acc_cost_center_lines(text)', 'acc_ledger_journal_approval(uuid)'] loop
     execute format('revoke all on function %s from public', f);
     foreach r in array array['anon', 'authenticated'] loop
       if exists (select 1 from pg_roles where rolname = r) then execute format('revoke all on function %s from %I', f, r); end if;

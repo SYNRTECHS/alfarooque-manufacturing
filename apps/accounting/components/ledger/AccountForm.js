@@ -58,15 +58,18 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
   }, [editing, form.parent_id]);
 
   const used = usage && (usage.native_lines > 0 || usage.imported_lines > 0 || usage.voucher_lines > 0 || (usage.posting_keys || []).length > 0 || usage.money_accounts > 0 || usage.imported);
-  const structural = editing && ((form.account_type || null) !== (account.account_type || null) && account.account_type || (form.parent_id || null) !== (account.parent_id || null));
-  const needsCorrection = editing && used && structural;
+  /* history of the account or of any account below it: moving or retyping it is an administrator correction */
+  const history = used || (usage && usage.subtree_lines > 0);
+  const structural = editing && ((form.account_type || null) !== (account.account_type || null) || (form.parent_id || null) !== (account.parent_id || null));
+  const needsCorrection = editing && history && structural;
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
       const body = { name: form.name, name_ar: form.name_ar, account_type: form.account_type || null, parent_id: form.parent_id || null,
-        branch_id: form.branch_id || null, currency: form.currency, is_active: form.is_active, description: form.description };
+        branch_id: form.branch_id || null, currency: form.currency, description: form.description };
+      if (!editing) body.is_active = form.is_active;   // an existing account changes state only through Deactivate / Restore
       if (!editing || !used) body.account_code = form.account_code;
       if (needsCorrection) { body.admin_correction = true; body.reason = form.reason; }
       else if (form.reason) body.reason = form.reason;
@@ -114,9 +117,10 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
             <GlassInput dir="ltr" value={form.currency} onChange={e => set('currency', e.target.value.toUpperCase())} maxLength={3} disabled={busy} />
           </GlassField>
           <GlassField label={L('Status', 'الحالة')}>
-            <GlassSelect value={form.is_active ? '1' : '0'} onChange={e => set('is_active', e.target.value === '1')} disabled={busy}>
+            <GlassSelect value={form.is_active ? '1' : '0'} onChange={e => set('is_active', e.target.value === '1')} disabled={busy || editing}>
               <option value="1">{L('Active', 'نشط')}</option><option value="0">{L('Inactive', 'غير نشط')}</option>
             </GlassSelect>
+            {editing && <span className="block mt-1 text-[11px] text-[color:var(--tx-4)]">{L('Use Deactivate or Restore in the list (a reason is recorded).', 'استخدم إيقاف أو استعادة من القائمة (يُسجّل السبب).')}</span>}
           </GlassField>
         </div>
         <GlassField label={L('Description', 'الوصف')}>
@@ -134,7 +138,7 @@ export default function AccountForm({ account, parentId, accounts, branches, cut
         {needsCorrection && (
           <GlassField label={L('Reason for the administrator correction', 'سبب التصحيح الإداري')} required>
             <GlassTextarea value={form.reason} onChange={e => set('reason', e.target.value)} minLength={5} maxLength={500} rows={2} required disabled={busy} />
-            <span className="block mt-1 text-[11px] text-[color:var(--tx-4)]">{L('This account carries history. The change is recorded with your name and this reason; past entries keep their accounts.', 'لهذا الحساب حركات. يُسجّل التغيير باسمك وهذا السبب، والقيود السابقة تبقى على حساباتها.')}</span>
+            <span className="block mt-1 text-[11px] text-[color:var(--tx-4)]">{L('This account or an account below it carries history. The change is recorded with your name and this reason; past entries keep their accounts.', 'لهذا الحساب أو لحساب تابع له حركات. يُسجّل التغيير باسمك وهذا السبب، والقيود السابقة تبقى على حساباتها.')}</span>
           </GlassField>
         )}
         {error && <p role="alert" className="text-sm text-[#c2362f]">{errorText(error, lang)}</p>}
