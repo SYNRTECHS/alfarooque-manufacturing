@@ -34,9 +34,10 @@ const NAV_GROUPS = [
     { href: '/journal-entries/ledger', label: 'Daily Move', labelAr: 'اليومية العامة', icon: 'ledger' },
     { href: '/smartlife/receipts', label: 'Receipts', labelAr: 'سندات القبض', icon: 'invoice' },
     { href: '/smartlife/cash-receipts', label: 'Cash Receipts', labelAr: 'سندات القبض النقدي', icon: 'invoice' },
-    { href: '/smartlife/trial-balance', label: 'Trial Balance', labelAr: 'ميزان المراجعة', icon: 'balance' },
-    { href: '/smartlife/income-statement', label: 'Income Statement', labelAr: 'قائمة الدخل', icon: 'chart' },
-    { href: '/smartlife/financial-position', label: 'Financial Position', labelAr: 'المركز المالي', icon: 'chart' },
+    /* Native reports over the ledger (supabase/acc-schema-v33); the old snapshot routes redirect here (middleware.js). */
+    { href: '/financial-reports/trial-balance', label: 'Trial Balance', labelAr: 'ميزان المراجعة', icon: 'balance' },
+    { href: '/financial-reports/income-statement', label: 'Income Statement', labelAr: 'قائمة الدخل', icon: 'chart' },
+    { href: '/financial-reports/financial-position', label: 'Financial Position', labelAr: 'المركز المالي', icon: 'chart' },
     { href: '/smartlife/cash-flow', label: 'Cash Flow Statement', labelAr: 'قائمة التدفقات النقدية', icon: 'chart' },
     { href: '/cost-centers', label: 'Cost Centers', labelAr: 'مراكز التكلفة', icon: 'target' },
     /* Kept in this application's books (v25): cash and bank balances and transfers between them. */
@@ -89,6 +90,11 @@ const NAV_GROUPS = [
      given a fake href. */
   { group: 'Financial Reports', groupAr: 'التقارير المالية', collapsible: true, items: [
     { href: '/smartlife/financial-reports', label: 'Financial Reports', labelAr: 'التقارير المالية', icon: 'chart' },
+    /* Ledger-report engine (supabase/acc-schema-v33-financial-reports.sql): imported SmartLife ledger + books kept here. */
+    { href: '/financial-reports/trial-balance', label: 'Trial Balance', labelAr: 'ميزان المراجعة', icon: 'balance' },
+    { href: '/financial-reports/financial-position', label: 'Financial Position', labelAr: 'المركز المالي', icon: 'ledger' },
+    { href: '/financial-reports/income-statement', label: 'Income Statement', labelAr: 'قائمة الدخل', icon: 'chart' },
+    { href: '/financial-reports/year-end-closing', label: 'Year-end Closing', labelAr: 'إقفال السنة المالية', icon: 'ledger' },
     { href: '/reports/books', label: 'Books Reports', labelAr: 'تقارير الدفاتر', icon: 'ledger' },
     { href: '/reports', label: 'Optional Reports', labelAr: 'تقارير اختيارية', icon: 'chart' },
     { href: '/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
@@ -123,7 +129,7 @@ const NAV_GROUPS = [
   ] },
   { group: 'Inventory', groupAr: 'المخزون', items: [
     { href: '/inventory', label: 'Inventory', labelAr: 'المخزون', icon: 'warehouse' },
-    { href: '/smartlife/product-balances', label: 'Product Balances', labelAr: 'أرصدة المنتجات', icon: 'balance' },
+    { href: '/financial-reports/products-balances', label: 'Product Balances', labelAr: 'أرصدة المنتجات', icon: 'balance' },
     { href: '/smartlife/products', label: 'Products', labelAr: 'المنتجات', icon: 'box' },
     { href: '/smartlife/categories', label: 'Categories', labelAr: 'الفئات', icon: 'folder' },
     { href: '/smartlife/brands', label: 'Brands', labelAr: 'العلامات التجارية', icon: 'tag' },

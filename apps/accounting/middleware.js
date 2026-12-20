@@ -70,6 +70,9 @@ const LIST_REDIRECTS = {
   '/invoices': ['/sales-invoices', null], '/bills': ['/purchase-invoices', null],
   '/smartlife/sales-invoices': ['/sales-invoices', 'smartlife'], '/smartlife/purchases': ['/purchase-invoices', 'smartlife'],
   '/smartlife/purchase-invoices': ['/purchase-invoices', 'smartlife'],
+  /* The snapshot reports replaced by the native financial reports over the ledger (supabase/acc-schema-v33). */
+  '/smartlife/trial-balance': ['/financial-reports/trial-balance', null], '/smartlife/income-statement': ['/financial-reports/income-statement', null],
+  '/smartlife/financial-position': ['/financial-reports/financial-position', null], '/smartlife/product-balances': ['/financial-reports/products-balances', null],
 };
 
 function listRedirect(req) {
@@ -150,7 +153,7 @@ export const config = {
   matcher: ['/launch/:path*',
     '/dashboard/:path*', '/chart-of-accounts/:path*', '/journal-entries/:path*',
     '/invoices/:path*', '/bills/:path*', '/sales-invoices/:path*', '/purchase-invoices/:path*', '/receipts/:path*', '/payments/:path*', '/banking/:path*',
-    '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
+    '/expenses/:path*', '/assets/:path*', '/reports/:path*', '/financial-reports/:path*', '/vat/:path*', '/settings/:path*', '/users/:path*',
     /* The editable customer and supplier master (pages only: /api/customers and /api/suppliers enforce
        requireAction() themselves and always answer JSON). */
     '/customers/:path*', '/suppliers/:path*',
