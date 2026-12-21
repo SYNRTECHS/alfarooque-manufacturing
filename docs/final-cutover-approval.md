@@ -14,7 +14,7 @@ Current state (live): cutover date set to 2026-12-20; the three native posting s
 Approval action: the accountant ticks the sheet; the types are applied in one audited batch through the existing review screen.
 
 ## 2. Payment methods (accountant confirms)
-The nine SmartLife methods were copied unchanged. Each one's ledger account already existed; no account was created. Six cash and bank accounts (one per ledger account) were created through the voucher rules and the nine methods are linked:
+The nine SmartLife methods were copied unchanged. Each one's ledger account already existed; no account was created. Seven cash and bank accounts (one per ledger account) were created through the voucher rules and the nine methods are linked:
 
 | Method | Ledger account | Cash / bank account |
 |---|---|---|
