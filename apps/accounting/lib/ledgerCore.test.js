@@ -65,7 +65,8 @@ test('statement view: column filters, sorting, page totals and full filtered tot
   assert.deepEqual(sorted.rows.map(r => r.entry_no), ['J3', 'J4', 'J1', 'J2']);
   assert.equal(core.statementView(rows, { filters: { entry_kind: 'journal' } }).total, 2);
   assert.equal(core.formatAmount('-1234.5'), '(1,234.50)');
-  assert.equal(core.formatAmount('0.1234'), '0.1234');
+  assert.equal(core.formatAmount('0.1234'), '0.12');
+  assert.equal(core.formatAmount('0.1234', { places: 4 }), '0.1234');
 });
 
 test('payloads: account fields cleaned, journal lines two decimals one side, recurring balanced', () => {
