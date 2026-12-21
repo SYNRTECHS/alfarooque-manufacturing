@@ -59,6 +59,7 @@ export default function CostCenterStatement() {
       const all = core.statementView(data.rows, { ...table, page: 1, pageSize: 50000, lang });
       await exportLedger({ format, lang, title: `${L('Cost-centre statement', 'كشف مركز التكلفة')} ${title}`, fileName: `cost-centre-${cc.code}`, period: `${data.date_from} to ${data.date_to}`,
         columns: COLUMNS, rows: all.rows.map(r => Object.fromEntries(COLUMNS.map(c => [c.key, c.money ? r[c.key] : core.cellText(r, c.key, lang)]))),
+        totalsRows: [{ label: `${L('Total', 'الإجمالي')} (${all.total} ${L('lines', 'سطر')})`, values: { expense: Number(all.filteredTotals.expense), income: Number(all.filteredTotals.income), running: core.fromUnits(core.toUnits(all.filteredTotals.income) - core.toUnits(all.filteredTotals.expense)) } }],
         totals: [[L('Expenses', 'المصروفات'), core.formatAmount(data.totals.expenses)], [L('Income', 'الإيرادات'), core.formatAmount(data.totals.income)], [L('Profit / loss', 'الربح / الخسارة'), core.formatAmount(data.totals.profit_loss)]] });
     } catch (e) { toast(e.message || L('Could not export.', 'تعذر التصدير.'), 'error'); } finally { setBusy(''); }
   }

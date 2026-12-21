@@ -58,7 +58,17 @@ export default function AccountStatement() {
   }, [account, from, to, branch, children]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setTimeout(load, 350); return () => clearTimeout(t); }, [load]);   // typing a number loads once
 
-  const view = useMemo(() => core.statementView(data ? data.rows : [], { ...table, lang }), [data, table, lang]);
+  /* Cost-centre filter: lines of one centre (or lines with none). Opening and closing balances stay those of the whole
+     account, because a balance is not split by cost centre in the books; the page says so while a centre is chosen. */
+  const [costCentre, setCostCentre] = useState('');
+  const costCentres = useMemo(() => {
+    const m = new Map(); let none = false;
+    for (const r of (data ? data.rows : [])) { if (r.cost_center_number) m.set(r.cost_center_number, r.cost_center_name || ''); else if (!r.reset) none = true; }
+    return { list: [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)), none };
+  }, [data]);
+  const sourceRows = useMemo(() => !data ? [] : !costCentre ? data.rows : data.rows.filter(r => !r.reset && (costCentre === '__none' ? !r.cost_center_number : r.cost_center_number === costCentre)), [data, costCentre]);
+  useEffect(() => { setCostCentre(''); }, [account]);
+  const view = useMemo(() => core.statementView(sourceRows, { ...table, lang }), [sourceRows, table, lang]);
   const years = core.fiscalYears('2024-09-30', today);
   const chosen = accounts && accounts.find(a => a.account_code === account);
   const title = data ? `${data.account.account_code} — ${(lang === 'ar' && data.account.name_ar) || data.account.name || ''}` : L('Account statement', 'كشف حساب');
@@ -67,11 +77,15 @@ export default function AccountStatement() {
     if (!data) return;
     setBusy(format);
     try {
-      const all = core.statementView(data.rows, { ...table, page: 1, pageSize: 50000, lang });
+      const all = core.statementView(sourceRows, { ...table, page: 1, pageSize: 50000, lang });
       const cols = core.STATEMENT_COLUMNS.filter(c => visible.includes(c.key));
       await exportLedger({ format, lang, title: `${L('Account statement', 'كشف حساب')} ${title}`, fileName: `statement-${data.account.account_code}`, period: `${data.date_from} to ${data.date_to}`,
         columns: cols, rows: all.rows.map(r => Object.fromEntries(cols.map(c => [c.key, c.money ? r[c.key] : core.cellText(r, c.key, lang)]))),
         summary: [[L('Opening balance', 'الرصيد السابق'), core.formatAmount(data.opening)], [L('Branch', 'الفرع'), branch || L('All branches', 'كل الفروع')]],
+        totalsRows: [
+          { label: L('Opening balance', 'الرصيد السابق'), values: { balance: Number(data.opening) } },
+          { label: `${L('Movement total', 'إجمالي الحركة')} (${all.total} ${L('lines', 'سطر')})`, values: { debit: Number(all.filteredTotals.debit), credit: Number(all.filteredTotals.credit) } },
+          { label: L('Closing balance', 'الرصيد الختامي'), values: { balance: Number(data.closing) } }],
         totals: [[L('Debit', 'مدين'), core.formatAmount(all.filteredTotals.debit)], [L('Credit', 'دائن'), core.formatAmount(all.filteredTotals.credit)], [L('Closing balance', 'الرصيد الختامي'), core.formatAmount(data.closing)]] });
     } catch (e) { toast(e.message || L('Could not export.', 'تعذر التصدير.'), 'error'); } finally { setBusy(''); }
   }
@@ -89,7 +103,7 @@ export default function AccountStatement() {
         </>} />
 
       <GlassCard pad>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
           <label className="block lg:col-span-2">
             <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Account', 'الحساب')}</span>
             <GlassInput list="af-statement-accounts" dir="ltr" value={account} onChange={e => setAccount(e.target.value.split(' ')[0])} placeholder={L('Account number', 'رقم الحساب')} />
@@ -105,6 +119,14 @@ export default function AccountStatement() {
           </label>
           <label className="block"><span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('From', 'من')}</span><GlassInput type="date" value={from} onChange={e => e.target.value && setFrom(e.target.value)} /></label>
           <label className="block"><span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('To', 'إلى')}</span><GlassInput type="date" value={to} onChange={e => e.target.value && setTo(e.target.value)} /></label>
+          <label className="block">
+            <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Cost centre', 'مركز التكلفة')}</span>
+            <GlassSelect value={costCentre} onChange={e => { setCostCentre(e.target.value); setTable(t => ({ ...t, page: 1 })); }} disabled={!data}>
+              <option value="">{L('All cost centres', 'كل مراكز التكلفة')}</option>
+              {costCentres.list.map(([code, name]) => <option key={code} value={code}>{code} {name}</option>)}
+              {costCentres.none && <option value="__none">{L('No cost centre', 'بلا مركز تكلفة')}</option>}
+            </GlassSelect>
+          </label>
           <label className="block">
             <span className="block text-[12px] font-medium text-[color:var(--tx-3)] mb-1.5">{L('Branch', 'الفرع')}</span>
             <GlassSelect value={branch} onChange={e => setBranch(e.target.value)}>
@@ -139,6 +161,7 @@ export default function AccountStatement() {
           ))}
         </div>
       )}
+      {data && costCentre && <p className="text-xs text-[color:var(--tx-3)]">{L('Cost-centre view: the lines and the debit and credit totals are those of the chosen centre; the opening and closing balances are those of the whole account.', 'عرض مركز التكلفة: السطور وإجمالي المدين والدائن للمركز المختار؛ أما الرصيد السابق والختامي فللحساب كاملاً.')}</p>}
       {data && (data.native_excluded_by_branch || data.include_children || data.cutover_date) && (
         <p className="text-xs text-[color:var(--tx-3)]">
           {data.include_children && L(`Includes ${data.codes.length} accounts below this heading. `, `يشمل ${data.codes.length} حساباً تابعاً. `)}

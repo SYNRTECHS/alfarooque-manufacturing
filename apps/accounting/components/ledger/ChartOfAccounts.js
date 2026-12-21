@@ -107,7 +107,10 @@ export default function ChartOfAccounts({ mode = 'chart' }) {
       await exportLedger({ format, lang, title: L('Chart of Accounts', 'دليل الحسابات'), fileName: 'chart-of-accounts', columns,
         period: asOf, summary: [[L('Balances as of', 'الأرصدة في'), asOf], [L('Branch', 'الفرع'), branch ? branchName(branch) : L('All branches', 'كل الفروع')]],
         rows: all.map(n => ({ code: n.account_code, name: n.name, name_ar: n.name_ar || '', level: n.depth + 1, type: n.account_type ? L(n.account_type, TYPE_AR[n.account_type]) : '',
-          parent: n.parent_id ? tree.byId.get(n.parent_id)?.account_code || '' : '', balance: core.fromUnits(bal(n)), status: n.is_active ? L('Active', 'نشط') : L('Inactive', 'غير نشط') })) });
+          parent: n.parent_id ? tree.byId.get(n.parent_id)?.account_code || '' : '', balance: core.fromUnits(bal(n)), status: n.is_active ? L('Active', 'نشط') : L('Inactive', 'غير نشط') })),
+        /* Parents show the sum of their children, so only leaf accounts are added: no double counting. Skipped for a search, which lists part of the chart. */
+        totalsRows: searching ? [] : [{ label: L('Net of all accounts (leaf accounts only; zero when the books balance)', 'صافي كل الحسابات (الحسابات الفرعية فقط؛ صفر عند توازن الدفاتر)'),
+          values: { balance: core.fromUnits([...tree.byId.values()].filter(n => !n.children.length).reduce((t, n) => t + core.toUnits(n.own.balance), 0)) } }] });
     } catch (e) { toast(e.message || L('Could not export.', 'تعذر التصدير.'), 'error'); } finally { setBusy(''); }
   }
 

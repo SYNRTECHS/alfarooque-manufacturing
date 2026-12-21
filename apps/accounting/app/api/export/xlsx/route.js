@@ -28,6 +28,10 @@ export async function POST(req) {
     columns: body.columns.map(c => ({ key: String(c.key), header: String(c.header ?? c.key), money: c.money === true })),
     rows: body.rows,
     rtl: body.rtl === true,
+    totalsRows: Array.isArray(body.totalsRows) ? body.totalsRows.slice(0, 10).map(t => ({
+      label: String(t?.label ?? ''),
+      values: Object.fromEntries(Object.entries(t?.values || {}).filter(([, v]) => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string').slice(0, 50)),
+    })) : [],
   });
   return xlsxResponse(buf, filename);
 }

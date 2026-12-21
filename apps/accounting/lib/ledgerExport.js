@@ -11,7 +11,7 @@ import { plainText } from '@/lib/plainText';
 /* format: 'excel' | 'pdf' | 'print'.
    columns: [{ key, en, ar, money? }]; rows: plain objects read by key (money as numbers or decimal text).
    totals: [[label, text]] printed under a PDF table; summary: [[label, text]] printed above it. */
-export async function exportLedger({ format, title, columns, rows, lang = 'en', fileName = 'ledger', period, totals = [], summary = [], orientation }) {
+export async function exportLedger({ format, title, columns, rows, lang = 'en', fileName = 'ledger', period, totals = [], summary = [], orientation, totalsRows = [] }) {
   const ar = lang === 'ar';
   const header = c => (ar ? c.ar || c.en : c.en);
   if (format === 'excel') {
@@ -21,6 +21,7 @@ export async function exportLedger({ format, title, columns, rows, lang = 'en', 
         sheetName: String(title).slice(0, 31), filename: `${fileName}.xlsx`, rtl: ar,
         columns: columns.map(c => ({ key: c.key, header: header(c), money: !!c.money })),
         rows: rows.map(r => Object.fromEntries(columns.map(c => [c.key, c.money ? (r[c.key] === '' || r[c.key] == null ? null : Number(r[c.key])) : plainText(r[c.key] ?? '')]))),
+        totalsRows: totalsRows.map(t => ({ label: t.label, values: Object.fromEntries(Object.entries(t.values).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, typeof v === 'number' || /^-?\d+(\.\d+)?$/.test(String(v)) ? Number(v) : String(v)])) })),
       }),
     });
     const isJson = (response.headers.get('content-type') || '').includes('application/json');

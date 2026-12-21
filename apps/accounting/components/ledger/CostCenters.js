@@ -104,7 +104,13 @@ export default function CostCenters() {
       await exportLedger({ format, lang, title: L('Cost centres', 'مراكز التكلفة'), fileName: 'cost-centres', columns: cols, period: `${from} to ${to}`,
         rows: all.map(n => ({ code: n.code, name: n.name || '', name_ar: n.name_ar || '', parent: n.parent_id ? tree.byId.get(n.parent_id)?.code || '' : '',
           expenses: core.fromUnits(n.total.expenses), income: core.fromUnits(n.total.income), result: core.fromUnits(n.total.income - n.total.expenses),
-          status: !n.in_master ? L('Not in master', 'خارج القائمة') : n.archived ? L('Archived', 'مؤرشف') : L('Active', 'نشط') })) });
+          status: !n.in_master ? L('Not in master', 'خارج القائمة') : n.archived ? L('Archived', 'مؤرشف') : L('Active', 'نشط') })),
+        /* Every centre's figures already include its children, so only top-level centres are added: no double counting. */
+        totalsRows: (() => {
+          const top = all.filter(n => !n.parent_id || !tree.byId.has(n.parent_id));
+          const exp = top.reduce((t, n) => t + n.total.expenses, 0), inc = top.reduce((t, n) => t + n.total.income, 0);
+          return [{ label: L('Total (top-level centres; children are inside their parents)', 'الإجمالي (المراكز الرئيسية؛ الفرعية ضمن الرئيسي)'), values: { expenses: core.fromUnits(exp), income: core.fromUnits(inc), result: core.fromUnits(inc - exp) } }];
+        })() });
     } catch (e) { toast(e.message || L('Could not export.', 'تعذر التصدير.'), 'error'); } finally { setBusy(''); }
   }
 

@@ -76,6 +76,7 @@ export default function LedgerEntryDetail({ src, entryKey }) {
         period: e.entry_date, columns: LINE_COLUMNS, orientation: 'portrait',
         rows: lines.map(l => ({ account_code: l.account_code, account_name: name(l), cost_center: [l.cost_center_number, l.cost_center_name].filter(Boolean).join(' '), description: l.description || '', debit: l.debit, credit: l.credit })),
         summary: [[L('Type', 'النوع'), core.kindLabel(e.entry_kind, lang)], [L('Reference', 'المرجع'), e.reference || '—'], [L('Status', 'الحالة'), statusText], [L('Description', 'البيان'), e.description || '—']],
+        totalsRows: [{ label: L('Total', 'الإجمالي'), values: { debit: Number(e.total_debit), credit: Number(e.total_credit) } }],
         totals: [[L('Total debit', 'إجمالي المدين'), core.formatAmount(e.total_debit)], [L('Total credit', 'إجمالي الدائن'), core.formatAmount(e.total_credit)]] });
     } catch (err) { toast(err.message || L('Could not export.', 'تعذر التصدير.'), 'error'); } finally { setBusy(''); }
   }

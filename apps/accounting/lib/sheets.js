@@ -8,7 +8,10 @@
 
 const ExcelJS = require('exceljs');
 
-async function buildXlsx({ sheetName, columns, rows, rtl }) {
+/* totalsRows: [{ label, values: { columnKey: number | text } }] are written under the data as bold rows. The caller
+   computes them from the complete filtered dataset (never from one page), so the sheet foots to the same figures as the
+   screen and the PDF. The label goes in the first column that has no value of its own. */
+async function buildXlsx({ sheetName, columns, rows, rtl, totalsRows }) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(sheetName || 'Sheet1', { views: [{ state: 'frozen', ySplit: 1, rightToLeft: !!rtl }] });
   /* A column is as wide as its longest line (capped), so descriptions and multi-line account lists are readable without
@@ -25,6 +28,18 @@ async function buildXlsx({ sheetName, columns, rows, rtl }) {
     row.eachCell((cell, n) => {
       const isNum = typeof cell.value === 'number';
       cell.alignment = { vertical: 'top', wrapText: true, horizontal: isNum ? (rtl ? 'left' : 'right') : undefined };
+      if (isNum && columns[n - 1]?.money) cell.numFmt = '#,##0.00';
+    });
+  });
+  (totalsRows || []).forEach((t, i) => {
+    const values = t.values || {};
+    const labelKey = (columns.find(c => values[c.key] == null) || columns[0]).key;
+    const row = ws.addRow({ ...values, [labelKey]: String(t.label ?? '') });
+    if (i === 0) row.eachCell({ includeEmpty: true }, cell => { cell.border = { top: { style: 'thin' } }; });
+    row.eachCell({ includeEmpty: true }, (cell, n) => {
+      const isNum = typeof cell.value === 'number';
+      cell.font = { bold: true };
+      cell.alignment = { vertical: 'top', horizontal: isNum ? (rtl ? 'left' : 'right') : undefined };
       if (isNum && columns[n - 1]?.money) cell.numFmt = '#,##0.00';
     });
   });

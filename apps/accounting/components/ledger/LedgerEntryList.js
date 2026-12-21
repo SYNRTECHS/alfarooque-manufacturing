@@ -30,6 +30,9 @@ const two = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits:
 // Side and amount come first, joined by a no-break space: a long (Arabic) account name then wraps on its own and never splits "Dr 74.00".
 const accountLine = (a, lang) => `${Number(a.debit) ? `${lang === 'ar' ? 'مدين' : 'Dr'} ${two(a.debit)}` : `${lang === 'ar' ? 'دائن' : 'Cr'} ${two(a.credit)}`}  ${a.account_code ? `${a.account_code} ` : ''}${plainText(lang === 'ar' ? a.name_ar || a.name : a.name || a.name_ar) || ''}`.trim();
 
+/* Sum over every fetched entry (the whole filtered period, not the page), in integer units so it foots exactly. */
+const fromUnitsSum = (list, key) => core.fromUnits(core.sumUnits(list.map(r => r[key])));
+
 export default function LedgerEntryList() {
   const { lang } = useLanguage();
   const L = (en, ar) => (lang === 'ar' ? ar : en);
@@ -73,7 +76,8 @@ export default function LedgerEntryList() {
         rows: all.map(r => ({ entry_no: r.entry_no || r.entry_key, entry_date: r.entry_date, branch: plainText(r.branch_name) || r.branch_id || '', kind: core.kindLabel(r.entry_kind, lang), mode: modeLabel(r.mode, lang), reference: r.reference || '',
           accounts: (r.accounts || []).map(a => accountLine(a, lang)).join('\n'),
           description: plainText(r.description) || '', total_debit: r.total_debit, total_credit: r.total_credit })),
-        totals: [[L('Entries', 'القيود'), String(all.length)]] });
+        totals: [[L('Entries', 'القيود'), String(all.length)], [L('Total debit', 'إجمالي المدين'), core.formatAmount(fromUnitsSum(all, 'total_debit'))], [L('Total credit', 'إجمالي الدائن'), core.formatAmount(fromUnitsSum(all, 'total_credit'))]],
+        totalsRows: [{ label: `${L('Total', 'الإجمالي')} (${all.length} ${L('entries', 'قيد')})`, values: { total_debit: fromUnitsSum(all, 'total_debit'), total_credit: fromUnitsSum(all, 'total_credit') } }] });
     } catch (e) { toast(errorText(e, lang) || e.message, 'error'); } finally { setBusy(''); }
   }
 
