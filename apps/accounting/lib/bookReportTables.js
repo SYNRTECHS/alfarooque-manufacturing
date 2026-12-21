@@ -27,6 +27,8 @@ const REPORTS = {
   'cost-centers': { en: 'Cost centres', ar: 'مراكز التكلفة', bases: [], range: true },
   inventory: { en: 'Inventory value', ar: 'قيمة المخزون', bases: [], asOf: true },
   'reconcile-payables': { en: 'Payables: ledger against open documents', ar: 'الذمم الدائنة: الدفتر مقابل المستندات المفتوحة', bases: [], asOf: true },
+  'allocation-payables': { en: 'Payables: proposed allocations', ar: 'الذمم الدائنة: التخصيصات المقترحة', bases: [], asOf: true },
+  'allocation-receivables': { en: 'Receivables: proposed allocations', ar: 'الذمم المدينة: التخصيصات المقترحة', bases: [], asOf: true },
   'reconcile-receivables': { en: 'Receivables: ledger against open documents', ar: 'الذمم المدينة: الدفتر مقابل المستندات المفتوحة', bases: [], asOf: true },
   'vat-return': { en: 'VAT return (from the ledger)', ar: 'الإقرار الضريبي (من الدفتر)', bases: ['native', 'combined'], range: true },
   'partners-current': { en: "Partners' current accounts", ar: 'جاري الشركاء', bases: ['native', 'combined'], range: true },
@@ -432,6 +434,38 @@ function partyReconciliationTable(data, lang) {
   return out;
 }
 
+/* ---------------------------------------------------------------- proposed allocations (nothing is allocated here) */
+function allocationProposalsTable(data, lang) {
+  const t = L(lang);
+  const pay = data.side === 'payables';
+  const key = pay ? 'allocation-payables' : 'allocation-receivables';
+  const out = { key, title: reportTitle(key, lang), period: data.as_of || '', basis: t('Proposals only: nothing is allocated, adjusted or posted by this report', 'اقتراحات فقط: لا يخصّص هذا التقرير ولا يعدّل ولا يرحّل شيئاً'), notes: [], warnings: [] };
+  out.notes.push(t('"Reference": SmartLife linked payment vouchers to the document by its number and they add up to more than the document shows as paid; the vouchers are listed. "Ledger, oldest first": the ledger balance of the account is lower than its open documents by an amount no linked voucher explains; the difference is matched to the oldest documents first and must be confirmed against the vouchers before it is allocated.',
+    '«مرجع»: ربط SmartLife سندات دفع بالمستند برقمه ومجموعها أكبر من المدفوع الظاهر على المستند؛ والسندات مدرجة. «الدفتر، الأقدم أولاً»: رصيد الحساب في الدفتر أقل من مستنداته المفتوحة بمبلغ لا يفسّره سند مرتبط؛ يُطابَق الفرق مع أقدم المستندات ويجب تأكيده مع السندات قبل التخصيص.'));
+  const basisLabel = { reference: t('Reference', 'مرجع'), ledger_fifo: t('Ledger, oldest first', 'الدفتر، الأقدم أولاً') };
+  const confLabel = { exact_reference: t('Exact (vouchers)', 'مؤكد (سندات)'), exact_fifo: t('Exact', 'مطابق'), full_document_fifo: t('Whole document', 'مستند كامل'), partial_fifo: t('Part of a document', 'جزء من مستند') };
+  out.columns = [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'name', label: t('Name', 'الاسم'), width: 38, wide: true },
+    { key: 'document', label: t('Document', 'المستند'), width: 14 }, { key: 'date', label: t('Date', 'التاريخ'), width: 12 },
+    { key: 'balance', label: t('Open balance', 'الرصيد المفتوح'), width: 16, ...M }, { key: 'proposed', label: t('Proposed allocation', 'التخصيص المقترح'), width: 16, ...M },
+    { key: 'remaining', label: t('Open after', 'المتبقي'), width: 14, ...M }, { key: 'basis', label: t('Basis', 'الأساس'), width: 18 },
+    { key: 'confidence', label: t('Confidence', 'درجة الثقة'), width: 18 }, { key: 'evidence', label: t('Evidence', 'الدليل'), width: 50 },
+  ];
+  out.rows = (data.proposals || []).map(p => ({ code: p.account_code || '', name: (lang === 'ar' && p.name_ar) || p.name || '', document: p.document_number, date: String(p.document_date || '').slice(0, 10),
+    balance: p.document_balance, proposed: p.proposed, remaining: p.remaining_after, basis: basisLabel[p.basis] || p.basis, confidence: confLabel[p.confidence] || p.confidence, evidence: p.evidence || '',
+    _drill: p.account_code ? { type: 'ledger', account: p.account_code } : undefined }));
+  const x = data.totals || {};
+  out.rows.push({ code: '', name: t('Total proposed', 'إجمالي المقترح'), document: '', date: '', balance: null, proposed: x.proposed, remaining: null, basis: '', confidence: '', evidence: `${x.proposals || 0}`, _kind: 'total' });
+  if (!(data.proposals || []).length) out.rows = [{ code: '', name: t('No allocation can be proposed from the figures.', 'لا يمكن اقتراح تخصيص من الأرقام.'), _kind: 'note' }];
+  const why = { advance_held_no_documents: t('Advance held, no open document', 'دفعة مقدمة بلا مستند مفتوح'), ledger_higher_than_documents: t('Ledger higher than the documents', 'الدفتر أعلى من المستندات'),
+    more_than_open_documents: t('More than the open documents', 'أكبر من المستندات المفتوحة'), no_account_number: t('Documents with no account number', 'مستندات بلا رقم حساب') };
+  if ((data.skipped || []).length) out.sections = [{ title: t('Parties with no proposal', 'أطراف بلا اقتراح'), columns: [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'name', label: t('Name', 'الاسم'), width: 38, wide: true }, { key: 'reason', label: t('Reason', 'السبب'), width: 34 },
+    { key: 'amount', label: t('Amount', 'المبلغ'), width: 16, ...M }],
+    rows: data.skipped.map(s => ({ code: s.account_code || '', name: (lang === 'ar' && s.name_ar) || s.name || '', reason: why[s.reason] || s.reason, amount: s.amount == null ? null : s.amount })) }];
+  return out;
+}
+
 /* ---------------------------------------------------------------- reports read straight off the ledger's account groups
    Partners' current accounts, profit and loss distribution and depreciation of assets. Each is a group of accounts of
    the trial balance: opening, debit, credit and closing, every account once, with the group's own heading row as the
@@ -526,6 +560,7 @@ function vatReturnTable(v, lang) {
 const TABLES = {
   'vat-return': vatReturnTable,
   'reconcile-payables': partyReconciliationTable, 'reconcile-receivables': partyReconciliationTable,
+  'allocation-payables': allocationProposalsTable, 'allocation-receivables': allocationProposalsTable,
   'partners-current': partnersCurrentTable, 'profit-distribution': profitDistributionTable, depreciation: depreciationTable,
   'trial-balance': trialBalanceTable, ledger: ledgerTable, statements: statementsTable, 'cash-flow': cashFlowTable,
   'aging-receivables': agingTable, 'aging-payables': agingTable, 'vat-check': vatCheckTable, 'cost-centers': costCentersTable, inventory: inventoryTable,

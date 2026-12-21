@@ -38,7 +38,7 @@ export default function VoucherEditor({ kind }) {
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
-  const [form, setForm] = useState({ counterpart: 'party', voucher_date: today(), amount: '', money_account_id: '', party_name: '', party_ref: '', party_vat_number: '', reference: '', notes: '' });
+  const [form, setForm] = useState({ counterpart: 'party', voucher_date: today(), amount: '', money_account_id: '', payment_method_id: '', party_name: '', party_ref: '', party_vat_number: '', reference: '', notes: '' });
   const [editing, setEditing] = useState(null);             // { id, version }
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
@@ -73,7 +73,7 @@ export default function VoucherEditor({ kind }) {
       }
       setForm({
         counterpart: v.counterpart || 'party', voucher_date: String(v.voucher_date || '').slice(0, 10), amount: v.counterpart === 'party' ? String(v.amount ?? '') : '',
-        money_account_id: v.money_account_id || '', party_name: v.party_name || '', party_ref: v.party_ref || '', party_vat_number: v.party_vat_number || '',
+        money_account_id: v.money_account_id || '', payment_method_id: (doc.payment_method && doc.payment_method.id) || '', party_name: v.party_name || '', party_ref: v.party_ref || '', party_vat_number: v.party_vat_number || '',
         reference: v.reference || '', notes: v.notes || '',
       });
       const allocations = (doc.lines || []).filter(l => l.line_type === 'allocation');
@@ -237,15 +237,15 @@ export default function VoucherEditor({ kind }) {
                 </GlassField>
                 {paymentMethods.length > 0 && (
                   <GlassField label={L('Payment method', 'طريقة الدفع')}>
-                    <GlassSelect value={(paymentMethods.find(x => x.money_account_id === form.money_account_id) || {}).id || ''}
-                      onChange={e => { const m = paymentMethods.find(x => x.id === e.target.value); if (m) set({ money_account_id: m.money_account_id }); }}>
+                    <GlassSelect value={form.payment_method_id || ''}
+                      onChange={e => { const m = paymentMethods.find(x => x.id === e.target.value); set(m ? { payment_method_id: m.id, money_account_id: m.money_account_id } : { payment_method_id: '' }); }}>
                       <option value="">{L('Choose…', 'اختر…')}</option>
                       {paymentMethods.map(m => <option key={m.id} value={m.id}>{(lang === 'ar' && m.name_ar) || m.name}</option>)}
                     </GlassSelect>
                   </GlassField>
                 )}
                 <GlassField label={receipt ? L('Received into (cash or bank)', 'استُلم في (نقدية أو بنك)') : L('Paid from (cash or bank)', 'صُرف من (نقدية أو بنك)')} required>
-                  <GlassSelect value={form.money_account_id} onChange={e => set({ money_account_id: e.target.value })}>
+                  <GlassSelect value={form.money_account_id} onChange={e => set({ money_account_id: e.target.value, payment_method_id: (paymentMethods.find(x => x.id === form.payment_method_id) || {}).money_account_id === e.target.value ? form.payment_method_id : '' })}>
                     <option value="">{L('Choose…', 'اختر…')}</option>
                     {moneyAccounts.map(m => <option key={m.id} value={m.id}>{((lang === 'ar' && m.name_ar) || m.name)}{m.account_code ? ` (${m.account_code})` : ''} · {m.kind === 'bank' ? L('Bank', 'بنك') : L('Cash', 'نقدية')}</option>)}
                   </GlassSelect>

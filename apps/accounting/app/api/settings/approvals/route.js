@@ -49,6 +49,6 @@ export async function POST(req) {
   if (response) return response;
   try {
     const b = await body(req);
-    return json({ approval: await store.approve(getDb(), b.voucher_id, b.expected_version, b.note, actorOf(session)) });
+    return json({ approval: await store.approve(getDb(), b.voucher_id, b.expected_version, b.note, actorOf(session), b.kind === 'bill' ? 'bill' : 'voucher') });
   } catch (error) { return fail(error); }
 }

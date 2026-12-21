@@ -243,6 +243,7 @@ export default function VoucherDetail({ kind, id }) {
               {v.party_vat_number && row(L('VAT number', 'الرقم الضريبي'), v.party_vat_number, true)}
               {cfg.shape === 'expense' && row(L('Supplier invoice number', 'رقم فاتورة المورد'), v.supplier_invoice_number, true)}
               {cfg.shape !== 'journal' && row(L(cfg.ui.moneyRow.en, cfg.ui.moneyRow.ar), moneyText(money_))}
+              {doc.payment_method && row(L('Payment method', 'طريقة الدفع'), (lang === 'ar' && doc.payment_method.name_ar) || doc.payment_method.name)}
               {cfg.shape === 'transfer' && row(L('To', 'إلى'), moneyText(doc.to_money_account))}
               {row(L('Reference', 'المرجع'), v.reference)}
               {row(L('Notes', 'ملاحظات'), v.notes)}

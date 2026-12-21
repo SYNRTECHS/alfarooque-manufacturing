@@ -82,7 +82,7 @@ async function listVouchers(sb, kind, searchParams) {
   const filters = rules.listFilters(searchParams);
   const start = (filters.page - 1) * filters.pageSize;
   const { rows, count } = await select(filtered(sb, kind, filters, LIST_COLUMNS, true).range(start, start + filters.pageSize - 1), 'voucher list');
-  return { vouchers: rows, total: Number(count) || 0, page: filters.page, pageSize: filters.pageSize, filters };
+  return { vouchers: await withMethodNames(sb, rows), total: Number(count) || 0, page: filters.page, pageSize: filters.pageSize, filters };
 }
 
 /* Every row the filters select, for the Excel file (at most 20 000). */
@@ -95,7 +95,7 @@ async function exportVouchers(sb, kind, searchParams) {
     all.push(...rows);
     if (rows.length < 1000) break;
   }
-  return { vouchers: all, filters };
+  return { vouchers: await withMethodNames(sb, all), filters };
 }
 
 /* ------------------------------------------------------------------ one voucher */
@@ -131,7 +131,7 @@ async function getVoucher(sb, kind, id, { allowControl = false } = {}) {
     const answer = await rpc(sb, 'acc_voucher_blockers', { p_id: doc.voucher.id, p_allow_control: controlFor(kind, allowControl) });
     blockers = answer && Array.isArray(answer.blockers) ? answer.blockers : [];
   }
-  return { ...doc, lines: await withDocuments(sb, kind, doc.lines), blockers };
+  return { ...doc, lines: await withDocuments(sb, kind, doc.lines), blockers, payment_method: await paymentMethodOf(sb, doc.voucher.id) };
 }
 
 /* A change of a voucher names the version it was made against; without one it is refused before the database. */
@@ -152,10 +152,87 @@ async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
     if (!key) throw fail('IDEMPOTENCY_KEY_REQUIRED');
     payload.idempotency_key = key;
   }
+  /* A payment method is checked before anything is saved, so a refused choice never leaves a half-saved voucher. */
+  const wanted = paymentMethodWanted(body);
+  if (wanted) await assertMethodFits(sb, wanted, payload.money_account_id);
   const doc = await rpc(sb, 'acc_save_voucher', { p_payload: payload, p_actor: actor || null });
   if (!doc || !doc.voucher || doc.voucher.kind !== kind) throw fail('NOT_FOUND');
-  return doc;
+  return { ...doc, payment_method: await syncPaymentMethod(sb, doc.voucher, wanted, body, actor) };
 }
+
+/* The print template settings a voucher print reads (v50): only these three. */
+const pick = t => ({ footer_en: t.voucher_footer_en || null, footer_ar: t.voucher_footer_ar || null, show_payment_method: t.voucher_show_payment_method !== false });
+
+/* ------------------------------------------------------------------ payment method of a voucher (v47) */
+
+/* undefined: the request says nothing about it; null: clear it; an id: set it. */
+function paymentMethodWanted(body) {
+  if (!body || body.payment_method_id === undefined) return undefined;
+  if (body.payment_method_id === null || body.payment_method_id === '') return null;
+  if (!UUID.test(String(body.payment_method_id))) throw fail('INVALID_INPUT');
+  return String(body.payment_method_id);
+}
+
+async function assertMethodFits(sb, methodId, moneyAccountId) {
+  const { data, error } = await sb.from('acc_payment_methods').select('id,is_active,money_account_id').eq('id', methodId).maybeSingle();
+  if (error) { if (/does not exist|schema cache/i.test(String(error.message))) return; throw fromDatabase(error, 'payment method'); }
+  if (!data) throw fail('METHOD_NOT_FOUND');
+  if (!data.is_active) throw fail('METHOD_INACTIVE');
+  if (!data.money_account_id || data.money_account_id !== moneyAccountId) throw fail('METHOD_ACCOUNT_MISMATCH');
+}
+
+/* The method the voucher carries, as {id, name, name_ar, type}, or null. Never fails a voucher: a database without v47
+   simply has none. */
+async function paymentMethodOf(sb, voucherId) {
+  try {
+    const { data, error } = await sb.from('acc_voucher_payment_methods').select('payment_method_id,method_name,method_name_ar,method_type').eq('voucher_id', voucherId).maybeSingle();
+    if (error || !data) return null;
+    return { id: data.payment_method_id, name: data.method_name, name_ar: data.method_name_ar, type: data.method_type };
+  } catch (_) { return null; }
+}
+
+/* After a save: set or clear what the request asked for; when it said nothing, drop a method whose cash / bank account
+   the voucher no longer uses (the account was changed in this edit). */
+async function syncPaymentMethod(sb, voucher, wanted, body, actor) {
+  try {
+    if (wanted !== undefined) {
+      const res = await sb.rpc('acc_set_voucher_payment_method', { p_voucher: voucher.id, p_method: wanted, p_actor: actor || null });
+      if (res.error) {
+        if (['42883', 'PGRST202', '42P01', 'PGRST205'].includes(res.error.code)) return null;   // v47 not applied yet
+        throw fromDatabase(res.error, 'payment method');
+      }
+      return res.data ? res.data.payment_method : null;
+    }
+    const current = await paymentMethodOf(sb, voucher.id);
+    if (!current) return null;
+    const { data } = await sb.from('acc_payment_methods').select('money_account_id').eq('id', current.id).maybeSingle();
+    if (data && data.money_account_id === voucher.money_account_id) return current;
+    await sb.rpc('acc_set_voucher_payment_method', { p_voucher: voucher.id, p_method: null, p_actor: actor || null });
+    return null;
+  } catch (error) {
+    if (error instanceof VoucherError) throw error;
+    console.error('[accounting/vouchers] payment method:', error && error.message);
+    return null;
+  }
+}
+
+/* One lookup for a list of vouchers: id -> {name, name_ar}. */
+async function paymentMethodNames(sb, ids) {
+  const out = new Map();
+  if (!ids.length) return out;
+  try {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await sb.from('acc_voucher_payment_methods').select('voucher_id,method_name,method_name_ar').in('voucher_id', ids.slice(i, i + 200));
+      if (error) return out;
+      for (const r of data || []) out.set(r.voucher_id, { name: r.method_name, name_ar: r.method_name_ar });
+    }
+  } catch (_) { /* a database without v47 has none */ }
+  return out;
+}
+const withMethodNames = async (sb, rows) => {
+  const names = await paymentMethodNames(sb, rows.map(r => r.id).filter(Boolean));
+  return rows.map(r => ({ ...r, payment_method_name: (names.get(r.id) || {}).name || null, payment_method_name_ar: (names.get(r.id) || {}).name_ar || null }));
+};
 
 /* An approval rule (Settings -> Approvals) that applies to this voucher must be satisfied first. With no active rule, or
    before migration v43 is applied, nothing is asked and posting behaves exactly as before. */
@@ -375,6 +452,8 @@ async function printData(sb, kind, id) {
   const voucher = rules.printVoucher(doc, {
     lines, account: account && account.rows[0], recordedBy: user && user.rows[0], reversalJournal: reversal && reversal.rows[0],
   });
+  voucher.payment_method = await paymentMethodOf(sb, v.id);
+  voucher.template = pick(await require('./templateSettings').loadForPrint(sb));
   if (voucher.currency === 'SAR') voucher.amount_in_words = { en: amountInWords(voucher.amount), ar: amountInWordsAr(voucher.amount) };
   return voucher;
 }

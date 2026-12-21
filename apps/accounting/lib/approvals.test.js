@@ -17,6 +17,8 @@ const { pgDb } = require('./pgSupabaseTestkit');
 
 const skip = !PGlite;
 const V43 = 'acc-schema-v43-approvals.sql';
+const V49 = 'acc-schema-v49-bill-approvals.sql';
+const { billPayload } = require('./nativeDbTestkit');
 const OTHER = '00000000-0000-4000-8000-0000000000bb';
 
 test('cleanRule: kind, amount, defaults', () => {
@@ -53,6 +55,7 @@ async function fresh() {
     voucher_id uuid primary key references acc_vouchers(id) on delete cascade, approved_version integer not null, approved_by uuid,
     approved_at timestamptz not null default now(), note text check (note is null or length(note) <= 500));`);
   await db.exec(read(V43));
+  await db.exec(read(V49));
   /* reads and writes from the PGlite client, function calls with named arguments from the settlement kit's */
   return { db, sb: { ...pgDb(db, {}), rpc: pgSb(db).rpc } };
 }
@@ -119,7 +122,7 @@ test('store: rules saved and audited, queue lists what needs approval, approve r
   await store.saveRule(sb, { kind: 'payment', min_amount: '150', require_other_person: false }, ACTOR);
   assert.equal((await db.query("select count(*)::int c from acc_approval_rules")).rows[0].c, 1, 'one rule per kind');
   const rules = await store.listRules(sb);
-  assert.equal(rules.length, 5); assert.equal(rules.find(r => r.kind === 'payment').rule.min_amount, 150); assert.equal(rules.find(r => r.kind === 'receipt').rule, null);
+  assert.equal(rules.length, 6, 'five voucher kinds and purchase invoices'); assert.equal(rules.find(r => r.kind === 'payment').rule.min_amount, 150); assert.equal(rules.find(r => r.kind === 'receipt').rule, null);
   assert.deepEqual((await db.query("select action from acc_approval_audit order by id")).rows.map(r => r.action), ['rule_create', 'rule_update']);
   await assert.rejects(store.saveRule(sb, { kind: 'x' }, ACTOR), e => e.code === 'INVALID_KIND');
   await assert.rejects(store.approve(sb, 'nope', 1, '', ACTOR), e => e.code === 'INVALID_ID');
@@ -132,4 +135,35 @@ test('a database fault never leaks its text', () => {
   assert.equal(store.fromDb({ message: 'function acc_approve_voucher does not exist', code: '42883' }).code, 'APPROVALS_NOT_INSTALLED');
   const generic = store.fromDb({ message: 'connection refused 10.4.4.4 user=postgres' });
   assert.equal(generic.status, 500); assert.doesNotMatch(generic.message, /10\.4|postgres/);
+});
+
+test('v49: purchase invoices follow the same rules: gate, other person, stale after an edit, queue, posting refusal', { skip }, async () => {
+  const { db, sb } = await fresh();
+  await db.exec(read(V49));   // re-runnable
+  const saved = await call(db, 'acc_save_bill', billPayload({ vendor_name: 'Acme', bill_date: '2026-12-02' }), ACTOR);
+  const id = saved.bill.id, version = saved.bill.version;
+  const gate = () => call(db, 'acc_bill_approval_gate', id);
+  assert.equal((await gate()).ok, true, 'no rule, nothing asked');
+  assert.equal(await store.billPostingRefusal(sb, id), null);
+  await store.saveRule(sb, { kind: 'bill', min_amount: '1' }, ACTOR);          // the kind is accepted since v49
+  assert.equal((await gate()).required, true);
+  const refusal = await store.billPostingRefusal(sb, id);
+  assert.deepEqual([refusal.code, refusal.status], ['APPROVAL_REQUIRED', 409]);
+  assert.equal((await store.queue(sb)).find(r => r.id === id).need, 'pending');
+  await assert.rejects(store.approve(sb, id, version, 'mine', ACTOR, 'bill'), e => e.code === 'SAME_PERSON' && e.status === 409);
+  await store.approve(sb, id, version, 'checked the supplier invoice', OTHER, 'bill');
+  assert.equal((await gate()).ok, true); assert.equal(await store.billPostingRefusal(sb, id), null);
+  assert.equal((await store.queue(sb)).find(r => r.id === id).need, 'approved');
+  /* an edit moves the version: the approval is stale and posting is refused again */
+  await db.query('update acc_bills set version = version + 1 where id = $1', [id]);
+  assert.equal((await store.billPostingRefusal(sb, id)).code, 'APPROVAL_REQUIRED');
+  assert.equal((await store.queue(sb)).find(r => r.id === id).need, 'stale');
+  await assert.rejects(store.approve(sb, id, version, '', OTHER, 'bill'), e => e.code === 'STALE_VERSION');
+  /* below the minimum amount: nothing asked */
+  await store.saveRule(sb, { kind: 'bill', min_amount: '1000000' }, ACTOR);
+  assert.equal(await store.billPostingRefusal(sb, id), null);
+  /* a bill that does not exist is the posting function's to refuse */
+  assert.equal(await store.billPostingRefusal(sb, '00000000-0000-4000-8000-0000000000ee'), null);
+  assert.ok((await db.query("select count(*)::int c from acc_approval_audit where action = 'approve_bill'")).rows[0].c >= 1);
+  await db.close();
 });

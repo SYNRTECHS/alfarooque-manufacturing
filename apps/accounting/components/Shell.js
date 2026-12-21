@@ -151,6 +151,7 @@ const NAV_GROUPS = [
     { href: '/settings/numbering', label: 'Document numbering', labelAr: 'ترقيم المستندات', icon: 'ledger', adminOnly: true },
     { href: '/settings/payment-methods', label: 'Payment methods', labelAr: 'طرق الدفع', icon: 'balance', adminOnly: true },
     { href: '/settings/approvals', label: 'Approvals', labelAr: 'الاعتمادات', icon: 'ledger', adminOnly: true },
+    { href: '/settings/templates', label: 'Print templates', labelAr: 'قوالب الطباعة', icon: 'ledger', adminOnly: true },
     { href: '/settings/export', label: 'Data export', labelAr: 'تصدير البيانات', icon: 'ledger', adminOnly: true },
     { href: '/settings/audit', label: 'Audit history', labelAr: 'سجل التدقيق', icon: 'ledger', adminOnly: true },
     { href: '/settings/integrations', label: 'Integrations', labelAr: 'التكاملات', icon: 'gear', adminOnly: true },

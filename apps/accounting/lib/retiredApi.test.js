@@ -116,7 +116,7 @@ test('the payment-writing functions the server calls are exactly the known ones:
     if (/\.test\.js$|Testkit\.js$/.test(file)) continue;
     for (const m of read(file).matchAll(/['"`](acc_(?:record|reverse|apply|delete|remove|update|edit|amend|change|set|void|cancel)_[a-z_]*(?:payment|refund|credit|settlement)[a-z_]*)['"`]/g)) writers.add(m[1]);
   }
-  assert.deepEqual([...writers].sort(), ['acc_apply_credit', 'acc_record_payment', 'acc_record_refund', 'acc_record_source_settlement', 'acc_reverse_payment']);
+  assert.deepEqual([...writers].sort(), ['acc_apply_credit', 'acc_record_payment', 'acc_record_refund', 'acc_record_source_settlement', 'acc_reverse_payment', 'acc_set_voucher_payment_method']);   // the last one (v47) only names the payment method of a DRAFT voucher; it records no payment
 });
 
 /* The voucher functions (v25) the server calls are exactly these: five change a voucher, two its files, one a cash or
@@ -127,12 +127,13 @@ test('the voucher functions the server calls are exactly the known ones', () => 
   for (const file of [...walk('app'), ...walk('lib')]) {
     if (/\.test\.js$|Testkit\.js$/.test(file)) continue;
     /* acc_source_vouchers is the imported SmartLife voucher list (read-only, v19), not a v25 object. acc_voucher_audit is the
-       append-only audit TABLE, read by the audit history page (lib/auditLog.js); it is not a function the server calls. */
-    for (const m of read(file).matchAll(/['"`](acc_(?!source_|voucher_audit['"`])[a-z_]*(?:voucher|money_account)[a-z_]*)['"`]/g)) called.add(m[1]);
+       append-only audit TABLE, read by the audit history page (lib/auditLog.js); it is not a function the server calls.
+       acc_voucher_payment_methods is the TABLE that keeps the payment method of a voucher (v47), likewise not a function. */
+    for (const m of read(file).matchAll(/['"`](acc_(?!source_|voucher_audit['"`]|voucher_payment_methods['"`])[a-z_]*(?:voucher|money_account)[a-z_]*)['"`]/g)) called.add(m[1]);
   }
   assert.deepEqual([...called].sort(), [
     'acc_allocate_voucher', 'acc_approve_voucher', 'acc_delete_draft_voucher', 'acc_money_account_balances', 'acc_money_accounts', 'acc_post_voucher',
-    'acc_report_voucher_vat', 'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_voucher_approval_gate', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
+    'acc_report_voucher_vat', 'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_set_voucher_payment_method', 'acc_voucher_approval_gate', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
     'acc_voucher_attachment_delete', 'acc_voucher_blockers', 'acc_voucher_doc', 'acc_voucher_open_documents', 'acc_voucher_register',
     'acc_vouchers',
   ]);

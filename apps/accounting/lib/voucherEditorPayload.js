@@ -42,6 +42,9 @@ const documentLabel = doc => (doc && (doc.number || doc.source_external_id)) || 
 
 const lineStarted = line => !!line && (!!line.account_id || !blank(line.description) || !blank(line.amount));
 
+/* The payment method chosen on the form: sent when the form has the field (null clears it), left out otherwise. */
+function methodPart(f) { return f.payment_method_id === undefined ? {} : { payment_method_id: f.payment_method_id || null }; }
+
 function editorPayload(form, { allocations = [], accountLines = [] } = {}) {
   const f = form || {};
   const counterpart = f.counterpart === 'account' ? 'account' : 'party';
@@ -49,6 +52,7 @@ function editorPayload(form, { allocations = [], accountLines = [] } = {}) {
     counterpart,
     voucher_date: f.voucher_date || undefined,
     money_account_id: f.money_account_id || undefined,
+    ...methodPart(f),
     party_name: String(f.party_name || '').trim() || undefined,
     party_ref: String(f.party_ref || '').trim() || undefined,
     party_vat_number: String(f.party_vat_number || '').trim() || undefined,
@@ -155,6 +159,7 @@ function expensePayload(form, lines = []) {
   const payload = {
     voucher_date: f.voucher_date || undefined,
     money_account_id: f.money_account_id || undefined,
+    ...methodPart(f),
     party_name: String(f.party_name || '').trim() || undefined,
     party_vat_number: String(f.party_vat_number || '').trim() || undefined,
     supplier_invoice_number: String(f.supplier_invoice_number || '').trim() || undefined,

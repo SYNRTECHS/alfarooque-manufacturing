@@ -110,7 +110,7 @@ function createVoucherRoutes(kind, deps = {}) {
       columns: [
         { key: 'number', header: L('Number', 'الرقم') }, { key: 'date', header: L('Date', 'التاريخ') },
         { key: 'party', header: cfg.ui.partyColumn ? L(cfg.ui.partyColumn.en, cfg.ui.partyColumn.ar) : L('Name', 'الاسم') },
-        { key: 'mode', header: L('Against', 'مقابل') }, { key: 'money', header: L('Cash / bank account', 'حساب النقدية / البنك') },
+        { key: 'mode', header: L('Against', 'مقابل') }, { key: 'money', header: L('Cash / bank account', 'حساب النقدية / البنك') }, { key: 'method', header: L('Payment method', 'طريقة الدفع') },
         { key: 'amount', header: L('Amount', 'المبلغ') }, { key: 'allocated', header: L('Allocated', 'المخصص') },
         { key: 'unallocated', header: L('On account', 'تحت الحساب') }, { key: 'status', header: L('Status', 'الحالة') },
         { key: 'reference', header: L('Reference', 'المرجع') }, { key: 'journal', header: L('Journal entry', 'رقم القيد') },
@@ -119,6 +119,7 @@ function createVoucherRoutes(kind, deps = {}) {
         number: v.voucher_number || L('Draft', 'مسودة'), date: v.voucher_date, party: v.party_name || '',
         mode: v.counterpart === 'party' ? L('Documents / advance', 'مستندات / دفعة مقدمة') : L('Accounts', 'حسابات'),
         money: [(ar && v.money_account_name_ar) || v.money_account_name, (ar && v.to_money_account_name_ar) || v.to_money_account_name].filter(Boolean).join(' → '),
+        method: (ar && v.payment_method_name_ar) || v.payment_method_name || '',
         amount: Number(v.amount || 0),
         allocated: v.counterpart === 'party' ? Number(v.allocated || 0) : null, unallocated: v.counterpart === 'party' ? Number(v.unallocated || 0) : null,
         status: status(v.status), reference: v.reference || '', journal: v.journal_number || '',

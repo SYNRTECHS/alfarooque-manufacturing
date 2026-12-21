@@ -6,7 +6,7 @@
 
 const KINDS = [
   ['receipt', 'Receipt vouchers', 'سندات القبض'], ['payment', 'Payment vouchers', 'سندات الصرف'], ['expense', 'Expense vouchers', 'سندات المصروفات'],
-  ['transfer', 'Transfers between cash and bank accounts', 'التحويلات بين الحسابات النقدية والبنكية'], ['journal', 'Manual journal entries', 'قيود اليومية اليدوية'],
+  ['transfer', 'Transfers between cash and bank accounts', 'التحويلات بين الحسابات النقدية والبنكية'], ['journal', 'Manual journal entries', 'قيود اليومية اليدوية'], ['bill', 'Purchase invoices', 'فواتير المشتريات'],
 ];
 const KIND_KEYS = KINDS.map(k => k[0]);
 

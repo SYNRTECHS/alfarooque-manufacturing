@@ -16,6 +16,7 @@ const SOURCES = {
   payment_method: { table: 'acc_payment_method_audit', at: 'at', en: 'Payment methods', ar: 'طرق الدفع' },
   export: { table: 'acc_export_audit', at: 'at', en: 'Data export', ar: 'تصدير البيانات' },
   approval: { table: 'acc_approval_audit', at: 'at', en: 'Approvals', ar: 'الاعتمادات' },
+  template: { table: 'acc_template_settings_audit', at: 'at', en: 'Print templates', ar: 'قوالب الطباعة' },
   permission: { table: 'acc_permission_audit', at: 'created_at', en: 'Permissions', ar: 'الصلاحيات' },
 };
 
@@ -37,6 +38,7 @@ function normalize(source, r) {
     case 'payment_method': return { source, at: r.at, actor: r.actor || '', action: r.action || '', ref: r.method_id || '', detail: clip(text(r.detail)) };
     case 'export': return { source, at: r.at, actor: r.actor || '', action: `export ${r.format || ''}`.trim(), ref: r.dataset || '', detail: clip(`${r.row_count} rows ${text(r.params)}`) };
     case 'approval': return { source, at: r.at, actor: r.actor || '', action: r.action || '', ref: r.voucher_id || r.rule_id || '', detail: clip(text(r.detail)) };
+    case 'template': return { source, at: r.at, actor: r.actor || '', action: 'update', ref: 'print templates', detail: clip(text(r.after)) };
     case 'permission': return { source, at: r.created_at, actor: r.actor_email || r.actor_user_id || '', action: 'permission change', ref: join(r.module_id, r.target_user_id), detail: clip(`${text(r.before_value)} → ${text(r.after_value)}`) };
     default: throw new Error(`Unknown audit source: ${source}`);
   }

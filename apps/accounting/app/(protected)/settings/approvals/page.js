@@ -18,7 +18,7 @@ async function call(url, options) {
   return b;
 }
 const send = (method, body) => call(API, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const PAGE_OF = { journal: id => `/journal-entries/${id}`, receipt: id => `/receipts/${id}`, payment: id => `/payments/${id}` };
+const PAGE_OF = { bill: id => `/bills/${id}`, journal: id => `/journal-entries/${id}`, receipt: id => `/receipts/${id}`, payment: id => `/payments/${id}` };
 
 export default function ApprovalsPage() {
   const { lang } = useLanguage();
@@ -46,7 +46,7 @@ export default function ApprovalsPage() {
     const note = window.prompt(L('Note for the approval (optional):', 'ملاحظة للاعتماد (اختياري):'));
     if (note === null) return;
     setBusy(row.id);
-    try { await send('POST', { voucher_id: row.id, expected_version: row.version, note }); toast(L('Approved.', 'تم الاعتماد.'), 'success'); load(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
+    try { await send('POST', { voucher_id: row.id, kind: row.kind, expected_version: row.version, note }); toast(L('Approved.', 'تم الاعتماد.'), 'success'); load(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
   }
   const kindLabel = k => { const r = data && data.rules.find(x => x.kind === k); return r ? (lang === 'ar' ? r.ar : r.en) : k; };
   const needLabel = { pending: L('Waiting for approval', 'بانتظار الاعتماد'), stale: L('Changed after approval', 'تغيّر بعد الاعتماد'), other_person: L('Approved by the preparer: another approver needed', 'اعتمده المُعِدّ: يلزم معتمد آخر'), approved: L('Approved', 'معتمد') };

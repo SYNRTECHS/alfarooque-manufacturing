@@ -30,7 +30,7 @@ export async function GET(req, props) {
 /* Each action needs its own permission: saving a draft is Edit, posting is Post, a credit note / reversal is Reverse,
    reversing a payment is Record payment (Settings -> Users & Permissions). */
 /* Duplicate creates a new draft, so it needs Add; changing the note on a posted document needs Edit. */
-const ACTION_PERMISSION = { save: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment', duplicate: 'add', notes: 'edit' };
+const ACTION_PERMISSION = { save: 'edit', approve: 'edit', post: 'post', reverse: 'reverse', reverse_payment: 'payment', duplicate: 'add', notes: 'edit' };
 /* A credit note (return or reduction) needs Reverse; a debit note issues a new charge, so it needs Post. */
 const permissionFor = body => (body.action === 'refund' || body.action === 'apply_credit' ? 'payment' : body.action === 'adjustment_note' ? (body.note_type === 'debit' ? 'post' : 'reverse') : (ACTION_PERMISSION[body.action] || 'edit'));
 
@@ -46,7 +46,14 @@ export async function PATCH(req, props) {
       const result = await saveDraft(sb, 'bill', body, session.sub, { id: params.id });
       return json({ bill: result.bill, lines: result.lines });
     }
+    if (body.action === 'approve') {
+      if (session.role !== 'admin') return json({ error: 'Only an administrator can approve a purchase invoice.', code: 'ADMIN_ONLY' }, 403);
+      return json({ approval: await require('@/lib/approvalsStore').approve(sb, params.id, body.expected_version, body.note, session.sub, 'bill') });
+    }
     if (body.action === 'post') {
+      /* An approval rule (Settings -> Approvals) that applies to this bill must be satisfied first. */
+      const refusal = await require('@/lib/approvalsStore').billPostingRefusal(sb, params.id);
+      if (refusal) return json({ error: refusal.message, code: refusal.code }, refusal.status);
       const result = await post(sb, 'bill', params.id, body.expected_version, session.sub);
       return json({ bill: result.bill, lines: result.lines, replayed: !!result.replayed });
     }
@@ -78,7 +85,7 @@ export async function PATCH(req, props) {
       const result = await issueAdjustmentNote(sb, 'bill', params.id, body, session.sub, req.headers.get('idempotency-key'));
       return json({ note: result.note, lines: result.lines, replayed: !!result.replayed }, result.replayed ? 200 : 201);
     }
-    return json({ error: "Use action 'save', 'post', 'reverse', 'reverse_payment', 'refund', 'apply_credit', 'duplicate', 'notes' or 'adjustment_note'. Status cannot be set directly." }, 400);
+    return json({ error: "Use action 'save', 'approve', 'post', 'reverse', 'reverse_payment', 'refund', 'apply_credit', 'duplicate', 'notes' or 'adjustment_note'. Status cannot be set directly." }, 400);
   } catch (error) { return errorResponse(json, error); }
 }
 

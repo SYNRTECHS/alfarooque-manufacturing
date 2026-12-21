@@ -207,6 +207,13 @@ async function costCenterLines(sb, query) {
   return rpc(sb, 'acc_report_cost_center_lines', { p_number: String(query.number || ''), p_from: q.from, p_to: q.to });
 }
 
+/* Allocation proposals (v48): what the party reconciliation shows, matched to the documents it would settle. Read-only. */
+async function allocationProposals(sb, side, query) {
+  const reconciliation = await partyReconciliation(sb, side, query);
+  const inputs = await rpc(sb, 'acc_report_allocation_inputs', { p_side: side, p_as_of: reconciliation.as_of });
+  return require('./allocationProposals').buildProposals({ side, reconciliation, inputs });
+}
+
 /* Party reconciliation (v44): per supplier / customer account, the ledger balance against the open documents of the
    register. Read-only; it explains nothing and adjusts nothing. */
 async function partyReconciliation(sb, side, query) {
@@ -251,7 +258,7 @@ async function accounts(sb) {
 }
 
 module.exports = {
-  partyReconciliation,
+  partyReconciliation, allocationProposals,
   ReportError, fromDb, isIsoDate, today, cutoverDate, resolveRange,
   trialBalance, statements, vatReturn, accountLedger, journal, cashFlow, cashFlowLines, payments, aging, vatCheck, costCenters, costCenterLines, inventory, entry, accounts,
 };

@@ -254,6 +254,7 @@ export default function PaymentVoucher({ api, backHref = '/' }) {
           <Field en="Amount in words" ar="المبلغ كتابةً" name="words-en" ltr>{v.amount_in_words ? v.amount_in_words.en : ''}</Field>
           <Field en="In Arabic" ar="بالعربية" name="words-ar">{v.amount_in_words ? <span dir="rtl">{v.amount_in_words.ar}</span> : ''}</Field>
           <Field en={receipt ? 'Received in account' : 'Paid from account'} ar={receipt ? 'الحساب المستلم' : 'الحساب الدافع'} name="account">{account}</Field>
+          {v.payment_method && !(v.template && v.template.show_payment_method === false) && <Field en="Payment method" ar="طريقة الدفع" name="payment-method">{[v.payment_method.name, v.payment_method.name_ar && v.payment_method.name_ar !== v.payment_method.name ? v.payment_method.name_ar : null].filter(Boolean).join(' · ')}</Field>}
           {v.unallocated != null && <Field en="On account (advance)" ar="تحت الحساب (دفعة مقدمة)" name="unallocated" ltr>{money(v.unallocated)}</Field>}
           <Field en="Reference" ar="المرجع" name="reference">{v.reference}</Field>
           <Field en="Note" ar="ملاحظة" name="note">{v.note}</Field>
@@ -334,6 +335,7 @@ export default function PaymentVoucher({ api, backHref = '/' }) {
         <div className="foot">
           {c.name_en} · CR {c.cr_number} · VAT {c.vat_number}<br />
           Recorded in Alfarooque Accounting{v.recorded_at ? <> on <span dir="ltr">{String(v.recorded_at).slice(0, 10)}</span></> : null} · <span dir="ltr">{v.number}</span>
+          {v.template && (v.template.footer_en || v.template.footer_ar) && <><br />{v.template.footer_en}{v.template.footer_en && v.template.footer_ar ? ' · ' : ''}{v.template.footer_ar && <span dir="rtl">{v.template.footer_ar}</span>}</>}
         </div>
       </div>
     </div>

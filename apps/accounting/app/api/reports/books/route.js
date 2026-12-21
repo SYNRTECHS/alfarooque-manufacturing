@@ -40,6 +40,8 @@ const LOADERS = {
   'vat-return': store.vatReturn,
   'reconcile-payables': (sb, q) => store.partyReconciliation(sb, 'payables', q),
   'reconcile-receivables': (sb, q) => store.partyReconciliation(sb, 'receivables', q),
+  'allocation-payables': (sb, q) => store.allocationProposals(sb, 'payables', q),
+  'allocation-receivables': (sb, q) => store.allocationProposals(sb, 'receivables', q),
   'partners-current': store.trialBalance,
   depreciation: store.trialBalance,
   'profit-distribution': async (sb, q) => ({ ...(await store.trialBalance(sb, q)), income_result: (await store.statements(sb, q)).income.result }),
