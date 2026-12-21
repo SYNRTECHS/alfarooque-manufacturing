@@ -18,10 +18,16 @@ import { exportLedger } from '@/lib/ledgerExport';
 
 const todayIso = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 const COLUMNS = [
-  { key: 'entry_no', en: 'Entry no.', ar: 'رقم القيد' }, { key: 'entry_date', en: 'Date', ar: 'التاريخ' }, { key: 'kind', en: 'Type', ar: 'النوع' },
+  { key: 'entry_no', en: 'Entry no.', ar: 'رقم القيد' }, { key: 'entry_date', en: 'Date', ar: 'التاريخ' }, { key: 'branch', en: 'Branch', ar: 'الفرع' },
+  { key: 'kind', en: 'Type', ar: 'النوع' }, { key: 'mode', en: 'Entry type', ar: 'نوع القيد' },
   { key: 'reference', en: 'Reference', ar: 'المرجع' }, { key: 'description', en: 'Description', ar: 'البيان' },
+  { key: 'accounts', en: 'Accounts', ar: 'الحسابات' },
   { key: 'total_debit', en: 'Debit', ar: 'مدين', money: true }, { key: 'total_credit', en: 'Credit', ar: 'دائن', money: true },
 ];
+const modeLabel = (m, lang) => (m === 'manual' ? (lang === 'ar' ? 'يدوي' : 'Manual') : (lang === 'ar' ? 'تلقائي' : 'Auto'));
+const two = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* one line per account of the entry: "code name  Dr 100.00 / Cr 100.00", the same text on screen, in the PDF and in Excel */
+const accountLine = (a, lang) => `${a.account_code ? `${a.account_code} ` : ''}${plainText(lang === 'ar' ? a.name_ar || a.name : a.name || a.name_ar) || ''}  ${Number(a.debit) ? `${lang === 'ar' ? 'مدين' : 'Dr'} ${two(a.debit)}` : `${lang === 'ar' ? 'دائن' : 'Cr'} ${two(a.credit)}`}`.trim();
 
 export default function LedgerEntryList() {
   const { lang } = useLanguage();
@@ -58,12 +64,13 @@ export default function LedgerEntryList() {
     try {
       const all = [];
       for (let p = 1; ; p++) {
-        const r = await voucherRequest(`/api/journal-entries/ledger?${qs({ page: String(p), pageSize: '500' })}`);
+        const r = await voucherRequest(`/api/journal-entries/ledger?${qs({ page: String(p), pageSize: '250' })}`);
         all.push(...r.rows);
-        if (r.rows.length < 500) break;
+        if (r.rows.length < 250) break;
       }
       await exportLedger({ format, lang, title: L('Journal book', 'دفتر اليومية'), fileName: 'journal-book', period: `${from} to ${to}`, columns: COLUMNS,
-        rows: all.map(r => ({ entry_no: r.entry_no || r.entry_key, entry_date: r.entry_date, kind: core.kindLabel(r.entry_kind, lang), reference: r.reference || '',
+        rows: all.map(r => ({ entry_no: r.entry_no || r.entry_key, entry_date: r.entry_date, branch: plainText(r.branch_name) || r.branch_id || '', kind: core.kindLabel(r.entry_kind, lang), mode: modeLabel(r.mode, lang), reference: r.reference || '',
+          accounts: (r.accounts || []).map(a => accountLine(a, lang)).join('\n'),
           description: plainText(r.description) || '', total_debit: r.total_debit, total_credit: r.total_credit })),
         totals: [[L('Entries', 'القيود'), String(all.length)]] });
     } catch (e) { toast(errorText(e, lang) || e.message, 'error'); } finally { setBusy(''); }
@@ -115,11 +122,14 @@ export default function LedgerEntryList() {
                       <tr key={`${r.src}:${r.entry_key}`} className="hover:bg-[color:var(--pr-soft)]">
                         <GlassTd><Link href={core.entryHref(r.src, r.entry_key)} dir="ltr" className="font-medium text-[color:var(--pr)] hover:underline">{r.entry_no || r.entry_key}</Link></GlassTd>
                         <GlassTd dir="ltr">{r.entry_date}</GlassTd>
+                        <GlassTd className="!whitespace-normal">{plainText(r.branch_name) || r.branch_id || '—'}</GlassTd>
                         <GlassTd>{core.kindLabel(r.entry_kind, lang)}{r.entry_kind === 'opening_balance' && <GlassBadge tone="cyan" className="ms-1">{L('Opening', 'افتتاحي')}</GlassBadge>}
                           {r.grp === 'reversed_opening' && <GlassBadge tone="amber" className="ms-1">{L('Reversed / not counted', 'معكوس / غير محتسب')}</GlassBadge>}
                           {r.grp === 'imported_after_cutover' && <GlassBadge tone="amber" className="ms-1">{L('Imported after cutover: not counted; re-enter natively', 'مستورد بعد التحول: غير محتسب؛ أعد إدخاله')}</GlassBadge>}</GlassTd>
+                        <GlassTd><GlassBadge tone={r.mode === 'manual' ? 'emerald' : 'amber'}>{modeLabel(r.mode, lang)}</GlassBadge></GlassTd>
                         <GlassTd dir="ltr">{r.reference || '—'}</GlassTd>
                         <GlassTd className="!whitespace-normal min-w-[200px]">{plainText(r.description) || '—'}</GlassTd>
+                        <GlassTd className="!whitespace-normal min-w-[220px] text-xs text-[color:var(--tx-2)]">{(r.accounts || []).map((a, i) => <div key={i}>{accountLine(a, lang)}</div>)}</GlassTd>
                         <GlassTd className="text-end"><span dir="ltr" className="tabular-nums" title={core.formatAmount(r.total_debit)}>{core.formatAmount(r.total_debit, { places: 2 })}</span></GlassTd>
                         <GlassTd className="text-end"><span dir="ltr" className="tabular-nums" title={core.formatAmount(r.total_credit)}>{core.formatAmount(r.total_credit, { places: 2 })}</span></GlassTd>
                       </tr>

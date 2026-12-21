@@ -46,6 +46,7 @@ async function cutoverDb() {
   await db.exec(read('acc-schema-v21-setup-suggestions.sql'));
   await db.exec(read('acc-schema-v34-ledger-storage-scale.sql'));
   await db.exec(read('acc-schema-v32-ledger-core.sql'));
+  await db.exec(read('acc-schema-v37-journal-book-columns.sql'));
   for (const [id, date, type, lines] of ENTRIES) {
     await db.query(`insert into erp_smartlife_journal_entries (entry_id, entry_number, entry_date, entry_type, description, fiscal_year, posting_status, entry_seq, branch_id)
                     values ($1, $2, $3, $4, $5, '2026', 'posted', $6, '1')`, [id, `SL-${id}`, date, type, `${type} ${id}`, ENTRIES.findIndex(e => e[0] === id) + 1]);
@@ -144,6 +145,12 @@ test('journal book lists a reversed opening, its reversal and imported entries a
   const book = async src => call(db, 'acc_ledger_entry_list', '2026-01-01', '2026-12-31', null, src, 500, 0);
   const imported = (await book(null)).rows.find(r => r.entry_key === 'x1');
   assert.deepEqual([imported.grp, imported.counted], ['imported_after_cutover', false], 'listed, never counted');
+  /* v37: every row says its branch and Auto/Manual, and carries its own account lines */
+  assert.ok(['auto', 'manual'].includes(imported.mode) && Array.isArray(imported.accounts) && imported.accounts.length > 0, 'mode and account lines present');
+  assert.equal(imported.branch_id, '1');
+  assert.deepEqual(Object.keys(imported.accounts[0]).sort(), ['account_code', 'credit', 'debit', 'name', 'name_ar']);
+  const nativeOpening = (await book('native')).rows.find(r => r.entry_kind === 'opening_balance');
+  assert.equal(nativeOpening.mode, 'manual');
   const x1 = await call(db, 'acc_ledger_entry', 'imported', 'x1');
   assert.deepEqual([x1.entry.counted, x1.entry.not_counted_reason], [false, 'imported_after_cutover']);
   await db.exec('begin');

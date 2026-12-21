@@ -503,17 +503,27 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
       const cover = Array.isArray(fc) ? fc : (typeof fc === 'number' ? [fc, fc, fc] : [255, 255, 255]);
       doc.setFillColor(...cover);
       doc.rect(data.cell.x + 0.35, data.cell.y + 0.35, data.cell.width - 0.7, data.cell.height - 0.7, 'F');
-      /* draw the shaped image, shrunk to fit the cell if needed */
-      const img = renderTextImage(raw, { fontPt: st.fontSize, bold: st.fontStyle === 'bold', color: rgbToHex(st.textColor) });
+      /* Draw the shaped text as the table laid it out: autotable already wrapped the cell into lines (data.cell.text), so a
+         long Arabic note is drawn on several lines, each its own shaped image, and the row grew to hold them; nothing is
+         shrunk below its font size unless one single word is wider than the cell. Arabic text reads right to left, so it
+         is aligned to the right edge unless the column is centred. */
       const innerW = Math.max(1, data.cell.width - PADX * 2);
-      let w = img.wMm, h = img.hMm;
-      if (w > innerW) { const s = innerW / w; w *= s; h *= s; }
-      let x;
-      if (st.halign === 'right') x = data.cell.x + data.cell.width - PADX - w;
-      else if (st.halign === 'center') x = data.cell.x + (data.cell.width - w) / 2;
-      else x = data.cell.x + PADX;
-      const y = data.cell.y + (data.cell.height - h) / 2;
-      try { doc.addImage(img.dataUrl, 'PNG', x, y, w, h, img.key, 'FAST'); } catch (_) {}
+      const lines = (Array.isArray(data.cell.text) ? data.cell.text : [raw]).map(t => String(t)).filter(t => t.trim());
+      const parts = lines.length ? lines : [raw];
+      const lh = st.fontSize * 0.3527 * 1.25;
+      const imgs = parts.map(t => renderTextImage(t, { fontPt: st.fontSize, bold: st.fontStyle === 'bold', color: rgbToHex(st.textColor) }));
+      const total = parts.length > 1 ? lh * parts.length : imgs[0].hMm;
+      const top = data.cell.y + (data.cell.height - total) / 2;
+      imgs.forEach((img, i) => {
+        let w = img.wMm, h = img.hMm;
+        if (w > innerW) { const k = innerW / w; w *= k; h *= k; }
+        let x;
+        if (st.halign === 'center') x = data.cell.x + (data.cell.width - w) / 2;
+        else if (st.halign === 'right' || hasArabic(parts[i])) x = data.cell.x + data.cell.width - PADX - w;
+        else x = data.cell.x + PADX;
+        const y = parts.length > 1 ? top + i * lh + (lh - h) / 2 : top;
+        try { doc.addImage(img.dataUrl, 'PNG', x, y, w, h, img.key, 'FAST'); } catch (_) {}
+      });
     },
     didDrawPage: () => { drawHeader(); drawFooter(); },
   });
