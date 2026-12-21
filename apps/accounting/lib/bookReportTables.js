@@ -26,6 +26,7 @@ const REPORTS = {
   'vat-check': { en: 'VAT against the ledger', ar: 'مطابقة الضريبة مع الدفتر', bases: [], range: true },
   'cost-centers': { en: 'Cost centres', ar: 'مراكز التكلفة', bases: [], range: true },
   inventory: { en: 'Inventory value', ar: 'قيمة المخزون', bases: [], asOf: true },
+  'vat-return': { en: 'VAT return (from the ledger)', ar: 'الإقرار الضريبي (من الدفتر)', bases: ['native', 'combined'], range: true },
   'partners-current': { en: "Partners' current accounts", ar: 'جاري الشركاء', bases: ['native', 'combined'], range: true },
   'profit-distribution': { en: 'Profit and loss distribution', ar: 'توزيع الأرباح والخسائر', bases: ['native', 'combined'], range: true },
   depreciation: { en: 'Depreciation of assets', ar: 'إهلاك الأصول', bases: ['native', 'combined'], range: true },
@@ -469,7 +470,27 @@ function depreciationTable(tb, lang) {
   });
 }
 
+/* VAT return: one row per month; payable = output − input (a negative figure is a refund / carry-forward). */
+function vatReturnTable(v, lang) {
+  const t = L(lang);
+  const out = head('vat-return', v, lang, period(v.date_from, v.date_to));
+  out.columns = [
+    { key: 'month', label: t('Month', 'الشهر'), width: 14 },
+    { key: 'output_vat', label: t(`Output VAT (${v.output_code})`, `ضريبة المبيعات (${v.output_code})`), width: 22, ...M },
+    { key: 'input_vat', label: t(`Input VAT (${v.input_code})`, `ضريبة المشتريات (${v.input_code})`), width: 22, ...M },
+    { key: 'net', label: t('Payable / (refundable)', 'المستحق / (المستردّ)'), width: 22, ...M },
+  ];
+  const sum = k => Math.round(v.months.reduce((s, m) => s + (Number(m[k]) || 0), 0) * 10000) / 10000;
+  out.rows = v.months.map(m => ({ month: m.month, output_vat: m.output_vat, input_vat: m.input_vat, net: Math.round((m.output_vat - m.input_vat) * 10000) / 10000,
+    _drill: { type: 'ledger', account: v.output_code } }));
+  out.rows.push({ month: t('Total', 'الإجمالي'), output_vat: sum('output_vat'), input_vat: sum('input_vat'), net: Math.round((sum('output_vat') - sum('input_vat')) * 10000) / 10000, _kind: 'total' });
+  out.warnings.push(t('Taken from the movement of the VAT accounts in the ledger. The tax return filed from SmartLife also counts document-level bases; compare the two before filing.', 'مأخوذ من حركة حسابات الضريبة في الدفتر. الإقرار المقدم من SmartLife يعتمد أيضاً على أساس المستندات؛ قارن بينهما قبل التقديم.'));
+  out.empty = false;
+  return out;
+}
+
 const TABLES = {
+  'vat-return': vatReturnTable,
   'partners-current': partnersCurrentTable, 'profit-distribution': profitDistributionTable, depreciation: depreciationTable,
   'trial-balance': trialBalanceTable, ledger: ledgerTable, statements: statementsTable, 'cash-flow': cashFlowTable,
   'aging-receivables': agingTable, 'aging-payables': agingTable, 'vat-check': vatCheckTable, 'cost-centers': costCentersTable, inventory: inventoryTable,

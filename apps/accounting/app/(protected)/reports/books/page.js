@@ -69,7 +69,7 @@ export default function BooksReportsPage() {
   const [from, setFrom] = useState(yearStart());
   const [to, setTo] = useState(today());
   const [asOf, setAsOf] = useState(today());
-  const [ageBy, setAgeBy] = useState('due');
+  const [ageBy, setAgeBy] = useState('document');   // imported documents carry no due date, so the age is counted from the document date unless the user picks the due date
   const [account, setAccount] = useState('');
   const [accounts, setAccounts] = useState([]);
   const [state, setState] = useState({ phase: 'idle', data: null, error: '' });

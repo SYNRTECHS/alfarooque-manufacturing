@@ -100,6 +100,37 @@ async function statements(sb, query) {
   return { ...reports.buildStatements(periodTb, yearTb), smartlife_layout: reports.smartlifeIncomeSections(periodTb) };
 }
 
+/* VAT return from the ledger, month by month: output VAT is the credit-less-debit movement of the sales VAT tree
+   (20303), input VAT the debit-less-credit movement of the purchases VAT tree (10207). Imported SmartLife entries
+   before the cutover and native entries from it are both in the ledger, so the months before and after agree. */
+const VAT_OUTPUT = '20303', VAT_INPUT = '10207';
+function monthsOf(from, to) {
+  const out = []; let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
+  for (;;) {
+    const start = `${y}-${String(m).padStart(2, '0')}-01`;
+    const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    out.push({ month: start.slice(0, 7), from: start < from ? from : start, to: end > to ? to : end });
+    if (end >= to) return out;
+    m += 1; if (m > 12) { m = 1; y += 1; }
+  }
+}
+async function vatReturn(sb, query) {
+  const q = await resolveRange(sb, query);
+  const months = monthsOf(q.from, q.to);
+  if (months.length > 24) throw new ReportError(400, 'RANGE_TOO_LONG', 'The VAT return covers at most 24 months.');
+  const tbs = await Promise.all(months.map(async mth => reports.buildTrialBalance(await rpc(sb, 'acc_report_trial_balance', { p_from: mth.from, p_to: mth.to, p_basis: q.basis }))));
+  const pick = (tb, code) => (tb.rows || []).find(r => String(r.account_code) === code);
+  return {
+    date_from: q.from, date_to: q.to, basis: q.basis, scope: tbs[0].scope,
+    output_code: VAT_OUTPUT, input_code: VAT_INPUT,
+    months: months.map((mth, i) => {
+      const o = pick(tbs[i], VAT_OUTPUT), n = pick(tbs[i], VAT_INPUT);
+      return { month: mth.month, from: mth.from, to: mth.to,
+        output_vat: o ? Number(o.credit) - Number(o.debit) : 0, input_vat: n ? Number(n.debit) - Number(n.credit) : 0 };
+    }),
+  };
+}
+
 async function accountLedger(sb, query) {
   const q = await resolveRange(sb, query);
   const account = String(query.account || '').trim();
@@ -213,5 +244,5 @@ async function accounts(sb) {
 
 module.exports = {
   ReportError, fromDb, isIsoDate, today, cutoverDate, resolveRange,
-  trialBalance, statements, accountLedger, journal, cashFlow, cashFlowLines, payments, aging, vatCheck, costCenters, costCenterLines, inventory, entry, accounts,
+  trialBalance, statements, vatReturn, accountLedger, journal, cashFlow, cashFlowLines, payments, aging, vatCheck, costCenters, costCenterLines, inventory, entry, accounts,
 };

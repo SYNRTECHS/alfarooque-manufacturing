@@ -292,7 +292,7 @@ test('one table per report feeds the screen, Excel and PDF: every cell key is a 
     'vat-check': R.buildVatCheck({ available: true, documents: {}, ledger: {} }),
     'cost-centers': R.buildCostCenters({ imported: [], native: { lines_in_period: 0 } }),
     inventory: R.buildInventory({ as_of: '2026-07-31', stock_now: { available: false } }),
-    'partners-current': tb, depreciation: tb, 'profit-distribution': { ...tb, income_result: 0 },
+    'vat-return': { date_from: '2026-01-01', date_to: '2026-01-31', scope: tb.scope, output_code: '20303', input_code: '10207', months: [{ month: '2026-01', output_vat: 15, input_vat: 5 }] }, 'partners-current': tb, depreciation: tb, 'profit-distribution': { ...tb, income_result: 0 },
   };
   assert.deepEqual(Object.keys(tables).sort(), Object.keys(REPORTS).sort(), 'every report on the page has a table');
   for (const [key, data] of Object.entries(tables)) {
