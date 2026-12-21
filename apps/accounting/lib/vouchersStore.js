@@ -254,7 +254,21 @@ async function accountOptions(sb, kind) {
       .map(a => ({ id: a.id, account_code: a.account_code, name: a.name, name_ar: a.name_ar, account_type: a.account_type,
         ...(journal && controlKey.has(a.id) ? { control_key: controlKey.get(a.id) } : {}) })),
     tax_codes: taxCodes.rows.map(t => ({ id: t.id, code: t.code, name: t.name, name_ar: t.name_ar, rate_pct: t.rate_pct, tax_type: t.tax_type })),
+    payment_methods: await paymentMethodOptions(sb, money.rows),
   };
+}
+
+/* The active payment methods (Settings -> Payment methods, v41) that go through an active cash or bank account, so a
+   voucher form can offer "Cash", "Visa", "Bank transfer" and fill the account from the choice. A database without
+   v41, or a method with no cash / bank account yet, simply offers nothing: the form keeps working with the account list. */
+async function paymentMethodOptions(sb, moneyRows) {
+  try {
+    const res = await sb.from('acc_payment_methods').select('id,name,name_ar,method_type,money_account_id,is_default').eq('is_active', true).order('sort_order');
+    if (res.error || !Array.isArray(res.data)) return [];
+    const live = new Set((moneyRows || []).filter(m => m.is_active).map(m => m.id));
+    return res.data.filter(x => x.money_account_id && live.has(x.money_account_id))
+      .map(x => ({ id: x.id, name: x.name, name_ar: x.name_ar, method_type: x.method_type, money_account_id: x.money_account_id, is_default: !!x.is_default }));
+  } catch (_) { return []; }
 }
 
 /* ------------------------------------------------------------------ attachments (v25 voucher scope) */
@@ -428,6 +442,6 @@ function saveMoneyAccount(sb, body, actor) {
 
 module.exports = {
   VoucherError, actorOf, capabilities, listVouchers, exportVouchers, getVoucher, saveDraft, postVoucher, reverseVoucher,
-  allocateVoucher, deleteDraft, openDocuments, accountOptions, listAttachments, addAttachment, removeAttachment,
+  allocateVoucher, deleteDraft, openDocuments, accountOptions, paymentMethodOptions, listAttachments, addAttachment, removeAttachment,
   attachmentContent, printData, moneyAccounts, balances, saveMoneyAccount,
 };

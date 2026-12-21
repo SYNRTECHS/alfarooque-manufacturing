@@ -16,6 +16,7 @@ const { pgSb } = require('./sourceSettlementsTestkit');
 let PGlite = null;
 try { ({ PGlite } = require('@electric-sql/pglite')); } catch (_) { /* optional */ }
 const V44 = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'supabase', 'acc-schema-v44-reconciliation-fixes.sql'), 'utf8');
+const V45 = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'supabase', 'acc-schema-v45-party-account-links.sql'), 'utf8');
 const skip = !PGlite;
 
 const DDL = `
@@ -47,9 +48,10 @@ async function fresh() {
     if (src === 'smartlife') await db.query("insert into erp_financial_source_records values ($1, 'purchase_invoice', $2::jsonb)", [id, JSON.stringify({ account_num: acc })]);
   }
   await db.query("insert into acc_document_register values ('sale', 'smartlife', 's1', '2026-01-01', 900, true)");
-  await db.query("insert into erp_financial_source_records values ('s1', 'sales_invoice', '{\"account_num\": \"10201000001\"}')");
-  await db.query("insert into test_balances values ('10201000001', 650)");
+  await db.query("insert into erp_financial_source_records values ('s1', 'sales_invoice', '{\"customer_id\": \"208\"}')");
+  await db.query("insert into test_balances values ('1020100107', 650)");
   await db.exec(V44);
+  await db.exec(V45);   // production runs v45 on top of v44
   return db;
 }
 const call = (db, side, asOf) => db.query('select acc_report_party_reconciliation($1, $2) r', [side, asOf]).then(x => x.rows[0].r);
@@ -73,12 +75,12 @@ test('payables: ledger owed against open documents, per account, with the differ
   await db.close();
 });
 
-test('the date limits the documents; receivables use the customer accounts; a bad side or date is refused', { skip }, async () => {
+test('the date limits the documents; receivables place a sales invoice on its customer account through the link table; a bad side or date is refused', { skip }, async () => {
   const db = await fresh();
   const late = await call(db, 'payables', '2026-12-31');
   assert.equal(late.rows.find(x => x.account_code === '203010000131').docs_net, 108107, 'the invoice dated 30 Dec counts once the date reaches it');
   const rec = await call(db, 'receivables', '2026-12-21');
-  assert.deepEqual(rec.rows.map(x => [x.account_code, x.ledger_owed, x.docs_net, x.difference]), [['10201000001', 650, 900, -250]]);
+  assert.deepEqual(rec.rows.map(x => [x.account_code, x.ledger_owed, x.docs_net, x.difference]), [['1020100107', 650, 900, -250]]);
   assert.equal(rec.totals.parties_with_difference, 1);
   await assert.rejects(call(db, 'cash', '2026-12-21'), /ACC:INVALID_SIDE/);
   await assert.rejects(call(db, 'payables', null), /ACC:INVALID_DATE/);
@@ -97,5 +99,15 @@ test('store and table: the report is the database answer, in both languages, wit
   assert.equal(ar.rows[0].name, 'ماب');
   assert.ok(en.warnings.some(w => /5 of 5 parties differ/.test(w)) && en.warnings.some(w => /no account number/.test(w)));
   assert.ok(en.notes.some(n => /nothing is adjusted/.test(n)), 'the report says it adjusts nothing');
+  await db.close();
+});
+
+test('v45: re-runnable, 25 customer links, the document\'s own account number wins over a link', { skip }, async () => {
+  const db = await fresh();
+  await db.exec(V45);
+  assert.equal((await db.query('select count(*)::int c from acc_party_account_links')).rows[0].c, 25);
+  assert.equal((await db.query("select account_code from acc_party_account_links where source_party_id = '449'")).rows[0].account_code, '1020100273');
+  await db.query("update erp_financial_source_records set raw_payload = '{\"customer_id\": \"208\", \"account_num\": \"1020100999\"}' where external_id = 's1'");
+  assert.equal((await call(db, 'receivables', '2026-12-21')).rows.find(x => x.docs_net === 900).account_code, '1020100999');
   await db.close();
 });

@@ -91,3 +91,17 @@ test('a database fault never leaks its text', () => {
   const generic = store.fromDb({ message: 'timeout contacting 10.2.2.2 as admin' });
   assert.equal(generic.status, 500); assert.doesNotMatch(generic.message, /10\.2|admin/);
 });
+
+test('voucher forms are offered only the active methods that go through an active cash or bank account', async () => {
+  const { paymentMethodOptions } = require('./vouchersStore');
+  const rows = [
+    { id: 'a', name: 'Cash', name_ar: 'نقدا', method_type: 'cash', money_account_id: 'm1', is_default: true },
+    { id: 'b', name: 'Visa', name_ar: 'فيزا', method_type: 'card', money_account_id: 'm2', is_default: false },        // its account is inactive
+    { id: 'c', name: 'Cheque', name_ar: null, method_type: 'cheque', money_account_id: null, is_default: false },     // no account yet
+  ];
+  const fake = res => ({ from: () => { const q = { select: () => q, eq: () => q, order: () => q, then: (ok, no) => Promise.resolve(res).then(ok, no) }; return q; } });
+  const money = [{ id: 'm1', is_active: true }, { id: 'm2', is_active: false }];
+  assert.deepEqual((await paymentMethodOptions(fake({ data: rows, error: null }), money)).map(x => x.id), ['a']);
+  assert.deepEqual(await paymentMethodOptions(fake({ data: null, error: { code: '42P01' } }), money), [], 'before v41 the form just has no method list');
+  assert.deepEqual(await paymentMethodOptions({ from: () => { throw new Error('boom'); } }, money), []);
+});

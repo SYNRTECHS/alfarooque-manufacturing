@@ -134,6 +134,7 @@ export default function VoucherEditor({ kind }) {
   const postingOn = !!(caps && !caps.error && caps.postingEnabled);
   const canPost = postingOn && !!perm.post;
   const moneyAccounts = (options && options.money_accounts) || [];
+  const paymentMethods = (options && options.payment_methods) || [];
 
   async function save(thenPost) {
     setProblem(null);
@@ -234,6 +235,15 @@ export default function VoucherEditor({ kind }) {
                 <GlassField label={L('Date', 'التاريخ')} required>
                   <GlassInput type="date" value={form.voucher_date} onChange={e => set({ voucher_date: e.target.value })} />
                 </GlassField>
+                {paymentMethods.length > 0 && (
+                  <GlassField label={L('Payment method', 'طريقة الدفع')}>
+                    <GlassSelect value={(paymentMethods.find(x => x.money_account_id === form.money_account_id) || {}).id || ''}
+                      onChange={e => { const m = paymentMethods.find(x => x.id === e.target.value); if (m) set({ money_account_id: m.money_account_id }); }}>
+                      <option value="">{L('Choose…', 'اختر…')}</option>
+                      {paymentMethods.map(m => <option key={m.id} value={m.id}>{(lang === 'ar' && m.name_ar) || m.name}</option>)}
+                    </GlassSelect>
+                  </GlassField>
+                )}
                 <GlassField label={receipt ? L('Received into (cash or bank)', 'استُلم في (نقدية أو بنك)') : L('Paid from (cash or bank)', 'صُرف من (نقدية أو بنك)')} required>
                   <GlassSelect value={form.money_account_id} onChange={e => set({ money_account_id: e.target.value })}>
                     <option value="">{L('Choose…', 'اختر…')}</option>
