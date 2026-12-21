@@ -26,6 +26,9 @@ const REPORTS = {
   'vat-check': { en: 'VAT against the ledger', ar: 'مطابقة الضريبة مع الدفتر', bases: [], range: true },
   'cost-centers': { en: 'Cost centres', ar: 'مراكز التكلفة', bases: [], range: true },
   inventory: { en: 'Inventory value', ar: 'قيمة المخزون', bases: [], asOf: true },
+  'partners-current': { en: "Partners' current accounts", ar: 'جاري الشركاء', bases: ['native', 'combined'], range: true },
+  'profit-distribution': { en: 'Profit and loss distribution', ar: 'توزيع الأرباح والخسائر', bases: ['native', 'combined'], range: true },
+  depreciation: { en: 'Depreciation of assets', ar: 'إهلاك الأصول', bases: ['native', 'combined'], range: true },
 };
 const reportTitle = (key, lang) => (REPORTS[key] ? REPORTS[key][lang === 'ar' ? 'ar' : 'en'] : key);
 
@@ -394,7 +397,80 @@ function entryLinesTable(lines, lang, { title, signed } = {}) {
   return { title: title || '', columns, rows };
 }
 
+/* ---------------------------------------------------------------- reports read straight off the ledger's account groups
+   Partners' current accounts, profit and loss distribution and depreciation of assets. Each is a group of accounts of
+   the trial balance: opening, debit, credit and closing, every account once, with the group's own heading row as the
+   total (a heading already includes its sub-accounts, so nothing is added twice). No share percentage, bonus or
+   depreciation charge is computed here that is not already posted in the ledger. */
+const GROUP_SIDES = { credit: (r, k) => (Number(r[`${k}_credit`]) || 0) - (Number(r[`${k}_debit`]) || 0), debit: (r, k) => (Number(r[`${k}_debit`]) || 0) - (Number(r[`${k}_credit`]) || 0) };
+const r4g = v => Math.round((Number(v) || 0) * 10000) / 10000;
+function groupTable(key, tb, lang, groups, { warnings = [], extraRows = [], checks = [] } = {}) {
+  const t = L(lang);
+  const out = head(key, tb, lang, period(tb.date_from, tb.date_to));
+  out.columns = [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'name', label: t('Name', 'الاسم'), width: 44, wide: true },
+    { key: 'opening', label: t('Opening balance', 'الرصيد الافتتاحي'), width: 18, ...M },
+    { key: 'debit', label: t('Debit', 'مدين'), width: 17, ...M }, { key: 'credit', label: t('Credit', 'دائن'), width: 17, ...M },
+    { key: 'closing', label: t('Closing balance', 'الرصيد الختامي'), width: 18, ...M },
+  ];
+  out.rows = [];
+  out.warnings.push(...warnings);
+  const all = tb.rows || [];
+  for (const g of groups) {
+    const side = GROUP_SIDES[g.side];
+    const inGroup = all.filter(r => String(r.account_code).startsWith(g.head));
+    out.rows.push({ code: '', name: `${g.label[lang === 'ar' ? 1 : 0]} (${g.side === 'credit' ? t('credit balances positive', 'الدائن موجب') : t('debit balances positive', 'المدين موجب')})`, _kind: 'heading' });
+    const shown = inGroup.filter(r => ['opening_debit', 'opening_credit', 'debit', 'credit', 'closing_debit', 'closing_credit'].some(k => Number(r[k]) !== 0));
+    for (const r of shown) {
+      const isHead = String(r.account_code) === g.head;
+      out.rows.push({ code: String(r.account_code), name: nameOf(r, lang), opening: r4g(side(r, 'opening')), debit: Number(r.debit) || 0, credit: Number(r.credit) || 0, closing: r4g(side(r, 'closing')),
+        _indent: isHead ? 0 : Math.max(1, (r.level || 0) - ((inGroup[0] && inGroup[0].level) || 0)), _kind: isHead ? 'total' : undefined, _drill: { type: 'ledger', account: String(r.account_code) } });
+    }
+    if (!shown.length) out.rows.push({ code: '', name: t('No account of this group has figures in the period.', 'لا توجد أرصدة أو حركة لحسابات هذه المجموعة في الفترة.'), _kind: 'note' });
+    g.after && out.rows.push(...g.after(inGroup.find(r => String(r.account_code) === g.head), side));
+  }
+  out.rows.push(...extraRows);
+  out.checks = checks;
+  out.empty = false;
+  return out;
+}
+
+function partnersCurrentTable(tb, lang) {
+  const t = L(lang);
+  return groupTable('partners-current', tb, lang, [{ head: '20102', side: 'credit', label: ['Partners / owners current accounts (account 20102 and below)', 'جاري الشركاء / الملاك (الحساب 20102 وما تحته)'] }], {
+    warnings: [t('Figures are the balances and movements posted on the current-account accounts. A profit share or bonus appears only once it is posted to a partner account; none is computed here, and the share percentages are not stored in this ledger.',
+      'الأرقام هي الأرصدة والحركات المرحّلة على حسابات الجاري. لا يظهر نصيب الأرباح أو المكافأة إلا بعد ترحيله إلى حساب الشريك؛ ولا يُحتسب شيء هنا، ونسب الشركاء غير محفوظة في هذا الدفتر.')] });
+}
+
+function profitDistributionTable(tb, lang) {
+  const t = L(lang);
+  const out = groupTable('profit-distribution', tb, lang, [
+    { head: '20102002', side: 'credit', label: ['Reserves (20102002)', 'الاحتياطيات (20102002)'] },
+    { head: '20102003', side: 'credit', label: ['Retained profits and losses / distributions (20102003)', 'الأرباح والخسائر المبقاة والتوزيعات (20102003)'] },
+    { head: '5010114', side: 'debit', label: ['Management bonus (5010114)', 'مكافأة الإدارة (5010114)'] },
+  ], { warnings: [t('Net result of the period is the ledger result (revenue − expenses). Reserves, distributions and bonus are shown as posted; nothing is distributed or allocated by this report.',
+    'نتيجة الفترة هي نتيجة الدفتر (الإيرادات − المصروفات). الاحتياطيات والتوزيعات والمكافأة كما هي مرحّلة؛ ولا يوزّع هذا التقرير شيئاً.')] });
+  out.rows.unshift({ code: '', name: t('Net result of the period (revenue − expenses; a loss is negative)', 'نتيجة الفترة (الإيرادات − المصروفات؛ الخسارة بالسالب)'), opening: null, debit: null, credit: null, closing: r4g(tb.income_result), _kind: 'total' });
+  return out;
+}
+
+function depreciationTable(tb, lang) {
+  const t = L(lang);
+  const find = code => (tb.rows || []).find(r => String(r.account_code) === code);
+  const cost = find('10102'), acc = find('20201');
+  const nbv = cost && acc ? r4g(GROUP_SIDES.debit(cost, 'closing') - GROUP_SIDES.credit(acc, 'closing')) : null;
+  return groupTable('depreciation', tb, lang, [
+    { head: '10102', side: 'debit', label: ['Property, plant and equipment at cost (10102)', 'الممتلكات والآلات والمعدات بالتكلفة (10102)'] },
+    { head: '20201', side: 'credit', label: ['Accumulated depreciation (20201)', 'مجمع الإهلاك (20201)'] },
+    { head: '50301', side: 'debit', label: ['Depreciation expense (50301)', 'مصروف الإهلاك (50301)'] },
+  ], {
+    warnings: [t('There is no fixed-asset register in the imported ledger or in SmartLife, so this report shows the posted figures of the ledger accounts, not a per-asset schedule.', 'لا يوجد سجل أصول ثابتة في الدفتر المستورد ولا في SmartLife، لذا يعرض التقرير أرقام الحسابات المرحّلة وليس جدولاً لكل أصل.')],
+    extraRows: [{ code: '', name: t('Net book value at the end (cost − accumulated depreciation)', 'صافي القيمة الدفترية في النهاية (التكلفة − مجمع الإهلاك)'), opening: null, debit: null, credit: null, closing: nbv, _kind: 'total' }],
+  });
+}
+
 const TABLES = {
+  'partners-current': partnersCurrentTable, 'profit-distribution': profitDistributionTable, depreciation: depreciationTable,
   'trial-balance': trialBalanceTable, ledger: ledgerTable, statements: statementsTable, 'cash-flow': cashFlowTable,
   'aging-receivables': agingTable, 'aging-payables': agingTable, 'vat-check': vatCheckTable, 'cost-centers': costCentersTable, inventory: inventoryTable,
 };

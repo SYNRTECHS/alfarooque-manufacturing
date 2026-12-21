@@ -37,6 +37,9 @@ const LOADERS = {
   'vat-check': store.vatCheck,
   'cost-centers': store.costCenters,
   inventory: store.inventory,
+  'partners-current': store.trialBalance,
+  depreciation: store.trialBalance,
+  'profit-distribution': async (sb, q) => ({ ...(await store.trialBalance(sb, q)), income_result: (await store.statements(sb, q)).income.result }),
 };
 const DETAILS = {
   accounts: sb => store.accounts(sb),
