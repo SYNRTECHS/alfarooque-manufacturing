@@ -27,7 +27,8 @@ const COLUMNS = [
 const modeLabel = (m, lang) => (m === 'manual' ? (lang === 'ar' ? 'يدوي' : 'Manual') : (lang === 'ar' ? 'تلقائي' : 'Auto'));
 const two = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* one line per account of the entry: "code name  Dr 100.00 / Cr 100.00", the same text on screen, in the PDF and in Excel */
-const accountLine = (a, lang) => `${a.account_code ? `${a.account_code} ` : ''}${plainText(lang === 'ar' ? a.name_ar || a.name : a.name || a.name_ar) || ''}  ${Number(a.debit) ? `${lang === 'ar' ? 'مدين' : 'Dr'} ${two(a.debit)}` : `${lang === 'ar' ? 'دائن' : 'Cr'} ${two(a.credit)}`}`.trim();
+// Side and amount come first, joined by a no-break space: a long (Arabic) account name then wraps on its own and never splits "Dr 74.00".
+const accountLine = (a, lang) => `${Number(a.debit) ? `${lang === 'ar' ? 'مدين' : 'Dr'} ${two(a.debit)}` : `${lang === 'ar' ? 'دائن' : 'Cr'} ${two(a.credit)}`}  ${a.account_code ? `${a.account_code} ` : ''}${plainText(lang === 'ar' ? a.name_ar || a.name : a.name || a.name_ar) || ''}`.trim();
 
 export default function LedgerEntryList() {
   const { lang } = useLanguage();
@@ -75,7 +76,7 @@ export default function LedgerEntryList() {
           accounts: (() => {
             const lines = (r.accounts || []).map(a => accountLine(a, lang));
             if (format !== 'pdf' || lines.length <= PDF_MAX_ACCOUNT_LINES) return lines.join('\n');
-            return [...lines.slice(0, PDF_MAX_ACCOUNT_LINES), L(`+ ${lines.length - PDF_MAX_ACCOUNT_LINES} more lines: see Excel or open the entry`, `+ ${lines.length - PDF_MAX_ACCOUNT_LINES} سطرًا آخر: راجع Excel أو افتح القيد`)].join('\n');
+            return [...lines.slice(0, PDF_MAX_ACCOUNT_LINES), L(`${lines.length - PDF_MAX_ACCOUNT_LINES} more lines in Excel or the entry`, `سطور أخرى في Excel أو القيد: ${lines.length - PDF_MAX_ACCOUNT_LINES}`)].join('\n');
           })(),
           description: plainText(r.description) || '', total_debit: r.total_debit, total_credit: r.total_credit })),
         totals: [[L('Entries', 'القيود'), String(all.length)]] });
