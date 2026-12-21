@@ -18,7 +18,6 @@ const { allocationLine, nativeTarget, sourceTarget } = require('./paymentVoucher
 const { amountInWords } = require('./amountInWords');
 const { amountInWordsAr } = require('./amountInWordsAr');
 const { today } = require('./bookReportsStore');
-
 const { VoucherError, fail, kindConfig, UUID } = rules;
 
 function fromDatabase(error, what) {
@@ -158,7 +157,19 @@ async function saveDraft(sb, kind, body, actor, { id, headerKey } = {}) {
   return doc;
 }
 
-function postVoucher(sb, kind, id, expectedVersion, actor, allowControl = false) {
+/* An approval rule (Settings -> Approvals) that applies to this voucher must be satisfied first. With no active rule, or
+   before migration v43 is applied, nothing is asked and posting behaves exactly as before. */
+async function assertApproved(sb, id) {
+  let gate;
+  try { gate = await rpc(sb, 'acc_voucher_approval_gate', { p_voucher: id }); } catch (error) {
+    if (error && (error.code === 'NOT_INSTALLED' || error.code === 'NOT_FOUND')) return;   // posting answers for itself
+    throw error;
+  }
+  if (gate && gate.ok === false) throw fail(gate.same_person ? 'APPROVAL_SAME_PERSON' : 'APPROVAL_REQUIRED');
+}
+
+async function postVoucher(sb, kind, id, expectedVersion, actor, allowControl = false) {
+  await assertApproved(sb, idOf(id));
   const args = { p_id: idOf(id), p_kind: kindConfig(kind).kind, p_expected_version: requiredVersion(expectedVersion), p_actor: actor || null,
     p_allow_control: controlFor(kind, allowControl) };
   return rpc(sb, 'acc_post_voucher', args);

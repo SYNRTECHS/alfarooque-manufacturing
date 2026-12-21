@@ -102,6 +102,8 @@ const ERRORS = Object.freeze({
   NOT_REVERSIBLE: [409, 'Only a posted voucher can be reversed.', 'يمكن عكس السند المرحّل فقط.'],
   NOT_POSTED: [409, 'Only a posted voucher that is not reversed can be allocated.', 'يمكن تخصيص السند المرحّل غير المعكوس فقط.'],
   STALE_VERSION: [409, 'Someone else changed this voucher. Reload it and try again.', 'قام مستخدم آخر بتعديل هذا السند. أعد تحميله وحاول مجدداً.'],
+  APPROVAL_REQUIRED: [409, 'This voucher needs approval before it can be posted. An approver must approve it in Approvals.', 'يحتاج هذا السند إلى اعتماد قبل ترحيله. يجب أن يعتمده المعتمد من صفحة الاعتمادات.'],
+  APPROVAL_SAME_PERSON: [409, 'The approval was given by the person who prepared this voucher. Another approver must approve it before it can be posted.', 'تم الاعتماد من نفس الشخص الذي أعدّ السند. يجب أن يعتمده معتمد آخر قبل الترحيل.'],
   VOUCHER_POSTING_DISABLED: [403, 'Posting vouchers is switched off. Save the voucher as a draft: it can be posted once posting is switched on in Accounting setup.', 'ترحيل السندات متوقف. احفظ السند كمسودة: يمكن ترحيله بعد تفعيل الترحيل في إعداد المحاسبة.'],
   NO_CUTOVER_DATE: [409, 'No cutover date is set. Vouchers are posted here only from the cutover date set in Accounting setup.', 'لم يُحدَّد تاريخ الانتقال. تُرحَّل السندات هنا فقط اعتباراً من تاريخ الانتقال المحدد في إعداد المحاسبة.'],
   DATE_BEFORE_CUTOVER: [409, 'The voucher date is before the cutover date. Money received or paid before the cutover belongs in SmartLife.', 'تاريخ السند قبل تاريخ الانتقال. المبالغ المقبوضة أو المدفوعة قبل الانتقال مكانها سمارت لايف.'],

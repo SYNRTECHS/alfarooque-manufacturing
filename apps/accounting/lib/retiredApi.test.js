@@ -120,7 +120,8 @@ test('the payment-writing functions the server calls are exactly the known ones:
 });
 
 /* The voucher functions (v25) the server calls are exactly these: five change a voucher, two its files, one a cash or
-   bank account, and the rest only read (acc_report_voucher_vat: the VAT check of Books Reports). A new one must be a deliberate addition to this list. */
+   bank account, and the rest only read (acc_report_voucher_vat: the VAT check of Books Reports). A new one must be a deliberate addition to this list.
+   v43 adds acc_approve_voucher (approves a draft) and acc_voucher_approval_gate (read-only; asked before a voucher is posted). */
 test('the voucher functions the server calls are exactly the known ones', () => {
   const called = new Set();
   for (const file of [...walk('app'), ...walk('lib')]) {
@@ -130,8 +131,8 @@ test('the voucher functions the server calls are exactly the known ones', () => 
     for (const m of read(file).matchAll(/['"`](acc_(?!source_|voucher_audit['"`])[a-z_]*(?:voucher|money_account)[a-z_]*)['"`]/g)) called.add(m[1]);
   }
   assert.deepEqual([...called].sort(), [
-    'acc_allocate_voucher', 'acc_delete_draft_voucher', 'acc_money_account_balances', 'acc_money_accounts', 'acc_post_voucher',
-    'acc_report_voucher_vat', 'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
+    'acc_allocate_voucher', 'acc_approve_voucher', 'acc_delete_draft_voucher', 'acc_money_account_balances', 'acc_money_accounts', 'acc_post_voucher',
+    'acc_report_voucher_vat', 'acc_reverse_voucher', 'acc_save_money_account', 'acc_save_voucher', 'acc_voucher_approval_gate', 'acc_voucher_attachment_add', 'acc_voucher_attachment_content',
     'acc_voucher_attachment_delete', 'acc_voucher_blockers', 'acc_voucher_doc', 'acc_voucher_open_documents', 'acc_voucher_register',
     'acc_vouchers',
   ]);
