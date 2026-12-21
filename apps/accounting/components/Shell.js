@@ -148,6 +148,9 @@ const NAV_GROUPS = [
   { group: null, items: [
     { href: '/settings', label: 'Settings', labelAr: 'الإعدادات', icon: 'gear' },
     { href: '/settings/permissions', label: 'Users & Permissions', labelAr: 'المستخدمون والصلاحيات', icon: 'user', adminOnly: true },
+    { href: '/settings/numbering', label: 'Document numbering', labelAr: 'ترقيم المستندات', icon: 'ledger' },
+    { href: '/settings/payment-methods', label: 'Payment methods', labelAr: 'طرق الدفع', icon: 'balance' },
+    { href: '/settings/export', label: 'Data export', labelAr: 'تصدير البيانات', icon: 'ledger', adminOnly: true },
     { href: '/settings/audit', label: 'Audit history', labelAr: 'سجل التدقيق', icon: 'ledger', adminOnly: true },
     { href: '/settings/integrations', label: 'Integrations', labelAr: 'التكاملات', icon: 'gear', adminOnly: true },
     { href: '/settings/accounting', label: 'Accounting Setup', labelAr: 'إعداد المحاسبة', icon: 'ledger', adminOnly: true },
