@@ -43,6 +43,7 @@ const NAV_GROUPS = [
     /* Kept in this application's books (v25): cash and bank balances and transfers between them. */
     { href: '/banking', label: 'Cash & Bank', labelAr: 'النقدية والبنوك', icon: 'balance' },
     { href: '/banking/transfers', label: 'Transfers', labelAr: 'التحويلات', icon: 'balance' },
+    { href: '/banking/reconciliation', label: 'Bank Reconciliation', labelAr: 'تسوية البنك', icon: 'balance' },
     { href: '/journal-entries', label: 'Journal Entries', labelAr: 'قيود اليومية', icon: 'ledger' },
     { href: '/journal-entries/recurring', label: 'Recurring Journal Entries', labelAr: 'قيود اليومية المتكررة', icon: 'ledger' },
     { href: '/chart-of-accounts/statement', label: 'Account Statement', labelAr: 'كشف حساب', icon: 'ledger' },
@@ -96,6 +97,7 @@ const NAV_GROUPS = [
     { href: '/financial-reports/income-statement', label: 'Income Statement', labelAr: 'قائمة الدخل', icon: 'chart' },
     { href: '/financial-reports/year-end-closing', label: 'Year-end Closing', labelAr: 'إقفال السنة المالية', icon: 'ledger' },
     { href: '/reports/books', label: 'Books Reports', labelAr: 'تقارير الدفاتر', icon: 'ledger' },
+    { href: '/reports/budgets', label: 'Budgets', labelAr: 'الموازنات', icon: 'target' },
     { href: '/reports', label: 'Optional Reports', labelAr: 'تقارير اختيارية', icon: 'chart' },
     { href: '/account-balances', label: 'Accounts Balances Report', labelAr: 'تقرير أرصدة الحسابات', icon: 'balance' },
     { href: '/cost-centers', label: 'Cost Centers Report', labelAr: 'تقرير مراكز التكلفة', icon: 'target' },

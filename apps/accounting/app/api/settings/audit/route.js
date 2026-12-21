@@ -36,6 +36,8 @@ export async function GET(req) {
       if (from) query = query.gte(def.at, `${from}T00:00:00Z`);
       if (to) query = query.lte(def.at, `${to}T23:59:59.999Z`);
       const { data, error } = await query;
+      /* A table of a module whose migration is not applied yet (42P01 / PGRST205) is an empty source, not a failure. */
+      if (error && (error.code === '42P01' || error.code === 'PGRST205')) return { source: key, rows: [] };
       if (error) throw new Error(`${def.table}: ${error.message}`);
       return { source: key, rows: data || [] };
     }));

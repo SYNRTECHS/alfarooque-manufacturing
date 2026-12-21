@@ -10,6 +10,8 @@ const SOURCES = {
   voucher: { table: 'acc_voucher_audit', at: 'at', en: 'Vouchers', ar: 'السندات' },
   posting: { table: 'acc_posting_switch_audit', at: 'at', en: 'Posting switches', ar: 'مفاتيح الترحيل' },
   setup: { table: 'acc_setup_audit', at: 'at', en: 'Accounting setup', ar: 'إعداد المحاسبة' },
+  budget: { table: 'acc_budget_audit', at: 'at', en: 'Budgets', ar: 'الموازنات' },
+  bank_reconciliation: { table: 'acc_bank_recon_audit', at: 'at', en: 'Bank reconciliation', ar: 'تسوية البنك' },
   permission: { table: 'acc_permission_audit', at: 'created_at', en: 'Permissions', ar: 'الصلاحيات' },
 };
 
@@ -25,6 +27,8 @@ function normalize(source, r) {
     case 'voucher': return { source, at: r.at, actor: r.actor || '', action: r.action || '', ref: join(r.kind, r.voucher_id), detail: clip(text(r.detail)) };
     case 'posting': return { source, at: r.at, actor: r.actor || '', action: `${r.enabled ? 'enabled' : 'disabled'} ${r.switch_name || ''}`.trim(), ref: r.switch_name || '', detail: clip(text(r.reason)) };
     case 'setup': return { source, at: r.at, actor: r.actor || '', action: r.action || '', ref: join(r.area, r.ref), detail: clip(text(r.detail)) };
+    case 'budget': return { source, at: r.at, actor: r.actor || '', action: r.action || '', ref: r.budget_id || '', detail: clip(text(r.detail)) };
+    case 'bank_reconciliation': return { source, at: r.at, actor: r.actor || '', action: r.action || '', ref: r.reconciliation_id || '', detail: clip(text(r.detail)) };
     case 'permission': return { source, at: r.created_at, actor: r.actor_email || r.actor_user_id || '', action: 'permission change', ref: join(r.module_id, r.target_user_id), detail: clip(`${text(r.before_value)} → ${text(r.after_value)}`) };
     default: throw new Error(`Unknown audit source: ${source}`);
   }
