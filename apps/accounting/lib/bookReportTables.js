@@ -233,6 +233,8 @@ function agingTable(ag, lang) {
   const sale = ag.side === 'sale';
   const key = sale ? 'aging-receivables' : 'aging-payables';
   const out = { key, title: reportTitle(key, lang), period: `${t('As of', 'كما في')} ${ag.as_of}`, basis: '', notes: [], warnings: [] };
+  out.notes.push(t('Open documents only. A payment or advance recorded in the ledger but not allocated to a document is not netted here, so this total can differ from the ledger balance of the party accounts. The report "ledger against open documents" shows both, party by party.',
+    'المستندات المفتوحة فقط. الدفعة أو السلفة المسجلة في الدفتر دون تخصيصها لمستند لا تُخصم هنا، فقد يختلف هذا الإجمالي عن رصيد حسابات الأطراف في الدفتر. يعرض تقرير «الدفتر مقابل المستندات المفتوحة» الاثنين لكل طرف.'));
   const bucketLabel = b => (b === 'no_date' && ag.age_by === 'document' ? t('No document date', 'بلا تاريخ مستند') : BUCKET_LABEL[b][ix]);
   out.columns = [
     { key: 'party', label: sale ? t('Customer', 'العميل') : t('Supplier', 'المورّد'), width: 40, wide: true },
