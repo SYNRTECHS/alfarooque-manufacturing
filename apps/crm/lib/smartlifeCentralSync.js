@@ -119,6 +119,10 @@ async function runCentralSync(sb, key, { triggerType = 'manual', actor = null } 
   /* 'manual' (a person clicked Refresh / Sync) always runs. 'background' (login, once per tab) and 'scheduled'
      (the server-side schedule, no browser involved) skip a recent successful sync and respect the auth cooldown. */
   const automatic = triggerType === 'background' || triggerType === 'scheduled';
+  /* External SmartLife-to-CRM synchronization is switched off for EVERY trigger (login, schedule and the manual
+     Refresh / Sync button; owner instruction 2026-12-21). Native CRM data is untouched. Set CRM_SMARTLIFE_SYNC=on in the
+     project's environment to turn it back on. */
+  if (process.env.CRM_SMARTLIFE_SYNC !== 'on') return json({ skipped: true, reason: 'smartlife_sync_disabled', message: 'SmartLife synchronization is switched off for the CRM.' });
   if (automatic && integration.last_sync_at) {
     const age = Date.now() - new Date(integration.last_sync_at).getTime();
     if (age >= 0 && age < SMARTLIFE_SYNC_FRESH_MS) {

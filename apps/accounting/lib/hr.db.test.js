@@ -33,7 +33,8 @@ const rejects = (promise, code) => assert.rejects(promise, error => { assert.mat
 const count = async (db, sql, params) => Number((await db.query(sql, params)).rows[0].n);
 const unit = async (db, kind, payload) => (await call(db, 'hr_save_org_unit', kind, payload, ACTOR)).unit;
 const save = (db, payload) => call(db, 'hr_save_employee', payload, ACTOR);
-const today = async db => (await db.query("select to_char(current_date, 'YYYY-MM-DD') d")).rows[0].d;
+/* The company's business date is Riyadh's (hr_today), never the server's UTC date. */
+const today = async db => (await db.query("select to_char((now() at time zone 'Asia/Riyadh')::date, 'YYYY-MM-DD') d")).rows[0].d;
 const plusDays = (iso, days) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
 async function org(db) {
