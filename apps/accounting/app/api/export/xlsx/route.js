@@ -25,7 +25,7 @@ export async function POST(req) {
   const filename = String(body.filename || 'export.xlsx').replace(/[^\w.\-]/g, '_');
   const buf = await buildXlsx({
     sheetName,
-    columns: body.columns.map(c => ({ key: String(c.key), header: String(c.header ?? c.key) })),
+    columns: body.columns.map(c => ({ key: String(c.key), header: String(c.header ?? c.key), money: c.money === true })),
     rows: body.rows,
     rtl: body.rtl === true,
   });

@@ -19,7 +19,7 @@ export async function exportLedger({ format, title, columns, rows, lang = 'en', 
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sheetName: String(title).slice(0, 31), filename: `${fileName}.xlsx`, rtl: ar,
-        columns: columns.map(c => ({ key: c.key, header: header(c) })),
+        columns: columns.map(c => ({ key: c.key, header: header(c), money: !!c.money })),
         rows: rows.map(r => Object.fromEntries(columns.map(c => [c.key, c.money ? (r[c.key] === '' || r[c.key] == null ? null : Number(r[c.key])) : plainText(r[c.key] ?? '')]))),
       }),
     });
