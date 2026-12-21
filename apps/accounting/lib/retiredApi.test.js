@@ -125,8 +125,9 @@ test('the voucher functions the server calls are exactly the known ones', () => 
   const called = new Set();
   for (const file of [...walk('app'), ...walk('lib')]) {
     if (/\.test\.js$|Testkit\.js$/.test(file)) continue;
-    /* acc_source_vouchers is the imported SmartLife voucher list (read-only, v19), not a v25 object. */
-    for (const m of read(file).matchAll(/['"`](acc_(?!source_)[a-z_]*(?:voucher|money_account)[a-z_]*)['"`]/g)) called.add(m[1]);
+    /* acc_source_vouchers is the imported SmartLife voucher list (read-only, v19), not a v25 object. acc_voucher_audit is the
+       append-only audit TABLE, read by the audit history page (lib/auditLog.js); it is not a function the server calls. */
+    for (const m of read(file).matchAll(/['"`](acc_(?!source_|voucher_audit['"`])[a-z_]*(?:voucher|money_account)[a-z_]*)['"`]/g)) called.add(m[1]);
   }
   assert.deepEqual([...called].sort(), [
     'acc_allocate_voucher', 'acc_delete_draft_voucher', 'acc_money_account_balances', 'acc_money_accounts', 'acc_post_voucher',
