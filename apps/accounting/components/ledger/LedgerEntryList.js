@@ -37,6 +37,7 @@ export default function LedgerEntryList() {
   const today = todayIso();
   const [from, setFrom] = useState(params.get('from') || `${today.slice(0, 4)}-01-01`);
   const [to, setTo] = useState(params.get('to') || today);
+  const PDF_MAX_ACCOUNT_LINES = 8;
   const [search, setSearch] = useState(params.get('q') || '');
   const [query, setQuery] = useState(params.get('q') || '');
   const [src, setSrc] = useState(params.get('src') || '');
@@ -70,7 +71,12 @@ export default function LedgerEntryList() {
       }
       await exportLedger({ format, lang, title: L('Journal book', 'دفتر اليومية'), fileName: 'journal-book', period: `${from} to ${to}`, columns: COLUMNS,
         rows: all.map(r => ({ entry_no: r.entry_no || r.entry_key, entry_date: r.entry_date, branch: plainText(r.branch_name) || r.branch_id || '', kind: core.kindLabel(r.entry_kind, lang), mode: modeLabel(r.mode, lang), reference: r.reference || '',
-          accounts: (r.accounts || []).map(a => accountLine(a, lang)).join('\n'),
+          // A PDF row cannot span pages: cap very long entries there (Excel and print keep every line).
+          accounts: (() => {
+            const lines = (r.accounts || []).map(a => accountLine(a, lang));
+            if (format !== 'pdf' || lines.length <= PDF_MAX_ACCOUNT_LINES) return lines.join('\n');
+            return [...lines.slice(0, PDF_MAX_ACCOUNT_LINES), L(`+ ${lines.length - PDF_MAX_ACCOUNT_LINES} more lines: see Excel or open the entry`, `+ ${lines.length - PDF_MAX_ACCOUNT_LINES} سطرًا آخر: راجع Excel أو افتح القيد`)].join('\n');
+          })(),
           description: plainText(r.description) || '', total_debit: r.total_debit, total_credit: r.total_credit })),
         totals: [[L('Entries', 'القيود'), String(all.length)]] });
     } catch (e) { toast(errorText(e, lang) || e.message, 'error'); } finally { setBusy(''); }
