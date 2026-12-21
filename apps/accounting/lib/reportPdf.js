@@ -510,7 +510,10 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
       const innerW = Math.max(1, data.cell.width - PADX * 2);
       const lines = (Array.isArray(data.cell.text) ? data.cell.text : [raw]).map(t => String(t)).filter(t => t.trim());
       const parts = lines.length ? lines : [raw];
-      const lh = st.fontSize * 0.3527 * 1.25;
+      /* Same line pitch autotable used to size the row (fontSize / scaleFactor * lineHeight factor). A different pitch drifts
+         by a few mm over a long cell and the last lines leave the row; a row taller than a page is split by autotable and
+         each page's part arrives here with just its own lines. */
+      const lh = (st.fontSize / doc.internal.scaleFactor) * (st.lineHeight || 1.15);
       const imgs = parts.map(t => renderTextImage(t, { fontPt: st.fontSize, bold: st.fontStyle === 'bold', color: rgbToHex(st.textColor) }));
       const total = parts.length > 1 ? lh * parts.length : imgs[0].hMm;
       const top = data.cell.y + (data.cell.height - total) / 2;
@@ -519,7 +522,7 @@ export async function exportReportPdf({ title, columns, rows, lang = 'en', gener
         if (w > innerW) { const k = innerW / w; w *= k; h *= k; }
         let x;
         if (st.halign === 'center') x = data.cell.x + (data.cell.width - w) / 2;
-        else if (st.halign === 'right' || hasArabic(parts[i])) x = data.cell.x + data.cell.width - PADX - w;
+        else if (st.halign === 'right' || hasArabic(raw)) x = data.cell.x + data.cell.width - PADX - w;
         else x = data.cell.x + PADX;
         const y = parts.length > 1 ? top + i * lh + (lh - h) / 2 : top;
         try { doc.addImage(img.dataUrl, 'PNG', x, y, w, h, img.key, 'FAST'); } catch (_) {}
