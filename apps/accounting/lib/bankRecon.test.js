@@ -16,6 +16,7 @@ const { pgDb } = require('./pgSupabaseTestkit');
 let PGlite = null;
 try { ({ PGlite } = require('@electric-sql/pglite')); } catch (_) { /* optional */ }
 const V39 = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'supabase', 'acc-schema-v39-bank-reconciliation.sql'), 'utf8');
+const V44 = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'supabase', 'acc-schema-v44-reconciliation-fixes.sql'), 'utf8');
 const ACTOR = '00000000-0000-4000-8000-0000000000aa';
 const skip = !PGlite;
 
@@ -51,10 +52,11 @@ test('summarize: opening + ticked = cleared; difference to the statement; half a
 /* Stand-in for the ledger's counted lines: every test line is an imported or native line of 1030101 or of another account. */
 const LEDGER_DDL = `
   create table test_ledger_lines (src text, entry_key text, line_key text, entry_date date, entry_no text, reference text, line_description text,
-    entry_description text, debit numeric, credit numeric, entry_order numeric, line_seq numeric, account_code text);
+    entry_description text, debit numeric, credit numeric, entry_order numeric, line_seq numeric, account_code text, is_year_opening boolean default false);
   create function acc_ledger_eligible_lines(p_branch text) returns table (src text, entry_key text, line_key text, entry_date date, entry_no text, reference text,
-    line_description text, entry_description text, debit numeric, credit numeric, entry_order numeric, line_seq numeric, account_code text)
-    language sql stable as $$ select * from test_ledger_lines $$;`;
+    line_description text, entry_description text, debit numeric, credit numeric, entry_order numeric, line_seq numeric, account_code text, is_year_opening boolean)
+    language sql stable as $$ select * from test_ledger_lines $$;
+  create function acc_ledger_reset_date(p_date date, p_branch text) returns date language sql stable as $$ select max(entry_date) from test_ledger_lines where is_year_opening and entry_date <= p_date $$;`;
 /* [src, entry_key, line_key, date, debit, credit, account] */
 const LINES = [
   ['imported', '10', 'a', '2027-01-05', 500, 0, '1030101'],      // deposit
@@ -72,6 +74,7 @@ async function fresh() {
     await db.query('insert into test_ledger_lines values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [l[0], l[1], l[2], l[3], `E${l[1]}`, `R${l[1]}`, 'line', 'entry', l[4], l[5], i, 1, l[6]]);
   }
   await db.exec(V39);
+  await db.exec(V44);   // production runs v44 on top of v39
   const rpcs = { acc_recon_candidate_lines: async a => { try { return { data: (await db.query('select acc_recon_candidate_lines($1,$2,$3) r', [a.p_account, a.p_to, a.p_recon])).rows[0].r, error: null }; } catch (error) { return { data: null, error }; } } };
   return { db, sb: pgDb(db, rpcs) };
 }
@@ -174,4 +177,24 @@ test('a database fault never leaks its text', () => {
   assert.equal(store.fromDb({ message: 'relation "acc_bank_reconciliations" does not exist', code: '42P01' }).code, 'RECON_NOT_INSTALLED');
   const generic = store.fromDb({ message: 'connection to 10.0.0.1 refused, password=secret' });
   assert.equal(generic.status, 500); assert.doesNotMatch(generic.message, /10\.0|secret/);
+});
+
+test('v44: a year-opening entry restates the balance, so the earlier lines are not counted again', { skip }, async () => {
+  const db = new PGlite();
+  await db.exec(LEDGER_DDL);
+  /* [src, key, date, debit, credit, opening?] on account 1030101: a 2025 receipt, the 2026 opening that restates it, two 2026 payments, a native line */
+  const rows = [['imported', '1', '2025-12-27', 108100, 0, false], ['imported', '2', '2026-01-01', 108100, 0, true], ['imported', '3', '2026-01-08', 0, 54050, false],
+    ['imported', '4', '2026-01-27', 0, 54050, false], ['native', '5', '2026-02-10', 10, 0, false]];
+  for (const [i, l] of rows.entries()) await db.query("insert into test_ledger_lines values ($1, $2, 'a', $3, $4, 'r', 'line', 'entry', $5, $6, $7, 1, '1030101', $8)", [l[0], l[1], l[2], `E${l[1]}`, l[3], l[4], i, l[5]]);
+  await db.exec(V39); await db.exec(V44);
+  const at = async d => (await db.query("select acc_recon_candidate_lines('1030101', $1, null) r", [d])).rows[0].r;
+  const feb = await at('2026-02-01');
+  assert.equal(Number(feb.book_balance), 0, 'opening 108,100 less two payments of 54,050; the 2025 receipt is inside the opening');
+  assert.deepEqual(feb.rows.map(x => x.entry_key), ['2', '3', '4'], 'the 2025 line is not offered');
+  assert.equal(feb.reset_date, '2026-01-01');
+  assert.equal(Number((await at('2026-03-01')).book_balance), 10, 'a native line after the opening counts');
+  const dec = await at('2025-12-31');
+  assert.equal(Number(dec.book_balance), 108100, 'before the opening the 2025 line stands alone');
+  assert.deepEqual(dec.rows.map(x => x.entry_key), ['1']);
+  await db.close();
 });

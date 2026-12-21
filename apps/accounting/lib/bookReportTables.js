@@ -26,6 +26,8 @@ const REPORTS = {
   'vat-check': { en: 'VAT against the ledger', ar: 'مطابقة الضريبة مع الدفتر', bases: [], range: true },
   'cost-centers': { en: 'Cost centres', ar: 'مراكز التكلفة', bases: [], range: true },
   inventory: { en: 'Inventory value', ar: 'قيمة المخزون', bases: [], asOf: true },
+  'reconcile-payables': { en: 'Payables: ledger against open documents', ar: 'الذمم الدائنة: الدفتر مقابل المستندات المفتوحة', bases: [], asOf: true },
+  'reconcile-receivables': { en: 'Receivables: ledger against open documents', ar: 'الذمم المدينة: الدفتر مقابل المستندات المفتوحة', bases: [], asOf: true },
   'vat-return': { en: 'VAT return (from the ledger)', ar: 'الإقرار الضريبي (من الدفتر)', bases: ['native', 'combined'], range: true },
   'partners-current': { en: "Partners' current accounts", ar: 'جاري الشركاء', bases: ['native', 'combined'], range: true },
   'profit-distribution': { en: 'Profit and loss distribution', ar: 'توزيع الأرباح والخسائر', bases: ['native', 'combined'], range: true },
@@ -398,6 +400,36 @@ function entryLinesTable(lines, lang, { title, signed } = {}) {
   return { title: title || '', columns, rows };
 }
 
+/* ---------------------------------------------------------------- payables / receivables: ledger against documents */
+function partyReconciliationTable(data, lang) {
+  const t = L(lang);
+  const pay = data.side === 'payables';
+  const key = pay ? 'reconcile-payables' : 'reconcile-receivables';
+  const out = { key, title: reportTitle(key, lang), period: data.as_of || '', basis: t('Ledger (imported history and native) against the open documents of the register', 'الدفتر (السجل المستورد والأصلي) مقابل المستندات المفتوحة في السجل'), notes: [], warnings: [] };
+  out.notes.push(pay
+    ? t('Ledger = what the ledger says is owed to each supplier account (credit balance positive). Documents = the open purchase invoices of the register, net of returns and credit notes. Difference = ledger − documents.',
+        'الدفتر = ما يقوله الدفتر أنه مستحق لكل حساب مورد (الرصيد الدائن موجب). المستندات = فواتير الشراء المفتوحة في السجل صافية من المرتجعات والإشعارات. الفرق = الدفتر − المستندات.')
+    : t('Ledger = what the ledger says each customer account owes (debit balance positive). Documents = the open sales invoices of the register, net of returns and credit notes. Difference = ledger − documents.',
+        'الدفتر = ما يقوله الدفتر أن كل حساب عميل مدين به (الرصيد المدين موجب). المستندات = فواتير البيع المفتوحة في السجل صافية من المرتجعات والإشعارات. الفرق = الدفتر − المستندات.'));
+  out.notes.push(t('A difference is not an error by itself: a payment or advance that was recorded in the ledger but never allocated to an invoice leaves the invoice open here while the ledger already shows it settled. Allocating it is an accounting decision; nothing is adjusted by this report.',
+    'الفرق ليس خطأ بحد ذاته: دفعة أو سلفة سُجلت في الدفتر دون تخصيصها لفاتورة تبقي الفاتورة مفتوحة هنا بينما يظهرها الدفتر مسددة. التخصيص قرار محاسبي ولا يعدّل هذا التقرير شيئاً.'));
+  out.columns = [
+    { key: 'code', label: t('Account', 'الحساب'), width: 16 }, { key: 'name', label: t('Name', 'الاسم'), width: 44, wide: true },
+    { key: 'ledger_owed', label: t('Ledger', 'الدفتر'), width: 17, ...M }, { key: 'docs_gross', label: t('Open documents', 'المستندات المفتوحة'), width: 17, ...M },
+    { key: 'docs_credits', label: t('Credits and returns', 'الدائن والمرتجعات'), width: 17, ...M }, { key: 'docs_net', label: t('Documents net', 'صافي المستندات'), width: 17, ...M },
+    { key: 'difference', label: t('Difference', 'الفرق'), width: 17, ...M }, { key: 'doc_count', label: t('Documents', 'المستندات'), width: 11, numeric: true },
+  ];
+  out.rows = (data.rows || []).map(r => ({ code: r.account_code || '', name: r.account_code ? ((lang === 'ar' && r.name_ar) || r.name || t('Not in the chart of accounts', 'غير موجود في دليل الحسابات'))
+    : t('Documents with no account number (native documents or no link)', 'مستندات بلا رقم حساب (مستندات أصلية أو بلا ربط)'),
+    ledger_owed: r.ledger_owed, docs_gross: r.docs_gross, docs_credits: r.docs_credits, docs_net: r.docs_net, difference: r.difference, doc_count: r.doc_count,
+    _drill: r.account_code ? { type: 'ledger', account: r.account_code } : undefined }));
+  const x = data.totals || {};
+  out.rows.push({ code: '', name: t('Total', 'الإجمالي'), ledger_owed: x.ledger_owed, docs_gross: x.docs_gross, docs_credits: x.docs_credits, docs_net: x.docs_net, difference: x.difference, doc_count: x.documents, _kind: 'total' });
+  if (x.parties_with_difference) out.warnings.push(t(`${x.parties_with_difference} of ${x.parties} parties differ between the ledger and the documents.`, `${x.parties_with_difference} من ${x.parties} طرفاً بينها فرق بين الدفتر والمستندات.`));
+  if (x.documents_without_account) out.warnings.push(t(`${x.documents_without_account} document(s) have no account number and are shown in one line.`, `${x.documents_without_account} مستند بلا رقم حساب ويظهر في سطر واحد.`));
+  return out;
+}
+
 /* ---------------------------------------------------------------- reports read straight off the ledger's account groups
    Partners' current accounts, profit and loss distribution and depreciation of assets. Each is a group of accounts of
    the trial balance: opening, debit, credit and closing, every account once, with the group's own heading row as the
@@ -491,6 +523,7 @@ function vatReturnTable(v, lang) {
 
 const TABLES = {
   'vat-return': vatReturnTable,
+  'reconcile-payables': partyReconciliationTable, 'reconcile-receivables': partyReconciliationTable,
   'partners-current': partnersCurrentTable, 'profit-distribution': profitDistributionTable, depreciation: depreciationTable,
   'trial-balance': trialBalanceTable, ledger: ledgerTable, statements: statementsTable, 'cash-flow': cashFlowTable,
   'aging-receivables': agingTable, 'aging-payables': agingTable, 'vat-check': vatCheckTable, 'cost-centers': costCentersTable, inventory: inventoryTable,
